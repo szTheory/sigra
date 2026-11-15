@@ -161,7 +161,7 @@ defmodule Sigra.Test.Brand.CssContrast do
   """
   @spec blocks(String.t()) :: blocks()
   def blocks(css) do
-    rules = css |> strip_comments() |> parse_rules([], []) |> Enum.reverse()
+    rules = rules(css)
 
     %{
       root: declarations_for(rules, ":root", &(not media?(&1))),
@@ -170,6 +170,8 @@ defmodule Sigra.Test.Brand.CssContrast do
       explicit_dark: declarations_for(rules, @dark_shell, &(not media?(&1)))
     }
   end
+
+  defp rules(css), do: css |> strip_comments() |> parse_rules([], []) |> Enum.reverse()
 
   defp declarations_for(rules, selector, context_filter) do
     rules
@@ -410,6 +412,7 @@ defmodule Sigra.Test.Brand.CssContrast do
   defp parse_color("#" <> digits), do: parse_hex(digits)
   defp parse_color("rgb(" <> rest), do: parse_rgb(rest)
   defp parse_color("rgba(" <> rest), do: parse_rgb(rest)
+  defp parse_color("color-mix(" <> rest), do: parse_color_mix(rest)
   defp parse_color(other), do: {:unresolved, unsupported_reason(other)}
 
   defp unsupported_reason(value) do
@@ -568,6 +571,272 @@ defmodule Sigra.Test.Brand.CssContrast do
       minimum: minimum,
       pass?: ratio >= minimum
     }
+  end
+
+  # -- color-mix() --------------------------------------------------------------
+
+  defp parse_color_mix(rest) do
+    with {inner, ")"} <- String.split_at(rest, -1),
+         [space_argument, first, second] <- split_top_level(inner),
+         {:ok, space} <- parse_mix_space(space_argument),
+         {:ok, {first_color, first_percent}} <- parse_mix_operand(first),
+         {:ok, {second_color, second_percent}} <- parse_mix_operand(second) do
+      mix(space, first_color, second_color, {first_percent, second_percent})
+    else
+      {:unresolved, _reason} = unresolved -> unresolved
+      _other -> {:unresolved, "malformed color-mix() #{inspect("color-mix(" <> rest)}"}
+    end
+  end
+
+  defp parse_mix_space("in srgb"), do: {:ok, :srgb}
+  defp parse_mix_space("in oklab"), do: {:ok, :oklab}
+
+  defp parse_mix_space(other),
+    do: {:unresolved, "unsupported colour space #{inspect(other)} in color-mix()"}
+
+  defp parse_mix_operand(operand) do
+    {color_text, percentage} = split_percentage(operand)
+
+    with {:ok, color} <- parse_color(color_text), do: {:ok, {color, percentage}}
+  end
+
+  # The percentage may lead or trail the colour; `rgb(10% 20% 30%)` ends in `)`, so
+  # a percentage inside a colour function is never mistaken for it.
+  defp split_percentage(operand) do
+    leading = Regex.run(~r/\A(\d*\.?\d+)%\s+(\S.*)\z/s, operand)
+    trailing = Regex.run(~r/\A(.*\S)\s+(\d*\.?\d+)%\z/s, operand)
+
+    case {leading, trailing} do
+      {[_whole, percent, color], _trailing} -> {color, percentage_number(percent)}
+      {_leading, [_whole, color, percent]} -> {color, percentage_number(percent)}
+      _neither -> {operand, nil}
+    end
+  end
+
+  defp percentage_number(text) do
+    {:ok, number} = parse_number(text)
+    number
+  end
+
+  @doc """
+  CSS Color 5 `color-mix(in <space>, c1 p1%, c2 p2%)` over `{r, g, b, a}` colours.
+
+  `percentages` is `{p1, p2}` where either may be `nil`: both `nil` is 50/50, one
+  `nil` is the remainder to 100, and two given percentages that sum to under 100
+  scale the result alpha by the sum (over 100 they are normalised). Interpolation
+  is premultiplied by alpha, which is how a browser mixes against `transparent`:
+  the other colour is kept and carries its percentage as alpha.
+
+  `space` is `:srgb` or `:oklab`. Returns `{:ok, rgba}` or `{:unresolved, reason}`
+  for a percentage outside `0..100` or a zero sum. Channels are not rounded here;
+  `to_hex/2` rounds once at the end.
+  """
+  @spec mix(:srgb | :oklab, rgba(), rgba(), {number() | nil, number() | nil}) ::
+          {:ok, rgba()} | {:unresolved, String.t()}
+  def mix(space, first, second, {first_percent, second_percent}) when space in [:srgb, :oklab] do
+    with {:ok, {first_weight, second_weight, scale}} <-
+           mix_weights(first_percent, second_percent) do
+      {first_components, first_alpha} = to_mix_space(space, first)
+      {second_components, second_alpha} = to_mix_space(space, second)
+
+      shares = {first_alpha * first_weight, second_alpha * second_weight}
+      mixed = premultiplied_mix(space, first_components, second_components, shares)
+
+      {:ok, with_alpha(mixed, scale)}
+    end
+  end
+
+  # Components weighted by `alpha * percentage` and divided by the mixed alpha. A
+  # fully transparent result has no colour, so it is transparent black.
+  defp premultiplied_mix(space, first, second, {first_share, second_share}) do
+    alpha = first_share + second_share
+
+    if alpha == 0 do
+      {0, 0, 0, 0.0}
+    else
+      {r, g, b} =
+        [first, second]
+        |> Enum.map(&Tuple.to_list/1)
+        |> Enum.zip_with(fn [a, b] -> (a * first_share + b * second_share) / alpha end)
+        |> List.to_tuple()
+        |> from_mix_space(space)
+
+      {r, g, b, alpha}
+    end
+  end
+
+  defp with_alpha({r, g, b, alpha}, scale), do: {r, g, b, alpha * scale}
+
+  defp mix_weights(first, second) do
+    {first, second} = fill_percentages(first, second)
+    sum = first + second
+
+    cond do
+      first < 0 or second < 0 or first > 100 or second > 100 ->
+        {:unresolved, "color-mix() percentage outside 0..100"}
+
+      sum == 0 ->
+        {:unresolved, "color-mix() percentages sum to zero"}
+
+      true ->
+        {:ok, {first / sum, second / sum, min(sum / 100, 1.0)}}
+    end
+  end
+
+  defp fill_percentages(nil, nil), do: {50, 50}
+  defp fill_percentages(first, nil), do: {first, 100 - first}
+  defp fill_percentages(nil, second), do: {100 - second, second}
+  defp fill_percentages(first, second), do: {first, second}
+
+  defp to_mix_space(:srgb, {r, g, b, alpha}), do: {{r, g, b}, alpha}
+  defp to_mix_space(:oklab, {r, g, b, alpha}), do: {oklab({r, g, b}), alpha}
+
+  defp from_mix_space({r, g, b}, :srgb),
+    do: {clamp(r, 0, 255), clamp(g, 0, 255), clamp(b, 0, 255)}
+
+  defp from_mix_space(lab, :oklab) do
+    {r, g, b} = oklab_to_srgb(lab)
+    {clamp(r, 0, 255), clamp(g, 0, 255), clamp(b, 0, 255)}
+  end
+
+  # -- OKLab (Ottosson, https://bottosson.github.io/posts/oklab/) ---------------
+
+  @doc """
+  The OKLab `{l, a, b}` of an opaque sRGB colour, given as a hex string or an
+  `{r, g, b}` tuple of `0..255` numbers.
+  """
+  @spec oklab(String.t() | {number(), number(), number()}) :: {float(), float(), float()}
+  def oklab("#" <> _digits = hex), do: hex |> Contrast.to_rgb() |> oklab()
+
+  def oklab({r, g, b}) do
+    {r, g, b} = {linear_channel(r), linear_channel(g), linear_channel(b)}
+
+    l = cube_root(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    m = cube_root(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    s = cube_root(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+
+    {
+      0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    }
+  end
+
+  @doc """
+  The sRGB `{r, g, b}` of an OKLab `{l, a, b}`, clamped to the gamut and rounded to
+  integers in `0..255`.
+  """
+  @spec from_oklab({number(), number(), number()}) :: {0..255, 0..255, 0..255}
+  def from_oklab(lab) do
+    {r, g, b} = oklab_to_srgb(lab)
+    {to_byte(r), to_byte(g), to_byte(b)}
+  end
+
+  defp to_byte(channel), do: channel |> clamp(0, 255) |> round_half_up()
+
+  # Unrounded, unclamped sRGB channels (`0..255` scale) for an OKLab colour.
+  defp oklab_to_srgb({l, a, b}) do
+    l_ = l + 0.3963377774 * a + 0.2158037573 * b
+    m_ = l - 0.1055613458 * a - 0.0638541728 * b
+    s_ = l - 0.0894841775 * a - 1.2914855480 * b
+    {l3, m3, s3} = {l_ * l_ * l_, m_ * m_ * m_, s_ * s_ * s_}
+
+    {
+      encode_channel(4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3),
+      encode_channel(-1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3),
+      encode_channel(-0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3)
+    }
+  end
+
+  defp linear_channel(channel) do
+    value = channel / 255
+
+    if value <= 0.04045, do: value / 12.92, else: :math.pow((value + 0.055) / 1.055, 2.4)
+  end
+
+  defp encode_channel(linear) do
+    linear = max(linear, 0.0)
+
+    encoded =
+      if linear <= 0.0031308, do: 12.92 * linear, else: 1.055 * :math.pow(linear, 1 / 2.4) - 0.055
+
+    encoded * 255
+  end
+
+  defp cube_root(value) when value < 0, do: -:math.pow(-value, 1 / 3)
+  defp cube_root(value), do: :math.pow(value, 1 / 3)
+
+  @doc """
+  Every outermost `color-mix(...)` expression in `css` with the selector of the rule
+  that holds it, whitespace-collapsed, comments excluded, in source order.
+
+  A nested `color-mix()` is part of its outer expression, so it is evaluated with it.
+  This is what lets a test resolve every colour expression the stylesheet really
+  uses, against each scope, instead of only the ones a pair happens to name.
+  """
+  @spec color_mix_expressions(String.t()) :: [{String.t(), String.t()}]
+  def color_mix_expressions(css) do
+    css
+    |> rules()
+    |> Enum.flat_map(fn rule ->
+      selector = Enum.join(rule.selectors, ", ")
+      rule.body |> collapse() |> scan_color_mix() |> Enum.map(&{selector, &1})
+    end)
+  end
+
+  defp scan_color_mix(text) do
+    with {position, length} <- :binary.match(text, "color-mix("),
+         close when is_integer(close) <- closing_paren(text, position + length, 1) do
+      rest_start = close + 1
+
+      [
+        binary_part(text, position, rest_start - position)
+        | scan_color_mix(binary_part(text, rest_start, byte_size(text) - rest_start))
+      ]
+    else
+      _none -> []
+    end
+  end
+
+  # -- unresolved report --------------------------------------------------------
+
+  @doc """
+  Evaluates `[{selector, value}]` or `[{selector, value, computed}]` and returns the
+  entries that could not be resolved, as `%{selector, value, reason}` maps in the
+  order given. `computed` (default `%{}`) supplies any `var()` left in `value`.
+  """
+  @spec unresolved_report([{String.t(), String.t()} | {String.t(), String.t(), map()}]) :: [
+          %{selector: String.t(), value: String.t(), reason: String.t()}
+        ]
+  def unresolved_report(entries) do
+    Enum.flat_map(entries, fn entry ->
+      {selector, value, computed} = normalize_entry(entry)
+
+      case resolve_color(value, computed) do
+        {:ok, _rgba} -> []
+        {:unresolved, reason} -> [%{selector: selector, value: value, reason: reason}]
+      end
+    end)
+  end
+
+  defp normalize_entry({selector, value}), do: {selector, value, %{}}
+  defp normalize_entry({_selector, _value, _computed} = entry), do: entry
+
+  @doc """
+  `:ok` only when the unresolved selectors equal `allowlist` exactly (order and
+  repeats ignored, since one selector can be unresolved in several scopes). A new
+  unresolved colour fails, and so does a stale allowlist entry, so the allowlist
+  can neither hide a hole nor outlive one.
+  """
+  @spec check_unresolved([%{selector: String.t()}], [String.t()]) ::
+          :ok | {:error, :allowlist_mismatch}
+  def check_unresolved(report, allowlist) do
+    if report |> Enum.map(& &1.selector) |> Enum.uniq() |> Enum.sort() ==
+         allowlist |> Enum.uniq() |> Enum.sort() do
+      :ok
+    else
+      {:error, :allowlist_mismatch}
+    end
   end
 
   # -- shared -------------------------------------------------------------------

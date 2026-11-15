@@ -615,6 +615,53 @@ defmodule Sigra.Brand.CssContrastTest do
     end
   end
 
+  describe "color_mix_expressions/1" do
+    @planted_mixes """
+    :root { --sg-a: color-mix(in oklab, var(--sg-x) 22%, transparent); }
+    @media (hover: hover) {
+      .sg-b:hover {
+        background: color-mix(
+          in oklab,
+          var(--sg-y) 55%,
+          var(--sg-z)
+        );
+      }
+    }
+    /* color-mix(in oklab, red 1%, blue) is a comment and must not be found */
+    .sg-c { background: color-mix(in srgb, color-mix(in srgb, #000, #fff) 50%, #fff); }
+    """
+
+    test "finds every expression with its selector, balanced, collapsed and without comments" do
+      assert CssContrast.color_mix_expressions(@planted_mixes) == [
+               {":root", "color-mix(in oklab, var(--sg-x) 22%, transparent)"},
+               {".sg-b:hover", "color-mix( in oklab, var(--sg-y) 55%, var(--sg-z) )"},
+               {".sg-c", "color-mix(in srgb, color-mix(in srgb, #000, #fff) 50%, #fff)"}
+             ]
+    end
+
+    test "every color-mix() in the shipped stylesheet resolves in all six scope combinations", %{
+      css: css,
+      blocks: blocks
+    } do
+      expressions = CssContrast.color_mix_expressions(css)
+
+      assert length(expressions) >= 30,
+             "the color-mix scan is vacuous: #{length(expressions)} expressions"
+
+      entries =
+        for os <- [:light, :dark],
+            shell <- [nil, :light, :dark],
+            computed = CssContrast.computed(blocks, os: os, shell: shell),
+            {selector, expression} <- expressions,
+            do: {selector, expression, computed}
+
+      report = CssContrast.unresolved_report(entries)
+
+      assert CssContrast.check_unresolved(report, @unresolved_allowlist) == :ok,
+             "unresolved color-mix expressions: #{inspect(Enum.uniq_by(report, & &1.selector))}"
+    end
+  end
+
   defp colour_token?(token) do
     String.starts_with?(token, ["--sg-color-", "--sg-logo-", "--sg-status-"])
   end
