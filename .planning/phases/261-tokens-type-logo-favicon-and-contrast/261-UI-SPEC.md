@@ -1,10 +1,11 @@
 ---
 phase: "261"
 slug: "tokens-type-logo-favicon-and-contrast"
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-11-15"
+reviewed_at: "2026-11-15"
 ---
 
 # Phase 261 — UI Design Contract
@@ -479,4 +480,18 @@ Declared exceptions for the checker: Dimension 4 (Typography) inherits the exist
 - [ ] Dimension 6 Registry Safety: PASS
 - [ ] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-11-15 (checker: 0 BLOCK, 5 FLAG, 2 PASS)
+
+## Checker Addenda (planner must fold in)
+
+Non-blocking recommendations from the gsd-ui-checker pass, recorded as binding planner guidance:
+
+1. **Tones on the new grounds.** Add tone x {`--sg-color-sunken`, `--sg-color-selected`} rows to the contrast test. Light `warn` (#A15C00) is 4.30 on sunken and 3.95 on selected (under 4.5): warn never appears as bare text on those grounds, only inside a pill with its own soft ground or via `--sg-status-*`. The thinnest real margins are warn on Paper (4.70) and warn on warn-soft (4.87); the test computes margins, so the printed list is authoritative.
+2. **Additive tokens are defined and tested token-to-token only; their consumers arrive in Phase 262.** `--sg-color-selected`, `--sg-color-selected-edge`, `--sg-color-current-tab` and `--sg-status-*` have no consumer in this phase's CSS. Do not build new markup or layout for them. The "selected edge" real-DOM check applies only once an element consumes it; until then it is token-level.
+3. **Orange-family convergence.** Non-book tones (`#fdba74`, `rgba(243,90,16,.16)`, `#c74712`, the new `#F4A27C`/`#E07A45`) are state or legacy variants; record in the migration table which retire in Phase 262.
+4. **Known deviations not adopted** (add to that table): `--sg-text-2xs` 11px (theme-switch buttons, `.sg-status-pill::before`, `.sg-meta-label`) and ~9px `.sg-metric__icon-text` violate the book's 12 px minimum; frozen, Phase 262. Retained frozen spacing tokens 12/20/28/40px and pill/code pads (3px, 10px, 2px, 1px) are existing and unchanged; "multiple of 4" applies to `--sg-space-*` only.
+5. **Focus ring.** Prefer the two-layer ring using the already-defined `--sg-focus-ring-offset` so the ring does not merge with a Kiln primary fill.
+6. **Font guard scope is three files**: `admin-design.spec.ts:35-36`, `admin-design.setup.ts:14-15`, `admin-eval.spec.ts:147-148`. Name all three in the surface map and BTOK-07; grep before removing Space Grotesk.
+7. **Focus-visible selector list is non-exhaustive.** The planner derives the real list by grep (also `.sg-metric[data-sg-metric-help-root]`, `.sg-scope-switch > summary`, `.sg-color-field__input`, `.sg-tile`, `.sg-posture-strip__risk`); the ring is token-driven so every consumer inherits it.
+8. **Counts.** The template has 27 `color-mix(in oklab` and 0 `in srgb`; the helper must implement oklab and fail closed. A default mono `font-family` is a visible change for every adopter (`.sg-code` inherited sans before), covered by the minor-release policy.
+9. **Favicon placement (researcher finding 9)** is accepted: root `/favicon.ico` stays byte-unchanged; the book `.ico` is served at `/images/sigra-favicon.ico` and the SVG at `/favicon.svg`.
