@@ -55,7 +55,7 @@ requirements-completed: [BTOK-02]
 # Coverage metadata (#1602)
 coverage:
   - id: D1
-    description: "Tracer: the body pair (ink on subtle) is parsed from the shipped stylesheet, resolved through the cascade, composited and run through Sigra.Branding.Contrast.contrast_ratio/2 in light and dark, at least 4.5:1 (light 17.2, dark 16.04)"
+    description: "Tracer: the body pair (ink on subtle) is parsed from the shipped stylesheet, resolved through the cascade, composited and run through Sigra.Branding.Contrast.contrast_ratio/2 in light and dark, at least 4.5:1 (light 16.75, dark 16.04)"
     requirement: BTOK-02
     verification:
       - kind: unit
@@ -122,7 +122,7 @@ status: complete
 
 ## Accomplishments
 
-- **Tracer green on the live stylesheet.** The body pair (`--sg-color-ink` on `--sg-color-subtle`) resolves through parse, cascade, composite and `Contrast.contrast_ratio/2`: 17.24:1 light (`#151515` on `#F6F5F2`, the current values) and 16.04:1 dark. The tracer feedback gate passed (verify re-run, `⚡ Tracer verified end-to-end - expanding`) before any expansion.
+- **Tracer green on the live stylesheet.** The body pair (`--sg-color-ink` on `--sg-color-subtle`) resolves through parse, cascade, composite and `Contrast.contrast_ratio/2`: 16.75:1 light (`#151515` on `#F6F5F2`, the current values) and 16.04:1 dark. The tracer feedback gate passed (verify re-run, `⚡ Tracer verified end-to-end - expanding`) before any expansion.
 - **Positive control proven.** A planted white label on `#F08A55` computes 2.48:1 and `check_pair/5` reports `pass?: false`; a good pair and a custom minimum are asserted alongside it.
 - **Every colour shape in the stylesheet evaluates.** All 39 outermost `color-mix(...)` expressions (single-line, multi-line, nested `var()`, operands that are themselves `rgba()` with alpha) and every `--sg-color-*`, `--sg-logo-*` and `--sg-status-*` token resolve in all six OS-scheme by admin-theme scopes against an empty `@unresolved_allowlist`. OKLab matches the published vectors for white, black, red, green and blue to 0.001 and round-trips within 1 per channel.
 - **Fail-closed, with controls.** `currentColor`, `oklch()`, `light-dark()` and an undefined `var()` return `{:unresolved, reason}`; a planted unresolvable expression is reported by selector; an allowlist of the wrong size in either direction returns `{:error, :allowlist_mismatch}`.
