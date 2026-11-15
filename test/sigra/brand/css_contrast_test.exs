@@ -252,7 +252,8 @@ defmodule Sigra.Brand.CssContrastTest do
     end
 
     test "transparent is transparent black" do
-      assert {:ok, {0, 0, 0, 0.0}} = CssContrast.resolve_color("transparent")
+      assert {:ok, {0, 0, 0, alpha}} = CssContrast.resolve_color("transparent")
+      assert alpha == 0.0
     end
 
     test "a token name is looked up in the computed map; an unknown token is unresolved" do
