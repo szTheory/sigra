@@ -129,18 +129,19 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
   3. The v2 lockup (light/dark) renders under the same filenames (`admin/sigra-logo-primary{,-dark}.svg`) with alt/title, stray rail files are gone from the example, favicon assets render at 16/32 px, and the owner has signed off on logo distinctness and 16–24 px legibility (the single human gate).
   4. Additive `--sg-font-sans`/`--sg-font-mono` tokens default to the host's typeface (book stack documented as opt-in); Sigra-owned surfaces self-host the two woff2 files with OFL texts; the installer ships no font binaries; the ~10 pinned assertions read from source and `admin-token-reference.md` points at `brand/tokens.json` names.
   5. Frozen-surface ratchet, privacy grep and process budget hold; the fresh-host run (install, boot, real login, admin Light/Dark/System) is green and was looked at; no `mix.exs`/ExDoc favicon wiring and no `Profile`/`Config` default or `--sigra-auth-*` change was made (those belong to Phase 263 or are frozen).
-**Plans**: 11 plans
+**Plans**: 12 plans
 - [ ] 261-01-PLAN.md — Contrast helper tracer: parse, cascade, composite, ratio, planted bad colour, four-place invariants
 - [ ] 261-02-PLAN.md — Vendored fonts and favicons by copy, example wiring, admin-scoped favicon links, sha parity
 - [ ] 261-03-PLAN.md — Reviewed token migration table applied in four places, additive tokens, focus ring, docs, pin rewrites
 - [ ] 261-04-PLAN.md — Font tokens and selectors, control-edge and sunken-header consumers, arrow-glyph guard
-- [ ] 261-05-PLAN.md — v2 lockups under frozen filenames, shell and lockup sizing, stray rail files removed, logo pins
+- [ ] 261-05-PLAN.md — v2 lockups under frozen filenames, shell and lockup sizing, every old logo pin rewritten
 - [ ] 261-06-PLAN.md — 30 book pairs, state pairs, tones on new grounds, non-text, fail-closed unresolved scan
 - [ ] 261-07-PLAN.md — Playwright pins read from source, non-vacuous font guard in three files
-- [ ] 261-08-PLAN.md — Real-DOM axe incomplete annotation, non-text 3:1, theme matrix, font probe, topbar overflow
+- [ ] 261-08-PLAN.md — Real-DOM axe incomplete annotation, non-text 3:1, theme matrix, font probe, topbar overflow, whole touched specs run
 - [ ] 261-09-PLAN.md — Lockup 2T geometry, favicon scope and 16/32 pixel render check
-- [ ] 261-10-PLAN.md — Single golden rebless, golden suites, privacy legs with controls, budgets, ratchet
-- [ ] 261-11-PLAN.md — Full local gate, fresh-host acceptance, contact sheet and non-blocking human gate
+- [ ] 261-10-PLAN.md — Pre-rebless gate: root gate minus golden readers, example suite, fresh-host acceptance, privacy legs with controls, budgets, ratchet
+- [ ] 261-11-PLAN.md — Single golden rebless, golden readers, final gate, contact sheet and non-blocking human gate
+- [ ] 261-12-PLAN.md — Stray rail and Phoenix-glyph files removed after reference grep, Rail Accent demo preset repointed (wave 1)
 **UI hint**: yes
 **Research at planning**: Yes (token migration table, `color-mix()` surfaces and axe `incomplete` volume, glyph coverage, favicon rendering).
 **Owner decisions needed**: #2 admin typeface (apply); #15 demo identity and favicon scope; #17 human sign-off on logo distinctness and favicon legibility.
