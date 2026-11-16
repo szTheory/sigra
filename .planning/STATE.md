@@ -6,11 +6,11 @@ current_phase: 261
 current_phase_name: Tokens, Type, Logo, Favicon and Contrast
 current_plan: 4
 status: executing
-stopped_at: Completed 261-12-PLAN.md
-last_updated: "2026-11-16T00:13:52.410Z"
+stopped_at: Completed 261-03-PLAN.md
+last_updated: "2026-11-16T00:26:49.103Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: 8bd35fa4ae9322576d767c54583f019732acba08
+state_head: 8db81b1e6772a4217e3bd5863dfd0a59928aa376
 progress:
   total_phases: 5
   completed_phases: 2
@@ -109,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-16T00:13:52.185Z
-Stopped at: Completed 261-12-PLAN.md
+Last session: 2026-11-16T00:26:48.882Z
+Stopped at: Completed 261-03-PLAN.md
 Resume file: None
 
 No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
@@ -157,6 +157,7 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 261 P01 | 8 min | 3 tasks | 3 files |
 | Phase 261 P02 | 9 min | 3 tasks | 12 files |
 | Phase 261 P12 | 3 min | 2 tasks | 5 files |
+| Phase 261 P03 | 8 min | 3 tasks | 8 files |
 
 ## Decisions
 
@@ -231,3 +232,5 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 261]: 261-02: sigra_owned_page?/1 matches /admin exactly or any path under /admin/ (not a bare string prefix), so a host route such as /administrator never gets Sigra's favicon; the ICO link precedes the SVG link
 - [Phase 261]: 261-02: the Sigra-owned example stylesheet sigra_admin_brand.css (two self-hosted font-face rules plus the opt-in font tokens on .sg-admin-shell) is linked after app.css on every page; only the favicon links are scoped to /admin pages
 - [Phase 261]: [261-12] Example compile gate runs in the dev env (matches CI); the test-env build carries a pre-existing, unrelated /dev/mailbox verified-route warning in settings_live.ex that fails any warnings-as-errors compile of that env
+- [Phase 261]: 261-03: the old-to-new token table is enforced by token_migration_test; light values that differ from the book only in hex case stay kept (no byte churn) and kept dark cells are compared against both dark blocks — A case-only edit would be churn in every adopter stylesheet, and an unchecked kept dark tone could be edited by accident
+- [Phase 261]: 261-03: --sg-focus-ring is a two-layer ring (gap of --sg-focus-ring-offset in --sg-color-subtle, then 2px in --sg-color-brand-strong) declared in all four blocks; the sigra-admin-css stamp is not bumped — The old 35 percent halo was 1.67:1 on Paper; a var() resolves where declared so the ring must be restated in every token block; no selector or rule changed
