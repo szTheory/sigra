@@ -4,13 +4,13 @@ milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 261
 current_phase_name: Tokens, Type, Logo, Favicon and Contrast
-current_plan: Not started
-status: planning
-stopped_at: Phase 260 complete, ready to plan Phase 261
-last_updated: "2026-11-15T22:03:46.674Z"
+current_plan: 2
+status: executing
+stopped_at: Completed 261-01-PLAN.md
+last_updated: "2026-11-15T23:59:46.602Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: 4dd223ffc97ccfe12b1816bfcfbfa10e378ad98b
+state_head: 80d68d8c01aaae03f37ca8425f349a824c5716f1
 progress:
   total_phases: 5
   completed_phases: 2
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 261 — Tokens, Type, Logo, Favicon and Contrast
-Current Plan: Not started
-Total Plans in Phase: 11
-Status: Ready to plan
+Current Plan: 2
+Total Plans in Phase: 12
+Status: Ready to execute
 Last activity: 2026-11-15 — Phase 260 complete, transitioned to Phase 261
 
 Progress: [░░░░░░░░░░] 0% (0/5 phases)
@@ -109,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-15T21:24:46.193Z
-Stopped at: Phase 260 complete, ready to plan Phase 261
+Last session: 2026-11-15T23:59:46.414Z
+Stopped at: Completed 261-01-PLAN.md
 Resume file: None
 
 No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
@@ -154,6 +154,7 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 260 P04 | 23 min | 3 tasks | 3 files |
 | Phase 260 P10 | 20 min | 2 tasks | 5 files |
 | Phase 260 P11 | 12 min | 3 tasks | 1 files |
+| Phase 261 P01 | 8 min | 3 tasks | 3 files |
 
 ## Decisions
 
@@ -222,3 +223,6 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 260]: Plan 10: CONTRIBUTING.md still says mix ci chains exactly seven legs (now nine) and was left unedited — The file is pinned by a live sha256 in the sealed Phase 235 source-complete test and verbatim in the Phase 235 terminal test, so a wording fix is a ratification re-baseline; logged in 260-deferred-items.md for plan 11 or a follow-up
 - [Phase 260]: [260-11] Park PR #381 (squash 4154a913e) merged into the milestone branch locally; ADR 005 decision 7 carries a dated note recording the park-first authoring order and the comparison-level SIGRA_PNG_COMPARE_SKIP mechanism
 - [Phase 260]: [260-11] Phase 261 should take the .sg-admin-shell surface rule (background, colour, min-height) as its first task: explicit Dark in a generated host currently renders dark text on dark panels
+- [Phase 261]: Contrast helper computed/2 is a two-level cascade (root element, then shell element), not a flat merge — A var() is substituted where it is declared, so an alias declared only in :root stays at the :root value inside an explicit-Dark shell; the instrument must model that to catch the four-place footgun
+- [Phase 261]: Token-parity invariant 3 treats theme-variant as the dark @media token set closed over transitive :root aliases — An alias of an alias carries the same staleness; strict superset of the UI-SPEC wording with no false positive on the current stylesheet
+- [Phase 261]: Unresolved colours fail closed against an exact-match allowlist (currently empty) compared on unique selectors — A stale allowlist entry must fail as hard as a new hole, and one selector unresolved in several scopes costs one entry; extend the helper, not the allowlist

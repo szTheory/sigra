@@ -129,8 +129,8 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
   3. The v2 lockup (light/dark) renders under the same filenames (`admin/sigra-logo-primary{,-dark}.svg`) with alt/title, stray rail files are gone from the example, favicon assets render at 16/32 px, and the owner has signed off on logo distinctness and 16–24 px legibility (the single human gate).
   4. Additive `--sg-font-sans`/`--sg-font-mono` tokens default to the host's typeface (book stack documented as opt-in); Sigra-owned surfaces self-host the two woff2 files with OFL texts; the installer ships no font binaries; the ~10 pinned assertions read from source and `admin-token-reference.md` points at `brand/tokens.json` names.
   5. Frozen-surface ratchet, privacy grep and process budget hold; the fresh-host run (install, boot, real login, admin Light/Dark/System) is green and was looked at; no `mix.exs`/ExDoc favicon wiring and no `Profile`/`Config` default or `--sigra-auth-*` change was made (those belong to Phase 263 or are frozen).
-**Plans**: 12 plans
-- [ ] 261-01-PLAN.md — Contrast helper tracer: parse, cascade, composite, ratio, planted bad colour, four-place invariants
+**Plans**: 1/12 plans executed
+- [x] 261-01-PLAN.md — Contrast helper tracer: parse, cascade, composite, ratio, planted bad colour, four-place invariants
 - [ ] 261-02-PLAN.md — Vendored fonts and favicons by copy, example wiring, admin-scoped favicon links, sha parity
 - [ ] 261-03-PLAN.md — Reviewed token migration table applied in four places, additive tokens, focus ring, docs, pin rewrites
 - [ ] 261-04-PLAN.md — Font tokens and selectors, control-edge and sunken-header consumers, arrow-glyph guard
@@ -183,7 +183,7 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
 |-------|----------------|--------|-----------|
 | 259. Compatibility Policy, Pinned Source and Copy Contract | 18/18 | Complete    | 2026-11-15 |
 | 260. Deterministic Output, Before Catalog and PNG Park | 11/11 | Complete    | 2026-11-15 |
-| 261. Tokens, Type, Logo, Favicon and Contrast | 0/TBD | Not started | - |
+| 261. Tokens, Type, Logo, Favicon and Contrast | 1/12 | In Progress | - |
 | 262. Words and Layout | 0/TBD | Not started | - |
 | 263. Public Surfaces and Release Narrative | 0/TBD | Not started | - |
 
