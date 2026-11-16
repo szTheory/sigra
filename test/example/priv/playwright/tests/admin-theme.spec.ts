@@ -964,6 +964,84 @@ test.describe("admin theme switch", () => {
     expect(combinations, "OS scheme (2) x admin choice (3)").toBe(6);
   });
 
+  test("lockup keeps 2T clear space at 96px minimum in Light and Dark", async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await logInAsPlatformAdmin(page);
+    await page.goto("/admin");
+    await waitForLiveViewReady(page);
+
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.evaluate((next) => {
+        const shell = document.querySelector(".sg-admin-shell");
+        if (!shell) throw new Error("Expected .sg-admin-shell");
+        document.documentElement.setAttribute("data-sg-admin-theme", next);
+        shell.setAttribute("data-theme", next);
+      }, theme);
+
+      const image = page.locator(`.sg-brand-mark__image--${theme}`);
+      await expect(image).toHaveCSS("opacity", "1");
+
+      const geometry = await page.evaluate((shownTheme) => {
+        const image = document.querySelector(
+          `.sg-brand-mark__image--${shownTheme}`,
+        );
+        const lockup = document.querySelector(".sg-brand-mark__lockup");
+        const section = document.querySelector(".sg-brand-mark__section");
+        const topbar = document.querySelector(".sg-admin-topbar");
+        if (!image || !lockup || !section || !topbar) {
+          throw new Error("Expected the admin lockup, label, and topbar");
+        }
+
+        const imageRect = image.getBoundingClientRect();
+        const sectionRect = section.getBoundingClientRect();
+        const topbarRect = topbar.getBoundingClientRect();
+        const paintedWidth = Math.min(
+          imageRect.width,
+          imageRect.height * (2305.3 / 935),
+        );
+        const paintedHeight = paintedWidth / (2305.3 / 935);
+        const paintedTop = imageRect.top + (imageRect.height - paintedHeight) / 2;
+
+        return {
+          paintedWidth,
+          T: (paintedWidth * 150) / 2305.3,
+          gapAdmin: sectionRect.left - (imageRect.left + paintedWidth),
+          gapTop: paintedTop - topbarRect.top,
+          gapBottom: topbarRect.bottom - (paintedTop + paintedHeight),
+          gapLeft: imageRect.left,
+          transform: getComputedStyle(lockup).transform,
+          topbarHeight: topbarRect.height,
+        };
+      }, theme);
+
+      expect(geometry.paintedWidth, `${theme}: painted width`).toBeGreaterThanOrEqual(
+        95.99,
+      );
+      // 0.25px covers 12.53px contract clearance vs 12.49px minimum after 1/64px snapping.
+      const minimumGap = 2 * geometry.T - 0.25;
+      for (const [name, gap] of [
+        ["Admin label", geometry.gapAdmin],
+        ["topbar top", geometry.gapTop],
+        ["topbar bottom", geometry.gapBottom],
+        ["viewport left", geometry.gapLeft],
+      ] as const) {
+        expect(gap, `${theme}: ${name} clearance`).toBeGreaterThanOrEqual(
+          minimumGap,
+        );
+      }
+      expect(geometry.transform, `${theme}: lockup transform`).toBe("none");
+      expect(geometry.topbarHeight, `${theme}: topbar height`).toBeGreaterThanOrEqual(
+        63,
+      );
+      expect(geometry.topbarHeight, `${theme}: topbar height`).toBeLessThanOrEqual(
+        65,
+      );
+    }
+  });
+
   // BTOK-06 (Phase 261): with default tokens the admin shell takes the host's own
   // face. `--sg-font-sans: inherit` is a CSS-wide keyword on a custom property, so
   // the token is effectively unset and the usage-site fallback supplies the
