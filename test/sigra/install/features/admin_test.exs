@@ -304,8 +304,8 @@ defmodule Sigra.Install.Features.AdminTest do
       assert source =~ "sg-brand-mark__lockup"
       assert source =~ ~s|~p"/images/sigra-logo-primary.svg"|
       assert source =~ ~s|~p"/images/sigra-logo-primary-dark.svg"|
-      assert source =~ ~s|width="188"|
-      assert source =~ ~s|height="54"|
+      assert source =~ ~s|width="96"|
+      assert source =~ ~s|height="39"|
       refute source =~ "sg-brand-mark__word"
       refute source =~ "sg-brand-mark__core"
       assert source =~ "branding_link(@admin_scope)"
@@ -334,18 +334,20 @@ defmodule Sigra.Install.Features.AdminTest do
       assert source_order?(bottom_nav, "overview_link(@admin_scope)", "users_link(@admin_scope)")
     end
 
-    test "admin logo templates are cropped path-only lockups" do
-      for path <- [
-            "priv/templates/sigra.install/admin/sigra-logo-primary.svg",
-            "priv/templates/sigra.install/admin/sigra-logo-primary-dark.svg"
+    test "admin logo templates are the book's path-only lockups with one title" do
+      for {path, book_path} <- [
+            {"priv/templates/sigra.install/admin/sigra-logo-primary.svg",
+             "brand/assets/logo/sigra-lockup-light.svg"},
+            {"priv/templates/sigra.install/admin/sigra-logo-primary-dark.svg",
+             "brand/assets/logo/sigra-lockup-dark.svg"}
           ] do
         source = File.read!(path)
 
-        assert source =~ ~s(viewBox="20 220 2361 1000")
-        assert source =~ "Space Grotesk v2.0"
+        assert source =~ ~s(viewBox="#{brand_view_box(book_path)}")
         assert source =~ "<path"
         refute source =~ "<text"
         refute source =~ "font-family"
+        assert length(String.split(source, "<title>sigra</title>")) == 2
       end
     end
 
@@ -595,6 +597,15 @@ defmodule Sigra.Install.Features.AdminTest do
 
     assert is_binary(hex), "brand/tokens.json has no color at #{path}"
     hex
+  end
+
+  # The `viewBox` of a pinned brand book SVG, read at run time so a shipped copy is
+  # compared with the book rather than with a literal.
+  defp brand_view_box(path) do
+    case Regex.run(~r/viewBox="([^"]+)"/, File.read!(path), capture: :all_but_first) do
+      [view_box] -> view_box
+      nil -> flunk("#{path} has no viewBox")
+    end
   end
 
   # The value of one custom property inside a block, whitespace-collapsed and
