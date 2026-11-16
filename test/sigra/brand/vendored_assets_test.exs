@@ -20,6 +20,8 @@ defmodule Sigra.Brand.VendoredAssetsTest do
 
   use ExUnit.Case, async: true
 
+  alias Sigra.Install.Features.Admin
+
   @root Path.expand("../../..", __DIR__)
   @fonts_dir "test/example/priv/static/assets/fonts"
 
@@ -50,6 +52,12 @@ defmodule Sigra.Brand.VendoredAssetsTest do
     "--sg-font-sans" => "'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
     "--sg-font-mono" => "'Red Hat Mono', ui-monospace, 'SF Mono', Consolas, monospace"
   }
+
+  # The installer ships text only (BTOK-06): the stylesheet template carries no
+  # font-face rule and nothing under the templates directory is a font or icon.
+  @templates_dir "priv/templates/sigra.install"
+  @admin_css_template "#{@templates_dir}/admin/sigra_admin.css"
+  @binary_exts ~w(.woff .woff2 .ttf .otf .ico)
 
   # sha256 of the demo's root favicon.ico (152 bytes, 64px PNG) at the start of
   # Phase 261, computed with `shasum -a 256`. The root icon is left alone.
@@ -187,13 +195,69 @@ defmodule Sigra.Brand.VendoredAssetsTest do
     end
   end
 
+  describe "installer ships text only" do
+    test "every Admin.files/1 entry is the :eex kind" do
+      files = Admin.files(otp_app: :my_app, web_module: "MyAppWeb")
+
+      # Non-vacuous: the list really is the admin feature's, stylesheet entry included.
+      assert {:eex, "admin/sigra_admin.css", "priv/static/assets/sigra_admin.css"} in files
+      assert file_kind_violations(files) == []
+    end
+
+    test "a planted non-eex file entry is reported by the file-kind guard" do
+      planted = [
+        {:eex, "admin/sigra_admin.css", "priv/static/assets/sigra_admin.css"},
+        {:binary, "admin/fonts/sans.woff2", "priv/static/assets/fonts/sans.woff2"}
+      ]
+
+      assert file_kind_violations(planted) ==
+               [{:binary, "admin/fonts/sans.woff2", "priv/static/assets/fonts/sans.woff2"}]
+    end
+
+    test "no font or icon binary lives under the installer templates" do
+      paths = template_paths()
+
+      # Non-vacuous: the walk really sees the installer templates.
+      assert "admin/sigra_admin.css" in paths
+      assert binary_asset_paths(paths) == []
+    end
+
+    test "a planted font or icon path is reported by the binary-asset guard, whatever its case" do
+      planted = ["admin/sigra_admin.css", "admin/fonts/sans.woff2", "core/Favicon.ICO", "a/b.ttf"]
+
+      assert binary_asset_paths(planted) ==
+               ["admin/fonts/sans.woff2", "core/Favicon.ICO", "a/b.ttf"]
+    end
+
+    test "sigra_admin.css ships no font-face rule" do
+      css = @root |> Path.join(@admin_css_template) |> File.read!()
+
+      # Non-vacuous: this is the real stylesheet, not an empty or missing read.
+      assert String.contains?(css, ".sg-admin-shell")
+      assert font_face_violations(css) == []
+    end
+
+    test "a planted font-face rule is reported by the stylesheet guard" do
+      css = ".sg-btn { color: red; }\n@font-face { font-family: X; src: url('/x.woff2'); }\n"
+
+      assert font_face_violations(css) == [:font_face]
+    end
+
+    test "prose that names the at-rule inside a comment is not a font-face rule" do
+      css =
+        "/* hosts add their own @font-face rules; none ships here */\n.sg-btn { color: red; }\n"
+
+      assert font_face_violations(css) == []
+    end
+  end
+
   # -- pure helpers ----------------------------------------------------------
 
   # Violations of the Sigra-owned example stylesheet contract (BTOK-06), as a list
   # of atoms; `[]` is clean. Block comments are stripped first, so prose that
   # names the at-rule is not a rule. Pure, so planted strings run the same code.
   defp brand_css_violations(css) do
-    stripped = Regex.replace(~r{/\*.*?\*/}s, css, "")
+    stripped = strip_comments(css)
     faces = ~r/@font-face\s*\{([^}]*)\}/ |> Regex.scan(stripped) |> Enum.map(&List.last/1)
     rest = Regex.replace(~r/@font-face\s*\{[^}]*\}/, stripped, "")
 
@@ -207,6 +271,36 @@ defmodule Sigra.Brand.VendoredAssetsTest do
 
     for {kind, true} <- checks, do: kind
   end
+
+  # Installer guards. Pure, so the planted controls call the same functions the real
+  # assertions call.
+
+  # Entries of a feature's `files/1` list that are not the text-only `{:eex, src, target}`
+  # kind (the installer has no binary kind).
+  defp file_kind_violations(files), do: Enum.reject(files, &match?({:eex, _src, _target}, &1))
+
+  # Paths with a font or icon binary extension, compared case-insensitively.
+  defp binary_asset_paths(paths) do
+    Enum.filter(paths, &(&1 |> Path.extname() |> String.downcase() |> Kernel.in(@binary_exts)))
+  end
+
+  # `[:font_face]` when a comment-stripped stylesheet declares the at-rule.
+  defp font_face_violations(css) do
+    if String.contains?(strip_comments(css), "@font-face"), do: [:font_face], else: []
+  end
+
+  # Regular files under the installer templates, relative to that directory.
+  defp template_paths do
+    templates = Path.join(@root, @templates_dir)
+
+    templates
+    |> Path.join("**/*")
+    |> Path.wildcard(match_dot: true)
+    |> Enum.filter(&File.regular?/1)
+    |> Enum.map(&Path.relative_to(&1, templates))
+  end
+
+  defp strip_comments(css), do: Regex.replace(~r{/\*.*?\*/}s, css, "")
 
   # Every `url(...)` in one face body points under /assets/fonts/, and there is one.
   defp local_font_urls?(face) do
