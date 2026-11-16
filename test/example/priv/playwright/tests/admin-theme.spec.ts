@@ -1,12 +1,203 @@
 import AxeBuilder from "@axe-core/playwright";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { contrastRatio } from "../helpers/brandContrast";
 import { assertBrandFontsLoaded } from "../helpers/brandFonts";
-import { brandTokensJson, tokenValue } from "../helpers/brandSource";
+import { brandTokensJson, repoRoot, tokenValue } from "../helpers/brandSource";
 import { TEST_PASSWORD } from "../helpers/fixtures";
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+
+interface IcoEntry {
+  size: number;
+  png: Buffer;
+}
+
+interface InkRegion {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+interface InkBox {
+  box: InkRegion | null;
+  inkCount: number;
+  columns: number[];
+  colorsByRegion: Record<"square" | "stem" | "other", string[]>;
+  otherInkRows: number[];
+  antialiasedRows: number[];
+  fullAlphaColors: string[];
+}
+
+function parseIco(bytes: Buffer): IcoEntry[] {
+  if (bytes.length < 6 || bytes.readUInt16LE(0) !== 0 || bytes.readUInt16LE(2) !== 1) {
+    throw new Error("Expected a valid ICO header");
+  }
+
+  const entryCount = bytes.readUInt16LE(4);
+  if (entryCount === 0 || bytes.length < 6 + entryCount * 16) {
+    throw new Error("ICO directory is empty or truncated");
+  }
+
+  return Array.from({ length: entryCount }, (_, index) => {
+    const entryOffset = 6 + index * 16;
+    const width = bytes.readUInt8(entryOffset) || 256;
+    const height = bytes.readUInt8(entryOffset + 1) || 256;
+    const imageByteLength = bytes.readUInt32LE(entryOffset + 8);
+    const imageOffset = bytes.readUInt32LE(entryOffset + 12);
+    const imageEnd = imageOffset + imageByteLength;
+    if (imageOffset < 6 + entryCount * 16 || imageEnd > bytes.length) {
+      throw new Error(`ICO ${width}x${height} entry points outside the file`);
+    }
+    if (width !== height) throw new Error(`Expected a square ICO entry, got ${width}x${height}`);
+
+    return { size: width, png: bytes.subarray(imageOffset, imageEnd) };
+  });
+}
+
+function sha256(bytes: Buffer): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function readBrandIcon(name: string): Buffer {
+  return readFileSync(join(repoRoot(), "brand", "assets", "icon", name));
+}
+
+function pngDataUrl(bytes: Buffer): string {
+  return `data:image/png;base64,${bytes.toString("base64")}`;
+}
+
+function svgDataUrl(bytes: Buffer): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(bytes.toString("utf8"))}`;
+}
+
+function declaredSvgSize(bytes: Buffer): { width: number; height: number } {
+  const openingTag = /^<svg\b[^>]*>/s.exec(bytes.toString("utf8"))?.[0];
+  const width = openingTag && /\bwidth="(\d+)"/.exec(openingTag)?.[1];
+  const height = openingTag && /\bheight="(\d+)"/.exec(openingTag)?.[1];
+  if (!width || !height) throw new Error("Favicon SVG must declare its size");
+  return { width: Number(width), height: Number(height) };
+}
+
+async function drawToPixels(
+  page: Page,
+  source: string,
+  width: number,
+  height: number,
+): Promise<number[]> {
+  return page.evaluate(
+    ({ dataUrl, drawWidth, drawHeight }) =>
+      new Promise<number[]>((resolve, reject) => {
+        const image = new Image();
+        image.onerror = () => reject(new Error("Could not decode favicon image"));
+        image.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = drawWidth;
+          canvas.height = drawHeight;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          if (!context) {
+            reject(new Error("Canvas 2D context is unavailable"));
+            return;
+          }
+          context.drawImage(image, 0, 0, drawWidth, drawHeight);
+          resolve(Array.from(context.getImageData(0, 0, drawWidth, drawHeight).data));
+        };
+        image.src = dataUrl;
+      }),
+    { dataUrl: source, drawWidth: width, drawHeight: height },
+  );
+}
+
+function inkBox(pixels: number[], width: number, height: number): InkBox {
+  if (pixels.length !== width * height * 4) {
+    throw new Error(`Expected ${width}x${height} RGBA pixels`);
+  }
+
+  const regions: Record<"square" | "stem", InkRegion> =
+    width === 16 && height === 16
+      ? {
+          square: { left: 6, top: 1, right: 10, bottom: 5 },
+          stem: { left: 6, top: 7, right: 10, bottom: 15 },
+        }
+      : width === 32 && height === 32
+        ? {
+            square: { left: 12, top: 2, right: 20, bottom: 10 },
+            stem: { left: 12, top: 13, right: 20, bottom: 30 },
+          }
+        : (() => {
+            throw new Error(`No expected favicon grid for ${width}x${height}`);
+          })();
+  const box: InkRegion = {
+    left: width,
+    top: height,
+    right: 0,
+    bottom: 0,
+  };
+  let inkCount = 0;
+  let hasInk = false;
+  const columns = new Set<number>();
+  const otherInkRows = new Set<number>();
+  const antialiasedRows = new Set<number>();
+  const fullAlphaColors = new Set<string>();
+  const colorsByRegion = {
+    square: new Set<string>(),
+    stem: new Set<string>(),
+    other: new Set<string>(),
+  };
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      const [red, green, blue, alpha] = pixels.slice(offset, offset + 4);
+      if (alpha === 0) continue;
+
+      hasInk = true;
+      inkCount += 1;
+      columns.add(x);
+      box.left = Math.min(box.left, x);
+      box.top = Math.min(box.top, y);
+      box.right = Math.max(box.right, x + 1);
+      box.bottom = Math.max(box.bottom, y + 1);
+      const color = `#${[red, green, blue]
+        .map((channel) => channel.toString(16).padStart(2, "0"))
+        .join("")
+        .toUpperCase()}`;
+      const region = (Object.entries(regions) as ["square" | "stem", InkRegion][]).find(
+        ([, bounds]) =>
+          x >= bounds.left &&
+          x < bounds.right &&
+          y >= bounds.top &&
+          y < bounds.bottom,
+      )?.[0];
+      if (region) {
+        colorsByRegion[region].add(color);
+      } else {
+        colorsByRegion.other.add(color);
+        otherInkRows.add(y);
+      }
+      if (alpha < 255) antialiasedRows.add(y);
+      if (alpha === 255) fullAlphaColors.add(color);
+    }
+  }
+
+  return {
+    box: hasInk ? box : null,
+    inkCount,
+    columns: [...columns].sort((left, right) => left - right),
+    colorsByRegion: {
+      square: [...colorsByRegion.square].sort(),
+      stem: [...colorsByRegion.stem].sort(),
+      other: [...colorsByRegion.other].sort(),
+    },
+    otherInkRows: [...otherInkRows].sort((left, right) => left - right),
+    antialiasedRows: [...antialiasedRows].sort((left, right) => left - right),
+    fullAlphaColors: [...fullAlphaColors].sort(),
+  };
+}
 
 async function waitForLiveViewReady(page: Page) {
   await page.waitForSelector("[data-phx-session].phx-connected", {
@@ -1040,6 +1231,184 @@ test.describe("admin theme switch", () => {
         65,
       );
     }
+  });
+
+  test("favicon links render on Sigra-owned pages only", async ({ page }) => {
+    await logInAsPlatformAdmin(page);
+    await page.goto("/admin");
+    await waitForLiveViewReady(page);
+
+    const links = await page.locator("link[rel=icon]").evaluateAll((elements) =>
+      elements.map((element) => ({
+        href: element.getAttribute("href"),
+        sizes: element.getAttribute("sizes"),
+        type: element.getAttribute("type"),
+      })),
+    );
+    expect(links).toEqual([
+      {
+        href: "/images/sigra-favicon.ico",
+        sizes: "16x16 32x32",
+        type: null,
+      },
+      { href: "/favicon.svg", sizes: null, type: "image/svg+xml" },
+    ]);
+
+    await page.context().clearCookies();
+    await page.goto("/users/log_in");
+    await expect(page.locator("link[rel=icon]")).toHaveCount(0);
+  });
+
+  test("favicon assets are the book bytes and root favicon stays unchanged", async ({
+    page,
+  }) => {
+    const bookSvg = readBrandIcon("favicon.svg");
+    const bookIco = readBrandIcon("favicon.ico");
+    const rootFavicon = readFileSync(
+      join(repoRoot(), "test", "example", "priv", "static", "favicon.ico"),
+    );
+
+    const svgResponse = await page.request.get("/favicon.svg");
+    expect(svgResponse.status()).toBe(200);
+    const servedSvg = await svgResponse.body();
+    expect(sha256(servedSvg)).toBe(sha256(bookSvg));
+    expect(servedSvg).toEqual(bookSvg);
+
+    const icoResponse = await page.request.get("/images/sigra-favicon.ico");
+    expect(icoResponse.status()).toBe(200);
+    const servedIco = await icoResponse.body();
+    expect(sha256(servedIco)).toBe(sha256(bookIco));
+    expect(servedIco).toEqual(bookIco);
+
+    const rootResponse = await page.request.get("/favicon.ico");
+    expect(rootResponse.status()).toBe(200);
+    const servedRootFavicon = await rootResponse.body();
+    expect(servedRootFavicon).toEqual(rootFavicon);
+  });
+
+  test("favicon renders pixel-exact at 16px and 32px and is distinct from the retired mark", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+
+    const expectedRegions = {
+      16: {
+        box: { left: 6, top: 1, right: 10, bottom: 15 },
+        square: "#C2410C",
+        stem: "#1F1A17",
+        inkCount: 48,
+      },
+      32: {
+        box: { left: 12, top: 2, right: 20, bottom: 30 },
+        square: "#C2410C",
+        stem: "#1F1A17",
+        inkCount: 200,
+      },
+    } as const;
+    const expectExactGrid = (pixels: number[], size: 16 | 32, label: string) => {
+      const result = inkBox(pixels, size, size);
+      const expected = expectedRegions[size];
+      expect(result.box, `${label}: ${size}px drawn grid`).toEqual(expected.box);
+      expect(result.inkCount, `${label}: ${size}px grid ink count`).toBe(
+        expected.inkCount,
+      );
+      expect(result.colorsByRegion.square, `${label}: square pixels`).toEqual([
+        expected.square,
+      ]);
+      expect(result.colorsByRegion.stem, `${label}: stem pixels`).toEqual([
+        expected.stem,
+      ]);
+      expect(result.colorsByRegion.other, `${label}: pixels outside grid`).toEqual(
+        [],
+      );
+      expect(result.antialiasedRows, `${label}: fully opaque grid`).toEqual([]);
+      expect(result.fullAlphaColors, `${label}: brand colors`).toEqual([
+        "#1F1A17",
+        "#C2410C",
+      ]);
+    };
+
+    const icoBytes = readBrandIcon("favicon.ico");
+    const icoEntries = parseIco(icoBytes);
+    expect(icoEntries.map(({ size }) => size).sort((a, b) => a - b)).toEqual([
+      16, 32,
+    ]);
+    const ico16 = icoEntries.find(({ size }) => size === 16);
+    const ico32 = icoEntries.find(({ size }) => size === 32);
+    if (!ico16 || !ico32) throw new Error("Expected 16px and 32px ICO entries");
+
+    const ico16Pixels = await drawToPixels(page, pngDataUrl(ico16.png), 16, 16);
+    const ico32Pixels = await drawToPixels(page, pngDataUrl(ico32.png), 32, 32);
+    expectExactGrid(ico16Pixels, 16, "ICO");
+    expectExactGrid(ico32Pixels, 32, "ICO");
+
+    for (const size of [16, 32] as const) {
+      const assetBytes = readBrandIcon(`favicon-${size}-light.svg`);
+      expect(declaredSvgSize(assetBytes)).toEqual({ width: size, height: size });
+      const pixels = await drawToPixels(page, svgDataUrl(assetBytes), size, size);
+      expectExactGrid(pixels, size, `light SVG`);
+    }
+
+    const responsiveSvg = readBrandIcon("favicon.svg");
+    const responsive32 = await drawToPixels(
+      page,
+      svgDataUrl(responsiveSvg),
+      32,
+      32,
+    );
+    expectExactGrid(responsive32, 32, "responsive SVG");
+
+    const responsive16 = await drawToPixels(
+      page,
+      svgDataUrl(responsiveSvg),
+      16,
+      16,
+    );
+    const responsive16Result = inkBox(responsive16, 16, 16);
+    expect(responsive16Result.inkCount, "responsive SVG is non-blank").toBeGreaterThan(
+      0,
+    );
+    expect(responsive16Result.columns, "responsive SVG 16px ink columns").toEqual([
+      6, 7, 8, 9,
+    ]);
+    expect(
+      responsive16Result.antialiasedRows.length,
+      "responsive SVG has at most one antialiased row",
+    ).toBeLessThanOrEqual(1);
+    expect(
+      responsive16Result.fullAlphaColors,
+      "responsive SVG opaque colors stay on brand",
+    ).toEqual(["#1F1A17", "#C2410C"]);
+    expect(
+      responsive16Result.otherInkRows.every((row) =>
+        responsive16Result.antialiasedRows.includes(row),
+      ),
+      "responsive SVG ink outside the drawn grid is antialiased only",
+    ).toBe(true);
+
+    const rootResponse = await page.request.get("/favicon.ico");
+    expect(rootResponse.status()).toBe(200);
+    const rootBytes = await rootResponse.body();
+    const rootEntries = parseIco(rootBytes);
+    const rootPng = rootEntries[0]?.png;
+    if (!rootPng) throw new Error("Expected the retired root favicon image entry");
+    expect(sha256(rootBytes), "new ICO differs from the retired root favicon").not.toBe(
+      sha256(icoBytes),
+    );
+
+    const rootPixels = await drawToPixels(page, pngDataUrl(rootPng), 16, 16);
+    const differentPixelCount = Array.from({ length: 16 * 16 }, (_, index) => {
+      const offset = index * 4;
+      return rootPixels.slice(offset, offset + 4).some((channel, channelIndex) =>
+        channel !== ico16Pixels[offset + channelIndex],
+      );
+    }).filter(Boolean).length;
+    expect(differentPixelCount, "new and retired 16px pixels differ").toBeGreaterThan(
+      0,
+    );
+    expect(inkBox(ico16Pixels, 16, 16).inkCount, "new 16px render is non-blank").toBe(
+      48,
+    );
   });
 
   // BTOK-06 (Phase 261): with default tokens the admin shell takes the host's own
