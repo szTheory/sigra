@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { contrastRatio } from "../helpers/brandContrast";
+import { brandTokensJson } from "../helpers/brandSource";
 import { TEST_PASSWORD } from "../helpers/fixtures";
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 900 };
@@ -1338,15 +1339,15 @@ test.describe("admin theme switch", () => {
 
     // --- Dark mode: brand-strong text on brand-soft background (metric icon) ---
     // The .sg-metric__icon element uses background: --sg-color-brand-soft and
-    // color: --sg-color-brand-strong. In dark mode this is #fdba74 on rgba(243,90,16,0.16)
-    // composited against the dark panel background (#1f1d1a).
-    // We assert the CSS variable token values directly (reading :root values in dark context)
-    // rather than relying on computed element styles, which Chromium reports in oklab format
-    // with alpha that our contrastRatio() helper cannot composite reliably.
-    // The composited background is: alpha * brand-soft-rgb + (1-alpha) * panel-rgb
-    //   = 0.16 * rgb(243,90,16) + 0.84 * rgb(31,29,26) = rgb(65,39,24) ≈ L=0.040
-    // Brand-strong in dark (#fdba74 = rgb(253,186,116)) ≈ L=0.587
-    // Contrast ratio: (0.587+0.05)/(0.040+0.05) = 7.1:1 — passes AA (>= 4.5:1).
+    // color: --sg-color-brand-strong. Dark brand-strong text on the brand-soft
+    // tint, composited over the panel this page reports, must clear 4.5:1.
+    // We read the custom-property values on the shell in dark context directly
+    // rather than relying on computed element styles, which Chromium reports in
+    // oklab format with alpha that our contrastRatio() helper cannot composite
+    // reliably. The composited ground is
+    //   alpha * brand-soft-rgb + (1 - alpha) * panel-rgb
+    // and the ratio is computed from the values the page itself reports, so no
+    // colour literal is pinned here.
     const darkTokenPair = await page.evaluate(() => {
       const shell = document.querySelector(".sg-admin-shell");
       if (!shell) throw new Error("No .sg-admin-shell found");
@@ -1358,14 +1359,18 @@ test.describe("admin theme switch", () => {
       };
     });
 
-    // Assert the dark brand-strong token is the AA-compliant lightened value (#fdba74)
-    // This is the direct verification that the WCAG AA remediation from v1.34 is in place.
-    expect(darkTokenPair.brandStrong).toBe("#fdba74");
+    // The dark brand-strong token is the book's dark accent (kiln-bright in
+    // brand/tokens.json, color.dark). The expected hex is read from the book
+    // when the check runs; custom properties keep the case they were written
+    // in, so the comparison ignores case. Reading nothing fails the test.
+    const bookDarkBrandStrong =
+      brandTokensJson().color.dark["kiln-bright"].$value.hex;
+    expect(darkTokenPair.brandStrong.toLowerCase()).toBe(
+      bookDarkBrandStrong.toLowerCase(),
+    );
 
-    // Compute and assert the composited contrast ratio:
-    // brand-soft = rgba(243,90,16,0.16) — parse alpha and composite against panel (#1f1d1a)
-    // brand-strong = #fdba74
-    // Panel in dark = #1f1d1a = rgb(31,29,26)
+    // Composite the brand-soft tint (parse its alpha) over the panel the page
+    // reports, then assert the brand-strong text clears 4.5:1 on that ground.
     const brandSoftRgbaMatch = darkTokenPair.brandSoft.match(
       /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/,
     );
