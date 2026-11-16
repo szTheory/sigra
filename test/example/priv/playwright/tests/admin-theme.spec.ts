@@ -1207,7 +1207,6 @@ test.describe("admin theme switch", () => {
           topbarHeight: topbarRect.height,
         };
       }, theme);
-
       expect(geometry.paintedWidth, `${theme}: painted width`).toBeGreaterThanOrEqual(
         95.99,
       );
@@ -1389,14 +1388,15 @@ test.describe("admin theme switch", () => {
     const rootResponse = await page.request.get("/favicon.ico");
     expect(rootResponse.status()).toBe(200);
     const rootBytes = await rootResponse.body();
-    const rootEntries = parseIco(rootBytes);
-    const rootPng = rootEntries[0]?.png;
-    if (!rootPng) throw new Error("Expected the retired root favicon image entry");
+    const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(rootBytes.subarray(0, 8), "retired root favicon is a PNG payload").toEqual(
+      pngSignature,
+    );
     expect(sha256(rootBytes), "new ICO differs from the retired root favicon").not.toBe(
       sha256(icoBytes),
     );
 
-    const rootPixels = await drawToPixels(page, pngDataUrl(rootPng), 16, 16);
+    const rootPixels = await drawToPixels(page, pngDataUrl(rootBytes), 16, 16);
     const differentPixelCount = Array.from({ length: 16 * 16 }, (_, index) => {
       const offset = index * 4;
       return rootPixels.slice(offset, offset + 4).some((channel, channelIndex) =>
