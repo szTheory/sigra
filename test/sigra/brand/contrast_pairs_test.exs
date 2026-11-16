@@ -216,6 +216,18 @@ defmodule Sigra.Brand.ContrastPairsTest do
     }
   ]
 
+  # Colour expressions the evaluator knowingly cannot resolve, as `{selector, expression}`
+  # with a reason. Empty: every `color-mix()` and `rgba()` in the shipped stylesheet
+  # and in the example's admin chrome evaluates. An unresolved expression is a hole in
+  # the proof, so a new one must be fixed in the helper or justified here, and the
+  # check is exact in both directions, so a stale entry fails as hard as a new hole.
+  @unresolved_allowlist []
+
+  # The template holds 40 `color-mix()` call sites at the start of the phase and the
+  # focus-ring rewrite removed one, so at least 39 outermost expressions are scanned
+  # (the `rgba()` calls come on top). A broken extractor cannot pass on zero.
+  @min_template_expressions 39
+
   setup_all do
     css = CssContrast.read_css()
     blocks = CssContrast.blocks(css)
@@ -683,6 +695,139 @@ defmodule Sigra.Brand.ContrastPairsTest do
     end
   end
 
+  describe "fail-closed scan of every colour expression" do
+    test "the template stylesheet: every color-mix() and rgba() resolves in all four scopes",
+         %{css: css, blocks: blocks} do
+      scanned = CssContrast.color_expressions(css)
+
+      assert length(scanned) >= @min_template_expressions,
+             "scanned #{length(scanned)} expressions, expected at least #{@min_template_expressions}"
+
+      assert Enum.any?(scanned, fn {_selector, expression} -> expression =~ "color-mix(" end)
+      assert Enum.any?(scanned, fn {_selector, expression} -> expression =~ "rgba(" end)
+
+      report = unresolved_in_all_scopes(scanned, blocks)
+      print_unresolved("template stylesheet", scanned, report)
+
+      assert :ok =
+               CssContrast.check_unresolved(report, Enum.map(@unresolved_allowlist, &elem(&1, 0)))
+
+      assert unresolved_mismatch(report, @unresolved_allowlist) == %{unlisted: [], stale: []}
+    end
+
+    test "the example's admin chrome (rules naming .sg- in app.css) resolves in all four scopes",
+         %{app_css: app_css, blocks: blocks} do
+      scanned = CssContrast.color_expressions(app_css, selector_contains: ".sg-")
+
+      assert scanned != [], "no .sg- expression was scanned in app.css; the extraction is broken"
+
+      for {selector, _expression} <- scanned do
+        assert selector =~ ".sg-", "#{selector} was scanned but names no .sg- class"
+      end
+
+      report = unresolved_in_all_scopes(scanned, blocks)
+      print_unresolved("app.css .sg- rules", scanned, report)
+
+      assert :ok =
+               CssContrast.check_unresolved(report, Enum.map(@unresolved_allowlist, &elem(&1, 0)))
+
+      assert unresolved_mismatch(report, @unresolved_allowlist) == %{unlisted: [], stale: []}
+    end
+
+    test "demo-owned vt-* rules are out of scope: they are not scanned", %{app_css: app_css} do
+      everything = CssContrast.color_expressions(app_css)
+      admin = CssContrast.color_expressions(app_css, selector_contains: ".sg-")
+
+      assert length(everything) > length(admin),
+             "the .sg- filter removed nothing, so the demo's vt-* rules are being scanned"
+
+      refute Enum.any?(admin, fn {selector, _expression} -> not (selector =~ ".sg-") end)
+    end
+
+    test "a planted unresolvable expression is listed by selector and fails the exactness check",
+         %{blocks: blocks} do
+      planted = [
+        {".sg-planted", "color-mix(in oklch, #C2410C 50%, #FFFFFF)"},
+        {".sg-undefined", "color-mix(in oklab, var(--sg-not-a-token) 50%, #FFFFFF)"},
+        {".sg-fine", "rgba(21, 21, 21, 0.1)"}
+      ]
+
+      report = unresolved_in_all_scopes(planted, blocks)
+
+      assert report |> Enum.map(& &1.selector) |> Enum.uniq() |> Enum.sort() ==
+               [".sg-planted", ".sg-undefined"]
+
+      assert {:error, :allowlist_mismatch} = CssContrast.check_unresolved(report, [])
+
+      assert %{unlisted: [{".sg-planted", _}, {".sg-undefined", _}], stale: []} =
+               unresolved_mismatch(report, [])
+    end
+
+    test "a stale allowlist entry fails as hard as a new hole", %{blocks: blocks} do
+      report = unresolved_in_all_scopes([{".sg-fine", "rgba(21, 21, 21, 0.1)"}], blocks)
+
+      assert report == []
+      assert {:error, :allowlist_mismatch} = CssContrast.check_unresolved(report, [".sg-gone"])
+
+      assert %{unlisted: [], stale: [{".sg-gone", "rgba(1, 2, 3, 0.5)"}]} =
+               unresolved_mismatch(report, [{".sg-gone", "rgba(1, 2, 3, 0.5)", "stale"}])
+    end
+  end
+
+  describe "color_expressions/2" do
+    @scan_css """
+    .sg-a { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 1px color-mix(
+        in oklab,
+        rgba(1, 2, 3, 0.5) 50%,
+        transparent
+      ); }
+    @layer sg-components { .sg-b, .vt-b { background: color-mix(in oklab, #fff 10%, #000); } }
+    .vt-c { color: rgba(9, 9, 9, 0.9); }
+    /* .sg-d { color: rgba(7, 7, 7, 0.7); } */
+    .sg-e { color: rgb(1 2 3); border-color: hsl(10 20% 30%); }
+    .sg-f { color: color-mix(in oklab, #fff 10%, #000; }
+    """
+
+    test "returns each outermost colour call with its selector, nested calls once, comments excluded" do
+      assert CssContrast.color_expressions(@scan_css) |> Enum.map(&elem(&1, 0)) |> Enum.uniq() ==
+               [".sg-a", ".sg-b, .vt-b", ".vt-c", ".sg-e", ".sg-f"]
+
+      assert [{".sg-a", first}, {".sg-a", second} | _] = CssContrast.color_expressions(@scan_css)
+      assert first == "rgba(0, 0, 0, 0.1)"
+      assert second == "color-mix( in oklab, rgba(1, 2, 3, 0.5) 50%, transparent )"
+    end
+
+    test "selector_contains keeps only the rules whose selector list names the fragment" do
+      assert @scan_css
+             |> CssContrast.color_expressions(selector_contains: ".sg-")
+             |> Enum.map(&elem(&1, 0))
+             |> Enum.uniq() == [".sg-a", ".sg-b, .vt-b", ".sg-e", ".sg-f"]
+    end
+
+    test "other colour functions are returned too, so an unsupported one fails closed" do
+      expressions =
+        for {".sg-e", expression} <- CssContrast.color_expressions(@scan_css), do: expression
+
+      assert expressions == ["rgb(1 2 3)", "hsl(10 20% 30%)"]
+
+      assert [%{selector: ".sg-e", reason: reason}] =
+               [{".sg-e", "hsl(10 20% 30%)"}] |> CssContrast.unresolved_report()
+
+      assert reason =~ "hsl"
+    end
+
+    test "an unbalanced call is returned to the end of its rule, so it is reported, not dropped" do
+      assert [{".sg-f", expression}] =
+               @scan_css
+               |> CssContrast.color_expressions()
+               |> Enum.filter(&(elem(&1, 0) == ".sg-f"))
+
+      assert expression =~ "color-mix("
+
+      assert [%{selector: ".sg-f"}] = CssContrast.unresolved_report([{".sg-f", expression}])
+    end
+  end
+
   describe "rule_decls/2" do
     @planted_css """
     @layer sg-components {
@@ -995,6 +1140,43 @@ defmodule Sigra.Brand.ContrastPairsTest do
 
     assert row.ratio >= row.minimum,
            "#{where}: #{Float.round(row.ratio, 2)} is below #{row.minimum} (#{row.text} on #{row.ground})"
+  end
+
+  # -- colour expression scan ------------------------------------------------------
+
+  # Every expression resolved in all four scope combinations (two ways to show each
+  # theme), against the admin token map.
+  defp unresolved_in_all_scopes(expressions, blocks) do
+    scopes = Enum.flat_map(@themes, &CssContrast.scopes/1)
+
+    entries =
+      for scope <- scopes,
+          computed = CssContrast.computed(blocks, scope),
+          {selector, expression} <- expressions do
+        {selector, expression, computed}
+      end
+
+    CssContrast.unresolved_report(entries)
+  end
+
+  # Exact in both directions on `{selector, expression}` pairs: a new unresolved
+  # expression is `unlisted`, an allowlist entry that now resolves is `stale`.
+  defp unresolved_mismatch(report, allowlist) do
+    found = report |> Enum.map(&{&1.selector, &1.value}) |> Enum.uniq() |> Enum.sort()
+    listed = allowlist |> Enum.map(&{elem(&1, 0), elem(&1, 1)}) |> Enum.uniq() |> Enum.sort()
+
+    %{unlisted: found -- listed, stale: listed -- found}
+  end
+
+  defp print_unresolved(label, scanned, report) do
+    selectors = report |> Enum.map(& &1.selector) |> Enum.uniq() |> Enum.sort()
+
+    IO.puts(
+      "\nColour expressions scanned in the #{label}: #{length(scanned)}, " <>
+        "unresolved selectors: #{length(selectors)}"
+    )
+
+    for selector <- selectors, do: IO.puts("  unresolved: #{selector}")
   end
 
   # -- token-level pairs ---------------------------------------------------------
