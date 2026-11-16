@@ -1,6 +1,6 @@
 ---
 phase: 260-deterministic-output-before-catalog-and-png-park
-verified: 2026-11-16T19:13:35Z
+verified: 2026-11-16T19:32:20Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -63,7 +63,7 @@ covered_files:
   - "test/support/brand/catalog.ex"
   - "test/support/brand/css_gap.ex"
   - "test/support/brand/regen_guard.ex"
-covered_digest: "v4:sha256:acf768d5c40f63920f11d5543103c478b965858ac89937d1f25fd935b0f3fb96"
+covered_digest: "v4:sha256:7953c390c20b39dcb1946dffb128b4be548efa7786890b052fda01fb814835a1"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -85,7 +85,7 @@ advisory: []
 # Phase 260: Deterministic Output, Before Catalog and PNG Park, Verification Report
 
 **Phase Goal:** Generated output is byte-stable and verifiably in sync with its sources, the latent CSS defects are repaired, the "before" state of every in-scope screen is captured while output is still byte-identical to main, and the PNG-compare lanes are parked so later visual changes can merge.
-**Verified:** 2026-11-16T19:13:35Z
+**Verified:** 2026-11-16T19:32:20Z
 **Status:** passed (5/5 roadmap truths verified; the current-state dispositions below retain the documented non-blocking deviation and warnings)
 **Re-verification:** Yes — after Phase 261 changed covered source files
 
