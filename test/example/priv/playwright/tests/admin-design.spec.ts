@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { assertBrandFontsLoaded } from '../helpers/brandFonts';
 
 // Phase 185 (AUDIT-INFRA): admin-design board-snapshot spec.
 //
@@ -27,13 +28,13 @@ async function waitForLiveViewReady(page: Page) {
   await page.waitForSelector('[data-phx-session].phx-connected', {
     state: 'attached',
   });
-  // D-08: wait for the brand webfont so element heights are font-stable before
-  // capture. fonts.ready alone resolves instantly if the face is never requested
-  // (Pitfall 7), so we follow with a hard guard that fails loudly if the woff2
-  // 404'd or --font-sans didn't apply (T-197-06).
-  await page.evaluate(async () => { await (document as any).fonts.ready; });
-  const ok = await page.evaluate(() => (document as any).fonts.check('16px "Space Grotesk"'));
-  expect(ok, 'Space Grotesk must be loaded before snapshot').toBe(true);
+  // D-08: wait for the brand web fonts so element heights are font-stable before
+  // capture. fonts.ready alone resolves instantly if a face is never requested
+  // (Pitfall 7), and fonts.check() is vacuously true for a face that was never
+  // declared. So this guard forces the load of the two self-hosted book faces
+  // (Instrument Sans and Red Hat Mono) and fails loudly, naming the face, unless
+  // each has a FontFace entry with status "loaded" (T-197-06).
+  await assertBrandFontsLoaded(page);
 }
 
 /**
