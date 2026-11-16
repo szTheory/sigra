@@ -103,7 +103,7 @@ Light-mode values from `:root`. Dark overrides noted. All eight tones are kept a
 
 ## Type Scale
 
-Sizes follow a ~1.2 minor-third modular scale. Weights map exactly to the brand weight vocabulary.
+Sizes follow a ~1.2 minor-third modular scale. The book allows weights 400, 600 and 700 only, so the four weight tokens take those three values (`--sg-weight-semibold` and `--sg-weight-bold` share 700 and both names are kept). The two font tokens at the end of the table are theme-invariant: they are declared in the light `:root` only and never restated in a theme block. By default Sigra brings no typeface of its own; the book stack is opt-in.
 
 | Token | Value | Rationale | Brand Ref |
 |-------|-------|-----------|-----------|
@@ -126,6 +126,8 @@ Sizes follow a ~1.2 minor-third modular scale. Weights map exactly to the brand 
 | `--sg-tracking-tight` | `0` | No extra tracking; default for most body text | `admin-layer decision` |
 | `--sg-tracking-wide` | `0.04em` | Label and kicker text; slight spacing improves legibility at small sizes | `admin-layer decision` |
 | `--sg-tracking-wider` | `0.08em` | ALL-CAPS labels and overline elements | `admin-layer decision` |
+| `--sg-font-sans` | `inherit` | Default: the host's own typeface. A custom property set to `inherit` is unset at the root, so `.sg-admin-shell` falls back to inheriting the host's family, and form controls inherit it from the shell. Opt-in: `'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif`, the book stack, enabled by self-hosting the Instrument Sans woff2 file and setting this token on the admin shell. The installer ships no font binary and `sigra_admin.css` has no font-face rule | `font.sans` |
+| `--sg-font-mono` | `ui-monospace, 'SF Mono', Consolas, monospace` | Default: a system monospace stack for `.sg-code` and `code` in the admin, with ligatures off and a slashed zero where the face has one (this replaces the inherited sans those elements used before, a visible change covered by the minor-release policy). Opt-in: `'Red Hat Mono', ui-monospace, 'SF Mono', Consolas, monospace`, the book stack, enabled by self-hosting the Red Hat Mono woff2 file and setting this token on the admin shell. The installer ships no font binary and `sigra_admin.css` has no font-face rule. Red Hat Mono has no arrow glyphs, so no arrow appears inside code | `font.mono` |
 
 ---
 
@@ -260,7 +262,7 @@ Small named-value tokens for components that do not fit the regular spacing scal
 
 The `--sg-*` token set in this document is kept complete by automated CI guards (Phase 207 D-06 / D-07, PATH A):
 
-**Token completeness (D-06):** `scripts/ci/admin-token-completeness.sh` diffs the `--sg-*` custom properties defined in `:root` blocks of `sigra_admin.css` (both light and dark `@media (prefers-color-scheme: dark)`) against the backtick token names documented in this file. The guard fails CI on any divergence — undocumented token or stale doc row — making the documentation self-enforcing. Verified baseline: **110 unique `--sg-*` tokens** across both `:root` blocks exactly match the 110 documented backtick tokens.
+**Token completeness (D-06):** `scripts/ci/admin-token-completeness.sh` diffs the `--sg-*` custom properties defined in `:root` blocks of `sigra_admin.css` (both light and dark `@media (prefers-color-scheme: dark)`) against the backtick token names documented in this file. The guard fails CI on any divergence — undocumented token or stale doc row — making the documentation self-enforcing. Verified baseline: **112 unique `--sg-*` tokens** across both `:root` blocks exactly match the 112 documented backtick tokens.
 
 **Raw-hex conformance (CHECK 2):** `scripts/ci/admin-css-conformance.sh` CHECK 2 verifies that no raw hex colour literal appears outside a `:root` block. Fails CI on any violation.
 

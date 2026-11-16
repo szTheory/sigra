@@ -46,6 +46,14 @@
   --sg-weight-semibold: 700;
   --sg-weight-bold: 700;
 
+  /* Typeface. Theme-invariant, so declared here only and never restated in a
+   * theme block. Sans is the host's own face by default (inherit); mono is a
+   * system stack. This file ships no font file and no font-face rule: a host that
+   * wants the brand faces self-hosts them and sets both tokens (see the token
+   * reference). */
+  --sg-font-sans: inherit;
+  --sg-font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
+
   --sg-leading-tight: 1.1;
   --sg-leading-snug: 1.3;
   --sg-leading-normal: 1.5;
@@ -504,8 +512,26 @@
   }
 
   /* --------------------------------------------------------------------------
-   * ADMIN SHELL CHROME — brand mark lockup swap and the theme switch
+   * ADMIN SHELL CHROME — type, brand mark lockup swap and the theme switch
    * ------------------------------------------------------------------------*/
+  /* Type. `inherit` on a custom property is a CSS-wide keyword, so the sans token
+   * is unset by default and the usage-site fallback supplies the inheritance (the
+   * host's face). A host that sets the token gets its value. Controls do not
+   * inherit a family on their own, so they are told to. Code takes the mono token
+   * with ligatures off and a slashed zero (ignored by faces without one). */
+  .sg-admin-shell {
+    font-family: var(--sg-font-sans, inherit);
+  }
+  .sg-admin-shell :is(button, input, select, textarea) {
+    font-family: inherit;
+  }
+  .sg-code,
+  .sg-admin-shell code {
+    font-family: var(--sg-font-mono);
+    font-variant-ligatures: none;
+    font-feature-settings: "zero";
+  }
+
   .sg-brand-mark {
     display: inline-flex;
     align-items: center;
@@ -579,7 +605,7 @@
     padding: var(--sg-space-1);
     border-radius: var(--sg-radius-full);
     background: var(--sg-color-panel-alt);
-    box-shadow: var(--sg-elev-inset);
+    box-shadow: inset 0 0 0 1px var(--sg-color-control-edge);
   }
   html[data-sg-admin-js="true"] .sg-theme-switch {
     display: inline-flex;
@@ -786,7 +812,7 @@
   .sg-btn--secondary {
     background: var(--sg-color-panel);
     color: var(--sg-color-ink);
-    box-shadow: var(--sg-elev-inset);
+    box-shadow: inset 0 0 0 1px var(--sg-color-control-edge);
   }
 
   .sg-btn--ghost {
@@ -801,7 +827,7 @@
   .sg-btn--danger {
     background: transparent;
     color: var(--sg-color-risk);
-    box-shadow: var(--sg-elev-inset);
+    box-shadow: inset 0 0 0 1px var(--sg-color-control-edge);
   }
   .sg-btn--danger:hover {
     background: var(--sg-color-risk-soft);
@@ -1002,7 +1028,7 @@
     padding: var(--sg-space-2) var(--sg-space-3);
     border-radius: var(--sg-radius-sm);
     background: var(--sg-color-panel);
-    box-shadow: var(--sg-elev-inset);
+    box-shadow: inset 0 0 0 1px var(--sg-color-control-edge);
     cursor: pointer;
     font-size: var(--sg-text-sm);
   }
@@ -1066,7 +1092,7 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--sg-color-panel);
+    background: var(--sg-color-sunken);
     color: var(--sg-color-muted);
     font-size: var(--sg-text-xs);
     font-weight: var(--sg-weight-bold);
@@ -1079,6 +1105,7 @@
   .sg-table td,
   .sg-table th {
     border-bottom: 1px solid var(--sg-color-line);
+    font-variant-numeric: tabular-nums;
     padding: var(--sg-space-3) var(--sg-space-4);
     vertical-align: top;
   }

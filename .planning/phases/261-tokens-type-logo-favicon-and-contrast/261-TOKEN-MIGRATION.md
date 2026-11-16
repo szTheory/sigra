@@ -12,7 +12,7 @@ Cell vocabulary (the test reads exactly this):
 
 Disposition is one of `changed`, `kept, no book equivalent`, `forced`, `additive`, `deferred:261-04`. Source is the `brand/tokens.json` path, or the two named source-gap citations: dark selected `#33281F` is read from `brand.json contrastPairs[selected-row]` (the `tokens.json` file has no entry for it) and dark control edge `#8B7D72` is read from `BRAND.md control-edge` (the book states it in prose and in the contrast notes only). Each literal is held once and never invented.
 
-Plan 261-04 Task 3 flips the two `deferred:261-04` font rows to `additive` when it ships the declarations.
+The two font rows were `deferred:261-04` until plan 261-04 shipped their declarations; both now read `additive`, and the test compares their New light cell with the `:root` value (New dark is `n/a`: theme-invariant).
 
 ## Old to new table
 
@@ -60,8 +60,8 @@ Plan 261-04 Task 3 flips the two `deferred:261-04` font rows to `additive` when 
 | `--sg-color-current-tab` | none | `#9A3412` | none | `#F08A55` | color.secondary.kiln-deep / color.dark.kiln-bright | additive |
 | `--sg-color-sunken` | none | `#EFE9E1` | none | `#120E0C` | color.secondary.sunken-paper / color.code.ground-dark | additive |
 | `--sg-color-control-edge` | none | `#857569` | none | `#8B7D72` | color.secondary.control-edge; dark from BRAND.md control-edge | additive |
-| `--sg-font-sans` | none | `inherit` | none | n/a | font.sans (theme-invariant; light `:root` only; the host's typeface by default) | deferred:261-04 |
-| `--sg-font-mono` | none | `ui-monospace, 'SF Mono', Consolas, monospace` | none | n/a | font.mono (theme-invariant; light `:root` only; a system mono stack by default) | deferred:261-04 |
+| `--sg-font-sans` | none | `inherit` | none | n/a | font.sans (theme-invariant; light `:root` only; the host's typeface by default) | additive |
+| `--sg-font-mono` | none | `ui-monospace, 'SF Mono', Consolas, monospace` | none | n/a | font.mono (theme-invariant; light `:root` only; a system mono stack by default) | additive |
 
 ## Orange-family convergence
 
