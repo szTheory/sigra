@@ -42,6 +42,15 @@ defmodule Sigra.Brand.VendoredAssetsTest do
     OFL-RedHatMono.txt
   )
 
+  # The Sigra-owned example stylesheet (linked after app.css in the example root
+  # layout) and the one rule it may hold besides the two font-face rules: the
+  # opt-in font tokens, scoped to the admin shell. Values are the book's stacks.
+  @brand_css "test/example/priv/static/assets/css/sigra_admin_brand.css"
+  @brand_font_tokens %{
+    "--sg-font-sans" => "'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    "--sg-font-mono" => "'Red Hat Mono', ui-monospace, 'SF Mono', Consolas, monospace"
+  }
+
   # sha256 of the demo's root favicon.ico (152 bytes, 64px PNG) at the start of
   # Phase 261, computed with `shasum -a 256`. The root icon is left alone.
   @root_favicon "test/example/priv/static/favicon.ico"
@@ -115,7 +124,115 @@ defmodule Sigra.Brand.VendoredAssetsTest do
     end
   end
 
+  describe "example brand stylesheet" do
+    test "holds exactly two local font-face rules and one font-token rule on the admin shell" do
+      css = read_brand_css()
+
+      assert String.contains?(css, "@font-face")
+      assert brand_css_violations(css) == []
+    end
+
+    test "a header comment that names the at-rule is not counted as a font-face rule" do
+      css = "/* the @font-face rules below are self-hosted */\n" <> read_brand_css()
+
+      assert brand_css_violations(css) == []
+    end
+
+    test "a third font-face rule is reported" do
+      extra =
+        "@font-face { font-family: X; src: url('/assets/fonts/x.woff2'); font-display: swap; }"
+
+      assert :font_face_count in brand_css_violations(read_brand_css() <> extra)
+    end
+
+    test "a CDN source is reported" do
+      css =
+        String.replace(
+          read_brand_css(),
+          "/assets/fonts/instrument-sans-var.woff2",
+          "https://fonts.example.net/sans.woff2"
+        )
+
+      assert :font_url in brand_css_violations(css)
+      assert :remote_or_inline in brand_css_violations(css)
+    end
+
+    test "a base64 data URI source is reported" do
+      css =
+        String.replace(
+          read_brand_css(),
+          "/assets/fonts/red-hat-mono-var.woff2",
+          "data:font/woff2;base64,AAAA"
+        )
+
+      assert :font_url in brand_css_violations(css)
+      assert :remote_or_inline in brand_css_violations(css)
+    end
+
+    test "a face without font-display: swap is reported" do
+      css =
+        String.replace(read_brand_css(), "font-display: swap", "font-display: auto",
+          global: false
+        )
+
+      assert :font_display in brand_css_violations(css)
+    end
+
+    test "an extra rule or a changed token value is reported" do
+      real = read_brand_css()
+      narrowed = String.replace(real, "'Instrument Sans', system-ui", "'Instrument Sans'")
+
+      assert :rule_set in brand_css_violations(real <> ".sg-btn { color: red; }")
+      assert :rule_set in brand_css_violations(narrowed)
+    end
+  end
+
   # -- pure helpers ----------------------------------------------------------
+
+  # Violations of the Sigra-owned example stylesheet contract (BTOK-06), as a list
+  # of atoms; `[]` is clean. Block comments are stripped first, so prose that
+  # names the at-rule is not a rule. Pure, so planted strings run the same code.
+  defp brand_css_violations(css) do
+    stripped = Regex.replace(~r{/\*.*?\*/}s, css, "")
+    faces = ~r/@font-face\s*\{([^}]*)\}/ |> Regex.scan(stripped) |> Enum.map(&List.last/1)
+    rest = Regex.replace(~r/@font-face\s*\{[^}]*\}/, stripped, "")
+
+    checks = [
+      {:font_face_count, length(faces) != 2},
+      {:font_display, Enum.any?(faces, &(not Regex.match?(~r/font-display:\s*swap\s*;/, &1)))},
+      {:font_url, not Enum.all?(faces, &local_font_urls?/1)},
+      {:remote_or_inline, Regex.match?(~r{https?:|data:|@import|//}, stripped)},
+      {:rule_set, rules(rest) != [{".sg-admin-shell", @brand_font_tokens}]}
+    ]
+
+    for {kind, true} <- checks, do: kind
+  end
+
+  # Every `url(...)` in one face body points under /assets/fonts/, and there is one.
+  defp local_font_urls?(face) do
+    urls = ~r/url\(\s*['"]?([^'")\s]+)/ |> Regex.scan(face) |> Enum.map(&List.last/1)
+
+    urls != [] and Enum.all?(urls, &String.starts_with?(&1, "/assets/fonts/"))
+  end
+
+  # `[{selector, %{property => value}}]` for the plain rules left in the stylesheet.
+  defp rules(css) do
+    for [_whole, selector, body] <- Regex.scan(~r/([^{}]+)\{([^}]*)\}/, css) do
+      declarations =
+        body
+        |> String.split(";")
+        |> Enum.map(&String.trim/1)
+        |> Enum.reject(&(&1 == ""))
+        |> Map.new(fn declaration ->
+          [property, value] = String.split(declaration, ":", parts: 2)
+          {String.trim(property), String.trim(value)}
+        end)
+
+      {String.trim(selector), declarations}
+    end
+  end
+
+  defp read_brand_css, do: @root |> Path.join(@brand_css) |> File.read!()
 
   # `:ok` when the example copy has the same sha256 as the book source, otherwise
   # `{:mismatch, example_path}`. `contents` is `%{repo_relative_path => bytes}`.
