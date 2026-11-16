@@ -4,13 +4,13 @@ milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 261
 current_phase_name: Tokens, Type, Logo, Favicon and Contrast
-current_plan: 6
+current_plan: 7
 status: executing
-stopped_at: Completed 261-05-PLAN.md
-last_updated: "2026-11-16T00:44:33.461Z"
+stopped_at: Completed 261-06-PLAN.md
+last_updated: "2026-11-16T00:59:48.283Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: 09903262fa83a2967e6664932cc9f3f9940c62ac
+state_head: 3d6159dc798be6a83533c2b4b8f781b66fb008d8
 progress:
   total_phases: 5
   completed_phases: 2
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 261 — Tokens, Type, Logo, Favicon and Contrast
-Current Plan: 6
+Current Plan: 7
 Total Plans in Phase: 12
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 260 complete, transitioned to Phase 261
@@ -109,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-16T00:44:33.233Z
-Stopped at: Completed 261-05-PLAN.md
+Last session: 2026-11-16T00:59:48.040Z
+Stopped at: Completed 261-06-PLAN.md
 Resume file: None
 
 No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
@@ -160,6 +160,7 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 261 P03 | 8 min | 3 tasks | 8 files |
 | Phase 261 P04 | 6 min | 3 tasks | 7 files |
 | Phase 261 P05 | 4 min | 2 tasks | 12 files |
+| Phase 261 P06 | 12 min | 3 tasks | 2 files |
 
 ## Decisions
 
@@ -240,3 +241,6 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 261]: 261-04: control edges are split by role: interactive controls (secondary and danger buttons, filter chip, theme switch, example .sg-input and .sg-select) use --sg-color-control-edge; status pills, badges, list rows, notices, empty states and table rules keep the divider edge — The book forbids a divider-grade line as the only edge of a control. .sg-color-field__input and .sg-cmdk__trigger in app.css are controls too but were left to honour the plan's one-line app.css criterion; logged in deferred-items.md for Phase 262.
 - [Phase 261]: 261-05: the logo contract test carries its own small comment-stripped rule reader rather than promoting the private reader in css_contract_test.exs; the lockup check rejects any translate in transform, not only translateY(-2px)
 - [Phase 261]: 261-05: before/ catalog and MANIFEST.json retained untouched; verify_manifest re-hashes the committed directory against its own files map and pinned.css_sha256 has no live comparator
+- [Phase 261]: 261-06: rule_decls/2 merges every rule for a selector (later wins) instead of returning the first, and each state pair is bound to the real rule and the token it must declare — The .sg-code class is named by a font rule and a colour rule, so first-rule would miss the chip background; reading the declared expression and asserting it equals the UI-SPEC token makes a rule that drifts off its token fail by selector and property
+- [Phase 261]: 261-06: the tone and muted rows below 4.5 on sunken and selected are exactly light warn on each (4.30, 3.95), and the unresolved-colour allowlist is empty; both checks are exact in both directions — A new low pair or a new unresolved expression fails, and so does a stale entry; the allowlist is compared on selector and expression so an entry cannot cover a different colour under the same selector
+- [Phase 261]: 261-06: color_expressions/2 scans every CSS colour function and returns an unbalanced call to the end of its rule — The stylesheets use only color-mix and rgba today, but an unsupported or malformed colour must be reported as unresolved, never skipped, or the proof could pass on an expression it never evaluated
