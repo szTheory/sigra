@@ -872,6 +872,86 @@ defmodule Sigra.Test.Brand.CssContrast do
     end
   end
 
+  # -- rule declarations --------------------------------------------------------
+
+  @doc """
+  The declarations of the rules for one selector, as `%{property => value}`.
+
+  Every rule whose selector list contains `selector` exactly (after whitespace
+  collapse, so a selector wrapped over several lines matches) contributes, found
+  inside `@layer` and `@media` nesting too, and a later declaration replaces an
+  earlier one of the same property. That is deliberately a merge and not "the first
+  rule": a class such as `.sg-code` is named by a font rule and again by its colour
+  rule, and the proof wants both. Comments are stripped; values are whitespace
+  collapsed with no space just inside a parenthesis, so a multi-line `color-mix()`
+  reads as one line. An absent selector returns `%{}`, so a caller has to assert the
+  property it needs is there.
+  """
+  @spec rule_decls(String.t(), String.t()) :: %{String.t() => String.t()}
+  def rule_decls(css, selector) do
+    selector = collapse(selector)
+
+    css
+    |> rules()
+    |> Enum.filter(&(selector in &1.selectors))
+    |> Enum.reduce(%{}, &Map.merge(&2, property_map(&1.body)))
+  end
+
+  defp property_map(body) do
+    body
+    |> split_declarations(0, nil, [], [])
+    |> Enum.flat_map(&parse_declaration/1)
+    |> Map.new()
+  end
+
+  defp parse_declaration(declaration) do
+    with [name, value] <- String.split(declaration, ":", parts: 2),
+         name = String.trim(name),
+         value = normalize_value(value),
+         true <- name != "" and value != "" do
+      [{name, value}]
+    else
+      _other -> []
+    end
+  end
+
+  defp normalize_value(value) do
+    value = collapse(value)
+    value = Regex.replace(~r/\(\s+/, value, "(")
+    Regex.replace(~r/\s+\)/, value, ")")
+  end
+
+  # Splits on `;` outside parentheses and quotes (a `;` inside `content: ";"` or a
+  # data URL is part of the value).
+  defp split_declarations(<<>>, _depth, _in_quote, current, parts) do
+    Enum.reverse([finish_part(current) | parts])
+  end
+
+  defp split_declarations(<<byte, rest::binary>>, depth, in_quote, current, parts) do
+    cond do
+      in_quote == byte ->
+        split_declarations(rest, depth, nil, [byte | current], parts)
+
+      in_quote != nil ->
+        split_declarations(rest, depth, in_quote, [byte | current], parts)
+
+      byte in [?", ?'] ->
+        split_declarations(rest, depth, byte, [byte | current], parts)
+
+      byte == ?( ->
+        split_declarations(rest, depth + 1, nil, [byte | current], parts)
+
+      byte == ?) ->
+        split_declarations(rest, depth - 1, nil, [byte | current], parts)
+
+      byte == ?; and depth == 0 ->
+        split_declarations(rest, 0, nil, [], [finish_part(current) | parts])
+
+      true ->
+        split_declarations(rest, depth, nil, [byte | current], parts)
+    end
+  end
+
   # -- unresolved report --------------------------------------------------------
 
   @doc """

@@ -190,7 +190,7 @@ defmodule Sigra.Brand.ContrastPairsTest do
                      {ground, ground_selector, ground_value} <- @notice_grounds do
                    %{
                      id: "notice action #{state} on #{ground} notice",
-                     over: [@panel],
+                     over: [@panel, @page],
                      text: {text_selector, "color", text_value},
                      ground: {ground_selector, "background", ground_value}
                    }
