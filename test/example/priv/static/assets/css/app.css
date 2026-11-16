@@ -2014,7 +2014,7 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
   min-height: var(--sg-control-md);
   width: 100%;
   padding-inline: var(--sg-space-3);
-  border: 1px solid var(--sg-color-line-strong);
+  border: 1px solid var(--sg-color-control-edge);
   border-radius: var(--sg-radius-sm);
   background-color: var(--sg-color-panel);
   color: var(--sg-color-ink);
