@@ -161,17 +161,46 @@ async function expectActiveSwitchColours(page: Page, state: string) {
     .toHaveCSS("color", expected.text, THEME_RULE_TIMEOUT);
 }
 
+async function expectShellSurfaceTokens(page: Page, state: string) {
+  const surface = await page.locator(".sg-admin-shell").evaluate((shell) => {
+    const shellStyle = getComputedStyle(shell);
+    const probe = document.createElement("div");
+    probe.style.position = "fixed";
+    probe.style.opacity = "0";
+    probe.style.backgroundColor = shellStyle.getPropertyValue("--sg-color-subtle").trim();
+    probe.style.color = shellStyle.getPropertyValue("--sg-color-ink").trim();
+    document.body.append(probe);
+
+    const actualBackground = shellStyle.backgroundColor;
+    const actualColor = shellStyle.color;
+    const expectedBackground = getComputedStyle(probe).backgroundColor;
+    const expectedColor = getComputedStyle(probe).color;
+    probe.remove();
+
+    return { actualBackground, actualColor, expectedBackground, expectedColor };
+  });
+
+  expect.soft(surface.actualBackground, state + ": shell background matches --sg-color-subtle").toBe(
+    surface.expectedBackground,
+  );
+  expect.soft(surface.actualColor, state + ": shell foreground matches --sg-color-ink").toBe(
+    surface.expectedColor,
+  );
+}
+
 async function assertShippedThemeRules(page: Page, testInfo: TestInfo) {
   // System scheme: light, no explicit attribute (the first-visit default).
   await page.emulateMedia({ colorScheme: "light" });
   await setThemeAttribute(page, null);
   await expectLockups(page, "1", "0", "system light");
   await expectActiveSwitchColours(page, "system light");
+  await expectShellSurfaceTokens(page, "system light");
 
   // Explicit Light attribute.
   await setThemeAttribute(page, "light");
   await expectLockups(page, "1", "0", "explicit light");
   await expectActiveSwitchColours(page, "explicit light");
+  await expectShellSurfaceTokens(page, "explicit light");
   const lightPanel = await shellToken(page, "--sg-color-panel");
   await page.screenshot({ path: testInfo.outputPath("admin-light.png") });
 
@@ -179,6 +208,7 @@ async function assertShippedThemeRules(page: Page, testInfo: TestInfo) {
   await setThemeAttribute(page, "dark");
   await expectLockups(page, "0", "1", "explicit dark");
   await expectActiveSwitchColours(page, "explicit dark");
+  await expectShellSurfaceTokens(page, "explicit dark");
   const darkPanel = await shellToken(page, "--sg-color-panel");
   expect
     .soft(lightPanel, "explicit light resolves --sg-color-panel")
@@ -199,7 +229,19 @@ async function assertShippedThemeRules(page: Page, testInfo: TestInfo) {
   await page.emulateMedia({ colorScheme: "dark" });
   await expectLockups(page, "0", "1", "system dark");
   await expectActiveSwitchColours(page, "system dark");
-  await page.screenshot({ path: testInfo.outputPath("admin-system-dark.png") });
+  await expectShellSurfaceTokens(page, "system dark");
+  await expect(page.locator(".sg-admin-shell")).toBeVisible();
+  await expect(page.locator(".sg-admin-content")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "What do you need to do?" }),
+  ).toBeVisible();
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  await page.screenshot({
+    path: testInfo.outputPath("admin-system-dark.png"),
+    animations: "disabled",
+  });
 
   // Leave the page as it was loaded for the checks that follow.
   await page.emulateMedia({ colorScheme: null });
