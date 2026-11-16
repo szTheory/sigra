@@ -91,7 +91,7 @@ Recorded here so nobody "fixes" them silently. Each changes how copy reads or ho
 
 Semantic tones are all kept, not mapped to the book's Active green and ochre: the ember-parity assertion pins admin `risk`, `warn` and `ok` equal to the `sigra_auth.css` fallbacks and `sigra_auth.css` is not edited (ADR 005 decision 1). The book's status colors ship as the additive `--sg-status-*` tokens; pointing status pills at them is Phase 262.
 
-The additive tokens (`--sg-status-*`, `--sg-color-selected`, `--sg-color-selected-edge`, `--sg-color-current-tab`, `--sg-color-sunken`, `--sg-color-control-edge`) are defined and tested token to token only. They have no CSS consumer in this phase; consumers arrive in Phase 262.
+The additive tokens (`--sg-status-*`, `--sg-color-selected`, `--sg-color-selected-edge`, `--sg-color-current-tab`, `--sg-color-sunken`, `--sg-color-control-edge`) are defined and tested token to token. Plan 261-04 gave two of them a consumer: `--sg-color-sunken` is the table-header ground and `--sg-color-control-edge` is the edge of interactive controls. The other eight have no CSS consumer in this phase; consumers arrive in Phase 262.
 
 ## Not edited
 

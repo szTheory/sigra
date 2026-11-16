@@ -96,9 +96,12 @@
   --sg-color-info-soft: #eef2ff;
 
   /* Color — Kiln additions: status words, selected row, current tab, table
-   * header ground and control edge. Defined here and tested token to token; no
-   * rule consumes them yet. Each is a literal hex and is restated in the other
-   * three token blocks, never a var() alias, so it survives an explicit theme. */
+   * header ground and control edge. Each is a literal hex and is restated in the
+   * other three token blocks, never a var() alias, so it survives an explicit
+   * theme. Two have consumers so far: --sg-color-sunken (the table header) and
+   * --sg-color-control-edge (the edge of interactive controls). The rest are
+   * defined and tested token to token; their consumers arrive with the layout
+   * work. */
   --sg-status-active: #1D6B3C;
   --sg-status-unconfirmed: #7A5F00;
   --sg-status-locked: #7A5F00;

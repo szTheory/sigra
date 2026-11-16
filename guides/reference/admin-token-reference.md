@@ -48,7 +48,7 @@ The dark label on a Kiln Bright fill is Char `#17120F` (`--sg-color-on-brand`, 7
 
 ## Color — Kiln Additions
 
-Added by the Kiln migration. Each is a literal hex declared in all four token blocks (light `:root`, dark `@media`, explicit Light, explicit Dark), never a `var()` alias, so it survives an explicit theme. They are defined and tested token to token only: no rule in the stylesheet consumes them yet, and consumers arrive in Phase 262.
+Added by the Kiln migration. Each is a literal hex declared in all four token blocks (light `:root`, dark `@media`, explicit Light, explicit Dark), never a `var()` alias, so it survives an explicit theme. Two already have consumers: `--sg-color-sunken` is the table-header ground and `--sg-color-control-edge` is the edge of interactive controls (secondary and danger buttons, filter chips and the theme switch). The other eight are defined and tested token to token only, and their consumers arrive in Phase 262.
 
 | Token | Value | Rationale | Brand Ref |
 |-------|-------|-----------|-----------|
