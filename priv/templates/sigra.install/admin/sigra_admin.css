@@ -41,10 +41,10 @@
   --sg-text-xl: 1.875rem;
   --sg-text-2xl: clamp(1.6rem, 2.3vw, 2.4rem);
 
-  --sg-weight-regular: 450;
+  --sg-weight-regular: 400;
   --sg-weight-medium: 600;
   --sg-weight-semibold: 700;
-  --sg-weight-bold: 800;
+  --sg-weight-bold: 700;
 
   --sg-leading-tight: 1.1;
   --sg-leading-snug: 1.3;
@@ -56,15 +56,15 @@
   --sg-tracking-wider: 0.08em;
 
   /* Color — neutrals */
-  --sg-color-ink: #151515;
-  --sg-color-muted: #686868;
-  --sg-color-subtle: #f6f5f2;
+  --sg-color-ink: #1F1A17;
+  --sg-color-muted: #5F554D;
+  --sg-color-subtle: #F7F3EE;
   --sg-color-panel: #ffffff;
   --sg-color-panel-alt: #fbfaf7;
-  --sg-color-line: rgba(21, 21, 21, 0.1);
+  --sg-color-line: #DDD3C8;
   --sg-color-line-strong: rgba(21, 21, 21, 0.16);
 
-  /* Color — brand (burnt orange) */
+  /* Color — brand (Kiln) */
   --sg-color-brand: #c2410c;
   --sg-color-brand-strong: #9a3412;
   --sg-color-brand-solid: #9a3412;
@@ -75,7 +75,7 @@
   --sg-color-on-brand-solid: #ffffff;
   --sg-logo-rail-accent: #fdba74;
   --sg-logo-rail-ember: #c2410c;
-  --sg-logo-core: #9a3412;
+  --sg-logo-core: #1F1A17;
 
   /* Color — semantic status */
   --sg-color-risk: #b42318;
@@ -86,6 +86,21 @@
   --sg-color-ok-soft: #ecfdf3;
   --sg-color-info: #1d4ed8;
   --sg-color-info-soft: #eef2ff;
+
+  /* Color — Kiln additions: status words, selected row, current tab, table
+   * header ground and control edge. Defined here and tested token to token; no
+   * rule consumes them yet. Each is a literal hex and is restated in the other
+   * three token blocks, never a var() alias, so it survives an explicit theme. */
+  --sg-status-active: #1D6B3C;
+  --sg-status-unconfirmed: #7A5F00;
+  --sg-status-locked: #7A5F00;
+  --sg-status-deleting: #7A5F00;
+  --sg-status-suspended: #5F554D;
+  --sg-color-selected: #EADFD2;
+  --sg-color-selected-edge: #C2410C;
+  --sg-color-current-tab: #9A3412;
+  --sg-color-sunken: #EFE9E1;
+  --sg-color-control-edge: #857569;
 
   /* Radii */
   --sg-radius-xs: 0.375rem;
@@ -145,9 +160,14 @@
     opacity var(--sg-motion-tooltip) var(--sg-ease-out),
     transform var(--sg-motion-tooltip) var(--sg-ease-out);
 
-  /* Focus */
-  --sg-focus-ring: 0 0 0 3px
-    color-mix(in oklab, var(--sg-color-brand) 35%, transparent);
+  /* Focus: two layers. A page-ground gap of --sg-focus-ring-offset, then a 2px
+   * ring in the text-grade accent (Kiln Deep in Light, Kiln Bright in Dark), so
+   * the ring stays apart from a Kiln-filled button. It reads theme-variant
+   * tokens, so it is declared in all four token blocks (a var() resolves where it
+   * is declared). */
+  --sg-focus-ring:
+    0 0 0 var(--sg-focus-ring-offset) var(--sg-color-subtle),
+    0 0 0 calc(var(--sg-focus-ring-offset) + 2px) var(--sg-color-brand-strong);
   --sg-focus-ring-offset: 2px;
 
   /* Z-index ladder */
@@ -175,24 +195,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --sg-color-ink: #f4f1eb;
-    --sg-color-muted: #bdb5aa;
-    --sg-color-subtle: #171614;
-    --sg-color-panel: #1f1d1a;
+    --sg-color-ink: #F3EEE8;
+    --sg-color-muted: #B8ABA0;
+    --sg-color-subtle: #17120F;
+    --sg-color-panel: #221B17;
     --sg-color-panel-alt: #25221e;
-    --sg-color-line: rgba(255, 255, 255, 0.1);
+    --sg-color-line: #3A2F28;
     --sg-color-line-strong: rgba(255, 255, 255, 0.16);
+    /* Dark accent is Kiln Bright. The label on it is Char: white on Kiln Bright
+     * is 2.48:1, Char is 7.50:1. */
+    --sg-color-brand: #F08A55;
     --sg-color-brand-soft: rgba(243, 90, 16, 0.16);
-    --sg-color-brand-solid: #fdba74;
-    --sg-color-brand-fill-hover: #c74712;
-    --sg-color-brand-fill-active: #9a3412;
-    --sg-color-on-brand-solid: #151515;
-    --sg-logo-rail-ember: #f97316;
-    --sg-logo-core: #f4f1eb;
-    /* Dark-mode brand-strong: lightened to clear WCAG AA on dark brand-soft tint
-     * (~1.88:1 → >=4.5:1). Supersedes the scoped chip fix at the .sg-filter-chip
-     * block below. */
-    --sg-color-brand-strong: #fdba74;
+    --sg-color-brand-solid: #F08A55;
+    --sg-color-brand-fill-hover: #F4A27C;
+    --sg-color-brand-fill-active: #E07A45;
+    --sg-color-on-brand: #17120F;
+    --sg-color-on-brand-solid: #17120F;
+    --sg-logo-rail-ember: #F08A55;
+    --sg-logo-core: #F3EEE8;
+    /* Dark-mode brand-strong: Kiln Bright clears WCAG AA (4.5:1) on the dark
+     * grounds and on the dark brand-soft tint; the old lightened value is
+     * retired. */
+    --sg-color-brand-strong: #F08A55;
     /* Lighten tone text + backgrounds for dark mode so pills/rows keep WCAG AA
      * contrast (dark-mode tinted backgrounds need light tone text). */
     --sg-color-ok: #5dd1a0;
@@ -203,6 +227,19 @@
     --sg-color-warn-soft: rgba(245, 196, 81, 0.16);
     --sg-color-ok-soft: rgba(52, 211, 153, 0.16);
     --sg-color-info-soft: rgba(120, 150, 245, 0.16);
+    --sg-status-active: #86C99B;
+    --sg-status-unconfirmed: #D6B957;
+    --sg-status-locked: #D6B957;
+    --sg-status-deleting: #D6B957;
+    --sg-status-suspended: #B8ABA0;
+    --sg-color-selected: #33281F;
+    --sg-color-selected-edge: #F08A55;
+    --sg-color-current-tab: #F08A55;
+    --sg-color-sunken: #120E0C;
+    --sg-color-control-edge: #8B7D72;
+    --sg-focus-ring:
+      0 0 0 var(--sg-focus-ring-offset) var(--sg-color-subtle),
+      0 0 0 calc(var(--sg-focus-ring-offset) + 2px) var(--sg-color-brand-strong);
     --sg-elev-inset: inset 0 0 0 1px var(--sg-color-line);
     --sg-elev-1: 0 0 0 1px rgba(255, 255, 255, 0.09);
     --sg-elev-2: 0 0 0 1px rgba(255, 255, 255, 0.15);
@@ -234,22 +271,24 @@
    * prefers-color-scheme block above (a parity test pins both). */
   .sg-admin-shell[data-theme="light"],
   html[data-sg-admin-theme="light"] .sg-admin-shell {
-    --sg-color-ink: #151515;
-    --sg-color-muted: #686868;
-    --sg-color-subtle: #f6f5f2;
+    --sg-color-ink: #1F1A17;
+    --sg-color-muted: #5F554D;
+    --sg-color-subtle: #F7F3EE;
     --sg-color-panel: #ffffff;
     --sg-color-panel-alt: #fbfaf7;
-    --sg-color-line: rgba(21, 21, 21, 0.1);
+    --sg-color-line: #DDD3C8;
     --sg-color-line-strong: rgba(21, 21, 21, 0.16);
+    --sg-color-brand: #c2410c;
     --sg-color-brand-soft: #fff0e8;
     --sg-color-brand-strong: #9a3412;
     --sg-color-brand-solid: #9a3412;
     --sg-color-brand-fill-hover: #c74712;
     --sg-color-brand-fill-active: #9a3412;
+    --sg-color-on-brand: #ffffff;
     --sg-color-on-brand-solid: #ffffff;
     --sg-logo-rail-accent: #fdba74;
     --sg-logo-rail-ember: #c2410c;
-    --sg-logo-core: #9a3412;
+    --sg-logo-core: #1F1A17;
     --sg-color-risk: #b42318;
     --sg-color-risk-soft: #fff1f0;
     --sg-color-warn: #a15c00;
@@ -258,6 +297,19 @@
     --sg-color-ok-soft: #ecfdf3;
     --sg-color-info: #1d4ed8;
     --sg-color-info-soft: #eef2ff;
+    --sg-status-active: #1D6B3C;
+    --sg-status-unconfirmed: #7A5F00;
+    --sg-status-locked: #7A5F00;
+    --sg-status-deleting: #7A5F00;
+    --sg-status-suspended: #5F554D;
+    --sg-color-selected: #EADFD2;
+    --sg-color-selected-edge: #C2410C;
+    --sg-color-current-tab: #9A3412;
+    --sg-color-sunken: #EFE9E1;
+    --sg-color-control-edge: #857569;
+    --sg-focus-ring:
+      0 0 0 var(--sg-focus-ring-offset) var(--sg-color-subtle),
+      0 0 0 calc(var(--sg-focus-ring-offset) + 2px) var(--sg-color-brand-strong);
     --sg-elev-inset: inset 0 0 0 1px var(--sg-color-line);
     --sg-elev-1:
       0 0 0 1px rgba(21, 21, 21, 0.06), 0 1px 2px -1px rgba(21, 21, 21, 0.08),
@@ -273,21 +325,23 @@
 
   .sg-admin-shell[data-theme="dark"],
   html[data-sg-admin-theme="dark"] .sg-admin-shell {
-    --sg-color-ink: #f4f1eb;
-    --sg-color-muted: #bdb5aa;
-    --sg-color-subtle: #171614;
-    --sg-color-panel: #1f1d1a;
+    --sg-color-ink: #F3EEE8;
+    --sg-color-muted: #B8ABA0;
+    --sg-color-subtle: #17120F;
+    --sg-color-panel: #221B17;
     --sg-color-panel-alt: #25221e;
-    --sg-color-line: rgba(255, 255, 255, 0.1);
+    --sg-color-line: #3A2F28;
     --sg-color-line-strong: rgba(255, 255, 255, 0.16);
+    --sg-color-brand: #F08A55;
     --sg-color-brand-soft: rgba(243, 90, 16, 0.16);
-    --sg-color-brand-solid: #fdba74;
-    --sg-color-brand-fill-hover: #c74712;
-    --sg-color-brand-fill-active: #9a3412;
-    --sg-color-on-brand-solid: #151515;
-    --sg-logo-rail-ember: #f97316;
-    --sg-logo-core: #f4f1eb;
-    --sg-color-brand-strong: #fdba74;
+    --sg-color-brand-solid: #F08A55;
+    --sg-color-brand-fill-hover: #F4A27C;
+    --sg-color-brand-fill-active: #E07A45;
+    --sg-color-on-brand: #17120F;
+    --sg-color-on-brand-solid: #17120F;
+    --sg-logo-rail-ember: #F08A55;
+    --sg-logo-core: #F3EEE8;
+    --sg-color-brand-strong: #F08A55;
     --sg-color-ok: #5dd1a0;
     --sg-color-warn: #f5c451;
     --sg-color-risk: #f8a39c;
@@ -296,6 +350,19 @@
     --sg-color-warn-soft: rgba(245, 196, 81, 0.16);
     --sg-color-ok-soft: rgba(52, 211, 153, 0.16);
     --sg-color-info-soft: rgba(120, 150, 245, 0.16);
+    --sg-status-active: #86C99B;
+    --sg-status-unconfirmed: #D6B957;
+    --sg-status-locked: #D6B957;
+    --sg-status-deleting: #D6B957;
+    --sg-status-suspended: #B8ABA0;
+    --sg-color-selected: #33281F;
+    --sg-color-selected-edge: #F08A55;
+    --sg-color-current-tab: #F08A55;
+    --sg-color-sunken: #120E0C;
+    --sg-color-control-edge: #8B7D72;
+    --sg-focus-ring:
+      0 0 0 var(--sg-focus-ring-offset) var(--sg-color-subtle),
+      0 0 0 calc(var(--sg-focus-ring-offset) + 2px) var(--sg-color-brand-strong);
     --sg-elev-inset: inset 0 0 0 1px var(--sg-color-line);
     --sg-elev-1: 0 0 0 1px rgba(255, 255, 255, 0.09);
     --sg-elev-2: 0 0 0 1px rgba(255, 255, 255, 0.15);
