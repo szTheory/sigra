@@ -4,13 +4,13 @@ milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 261
 current_phase_name: Tokens, Type, Logo, Favicon and Contrast
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 261-07-PLAN.md
-last_updated: "2026-11-16T01:08:05.415Z"
+stopped_at: Completed 261-08-PLAN.md
+last_updated: "2026-11-16T01:55:14.126Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: 14ce309104cb928e26944f6099f934f563e561a4
+state_head: ed62f49bcc8e2192dcd59d68e7c310c340c3cda4
 progress:
   total_phases: 5
   completed_phases: 2
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 261 — Tokens, Type, Logo, Favicon and Contrast
-Current Plan: 8
+Current Plan: 9
 Total Plans in Phase: 12
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 260 complete, transitioned to Phase 261
@@ -109,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-16T01:08:05.010Z
-Stopped at: Completed 261-07-PLAN.md
+Last session: 2026-11-16T01:55:13.916Z
+Stopped at: Completed 261-08-PLAN.md
 Resume file: None
 
 No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
@@ -162,6 +162,7 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 261 P05 | 4 min | 2 tasks | 12 files |
 | Phase 261 P06 | 12 min | 3 tasks | 2 files |
 | Phase 261 P07 | 7 min | 3 tasks | 8 files |
+| Phase 261 P08 | 45 min | 3 tasks | 2 files |
 
 ## Decisions
 
@@ -247,3 +248,5 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 261]: 261-06: color_expressions/2 scans every CSS colour function and returns an unbalanced call to the end of its rule — The stylesheets use only color-mix and rgba today, but an unsupported or malformed colour must be reported as unresolved, never skipped, or the proof could pass on an expression it never evaluated
 - [Phase 261]: 261-07: Space Grotesk (woff2, @font-face, --font-sans override in the example app.css) is KEPT, and the three font guards assert Instrument Sans and Red Hat Mono through FontFace status — default.css feeds the --font-sans override to the html font of every Tasklane host element that is neither vt-* nor sg-*, so a grep cannot prove it dead; fonts.check is vacuously true for an undeclared face, so the guard forces the load and reads status, recording a rejected load() per face so the failure names it; the setup file only waits for fonts.ready
 - [Phase 261]: 261-07: Playwright pins read their expected value from the template stylesheet or brand/tokens.json through helpers that throw when the value is absent; the active theme-switch text expectation is state-aware (ink when light is shown, on-brand-solid when dark is shown) — A pin with a literal copy goes stale and a pin that reads nothing passes vacuously; the rules apply the dark text colour whenever dark is shown, which a throwaway Chromium run over the template stylesheet confirmed in 12 preference and state combinations
+- [Phase 261]: 261-08: the axe test reads its TestInfo from test.info() because the phase 230 and 260 contract tests pin the axe test declaration line verbatim — Same single analyze() result and annotation, no contract test edit
+- [Phase 261]: 261-08: the dark primary hover contrast test reads colours after the element's transitions settle; the 4.5 threshold is unchanged — The Kiln label changes from white to near-black across the theme switch, so a mid-transition frame measured 1.2 to 3.5
