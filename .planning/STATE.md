@@ -4,13 +4,13 @@ milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 261
 current_phase_name: Tokens, Type, Logo, Favicon and Contrast
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 261-01-PLAN.md
-last_updated: "2026-11-15T23:59:46.602Z"
+stopped_at: Completed 261-02-PLAN.md
+last_updated: "2026-11-16T00:08:26.360Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: 80d68d8c01aaae03f37ca8425f349a824c5716f1
+state_head: 1678536707898ff3eb3468d47ca0739ee252e51d
 progress:
   total_phases: 5
   completed_phases: 2
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 261 — Tokens, Type, Logo, Favicon and Contrast
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 12
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 260 complete, transitioned to Phase 261
@@ -109,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-15T23:59:46.414Z
-Stopped at: Completed 261-01-PLAN.md
+Last session: 2026-11-16T00:08:26.170Z
+Stopped at: Completed 261-02-PLAN.md
 Resume file: None
 
 No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
@@ -155,6 +155,7 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 260 P10 | 20 min | 2 tasks | 5 files |
 | Phase 260 P11 | 12 min | 3 tasks | 1 files |
 | Phase 261 P01 | 8 min | 3 tasks | 3 files |
+| Phase 261 P02 | 9 min | 3 tasks | 12 files |
 
 ## Decisions
 
@@ -226,3 +227,5 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 261]: Contrast helper computed/2 is a two-level cascade (root element, then shell element), not a flat merge — A var() is substituted where it is declared, so an alias declared only in :root stays at the :root value inside an explicit-Dark shell; the instrument must model that to catch the four-place footgun
 - [Phase 261]: Token-parity invariant 3 treats theme-variant as the dark @media token set closed over transitive :root aliases — An alias of an alias carries the same staleness; strict superset of the UI-SPEC wording with no false positive on the current stylesheet
 - [Phase 261]: Unresolved colours fail closed against an exact-match allowlist (currently empty) compared on unique selectors — A stale allowlist entry must fail as hard as a new hole, and one selector unresolved in several scopes costs one entry; extend the helper, not the allowlist
+- [Phase 261]: 261-02: sigra_owned_page?/1 matches /admin exactly or any path under /admin/ (not a bare string prefix), so a host route such as /administrator never gets Sigra's favicon; the ICO link precedes the SVG link
+- [Phase 261]: 261-02: the Sigra-owned example stylesheet sigra_admin_brand.css (two self-hosted font-face rules plus the opt-in font tokens on .sg-admin-shell) is linked after app.css on every page; only the favicon links are scoped to /admin pages
