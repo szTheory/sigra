@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { contrastRatio } from "../helpers/brandContrast";
-import { brandTokensJson } from "../helpers/brandSource";
+import { assertBrandFontsLoaded } from "../helpers/brandFonts";
+import { brandTokensJson, tokenValue } from "../helpers/brandSource";
 import { TEST_PASSWORD } from "../helpers/fixtures";
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 900 };
@@ -874,6 +875,195 @@ test.describe("admin theme switch", () => {
     expect(
       contrastRatio(styles.color, styles.background),
     ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // BTOK-03 (Phase 261): the SHOWN theme (the admin choice, or the OS scheme when
+  // the choice is System) decides the brand tokens, the focus ring and the lockup.
+  // Two of the six combinations are the ones a token restated in only some of its
+  // four declaration places breaks: OS dark with Light chosen, and OS light with
+  // Dark chosen. There the prefers-color-scheme block and the explicit block
+  // disagree, so a token missing from the explicit block shows the OS theme.
+  test("theme matrix: shown theme drives brand tokens, focus ring and lockup", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+    await page.goto("/admin");
+    await waitForLiveViewReady(page);
+
+    const lower = (value: string) => value.trim().toLowerCase();
+    // The ring assertion can only tell the themes apart if their grounds differ.
+    for (const name of ["--sg-color-subtle", "--sg-color-brand-strong"]) {
+      expect(lower(tokenValue("light", name)), `${name} differs per theme`).not.toBe(
+        lower(tokenValue("dark", name)),
+      );
+    }
+
+    let combinations = 0;
+    for (const os of ["light", "dark"] as const) {
+      for (const choice of ["light", "dark", "system"] as const) {
+        combinations += 1;
+        const label = `OS ${os}, admin choice ${choice}`;
+        const shown = choice === "system" ? os : choice;
+        const hidden = shown === "light" ? "dark" : "light";
+
+        await page.emulateMedia({ colorScheme: os });
+        await page.evaluate((next) => {
+          const shell = document.querySelector(".sg-admin-shell")!;
+          if (next === "system") {
+            document.documentElement.removeAttribute("data-sg-admin-theme");
+            shell.removeAttribute("data-theme");
+          } else {
+            document.documentElement.setAttribute("data-sg-admin-theme", next);
+            shell.setAttribute("data-theme", next);
+          }
+        }, choice);
+
+        const computed = await page.locator(".sg-admin-shell").evaluate((el) => {
+          const style = getComputedStyle(el);
+          return {
+            brand: style.getPropertyValue("--sg-color-brand"),
+            onBrand: style.getPropertyValue("--sg-color-on-brand"),
+            ring: style.getPropertyValue("--sg-focus-ring"),
+          };
+        });
+        expect(lower(computed.brand), `${label}: --sg-color-brand`).toBe(
+          lower(tokenValue(shown, "--sg-color-brand")),
+        );
+        expect(lower(computed.onBrand), `${label}: --sg-color-on-brand`).toBe(
+          lower(tokenValue(shown, "--sg-color-on-brand")),
+        );
+        expect(lower(computed.ring), `${label}: --sg-focus-ring gap layer`).toContain(
+          lower(tokenValue(shown, "--sg-color-subtle")),
+        );
+        expect(lower(computed.ring), `${label}: --sg-focus-ring ring layer`).toContain(
+          lower(tokenValue(shown, "--sg-color-brand-strong")),
+        );
+
+        // The lockup swap is a 140ms opacity transition: poll, never read at once.
+        await expect(
+          page.locator(`.sg-brand-mark__image--${shown}`),
+          `${label}: the ${shown} lockup is shown`,
+        ).toHaveCSS("opacity", "1");
+        await expect(
+          page.locator(`.sg-brand-mark__image--${hidden}`),
+          `${label}: the ${hidden} lockup is hidden`,
+        ).toHaveCSS("opacity", "0");
+      }
+    }
+
+    expect(combinations, "OS scheme (2) x admin choice (3)").toBe(6);
+  });
+
+  // BTOK-06 (Phase 261): with default tokens the admin shell takes the host's own
+  // face. `--sg-font-sans: inherit` is a CSS-wide keyword on a custom property, so
+  // the token is effectively unset and the usage-site fallback supplies the
+  // inheritance; that is subtle enough that the oracle is this computed-style
+  // probe, not the reasoning. The example's opt-in stylesheet is the only thing
+  // that makes the shell Instrument Sans.
+  test("font tokens: defaults inherit the host face and the example opts in", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+    await page.goto("/admin");
+    await waitForLiveViewReady(page);
+    await assertBrandFontsLoaded(page);
+
+    const families = () =>
+      page.evaluate(() => {
+        const family = (selector: string) =>
+          getComputedStyle(document.querySelector(selector)!).fontFamily;
+        const shell = document.querySelector(".sg-admin-shell")!;
+        return {
+          shell: family(".sg-admin-shell"),
+          parent: getComputedStyle(shell.parentElement!).fontFamily,
+          button: family("#font-probe-button"),
+          input: family("#font-probe-input"),
+          code: family("#font-probe-code"),
+        };
+      });
+
+    await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.id = "font-probe";
+      probe.innerHTML =
+        '<code class="sg-code" id="font-probe-code">0O</code>' +
+        '<button class="sg-btn" id="font-probe-button" type="button">Probe</button>' +
+        '<input id="font-probe-input" aria-label="probe" />';
+      document.querySelector(".sg-admin-shell")!.appendChild(probe);
+    });
+
+    try {
+      // With the opt-in stylesheet present the shell is Instrument Sans and
+      // differs from its parent, so the comparison below can tell the two apart.
+      const optedIn = await families();
+      expect(optedIn.shell.replace(/["']/g, "")).toMatch(/^Instrument Sans/);
+      expect(optedIn.shell, "opted in: the shell differs from its parent").not.toBe(
+        optedIn.parent,
+      );
+      expect(optedIn.code.replace(/["']/g, "")).toMatch(/^Red Hat Mono/);
+
+      // Default tokens: take the opt-in stylesheet off the page.
+      await page.evaluate(() => {
+        const link = document.querySelector(
+          'link[rel="stylesheet"][href*="sigra_admin_brand"]',
+        );
+        if (!link) throw new Error("the example opt-in stylesheet link is missing");
+        (window as unknown as { __brandLink: Element }).__brandLink = link;
+        link.remove();
+      });
+      const defaults = await families();
+      expect(defaults.shell, "default: the shell inherits the host face").toBe(
+        defaults.parent,
+      );
+      expect(defaults.button, "default: .sg-btn takes the shell face").toBe(defaults.shell);
+      expect(defaults.input, "default: an input takes the shell face").toBe(defaults.shell);
+      expect(defaults.code, "default: code.sg-code takes the system mono stack").toContain(
+        "ui-monospace",
+      );
+
+      // Restore the stylesheet and confirm the opt-in applies again.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            const link = (window as unknown as { __brandLink: HTMLLinkElement })
+              .__brandLink;
+            link.addEventListener("load", () => resolve(), { once: true });
+            document.head.appendChild(link);
+          }),
+      );
+      const restored = await families();
+      expect(restored.shell.replace(/["']/g, "")).toMatch(/^Instrument Sans/);
+      await assertBrandFontsLoaded(page);
+    } finally {
+      await page.evaluate(() => document.getElementById("font-probe")?.remove());
+    }
+  });
+
+  // UI Considerations: the topbar (96px lockup, Admin label, scope switcher,
+  // theme switch) must fit the smallest supported phone widths.
+  test("topbar does not overflow at 375 and 390 wide", async ({ page }) => {
+    await logInAsPlatformAdmin(page);
+
+    for (const width of [375, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/admin");
+      await waitForLiveViewReady(page);
+
+      const fit = await page.evaluate(() => {
+        const lockup = document.querySelector(".sg-brand-mark__image--light")!;
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          lockupWidth: lockup.getBoundingClientRect().width,
+        };
+      });
+      expect(fit.scrollWidth, `${width}px: no horizontal page overflow`).toBeLessThanOrEqual(
+        fit.innerWidth,
+      );
+      expect(fit.lockupWidth, `${width}px: the lockup keeps its 96px minimum`).toBeGreaterThanOrEqual(
+        96,
+      );
+    }
   });
 
   test("auth branding theme picker updates login and email previews", async ({
