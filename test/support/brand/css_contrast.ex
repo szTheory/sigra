@@ -952,6 +952,66 @@ defmodule Sigra.Test.Brand.CssContrast do
     end
   end
 
+  @doc """
+  Every outermost colour call in `css` with the selector of the rule that holds it,
+  whitespace-collapsed, comments excluded, in source order.
+
+  The calls are `color-mix()` and `rgba()`, plus every other CSS colour function
+  (`rgb()`, `hsl()`, `oklab()`, `oklch()`, `light-dark()` and the rest) so that one
+  `resolve_color/2` cannot evaluate is still returned and fails closed instead of
+  being skipped. A nested call is part of its outer expression, so `color-mix(in
+  oklab, rgba(...) 50%, transparent)` is one entry. A call whose parentheses never
+  balance is returned to the end of its rule, so it is reported as unresolved and
+  never dropped.
+
+  The selector is the rule's selector list joined with `", "`. Options:
+
+    * `:selector_contains` - keep only rules with at least one selector that
+      contains this text (for example `".sg-"`, the admin chrome in a stylesheet
+      that also holds demo-owned rules).
+  """
+  @spec color_expressions(String.t(), keyword()) :: [{String.t(), String.t()}]
+  def color_expressions(css, opts \\ []) do
+    fragment = Keyword.get(opts, :selector_contains)
+
+    css
+    |> rules()
+    |> Enum.filter(&selector_matches?(&1, fragment))
+    |> Enum.flat_map(fn rule ->
+      selector = Enum.join(rule.selectors, ", ")
+      rule.body |> collapse() |> scan_color_calls() |> Enum.map(&{selector, &1})
+    end)
+  end
+
+  defp selector_matches?(_rule, nil), do: true
+
+  defp selector_matches?(rule, fragment),
+    do: Enum.any?(rule.selectors, &String.contains?(&1, fragment))
+
+  defp scan_color_calls(text) do
+    pattern = ~r/\b(?:color-mix|rgba|rgb|hsla|hsl|hwb|oklab|oklch|lab|lch|light-dark|color)\(/
+
+    case Regex.run(pattern, text, return: :index) do
+      nil -> []
+      [{start, length}] -> scan_call(text, start, length)
+    end
+  end
+
+  defp scan_call(text, start, length) do
+    case closing_paren(text, start + length, 1) do
+      nil ->
+        [binary_part(text, start, byte_size(text) - start)]
+
+      close ->
+        rest_start = close + 1
+
+        [
+          binary_part(text, start, rest_start - start)
+          | scan_color_calls(binary_part(text, rest_start, byte_size(text) - rest_start))
+        ]
+    end
+  end
+
   # -- unresolved report --------------------------------------------------------
 
   @doc """
