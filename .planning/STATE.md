@@ -4,13 +4,13 @@ milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 261
 current_phase_name: Tokens, Type, Logo, Favicon and Contrast
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 261-02-PLAN.md
-last_updated: "2026-11-16T00:08:26.360Z"
+stopped_at: Completed 261-12-PLAN.md
+last_updated: "2026-11-16T00:13:52.410Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: 1678536707898ff3eb3468d47ca0739ee252e51d
+state_head: 8bd35fa4ae9322576d767c54583f019732acba08
 progress:
   total_phases: 5
   completed_phases: 2
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 261 — Tokens, Type, Logo, Favicon and Contrast
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 12
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 260 complete, transitioned to Phase 261
@@ -109,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-16T00:08:26.170Z
-Stopped at: Completed 261-02-PLAN.md
+Last session: 2026-11-16T00:13:52.185Z
+Stopped at: Completed 261-12-PLAN.md
 Resume file: None
 
 No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
@@ -156,6 +156,7 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 260 P11 | 12 min | 3 tasks | 1 files |
 | Phase 261 P01 | 8 min | 3 tasks | 3 files |
 | Phase 261 P02 | 9 min | 3 tasks | 12 files |
+| Phase 261 P12 | 3 min | 2 tasks | 5 files |
 
 ## Decisions
 
@@ -229,3 +230,4 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 261]: Unresolved colours fail closed against an exact-match allowlist (currently empty) compared on unique selectors — A stale allowlist entry must fail as hard as a new hole, and one selector unresolved in several scopes costs one entry; extend the helper, not the allowlist
 - [Phase 261]: 261-02: sigra_owned_page?/1 matches /admin exactly or any path under /admin/ (not a bare string prefix), so a host route such as /administrator never gets Sigra's favicon; the ICO link precedes the SVG link
 - [Phase 261]: 261-02: the Sigra-owned example stylesheet sigra_admin_brand.css (two self-hosted font-face rules plus the opt-in font tokens on .sg-admin-shell) is linked after app.css on every page; only the favicon links are scoped to /admin pages
+- [Phase 261]: [261-12] Example compile gate runs in the dev env (matches CI); the test-env build carries a pre-existing, unrelated /dev/mailbox verified-route warning in settings_live.ex that fails any warnings-as-errors compile of that env
