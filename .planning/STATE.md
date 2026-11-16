@@ -4,13 +4,13 @@ milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 261
 current_phase_name: Tokens, Type, Logo, Favicon and Contrast
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: Completed 261-04-PLAN.md
-last_updated: "2026-11-16T00:37:25.016Z"
+stopped_at: Completed 261-05-PLAN.md
+last_updated: "2026-11-16T00:44:33.461Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: df5b8899a04299b84b194cd39434d9972bbc5488
+state_head: 09903262fa83a2967e6664932cc9f3f9940c62ac
 progress:
   total_phases: 5
   completed_phases: 2
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 261 — Tokens, Type, Logo, Favicon and Contrast
-Current Plan: 5
+Current Plan: 6
 Total Plans in Phase: 12
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 260 complete, transitioned to Phase 261
@@ -109,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-16T00:37:04.116Z
-Stopped at: Completed 261-04-PLAN.md
+Last session: 2026-11-16T00:44:33.233Z
+Stopped at: Completed 261-05-PLAN.md
 Resume file: None
 
 No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
@@ -159,6 +159,7 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 261 P12 | 3 min | 2 tasks | 5 files |
 | Phase 261 P03 | 8 min | 3 tasks | 8 files |
 | Phase 261 P04 | 6 min | 3 tasks | 7 files |
+| Phase 261 P05 | 4 min | 2 tasks | 12 files |
 
 ## Decisions
 
@@ -237,3 +238,5 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 261]: 261-03: --sg-focus-ring is a two-layer ring (gap of --sg-focus-ring-offset in --sg-color-subtle, then 2px in --sg-color-brand-strong) declared in all four blocks; the sigra-admin-css stamp is not bumped — The old 35 percent halo was 1.67:1 on Paper; a var() resolves where declared so the ring must be restated in every token block; no selector or rule changed
 - [Phase 261]: 261-04: --sg-font-sans defaults to inherit and .sg-admin-shell reads var(--sg-font-sans, inherit); --sg-font-mono defaults to a system mono stack; both live in the light :root only, no @font-face, book stack opt-in — inherit on a custom property is a CSS-wide keyword, so the token is unset and the usage-site fallback supplies the host typeface. The browser computed-style probe in plan 261-08 is the oracle; if it fails the one-line fallback is var(--sg-font-sans) alone, and css_contract_test.exs pins the current form.
 - [Phase 261]: 261-04: control edges are split by role: interactive controls (secondary and danger buttons, filter chip, theme switch, example .sg-input and .sg-select) use --sg-color-control-edge; status pills, badges, list rows, notices, empty states and table rules keep the divider edge — The book forbids a divider-grade line as the only edge of a control. .sg-color-field__input and .sg-cmdk__trigger in app.css are controls too but were left to honour the plan's one-line app.css criterion; logged in deferred-items.md for Phase 262.
+- [Phase 261]: 261-05: the logo contract test carries its own small comment-stripped rule reader rather than promoting the private reader in css_contract_test.exs; the lockup check rejects any translate in transform, not only translateY(-2px)
+- [Phase 261]: 261-05: before/ catalog and MANIFEST.json retained untouched; verify_manifest re-hashes the committed directory against its own files map and pinned.css_sha256 has no live comparator
