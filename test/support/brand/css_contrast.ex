@@ -370,6 +370,27 @@ defmodule Sigra.Test.Brand.CssContrast do
     reversed_bytes |> Enum.reverse() |> :binary.list_to_bin() |> String.trim()
   end
 
+  @doc """
+  The two scope option sets under which a theme is shown, each a keyword list for
+  `computed/2`.
+
+  `:light` is the OS light with no chosen theme, and the OS dark with the admin set
+  to Light; `:dark` is the OS dark with no chosen theme, and the OS light with the
+  admin set to Dark. A declaration missing from an explicit block only breaks the
+  second of each pair, so a proof has to evaluate both.
+  """
+  @spec scopes(:light | :dark) :: [keyword()]
+  def scopes(:light), do: [[os: :light, shell: nil], [os: :dark, shell: :light]]
+  def scopes(:dark), do: [[os: :dark, shell: nil], [os: :light, shell: :dark]]
+
+  @doc "A short label for a `computed/2` scope, e.g. `\"os=dark shell=light\"`."
+  @spec scope_label(keyword() | nil) :: String.t()
+  def scope_label(nil), do: "-"
+
+  def scope_label(scope) do
+    "os=#{Keyword.fetch!(scope, :os)} shell=#{Keyword.get(scope, :shell) || "none"}"
+  end
+
   # -- colours ------------------------------------------------------------------
 
   @doc """
@@ -505,6 +526,59 @@ defmodule Sigra.Test.Brand.CssContrast do
   defp clamp(number, low, _high) when number < low, do: low
   defp clamp(number, _low, high) when number > high, do: high
   defp clamp(number, _low, _high), do: number
+
+  @doc """
+  The colour of each layer of a `box-shadow` value, as written, in layer order.
+
+  The value is split on top-level commas (a comma inside `rgba()` or `color-mix()`
+  is not a layer break) and the first colour in each layer is returned: a hex, a
+  colour function (`rgb()`, `rgba()`, `color-mix()`, `oklab()` and the other CSS
+  colour functions, so one this module cannot evaluate is still returned and fails
+  closed in `resolve_color/2`), `transparent` or `currentColor`. A layer with no
+  colour is skipped. The outer ring of a two-layer focus ring is the last entry.
+  """
+  @spec shadow_colors(String.t()) :: [String.t()]
+  def shadow_colors(shadow) do
+    shadow |> collapse() |> split_top_level() |> Enum.flat_map(&layer_color/1)
+  end
+
+  defp layer_color(layer) do
+    pattern =
+      ~r/#[0-9a-fA-F]+(?![0-9a-zA-Z])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix|color|light-dark)\(|\b(?:transparent|currentcolor)\b/i
+
+    case Regex.run(pattern, layer, return: :index) do
+      nil -> []
+      [{start, length}] -> [layer_color_at(layer, start, length)]
+    end
+  end
+
+  # A function colour runs to its closing parenthesis; an unbalanced one is returned
+  # to its end so the resolver reports it.
+  defp layer_color_at(layer, start, length) do
+    matched = binary_part(layer, start, length)
+
+    if String.ends_with?(matched, "(") do
+      case closing_paren(layer, start + length, 1) do
+        nil -> binary_part(layer, start, byte_size(layer) - start)
+        close -> binary_part(layer, start, close + 1 - start)
+      end
+    else
+      matched
+    end
+  end
+
+  @doc """
+  The distinct `fill="#hex"` colours of an SVG, upper-cased, in order of first
+  appearance. A shipped logo has the letters first and the square second.
+  """
+  @spec svg_fills(String.t()) :: [String.t()]
+  def svg_fills(svg) do
+    ~r/\bfill=["'](#[0-9a-fA-F]{3,8})["']/
+    |> Regex.scan(svg, capture: :all_but_first)
+    |> List.flatten()
+    |> Enum.map(&String.upcase/1)
+    |> Enum.uniq()
+  end
 
   # -- compositing and ratio ----------------------------------------------------
 
@@ -838,6 +912,62 @@ defmodule Sigra.Test.Brand.CssContrast do
       {:error, :allowlist_mismatch}
     end
   end
+
+  # -- report -------------------------------------------------------------------
+
+  @doc """
+  A printable list of evaluated pairs, thinnest margin (ratio minus minimum) first.
+
+  Each row is a map with `:id`, `:theme`, `:scope`, `:ratio` and `:minimum`; an
+  optional `:exempt` reason marks a row that is computed and printed but not
+  asserted. One line per row: `id theme scope ratio= min= margin=`.
+
+  Options: `:exempt` is `:exclude` (default, exempt rows left out), `:only` (just
+  the exempt rows, each with its reason) or `:include`. A row that was never
+  evaluated (`ratio: nil`) raises, so an unresolved pair cannot be printed as if it
+  had passed.
+  """
+  @spec report([map()], keyword()) :: String.t()
+  def report(evaluations, opts \\ []) do
+    mode = Keyword.get(opts, :exempt, :exclude)
+
+    evaluations
+    |> Enum.filter(&report_row?(&1, mode))
+    |> Enum.sort_by(&margin/1)
+    |> Enum.map_join("\n", &report_line/1)
+  end
+
+  defp report_row?(_row, :include), do: true
+  defp report_row?(row, :exclude), do: is_nil(Map.get(row, :exempt))
+  defp report_row?(row, :only), do: not is_nil(Map.get(row, :exempt))
+
+  defp margin(%{ratio: ratio, minimum: minimum}) when is_number(ratio), do: ratio - minimum
+
+  defp margin(row) do
+    raise ArgumentError, "cannot report an unevaluated row: #{inspect(row)}"
+  end
+
+  defp report_line(row) do
+    line =
+      [
+        row.id |> to_string() |> String.pad_trailing(20),
+        row.theme |> to_string() |> String.pad_trailing(5),
+        row |> Map.get(:scope) |> scope_label() |> String.pad_trailing(20),
+        "ratio=#{fixed(row.ratio)}",
+        "min=#{fixed(row.minimum)}",
+        "margin=#{signed(margin(row))}"
+      ]
+      |> Enum.join(" ")
+
+    case Map.get(row, :exempt) do
+      nil -> line
+      reason -> "#{line} [exempt: #{reason}]"
+    end
+  end
+
+  defp fixed(number), do: :erlang.float_to_binary(number * 1.0, decimals: 2)
+  defp signed(number) when number >= 0, do: "+" <> fixed(number)
+  defp signed(number), do: fixed(number)
 
   # -- shared -------------------------------------------------------------------
 
