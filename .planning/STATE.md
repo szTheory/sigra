@@ -4,13 +4,13 @@ milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 261
 current_phase_name: Tokens, Type, Logo, Favicon and Contrast
-current_plan: 7
+current_plan: 8
 status: executing
-stopped_at: Completed 261-06-PLAN.md
-last_updated: "2026-11-16T00:59:48.283Z"
+stopped_at: Completed 261-07-PLAN.md
+last_updated: "2026-11-16T01:08:05.415Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 260 complete, transitioned to Phase 261
-state_head: 3d6159dc798be6a83533c2b4b8f781b66fb008d8
+state_head: 14ce309104cb928e26944f6099f934f563e561a4
 progress:
   total_phases: 5
   completed_phases: 2
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md
 ## Current Position
 
 Phase: 261 — Tokens, Type, Logo, Favicon and Contrast
-Current Plan: 7
+Current Plan: 8
 Total Plans in Phase: 12
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 260 complete, transitioned to Phase 261
@@ -109,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-16T00:59:48.040Z
-Stopped at: Completed 261-06-PLAN.md
+Last session: 2026-11-16T01:08:05.010Z
+Stopped at: Completed 261-07-PLAN.md
 Resume file: None
 
 No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
@@ -161,6 +161,7 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 261 P04 | 6 min | 3 tasks | 7 files |
 | Phase 261 P05 | 4 min | 2 tasks | 12 files |
 | Phase 261 P06 | 12 min | 3 tasks | 2 files |
+| Phase 261 P07 | 7 min | 3 tasks | 8 files |
 
 ## Decisions
 
@@ -244,3 +245,5 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 261]: 261-06: rule_decls/2 merges every rule for a selector (later wins) instead of returning the first, and each state pair is bound to the real rule and the token it must declare — The .sg-code class is named by a font rule and a colour rule, so first-rule would miss the chip background; reading the declared expression and asserting it equals the UI-SPEC token makes a rule that drifts off its token fail by selector and property
 - [Phase 261]: 261-06: the tone and muted rows below 4.5 on sunken and selected are exactly light warn on each (4.30, 3.95), and the unresolved-colour allowlist is empty; both checks are exact in both directions — A new low pair or a new unresolved expression fails, and so does a stale entry; the allowlist is compared on selector and expression so an entry cannot cover a different colour under the same selector
 - [Phase 261]: 261-06: color_expressions/2 scans every CSS colour function and returns an unbalanced call to the end of its rule — The stylesheets use only color-mix and rgba today, but an unsupported or malformed colour must be reported as unresolved, never skipped, or the proof could pass on an expression it never evaluated
+- [Phase 261]: 261-07: Space Grotesk (woff2, @font-face, --font-sans override in the example app.css) is KEPT, and the three font guards assert Instrument Sans and Red Hat Mono through FontFace status — default.css feeds the --font-sans override to the html font of every Tasklane host element that is neither vt-* nor sg-*, so a grep cannot prove it dead; fonts.check is vacuously true for an undeclared face, so the guard forces the load and reads status, recording a rejected load() per face so the failure names it; the setup file only waits for fonts.ready
+- [Phase 261]: 261-07: Playwright pins read their expected value from the template stylesheet or brand/tokens.json through helpers that throw when the value is absent; the active theme-switch text expectation is state-aware (ink when light is shown, on-brand-solid when dark is shown) — A pin with a literal copy goes stale and a pin that reads nothing passes vacuously; the rules apply the dark text colour whenever dark is shown, which a throwaway Chromium run over the template stylesheet confirmed in 12 preference and state combinations
