@@ -1634,7 +1634,7 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
 }
 
 .sg-admin-topbar-inner {
-  min-height: 3.5rem;
+  min-height: 4rem;
   padding-block: var(--sg-space-3);
 }
 
