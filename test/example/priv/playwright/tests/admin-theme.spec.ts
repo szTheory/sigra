@@ -864,6 +864,16 @@ test.describe("admin theme switch", () => {
     const search = page.getByRole("button", { name: "Search" });
     await search.hover();
 
+    // Switching theme and hovering both start the 140ms colour transition
+    // (`--sg-transition-tone`). With the Kiln tokens the label changes from white
+    // to near-black across that switch, so a computed read taken mid-transition
+    // lands between the two and measures a frame nobody sees (observed 1.2 to 3.5
+    // against the 4.5 bar). The contract is the settled hover state: wait for the
+    // element's transitions to finish, then read it. The 4.5 threshold is unchanged.
+    await search.evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished.catch(() => null))),
+    );
+
     const styles = await search.evaluate((el) => {
       const computed = window.getComputedStyle(el);
       return {
