@@ -17,6 +17,10 @@ For each phase:
 - Treat flaky, skipped, cancelled, stale, or unrelated green aggregate results as unproven. Diagnose
   deterministic failures and repair them; never waive a missing signal or mark it passed by
   assertion.
+- Every Docker-using phase must plan scoped teardown and verify at phase verification and milestone
+  closeout that its owned temporary containers, images, and volumes are gone. Record retained
+  resources and reasons, and apply the canonical [Docker Resource Lifecycle](METHODOLOGY.md#docker-resource-lifecycle)
+  rule. Preserve shared or persistent resources and use exact project scope.
 - Add recurring checks to CI when their continuing value exceeds their runtime and upkeep. Keep
   fast feedback local where CI adds no durable signal, and avoid duplicating equivalent coverage.
 - Do not ask the user to repeat a result already established by current automated evidence. Present

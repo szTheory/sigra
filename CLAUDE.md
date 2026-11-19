@@ -249,6 +249,7 @@ Standing owner preferences for GSD runs, including `/gsd-autonomous`. Subagents:
 - **Shift verification left and automate it.** Integration, e2e, smoke and seam tests; an automate-the-world DevOps mindset. The goal is zero human verification or UAT: hand the owner only what is absolutely necessary, and take automation as far as it gives useful feedback, no further.
 - **Throwaway verification is fine.** Not everything belongs in CI; add to CI only when there is recurring value.
 - **Record it so we never loop.** Once a verification is automated, record where, so it is not revisited; reduce toil.
+- **Clean up Docker resources.** When GSD work uses Docker, follow `.planning/METHODOLOGY.md#docker-resource-lifecycle`: track ownership, remove and verify only temporary resources created for the work, and preserve active, persistent, shared, or ambiguous resources.
 - **CI efficiency sweep.** Whenever a CI run is in progress or has just finished, evaluate low-hanging fruit to make it faster and cheaper (iteration time, GitHub Actions minutes) without lowering quality; no pointless bottlenecks. This guidance is also referenced from the CI and release sections of `MAINTAINING.md`.
 
 <!-- GSD:workflow-start source:GSD defaults -->

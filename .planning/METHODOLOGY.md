@@ -26,6 +26,20 @@ Before a merge, publish, deploy, tag, or other external state change, preflight 
 
 For high-fan-out CI service containers, avoid making many concurrent anonymous pulls from a rate-limited registry. Prefer an official public mirror of the same upstream image when available, and pin the image source in a workflow contract test. Diagnose correlated infrastructure failures before changing application code; retry a transient failure once, then retain the causal log and make the stable fix part of CI.
 
+## Docker Resource Lifecycle
+
+Before Docker-backed work, identify the relevant existing resources and scope new containers,
+images, and volumes to the project or task with Compose project names, labels, or explicit
+tags. Record which resources the work owns. After the work's final Docker use—including a
+failed check—remove only its temporary containers, images built exclusively for that work,
+and disposable volumes that are no longer in use. Verify those resources are gone at phase
+verification and milestone closeout; record any resource intentionally retained and why.
+
+Preserve active services, persistent data, shared base images and BuildKit caches, and
+anything with unclear ownership or use. Use project-scoped teardown or exact resource IDs;
+global Docker, image, volume, or builder prune is not a cleanup method. If ownership cannot
+be established, leave the resource in place and report its identity and reason.
+
 ## Terminal Evidence Closeout
 
 Design the terminal evidence writer and its failure tests before beginning a multi-step release closeout. Commit implementation, summaries, and source evidence before refreshing the final inventory. Capture the final acceptance artifact to an ignored task-local path, commit its exact bytes to the scoped evidence ref, and verify that read-back before sealing; do not generate a tracked proof file after the clean-tree snapshot.
