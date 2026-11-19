@@ -7,6 +7,10 @@
 
 Detail lives beside this file: `STACK.md`, `FEATURES.md`, `ARCHITECTURE.md`, `PITFALLS.md`. "The brand book" means the signed-off v2.0 reference copy (`BRAND.md`, `brand.json`, `tokens.json`, `assets/`), reference-only in `brand/` (PR #379). Call this work "brand book v2.0 (Kiln)" everywhere: "brand v2" already means the v1.38 Linked Rail logo, and the `BRAND-` requirement prefix is taken (use `BPOL`, `BCOPY`, `BGEN`, `BTOK`, `BOPS`, `BAUTH`, `BPUB`, `BREL`).
 
+## Verified handoff follow-up (2026-11-18)
+
+See [the categorized Scrypath handoff verification](../../notes/2026-11-18-scrypath-handoff-sigra.md) before planning adjacent UI, catalog or dependency work. Sigra already has four-placement token parity checks; the gallery lacks denied/revoked visual previews; an optional macro's missing-module guard was reproduced on Elixir 1.19.5. The handoff's sibling-only claims were not promoted to Sigra facts. Advisory-affected lockfiles and the Cloak crypto surface are tracked in the two linked pending todos.
+
 ## Executive Summary
 
 A words-and-visuals milestone, not a feature milestone. Output reaches adopters through three lanes with different update rules: library-owned admin LiveViews and components (every adopter, immediately, on `mix deps.update`), generated templates (new installs only), and host-owned CSS/logos (copied once, never refreshed, never detected as stale). Comparable systems (Keycloak, Clerk, Ory, Devise) survive a rebrand by freezing public names and changing values, and by keeping the host's identity the host's. The book itself says sign-in, registration, 2FA and email screens wear the host's brand; Sigra's name and logo live only on Sigra's own pages. **Net-new dependencies: zero.** The repo already has the contrast math (`Sigra.Branding.Contrast`, 30/30 against the book), axe 4.13.0 in Playwright, ExDoc 0.40.3 hooks, and stdlib `JSON`/`:crypto`.

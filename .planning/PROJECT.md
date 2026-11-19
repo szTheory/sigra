@@ -25,7 +25,7 @@ Shift verification left: automate phase acceptance criteria with deterministic t
 
 **Out of scope:** the deferred v1.50 CI requirements (CISPEED-01/02, CIREL-01, CIDX-02); renaming modules, config keys, or tokens; any push, merge, release, or tag without explicit approval. The old `brandbook/` stays until replaced deliberately.
 
-**Constraints:** No personal names, emails, or home paths in committed or `.planning` files. Rolling roadmap and carried-over lessons: `.planning/MILESTONE-ARC.md` and `.planning/notes/2026-11-13-v1.50-closeout-lessons-and-cuts.md`.
+**Constraints:** No personal names, emails, or home paths in committed or `.planning` files. Rolling roadmap and carried-over lessons: `.planning/MILESTONE-ARC.md`, `.planning/notes/2026-11-13-v1.50-closeout-lessons-and-cuts.md`, and `.planning/notes/2026-11-18-scrypath-handoff-sigra.md`.
 
 ## Previous Closed Milestone: v1.50 CI-SPEED-AND-RELIABILITY
 

@@ -106,6 +106,7 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 - Newly acknowledged item ledger: `.planning/recovery/opengsd-health-20261106/phase253-milestone-closeout-20261110-01/write-ahead/reconcile-06/ACKNOWLEDGMENT-LEDGER.json`.
 - Cross-phase integration audit: `.planning/execution/v1.50-audit/INTEGRATION.md` (17/17 connections wired; performance flow has no passing sample).
 - Final route write-ahead copy: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/write-ahead/reconcile-08/PRESERVATION.json`.
+- Scrypath handoff verification and provenance: `.planning/notes/2026-11-18-scrypath-handoff-sigra.md`; dependency follow-ups: `.planning/todos/pending/2026-11-18-resolve-ecto-plug-advisory-locks.md` and `.planning/todos/pending/2026-11-18-review-cloak-crypto-advisories.md`.
 
 ## Session Continuity
 
