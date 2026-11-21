@@ -2,20 +2,22 @@
 gsd_state_version: "1.0"
 milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
-current_phase: 262
-current_phase_name: Words and Layout
-current_plan: 14
-status: executing
-stopped_at: Phase 262 Plan 13 complete; Plan 14 delivery preparation active
-last_updated: "2026-11-17T13:39:26Z"
-last_activity: 2026-11-17
-last_activity_desc: Plan 13 verification complete; preparing ordered 4a, 4b, and 4c delivery branches
-state_head: c15de71e6b5e00f6b585d9071c50dfbf9d29c90a
+current_phase: 263
+current_plan: Not started
+status: completed
+stopped_at: Phase 268 context gathered (assumptions mode)
+last_updated: "2026-11-21T02:09:54.884Z"
+last_activity: 2026-11-20
+last_activity_desc: Phase 263 complete
+state_head: ed9b073cd0eb339c583df5b736458788990e7c8a
 progress:
-  total_phases: 5
-  completed_phases: 3
-  total_plans: 55
-  completed_plans: 54
+  total_phases: 10
+  completed_phases: 9
+  total_plans: 80
+  completed_plans: 80
+  percent: 90
+verification_status: pending
+next_command: $gsd-verify-work 267
 ---
 
 # Project State
@@ -25,17 +27,19 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-16)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 262 — Words and Layout
+**Current focus:** Phase 263 — Public Surfaces and Release Narrative
 
 ## Current Position
 
-Phase: 262 (Words and Layout) — EXECUTING
-Current Plan: 14
-Total Plans in Phase: 14
-Status: Preparing ordered delivery branches
-Last activity: 2026-11-17 — Plan 13 verification complete; Plan 14 delivery preparation active
+Phase: 263
+Current Plan: Not started
+Total Plans in Phase: 10
+Status: All phases complete
+Last activity: 2026-11-20 — Phase 263 complete
 
-Progress: 60% (3/5 phases)
+Progress: [█████████░] 90% (8/9 phases verified complete)
+
+Phase 263 implementation is complete across all nine plans. Focused contracts, package inspection, the warnings-as-errors docs build, privacy checks, and required PR CI passed. The GSD regression-gate detector resolved to `true` because this Elixir project has no configured runner; that no-op executed no tests and is not counted as evidence. Phase 263 verification and all three UAT checks pass. ExDoc shell styling and the single-logo title are confirmed in both themes and at 375px; the GitHub-rendered README is also confirmed. Phase 265 equalized configured dummy-verifier work for locked and unknown password sign-ins. Phase 266 moved generated reset and magic-link requests to durable dispatch before account lookup; its exact-head local gate and required PR #384 CI passed at `eea2832344510d398023a6fb8c1104ae68746143`. Phase 267's exact-head local gates and required PR #384 CI passed at `fd809fffe464ad21831e6b100b4ccaad74335a36`; the audit closes three CI TODOs. PR #384 remains open and unmerged. Three project TODOs and nine historical phase-deferred notes remain; exact reset/magic-link timing is still unproven. Phase 267 is ready for goal-backward verification.
 
 ## Deferred Requirements
 
@@ -108,11 +112,19 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-17T13:39:26Z
-Stopped at: Plan 13 complete; Plan 14 delivery preparation active
-Resume file: None
+Last session: 2026-11-21T02:09:54.739Z
+Stopped at: Phase 268 context gathered (assumptions mode)
+Resume file: .planning/phases/268-close-stale-brand-references-and-copy-scanner-gaps/268-CONTEXT.md
 
-Plan 13 verification is complete. Resume Phase 262 Plan 14 by preparing the ordered 4a, 4b, and 4c delivery branches locally. Stop before pushing or opening PRs until the owner explicitly approves the remote write.
+## Accumulated Context
+
+### Roadmap Evolution
+
+- Phase 264 added after the milestone audit, with owner direction to close the remaining admin keyboard/control and fixture-tool safety gaps before milestone closeout.
+- Phase 265 added after the audit surfaced a deterministic locked-sign-in work difference; the owner directed continued gap closure rather than silent debt acceptance.
+- Phase 266 added for the remaining reset and magic-link account-specific request work; the owner selected durable dispatch with no synchronous fallback when dispatch is unavailable.
+- Phase 267 added to correct upgrade-test discovery, guard public tracked files against private names/home paths and oversized one-use evidence, and reduce admin-eval registration without reducing test coverage.
+
 
 ### Quick Tasks Completed
 
@@ -168,6 +180,14 @@ Plan 13 verification is complete. Resume Phase 262 Plan 14 by preparing the orde
 | Phase 262 P10 | 22min | 3 tasks | 14 files |
 | Phase 262 P11 | 12m | 3 tasks | 13 files |
 | Phase 262 P12 | 18min | 2 tasks | 6 files |
+| Phase 264 P01 | 4 min | 2 tasks | 2 files |
+| Phase 264 P02 | 14min | 2 tasks | 14 files |
+| Phase 264 P03 | 9 min | 2 tasks | 8 files |
+| Phase 266 P02 | 48min | 3 tasks | 20 files |
+| Phase 266 P04 | 81m | 3 tasks | 23 files |
+| Phase 267 P01 | 6min | 2 tasks | 5 files |
+| Phase 267 P03 | 9min | 2 tasks | 3 files |
+| Phase 267 P04 | about 41m | 3 tasks | 15 files |
 
 ## Decisions
 
@@ -268,3 +288,22 @@ Plan 13 verification is complete. Resume Phase 262 Plan 14 by preparing the orde
 - [Phase 262]: Remove library identity from host-owned account deletion copy using the approved neutral wording.
 - [Phase 262]: Keep each text email's actionable URL in the leading action line; remove redundant second URL copies.
 - [Phase 262]: Import the generated host's existing Gettext backend at the template boundary so generated auth error messages compile without a new dependency.
+- [Phase 264]: Use a lifecycle callback seam to prove help and invalid arguments return before fixture setup or writes.
+- [Phase 264]: Resolve the two supported execution modes as :write and :check only after strict validation.
+- [Phase 264]: Create a test-owned organization before checking scope-switch focus because the control is intentionally absent for a single-scope user.
+- [Phase 264]: Treat rendered PNGs as current-state captures and make no pixel-parity claim.
+- [Phase 264]: Synchronize the two stale unlayered example control-edge declarations because they override the canonical stylesheet in the running example.
+- [Phase 264]: Keep the existing axe test title because Phase 230 and Phase 260 contract tests pin it verbatim; focus the live check without adding a second scan.
+- [Phase 266]: Public reset and magic-link endpoints use durable queue admission and a generic unavailable response without synchronous fallback.
+- [Phase 266]: Magic-link consumption checks current mailbox, enablement, and host sign-in policy under a row lock before consuming the token; optional authorization preserves low-level API callers.
+- [Phase 266]: Document Oban APIs against the supported minimum version; use Oban.whereis(Oban) and version-appropriate queue-health handling.
+- [Phase 266]: Keep the recovery public contract about durable admission and generic outcomes; make no exact-timing or constant-time claim.
+- [Phase 266]: Redeem the generated magic link before password reset, which intentionally revokes all outstanding user credentials.
+- [Phase 266]: Do not change CI workflows because the measured browser failure passed its single retry and no safe coverage-preserving reduction was established.
+- [Phase 267]: Use supported mix archive discovery with exact pinned phx_new version and pure policy controls.
+- [Phase 267]: Required CI archive absence fails before ExUnit startup; local archive absence skips only upgrade tests.
+- [Phase 267]: Share browser authentication state because eval cases only change page-local DOM fixtures and write local evidence bundles; they do not mutate server account state after setup.
+- [Phase 267]: Use separate unique accounts and storage-state files for desktop, iPhone 13, and dark Desktop Chrome projects.
+- [Phase 267]: Use exact hosted CI for workflow and routing evidence; act would duplicate local checks.
+- [Phase 267]: Do not claim hosted savings because the measured wall-time and runner-time deltas are within noise.
+- [Phase 267]: Retain all 192 admin-eval cases and zero retries while reducing setup registrations from 192 to 3.
