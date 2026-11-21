@@ -714,6 +714,10 @@ defmodule Sigra.Test.Brand.CopyScan do
       {"doc", <<":", value::binary>>} ->
         code(skip_doc_value(String.trim_leading(value)), ctx, acc)
 
+      {definition, rest}
+      when definition in ["def", "defp", "defmacro", "defmacrop", "defguard", "defguardp"] ->
+        code(skip_message_function_head(rest), ctx, acc)
+
       {identifier, rest} ->
         code(rest, ctx, direct_message_segment(identifier, rest, acc))
     end
@@ -803,6 +807,21 @@ defmodule Sigra.Test.Brand.CopyScan do
   defp message_argument_index("put_flash", 3), do: 2
   defp message_argument_index("dgettext", arity) when arity in [2, 3], do: 1
   defp message_argument_index(_identifier, _arity), do: nil
+
+  defp skip_message_function_head(rest) do
+    candidate = String.trim_leading(rest)
+
+    case Regex.run(~r/\A(?:put_flash|dgettext)[ \t]*\(/, candidate) do
+      [head] ->
+        case take_call_arguments(drop(candidate, head)) do
+          {:ok, _arguments, tail} -> tail
+          _other -> rest
+        end
+
+      nil ->
+        rest
+    end
+  end
 
   defp direct_string_body(argument) do
     case String.trim(argument) do

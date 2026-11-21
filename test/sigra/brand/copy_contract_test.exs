@@ -660,6 +660,8 @@ defmodule Sigra.Brand.CopyContractTest do
       for source <- [
             [~s'message = "login"'],
             [~s'other("login")'],
+            [~s'def put_flash(:error, "login") do :ok end'],
+            [~s'defp dgettext("sigra", "login"), do: :ok'],
             [~s'path = ~p"/login"'],
             [~s'~H"""', ~s'<a class="login">Open</a>', ~s'"""']
           ] do
