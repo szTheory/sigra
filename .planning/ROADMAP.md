@@ -346,11 +346,11 @@ Plans:
 **Goal:** Close the verified copy-scanner blind spots and admin-source coverage mismatch with planted controls and reviewable baseline/inventory proof, while preserving existing copy and claim boundaries and correcting only the stale brand-pointer completion record after current-source verification.
 **Requirements**: [BCOPY-02, BCOPY-03, BCOPY-04]
 **Depends on:** Phase 267
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans executed
 
 Plans:
 **Wave 1**
 - [x] 268-01-PLAN.md — Detect entity-separated phrases and direct one-word user messages without broadening generic literals
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 268-02-PLAN.md — Constrain visible values, scan every admin Elixir source, preserve reviewed fixtures, and correct the stale completion record
+- [x] 268-02-PLAN.md — Constrain visible values, scan every admin Elixir source, preserve reviewed fixtures, and correct the stale completion record
