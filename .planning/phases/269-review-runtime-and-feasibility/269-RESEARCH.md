@@ -103,6 +103,12 @@ Do not interpret a disabled Storybook launch as a disabled dependency in the dev
 
 **Installation:** No package was installed during research. Use the existing example Mix project; do not add Storybook to the library's dependency list. [VERIFIED: test/example/mix.exs:41-71] [VERIFIED: .planning/REQUIREMENTS.md:39]
 
+## Dependency Decision During Execution
+
+The example began at LiveView 1.1.28. EEF published an advisory on 2026-11-20 that affects the router-level connected authorization hook this review relies on. The fixed 1.1 release is 1.1.34. Pin that version in the example lock within its existing `~> 1.1.0` requirement and rerun the focused connected authorization proof on the exact candidate. [EEF advisory](https://cna.erlef.org/cves/CVE-2026-126334.html) · [Hex release metadata](https://hex.pm/api/packages/phoenix_live_view/releases/1.1.34)
+
+A disposable resolution using `mix deps.update phoenix_live_view --only dev` also upgraded twelve locked dependencies. In a fresh disposable candidate, `mix deps.unlock phoenix_live_view` followed by `mix deps.get --only dev` changed just the LiveView entry relative to the candidate that introduced Storybook. Keep the narrower resolution. Candidate builds and browser results are recorded separately during execution. Existing library and generated-consumer dependency audits need their own resolution.
+
 ## Package Legitimacy Audit
 
 The available package-legitimacy seam accepts npm, PyPI and crates ecosystems, not Hex, so it could not issue a verdict for these Hex packages. Treat this as “no verdict,” not as approval or a suspicious-package flag. Review exact Hex lock, release checksums, advisories and native build before accepting. [VERIFIED: local GSD seam supports npm/pypi/crates only] [CITED: https://hex.pm/packages/phoenix_storybook/1.5.0/dependencies] [CITED: https://hex.pm/packages/mdex/versions]
