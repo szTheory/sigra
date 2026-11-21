@@ -1210,8 +1210,19 @@ defmodule Sigra.Test.Brand.CopyScan do
     do: %{attrs | values: [value | attrs.values]}
 
   defp readable_input_type?(:missing), do: true
-  defp readable_input_type?({:literal, type}), do: String.downcase(type) in @readable_input_types
+
+  defp readable_input_type?({:literal, type}), do: readable_input_type_string?(type)
+
+  defp readable_input_type?({:expression, expression}) do
+    case direct_string_body(expression) do
+      raw when is_binary(raw) -> readable_input_type_string?(unescape(raw))
+      _other -> false
+    end
+  end
+
   defp readable_input_type?(_type), do: false
+
+  defp readable_input_type_string?(type), do: String.downcase(type) in @readable_input_types
 
   defp attr_value(rest, copy?, ctx, acc) do
     {value, rest} = take_attribute_value(rest)

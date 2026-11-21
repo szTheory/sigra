@@ -680,6 +680,9 @@ defmodule Sigra.Brand.CopyContractTest do
         ~s'<input type="button" value="Please log in with button" />',
         ~s'<input value="Please log in with submit" type="submit" />',
         ~s'<input type="reset" value={"Please log in with reset"} />',
+        ~s'<input value="Please log in with static text" type={"text"} />',
+        ~s'<input value="Please log in with static email" type={"email"} />',
+        ~s'<input value="Please log in with static submit" type={"submit"} />',
         ~s'"""'
       ]
 
@@ -693,9 +696,24 @@ defmodule Sigra.Brand.CopyContractTest do
                  "Please log in with url",
                  "Please log in with button",
                  "Please log in with submit",
-                 "Please log in with reset"
+                 "Please log in with reset",
+                 "Please log in with static text",
+                 "Please log in with static email",
+                 "Please log in with static submit"
                ]
                |> Enum.sort()
+    end
+
+    test "dynamic raw input types do not expose their values as copy" do
+      for type <- ["@input_type", ~s'if @locked, do: "text", else: "hidden"'] do
+        lines = [
+          ~s'~H"""',
+          "<input value=\"Please log in from dynamic type\" type={#{type}} />",
+          ~s'"""'
+        ]
+
+        assert generated(lines) == [], "#{type} is dynamic and stays excluded"
+      end
     end
 
     test "non-readable input types do not expose their value as copy" do
