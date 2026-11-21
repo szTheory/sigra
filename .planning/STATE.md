@@ -3,18 +3,18 @@ gsd_state_version: "1.0"
 milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 262
-current_plan: 16
+current_plan: 17
 status: completed
-stopped_at: Completed 262-16-PLAN.md
-last_updated: "2026-11-21T12:21:01.715Z"
+stopped_at: Ready for Phase 262 verification after Plan 262-17
+last_updated: "2026-11-21T12:51:24.046Z"
 last_activity: 2026-11-21
 last_activity_desc: Phase 262 complete
-state_head: 006b99a05bf94e3bcfb05907e227a6d0e52f350d
+state_head: 1da9bad711b045ff1fc8f8b567df245182cb24c3
 progress:
   total_phases: 10
   completed_phases: 7
-  total_plans: 85
-  completed_plans: 85
+  total_plans: 86
+  completed_plans: 86
   percent: 70
 verification_status: pending
 next_command: $gsd-verify-work 267
@@ -32,8 +32,8 @@ See: .planning/PROJECT.md (updated 2026-11-16)
 ## Current Position
 
 Phase: 262
-Current Plan: 16
-Total Plans in Phase: 16
+Current Plan: 17
+Total Plans in Phase: 17
 Status: All phases complete
 Last activity: 2026-11-21 — Phase 262 complete
 
@@ -112,8 +112,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-21T12:21:01.323Z
-Stopped at: Completed 262-16-PLAN.md
+Last session: 2026-11-21T12:51:23.642Z
+Stopped at: Ready for Phase 262 verification after Plan 262-17
 Resume file: None
 
 ## Accumulated Context
@@ -191,6 +191,7 @@ Resume file: None
 | Phase 268 P01 | 10min | 2 tasks | 4 files |
 | Phase 263 P11 | 0 | 2 tasks | 2 files |
 | Phase 262 P16 | 17min | 2 tasks | 2 files |
+| Phase 262 P17 | 14min | 2 tasks | 2 files |
 
 ## Decisions
 
@@ -315,3 +316,5 @@ Resume file: None
 - [Phase 263]: Keep claims limited to exact measured dimensions and preserve explicit exclusions.
 - [Phase 262]: Catalog detail and users-index fixtures use canonical threshold 5 and duration 900 with a fixed UTC instant.
 - [Phase 262]: Users-index catalog fixtures receive lockout options because that renderer requires the same policy assign.
+- [Phase 262]: Locked catalog personas provide five failed attempts and a lock timestamp 600 seconds before the pinned policy time.
+- [Phase 262]: Locked status regression checks bind the mark to the persona's desktop row and mobile card.

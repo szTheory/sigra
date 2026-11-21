@@ -180,7 +180,7 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
 - [x] 262-14-PLAN.md
 - [x] 262-15-PLAN.md
 - [x] 262-16-PLAN.md
-- [ ] 262-17-PLAN.md — Make Locked catalog personas satisfy the canonical fixed-time lockout policy and assert the real status mark
+- [x] 262-17-PLAN.md — Make Locked catalog personas satisfy the canonical fixed-time lockout policy and assert the real status mark
 
 **UI hint**: yes
 **Research at planning**: Yes (largest phase: slice rubric, `status_mark` precedence from existing columns, time helper, old-CSS render test, SEED-003 literal inventory).
@@ -285,7 +285,7 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
 | 259. Compatibility Policy, Pinned Source and Copy Contract | 18/18 | Complete    | 2026-11-15 |
 | 260. Deterministic Output, Before Catalog and PNG Park | 11/11 | Complete    | 2026-11-15 |
 | 261. Tokens, Type, Logo, Favicon and Contrast | 12/12 | Complete    | 2026-11-16 |
-| 262. Words and Layout | 16/17 | In Progress |  |
+| 262. Words and Layout | 17/17 | In Progress |  |
 | 263. Public Surfaces and Release Narrative | 11/11 | In Progress | — |
 | 264. Admin Accessibility and Fixture Tool Safety | 6/6 | Complete    | 2026-11-20 |
 | 265. Equalize Locked-Account Sign-In Verification Work | 1/1 | Complete | 2026-11-20 |
