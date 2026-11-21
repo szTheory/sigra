@@ -824,9 +824,19 @@ defmodule Sigra.Brand.CatalogTest do
       locked_detail = Catalog.tier1_html(locked_detail_entry)
       users_index = Catalog.tier1_html(users_index_entry)
       locked_status_mark = ~r/<span[^>]*data-status="locked"[^>]*>(?s:.*?)Locked(?s:.*?)<\/span>/
+      locked_email = "locked.user@demo.tasklane.test"
+
+      locked_desktop_row =
+        users_index |> String.split("<tr") |> Enum.find(&String.contains?(&1, locked_email))
+
+      locked_mobile_card =
+        users_index |> String.split("<article") |> Enum.find(&String.contains?(&1, locked_email))
 
       assert Regex.match?(locked_status_mark, locked_detail)
-      assert Regex.match?(locked_status_mark, users_index)
+      assert is_binary(locked_desktop_row)
+      assert Regex.match?(locked_status_mark, locked_desktop_row)
+      assert is_binary(locked_mobile_card)
+      assert Regex.match?(locked_status_mark, locked_mobile_card)
       assert locked_detail != ""
       assert users_index != ""
       assert locked_detail == Catalog.tier1_html(locked_detail_entry)
