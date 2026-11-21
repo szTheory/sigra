@@ -18,7 +18,9 @@ defmodule ExampleWeb.Storybook.ReviewRoutes do
         ])
 
       iframe_session_options =
-        Keyword.put(iframe_session_options, :on_mount, [
+        iframe_session_options
+        |> Keyword.put(:root_layout, {ExampleWeb.Layouts, :root})
+        |> Keyword.put(:on_mount, [
           {ExampleWeb.UserAuth, :ensure_authenticated},
           {ExampleWeb.Storybook.Review, :ensure_global_admin},
           PhoenixStorybook.Mount

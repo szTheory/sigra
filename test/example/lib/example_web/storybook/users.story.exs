@@ -3,6 +3,8 @@ defmodule ExampleWeb.Storybook.Users do
 
   use PhoenixStorybook.Story, :example
 
+  import ExampleWeb.Components.AdminShell, only: [admin_shell: 1]
+
   alias Sigra.Admin.Live.UsersIndexLive
   alias Sigra.Admin.Scope
 
@@ -18,16 +20,23 @@ defmodule ExampleWeb.Storybook.Users do
   @unconfirmed_id "00000000-0000-4000-8000-000000000003"
   @locked_id "00000000-0000-4000-8000-000000000004"
   @scheduled_deletion_id "00000000-0000-4000-8000-000000000005"
+  @fixture_actor_id "00000000-0000-4000-8000-000000000001"
 
   @impl true
   def doc, do: "A fixed, synthetic catalog rendered by the production Users LiveView."
 
   @impl true
-  def container, do: :iframe
+  def container, do: {:iframe, title: "Tasklane Users preview"}
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, Phoenix.Component.assign(socket, :fixture_assigns, fixture_assigns())}
+    admin_scope = fixture_admin_scope()
+
+    {:ok,
+     Phoenix.Component.assign(socket,
+       review_admin_scope: admin_scope,
+       fixture_assigns: fixture_assigns(admin_scope)
+     )}
   end
 
   @impl true
@@ -48,38 +57,29 @@ defmodule ExampleWeb.Storybook.Users do
     assigns = Phoenix.Component.assign(assigns, :users_rendered, users_rendered)
 
     ~H"""
-    <link rel="stylesheet" href="/assets/default.css" />
-    <link rel="stylesheet" href="/assets/sigra_admin.css" />
-
-    <div class="sg-admin-shell">
-      <main class="sg-admin-main sg-stack sg-stack--5">
-        <nav class="sg-cluster sg-cluster--end" aria-label="Tasklane navigation">
-          <a class="sg-btn sg-btn--secondary sg-btn--sm" href="/admin/users" target="_top">
-            Open Users in Tasklane
-          </a>
-        </nav>
-        {@users_rendered}
-      </main>
-    </div>
+    <.admin_shell
+      admin_scope={@review_admin_scope}
+      page_title="Users"
+    >
+      <nav class="sg-cluster sg-cluster--end" aria-label="Tasklane navigation">
+        <a
+          id="storybook-open-users"
+          data-testid="storybook-open-users"
+          class="sg-btn sg-btn--secondary sg-btn--sm"
+          href="/admin/users"
+          target="_top"
+        >
+          Open Users in Tasklane
+        </a>
+      </nav>
+      {@users_rendered}
+    </.admin_shell>
     """
   end
 
-  defp fixture_assigns do
+  defp fixture_assigns(admin_scope) do
     %{
-      admin_scope: %Scope{
-        mode: :global,
-        scope: %{
-          user: %{
-            id: "00000000-0000-4000-8000-000000000001",
-            email: "admin@demo.tasklane.test"
-          }
-        },
-        organization: nil,
-        organization_id: nil,
-        organization_slug: nil,
-        platform_admin?: true,
-        admin_org_ids: []
-      },
+      admin_scope: admin_scope,
       rows: [
         index_row(
           @active_id,
@@ -143,6 +143,23 @@ defmodule ExampleWeb.Storybook.Users do
       quick_filter_keys: ~w(confirmed mfa passkeys locked deleted needs_review),
       more_filter_keys: ~w(provider registered_from registered_to organization),
       filters_open?: false
+    }
+  end
+
+  defp fixture_admin_scope do
+    %Scope{
+      mode: :global,
+      scope: %{
+        user: %{
+          id: @fixture_actor_id,
+          email: "admin@demo.tasklane.test"
+        }
+      },
+      organization: nil,
+      organization_id: nil,
+      organization_slug: nil,
+      platform_admin?: true,
+      admin_org_ids: []
     }
   end
 

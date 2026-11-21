@@ -1,7 +1,11 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { loginDemoAdmin, waitForLiveViewReady } from '../helpers/adminFlows';
 
 type StorybookAsset = {
+  path: string;
   contentType: string;
   bytes: number;
   status: number;
@@ -9,15 +13,18 @@ type StorybookAsset = {
 
 test('review tracer: render the Users catalog and open the mounted route', async ({ page }) => {
   const storybookAssets: Promise<StorybookAsset>[] = [];
+  const storybookAssetPaths = new Set<string>();
 
   page.on('response', (response) => {
     const url = new URL(response.url());
     if (!url.pathname.startsWith('/admin/storybook/assets/')) return;
+    storybookAssetPaths.add(url.pathname);
 
     storybookAssets.push(
       (async () => {
         const body = await response.body();
         return {
+          path: url.pathname,
           contentType: (await response.headerValue('content-type')) ?? '',
           bytes: body.byteLength,
           status: response.status(),
@@ -101,4 +108,231 @@ test('review tracer: render the Users catalog and open the mounted route', async
   expect(cssBytes).toBeGreaterThan(0);
   expect(jsBytes).toBeGreaterThan(0);
   console.info(`Storybook response body bytes: CSS ${cssBytes}; JavaScript ${jsBytes}`);
+
+  const assetPaths = [...storybookAssetPaths].sort();
+  expect(assetPaths.some((path) => path.endsWith('.css'))).toBe(true);
+  expect(assetPaths.some((path) => /\/assets\/(?:iframe)?js-[^/]+$/.test(path))).toBe(true);
+
+  const assetJson = `${JSON.stringify(assetPaths, null, 2)}\n`;
+  await test.info().attach('enabled-storybook-assets.json', {
+    body: Buffer.from(assetJson),
+    contentType: 'application/json',
+  });
+
+  const outputPath = process.env.SIGRA_STORYBOOK_ASSET_RECORD ??
+    test.info().outputPath('enabled-storybook-assets.json');
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, assetJson, 'utf8');
+  console.info(`Enabled Storybook asset paths recorded at ${outputPath}`);
+});
+
+test('review fidelity: preserve native shell and prove the production Users iframe', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await loginDemoAdmin(page);
+  await page.goto('/admin/storybook/users');
+  await waitForLiveViewReady(page);
+
+  const nativeIframe = page.getByTitle('Tasklane Users preview', { exact: true });
+  await expect(nativeIframe).toBeVisible();
+  const catalogShell = await page.evaluate(() => ({
+    stylesheets: Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))
+      .map((link) => new URL(link.href).pathname),
+    bodyColor: getComputedStyle(document.body).color,
+    bodyBackground: getComputedStyle(document.body).backgroundColor,
+    productShellCount: document.querySelectorAll('.sg-admin-shell').length,
+  }));
+  expect(catalogShell.productShellCount).toBe(0);
+  expect(catalogShell.stylesheets.some((path) => path === '/assets/sigra_admin.css')).toBe(false);
+
+  const story = page.frameLocator('iframe[title="Tasklane Users preview"]');
+  await story.locator('[data-phx-parent-id].phx-connected').waitFor({ state: 'attached' });
+  await expect(story.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+  await expect(story.getByRole('textbox', { name: 'Search', exact: true })).toBeVisible();
+  await expect(story.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await expect(story.getByRole('link', { name: 'Open Users in Tasklane', exact: true })).toBeVisible();
+  await expect(story.getByRole('link', { name: 'Open user', exact: true })).toHaveCount(4);
+  await expect(
+    story.getByTestId('admin-users-mobile-results').locator('.sg-status-mark[data-status="active"]'),
+  ).toBeVisible();
+
+  const iframeResponse = await page.request.get('/admin/storybook/iframe/users');
+  expect(iframeResponse.ok()).toBe(true);
+  const stylesheetPaths = await story.locator('link[rel="stylesheet"]').evaluateAll((links) =>
+    links.map((link) => new URL((link as HTMLLinkElement).href).pathname),
+  );
+  expect(stylesheetPaths).toEqual([
+    '/assets/default.css',
+    '/assets/sigra_admin.css',
+    '/assets/css/app.css',
+    '/assets/css/sigra_admin_brand.css',
+  ]);
+
+  const fonts = await story.locator('html').evaluate(async () => {
+    await document.fonts.load('16px "Instrument Sans"');
+    await document.fonts.load('13px "Red Hat Mono"');
+    await document.fonts.ready;
+    const faces: { family: string; status: string }[] = [];
+    document.fonts.forEach((face) => faces.push({ family: face.family, status: face.status }));
+    return faces;
+  });
+  for (const family of ['Instrument Sans', 'Red Hat Mono']) {
+    expect(fonts.some((face) => face.family.includes(family) && face.status === 'loaded')).toBe(true);
+  }
+  const imageHealth = await story.locator('img.sg-brand-mark__image').evaluateAll((images) =>
+    images.map((image) => {
+      const element = image as HTMLImageElement;
+      return { source: new URL(element.src).pathname, loaded: element.complete && element.naturalWidth > 0 };
+    }),
+  );
+  expect(imageHealth).toHaveLength(2);
+  expect(imageHealth.every((image) => image.loaded)).toBe(true);
+  expect(imageHealth.map((image) => image.source)).toEqual([
+    '/images/sigra-logo-primary.svg',
+    '/images/sigra-logo-primary-dark.svg',
+  ]);
+
+  const readThemeTokens = async () =>
+    story.locator('.sg-admin-shell').evaluate((shell) => {
+      const styles = getComputedStyle(shell);
+      return {
+        panel: styles.getPropertyValue('--sg-color-panel').trim().toLowerCase(),
+        brand: styles.getPropertyValue('--sg-color-brand-strong').trim().toLowerCase(),
+        ink: styles.getPropertyValue('--sg-color-ink').trim().toLowerCase(),
+      };
+    });
+
+  await story.getByRole('radio', { name: 'Light', exact: true }).click();
+  await expect(story.locator('html')).toHaveAttribute('data-sg-admin-theme', 'light');
+  await expect(story.getByRole('radio', { name: 'Light', exact: true })).toHaveAttribute('aria-checked', 'true');
+  const lightTokens = await readThemeTokens();
+  expect(lightTokens.panel).toBe('#ffffff');
+  expect(lightTokens.brand).toBe('#9a3412');
+  expect(lightTokens.ink).toBe('#1f1a17');
+
+  await story.getByRole('radio', { name: 'Dark', exact: true }).click();
+  await expect(story.locator('html')).toHaveAttribute('data-sg-admin-theme', 'dark');
+  await expect(story.getByRole('radio', { name: 'Dark', exact: true })).toHaveAttribute('aria-checked', 'true');
+  const darkTokens = await readThemeTokens();
+  expect(darkTokens.panel).toBe('#221b17');
+  expect(darkTokens.brand).toBe('#f08a55');
+  expect(darkTokens.ink).toBe('#f3eee8');
+  expect(darkTokens).not.toEqual(lightTokens);
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await story.getByRole('radio', { name: 'System', exact: true }).click();
+  await expect(story.locator('html')).not.toHaveAttribute('data-sg-admin-theme');
+  await expect(story.locator('html')).toHaveAttribute('data-sg-admin-theme-preference', 'system');
+  await expect(story.getByRole('radio', { name: 'System', exact: true })).toHaveAttribute('aria-checked', 'true');
+  expect(await readThemeTokens()).toEqual(lightTokens);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(readThemeTokens).toEqual(darkTokens);
+  await expect(story.locator('html')).not.toHaveAttribute('data-sg-admin-theme');
+
+  const chromeAfterThemeChanges = await page.evaluate(() => ({
+    stylesheets: Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))
+      .map((link) => new URL(link.href).pathname),
+    bodyColor: getComputedStyle(document.body).color,
+    bodyBackground: getComputedStyle(document.body).backgroundColor,
+    productShellCount: document.querySelectorAll('.sg-admin-shell').length,
+  }));
+  expect(chromeAfterThemeChanges).toEqual(catalogShell);
+
+  await page.goto('/admin/storybook/status_mark');
+  await waitForLiveViewReady(page);
+  await expect(page.locator('.sg-status-mark[data-status="active"]')).toContainText('Active');
+
+  await page.goto('/admin/storybook/iframe/users');
+  await waitForLiveViewReady(page);
+  await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Search', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await expect(page.getByTestId('storybook-open-users')).toHaveAttribute('target', '_top');
+
+  const axe = await new AxeBuilder({ page }).include('.sg-admin-shell').analyze();
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+
+  const focusEvidence: { searchRing?: string; openUsersFocused?: boolean } = {};
+  let searchSeen = false;
+  let openUsersAfterSearch = false;
+  for (let index = 0; index < 80 && !openUsersAfterSearch; index += 1) {
+    await page.keyboard.press('Tab');
+    const active = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement | null;
+      if (!element) return null;
+      return {
+        testId: element.dataset.testid ?? '',
+        name: element.getAttribute('aria-label') ?? element.innerText.trim(),
+        fieldLabel: Array.from(element.labels ?? []).map((label) => label.innerText.trim()).join(' '),
+        tag: element.tagName,
+        focusVisible: element.matches(':focus-visible'),
+        boxShadow: getComputedStyle(element).boxShadow,
+        focusRingToken: getComputedStyle(element).getPropertyValue('--sg-focus-ring'),
+      };
+    });
+
+    if (active?.tag === 'INPUT' && active.fieldLabel === 'Search') {
+      searchSeen = true;
+      expect(active.focusVisible).toBe(true);
+      const expectedRing = await page.locator('.sg-admin-shell').evaluate((shell) => {
+        const probe = document.createElement('input');
+        probe.style.boxShadow = 'var(--sg-focus-ring)';
+        shell.appendChild(probe);
+        const value = getComputedStyle(probe).boxShadow;
+        probe.remove();
+        return value;
+      });
+      const expectedRingToken = await page.locator('.sg-admin-shell').evaluate((shell) =>
+        getComputedStyle(shell).getPropertyValue('--sg-focus-ring').trim(),
+      );
+      const searchInput = page.locator('input.sg-input[name="q"]');
+      await expect.poll(() => searchInput.evaluate((input) => getComputedStyle(input).boxShadow)).toBe(expectedRing);
+      focusEvidence.searchRing = await searchInput.evaluate((input) => getComputedStyle(input).boxShadow);
+      expect(focusEvidence.searchRing.match(/(?:rgba?|oklab)\([^)]*\)/g) ?? []).toHaveLength(2);
+      expect(active.focusRingToken).toBe(expectedRingToken);
+    }
+
+    if (active?.testId === 'storybook-open-users' && searchSeen) {
+      focusEvidence.openUsersFocused = active.focusVisible;
+      openUsersAfterSearch = true;
+    }
+  }
+
+  expect(searchSeen).toBe(true);
+  expect(focusEvidence.openUsersFocused).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/admin\/users$/);
+  await waitForLiveViewReady(page);
+
+  const widths = [
+    { width: 1280, desktop: true },
+    { width: 1024, desktop: true },
+    { width: 1023, desktop: false },
+    { width: 390, desktop: false },
+  ];
+  for (const { width, desktop } of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/admin/storybook/iframe/users');
+    await waitForLiveViewReady(page);
+    const table = page.getByTestId('admin-users-desktop-results');
+    const cards = page.getByTestId('admin-users-mobile-results');
+    if (desktop) {
+      await expect(table).toBeVisible();
+      await expect(cards).not.toBeVisible();
+    } else {
+      await expect(table).not.toBeVisible();
+      await expect(cards).toBeVisible();
+    }
+
+    if (width === 390) {
+      const email = cards.getByTitle('active.user@demo.tasklane.test', { exact: true });
+      await expect(email).toHaveAttribute('title', 'active.user@demo.tasklane.test');
+      await expect(cards.locator('code.sg-code').first()).toContainText('00000000-0000-4000-8000-000000000002');
+      const dimensions = await page.evaluate(() => ({
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+      expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+    }
+  }
 });
