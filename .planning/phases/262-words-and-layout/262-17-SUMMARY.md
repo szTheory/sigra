@@ -15,11 +15,11 @@ affects: [phase-262-verification, brand-catalog]
 
 # Actuals (#2632)
 actuals:
-  tokens: 806
+  tokens: 924
   tasks: 2
-  commits: 1
+  commits: 4
 plan_head_before: 19b13b6939d1609f11c4ced9fca393f63974b255
-plan_head_after: 0669dec00276e49f88d95e4d9e187a1f3271e021
+plan_head_after: 8ade63385bf05f4aa5fb6205d92334f7214972ae
 
 # Tech tracking
 tech-stack:
@@ -80,9 +80,10 @@ status: complete
 ## Task Commits
 
 1. **Task 1: Prove and repair the canonical Locked status path** - `0669dec00` (fix)
-2. **Task 2: Close the full brand regression** - verification-only; no additional file changes.
+2. **Task 1 review refinement: Bind status marks to the locked persona** - `98a4f5d22` (test)
+3. **Task 2: Close the full brand regression** - verification-only; no additional file changes.
 
-**Plan metadata:** pending summary and state update commit.
+**Review metadata:** `8ade63385` records the clean final review and reconciled disposition.
 
 ## Files Created/Modified
 
@@ -101,6 +102,7 @@ None - plan executed as written.
 ## Issues Encountered
 
 - The expected RED run showed the locked detail persona rendered `data-status="active"`; after fixing both policy inputs, the focused and full brand suites passed.
+- The first review pass found the list assertion could match another row. The test now isolates the locked persona's desktop row and mobile card; the final code review is clean.
 - The pre-existing unstaged organization assertions in the catalog test file were preserved and excluded from the implementation commit.
 - Production status/lockout files and package manifests/lockfiles remained unchanged.
 
@@ -115,6 +117,7 @@ Plan 262-17 closes the contradictory locked-status catalog evidence. Refresh Pha
 ## Self-Check: PASSED
 
 - Task commit `0669dec00` exists on the active branch.
+- Test-refinement commit `98a4f5d22` and final review commit `8ade63385` exist on the active branch.
 - The focused catalog suite passed (69 tests, 0 failures).
 - The full brand suite passed (792 tests, 0 failures).
 - Production lockout/status files and package paths have no plan-attributable diff.
