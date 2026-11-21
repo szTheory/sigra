@@ -1,0 +1,209 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [admin-design-setup-mobile] › tests/admin-design.setup.ts:50:6 › authenticate admin design mobile (2.6s)
+  ✓  2 [admin-design-setup-chromium] › tests/admin-design.setup.ts:42:6 › authenticate admin design chromium (2.2s)
+  ✘  3 [admin-design-chromium] › tests/admin-design.spec.ts:504:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned (4.5s)
+  ✘  4 [admin-design-chromium] › tests/admin-design.spec.ts:573:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope (4.0s)
+  ✘  5 [admin-design-chromium] › tests/admin-design.spec.ts:616:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection (4.2s)
+  ✘  6 [admin-design-mobile] › tests/admin-design.spec.ts:504:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned (3.9s)
+  ✘  7 [admin-design-mobile] › tests/admin-design.spec.ts:573:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope (3.6s)
+  ✘  8 [admin-design-mobile] › tests/admin-design.spec.ts:616:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection (18.4s)
+
+
+  1) [admin-design-chromium] › tests/admin-design.spec.ts:504:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m2[39m
+
+      554 |     expect(await navigationLink.isEnabled()).toBe(true);
+      555 |     expect(await scopeSummary.evaluate((node) => node.tagName.toLowerCase())).toBe('summary');
+    > 556 |     expect(await page.locator('.sg-scope-switch__item').count()).toBe(0);
+          |                                                                  ^
+      557 |     await attachStateCoverage(testInfo, 'UI-02', {
+      558 |       state: 'route-error-reset',
+      559 |       shell_busy: await shell.getAttribute('aria-busy'),
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:556:66
+
+    attachment #3: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-chromium/error-context.md
+
+  2) [admin-design-chromium] › tests/admin-design.spec.ts:573:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope 
+
+    Error: document horizontal overflow
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeLessThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: <= [32m1281[39m
+    Received:    [31m4466[39m
+
+      239 |   for (const [surface, measurement] of Object.entries(geometry)) {
+      240 |     if (!measurement) continue;
+    > 241 |     expect(measurement.scrollWidth, `${surface} horizontal overflow`).toBeLessThanOrEqual(
+          |                                                                       ^
+      242 |       measurement.clientWidth + 1,
+      243 |     );
+      244 |   }
+        at assertNoHorizontalOverflow (/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:241:71)
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:576:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-chromium/error-context.md
+
+  3) [admin-design-chromium] › tests/admin-design.spec.ts:616:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection 
+
+    Error: document horizontal overflow
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeLessThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: <= [32m1281[39m
+    Received:    [31m4463[39m
+
+      239 |   for (const [surface, measurement] of Object.entries(geometry)) {
+      240 |     if (!measurement) continue;
+    > 241 |     expect(measurement.scrollWidth, `${surface} horizontal overflow`).toBeLessThanOrEqual(
+          |                                                                       ^
+      242 |       measurement.clientWidth + 1,
+      243 |     );
+      244 |   }
+        at assertNoHorizontalOverflow (/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:241:71)
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:663:5
+
+    attachment #4: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #5: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-chromium/error-context.md
+
+  4) [admin-design-mobile] › tests/admin-design.spec.ts:504:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m2[39m
+
+      554 |     expect(await navigationLink.isEnabled()).toBe(true);
+      555 |     expect(await scopeSummary.evaluate((node) => node.tagName.toLowerCase())).toBe('summary');
+    > 556 |     expect(await page.locator('.sg-scope-switch__item').count()).toBe(0);
+          |                                                                  ^
+      557 |     await attachStateCoverage(testInfo, 'UI-02', {
+      558 |       state: 'route-error-reset',
+      559 |       shell_busy: await shell.getAttribute('aria-busy'),
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:556:66
+
+    attachment #3: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-mobile/error-context.md
+
+  5) [admin-design-mobile] › tests/admin-design.spec.ts:573:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope 
+
+    Error: document horizontal overflow
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeLessThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: <= [32m391[39m
+    Received:    [31m4917[39m
+
+      239 |   for (const [surface, measurement] of Object.entries(geometry)) {
+      240 |     if (!measurement) continue;
+    > 241 |     expect(measurement.scrollWidth, `${surface} horizontal overflow`).toBeLessThanOrEqual(
+          |                                                                       ^
+      242 |       measurement.clientWidth + 1,
+      243 |     );
+      244 |   }
+        at assertNoHorizontalOverflow (/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:241:71)
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:576:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-mobile/error-context.md
+
+  6) [admin-design-mobile] › tests/admin-design.spec.ts:616:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Open command palette' })[22m
+    [2m    - locator resolved to <button type="button" id="admin-cmdk" phx-hook="CmdK" data-phx-loc="116" class="sg-cmdk__trigger" aria-label="Open command palette" data-overview-href="/admin/organizations/phase-264-4f8969f1" data-users-href="/admin/organizations/phase-264-4f8969f1/users" data-audit-href="/admin/organizations/phase-264-4f8969f1/audit" data-overview-label="Phase 264 4f8969f1 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀…>…</button>[22m
+    [2m  - attempting click action[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is visible, enabled and stable[22m
+    [2m      - scrolling into view if needed[22m
+    [2m      - done scrolling[22m
+    [2m      - <a data-phx-loc="3096" data-phx-link="redirect" data-phx-link-state="push" class="sg-bottom-nav__item " data-phx-id="m13-phx-GOmioafNiF1uUwcF" href="/admin/organizations/phase-264-4f8969f1/audit">…</a> from <nav data-phx-loc="263" aria-label="Admin bottom nav" class="sg-bottom-nav sg-show-mobile">…</nav> subtree intercepts pointer events[22m
+    [2m    - retrying click action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is visible, enabled and stable[22m
+    [2m      - scrolling into view if needed[22m
+    [2m      - done scrolling[22m
+    [2m      - <a data-phx-loc="3096" data-phx-link="redirect" data-phx-link-state="push" class="sg-bottom-nav__item " data-phx-id="m13-phx-GOmioafNiF1uUwcF" href="/admin/organizations/phase-264-4f8969f1/audit">…</a> from <nav data-phx-loc="263" aria-label="Admin bottom nav" class="sg-bottom-nav sg-show-mobile">…</nav> subtree intercepts pointer events[22m
+    [2m    - retrying click action[22m
+    [2m      - waiting 100ms[22m
+    [2m    29 × waiting for element to be visible, enabled and stable[22m
+    [2m       - element is visible, enabled and stable[22m
+    [2m       - scrolling into view if needed[22m
+    [2m       - done scrolling[22m
+    [2m       - <a data-phx-loc="3096" data-phx-link="redirect" data-phx-link-state="push" class="sg-bottom-nav__item " data-phx-id="m13-phx-GOmioafNiF1uUwcF" href="/admin/organizations/phase-264-4f8969f1/audit">…</a> from <nav data-phx-loc="263" aria-label="Admin bottom nav" class="sg-bottom-nav sg-show-mobile">…</nav> subtree intercepts pointer events[22m
+    [2m     - retrying click action[22m
+    [2m       - waiting 500ms[22m
+
+
+      617 |     const { name, slug } = await createLongOrganization(page);
+      618 |     const paletteTrigger = page.getByRole('button', { name: 'Open command palette' });
+    > 619 |     await paletteTrigger.click();
+          |                          ^
+      620 |     const dialog = page.getByRole('dialog', { name: 'Command palette' });
+      621 |     const input = dialog.getByRole('textbox', { name: 'Find a user or jump to a page' });
+      622 |     const options = dialog.getByRole('option');
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:619:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-mobile/error-context.md
+
+  6 failed
+    [admin-design-chromium] › tests/admin-design.spec.ts:504:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned 
+    [admin-design-chromium] › tests/admin-design.spec.ts:573:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope 
+    [admin-design-chromium] › tests/admin-design.spec.ts:616:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection 
+    [admin-design-mobile] › tests/admin-design.spec.ts:504:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned 
+    [admin-design-mobile] › tests/admin-design.spec.ts:573:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope 
+    [admin-design-mobile] › tests/admin-design.spec.ts:616:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection 
+  2 passed (46.9s)

@@ -255,6 +255,7 @@ test("generated auth shell communicates hierarchy and survives theme and reflow 
   await page.goto("/users/log_in");
 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\b(?:Sigra|Kiln)\b/i);
   await expect(
     page.getByRole("button", { name: "Email me a sign-in link" }),
   ).toBeVisible();
@@ -424,6 +425,7 @@ test("generated host admin shell renders on desktop and mobile", async ({
   // Desktop shell: Global scope label and admin sidebar navigation.
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.goto("/admin");
+  await waitForLiveViewReady(page);
   await expect(
     adminShellHeader(page).getByText("Admin", { exact: true }),
   ).toBeVisible();

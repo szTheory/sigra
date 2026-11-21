@@ -51,7 +51,7 @@ defmodule Sigra.Admin.Live.OrganizationLive do
         <p class="sg-page-kicker">Organization overview</p>
         <h1 class="sg-page-title">{@organization_name}</h1>
         <p class="sg-page-copy">
-          Work inside this organization scope: support members, inspect security posture, and review audit evidence without losing tenant context.
+          Members, audit events, and invitations stay within this organization.
         </p>
       </header>
 
@@ -66,7 +66,7 @@ defmodule Sigra.Admin.Live.OrganizationLive do
         <%= if @needs_review > 0 do %>
           {@needs_review} {if @needs_review == 1, do: "member needs", else: "members need"} review — <.notice_link href={users_path(@admin_scope) <> "?needs_review=true"}>Review members</.notice_link>
         <% else %>
-          No flagged accounts
+          No members need review
         <% end %>
       </.notice>
 

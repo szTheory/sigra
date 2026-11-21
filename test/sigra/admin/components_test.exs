@@ -65,13 +65,13 @@ defmodule Sigra.Admin.ComponentsTest do
   # In HEEx attribute position, atom :risk renders as "risk", so data-tone="risk" matches.
   # The notice component ships sg-notice (pixel-neutral — sg-notice is a byte-clone of
   # sg-list-row per app.css:945-993, Phase 154 intent).
-  @notice_golden "<div class=\"sg-notice \" data-tone=\"risk\">\n  <div class=\"sg-text-sm\">Locked — revoke active sessions and unlock below.</div>\n</div>"
+  @notice_golden "<div class=\"sg-notice \" data-tone=\"risk\">\n  <div class=\"sg-text-sm\">Locked — review active sessions with Manage sessions.</div>\n</div>"
 
   # notice_link — inline notice action link. It is intentionally an underlined
   # native anchor, not a button-looking split action.
   # Structural rendering test — inner_block text is arbitrary; copy hygiene is
   # out of scope here (test files are excluded from the glossary drift guard).
-  @notice_link_golden "<a href=\"/admin/users?needs_review=true\" class=\"sg-notice__action \">\n  Review accounts\n</a>"
+  @notice_link_golden "<a href=\"/admin/users?needs_review=true\" class=\"sg-notice__action \">\n  Review users\n</a>"
 
   # ---------------------------------------------------------------------------
   # audit_row goldens (D-10, D-11) — Phase 158, Plan 01
@@ -316,6 +316,83 @@ defmodule Sigra.Admin.ComponentsTest do
     assert html =~ ~s(href="/admin/users?role=")
   end
 
+  describe "status_mark/1" do
+    test "keeps each runtime status word visible without style classes" do
+      for {status, label} <- [
+            {:active, "Active"},
+            {:unconfirmed, "Unconfirmed"},
+            {:locked, "Locked"},
+            {:deleting, "Deletion scheduled"},
+            {:deleted, "Deleted"}
+          ] do
+        html = render_component(&Components.status_mark/1, status: status)
+        classless_html = Regex.replace(~r/\sclass="[^"]*"/, html, "")
+        visible_text = classless_html |> String.replace(~r/<[^>]+>/, "") |> String.trim()
+
+        assert html =~ ~s(data-status="#{status}")
+        assert visible_text == label
+      end
+    end
+
+    test "derives one status from persisted fields in the documented precedence" do
+      now = ~U[2026-06-04 12:30:00Z]
+      lockout_opts = [threshold: 5, duration: 900, now: now]
+
+      assert Components.status_for_user(%{
+               deleted_at: now,
+               scheduled_deletion_at: now,
+               locked_at: now,
+               confirmed_at: nil
+             }) == :deleting
+
+      assert Components.status_for_user(
+               %{
+                 deleted_at: nil,
+                 locked_at: now,
+                 confirmed_at: nil,
+                 failed_login_attempts: 5
+               },
+               lockout_opts
+             ) == :locked
+
+      assert Components.status_for_user(%{deleted_at: nil, locked_at: nil, confirmed_at: nil}) ==
+               :unconfirmed
+
+      assert Components.status_for_user(%{deleted_at: nil, locked_at: nil, confirmed_at: now}) ==
+               :active
+    end
+
+    test "marks finalized deletion when an adopter schema has no scheduled-deletion field" do
+      now = ~U[2026-06-04 12:30:00Z]
+
+      assert Components.status_for_user(%{deleted_at: now, locked_at: nil, confirmed_at: now}) ==
+               :deleted
+    end
+
+    test "derives locked status from the canonical lockout window" do
+      now = ~U[2026-06-04 12:30:00Z]
+      opts = [threshold: 5, duration: 900, now: now]
+
+      active_lock = %{
+        deleted_at: nil,
+        scheduled_deletion_at: nil,
+        confirmed_at: nil,
+        failed_login_attempts: 5,
+        locked_at: ~U[2026-06-04 12:25:00Z]
+      }
+
+      expired_lock = %{active_lock | locked_at: ~U[2026-06-04 12:14:59Z]}
+      scheduled_delete = %{expired_lock | deleted_at: now, scheduled_deletion_at: now}
+      finalized_delete = %{expired_lock | deleted_at: now, scheduled_deletion_at: nil}
+
+      assert Components.status_for_user(active_lock, opts) == :locked
+      assert Components.status_for_user(expired_lock, opts) == :unconfirmed
+      assert Components.status_for_user(%{expired_lock | confirmed_at: now}, opts) == :active
+      assert Components.status_for_user(scheduled_delete, opts) == :deleting
+      assert Components.status_for_user(finalized_delete, opts) == :deleted
+    end
+  end
+
   test "empty_state renders contract empty state copy faithfully" do
     html =
       render_component(&Components.empty_state/1,
@@ -400,7 +477,7 @@ defmodule Sigra.Admin.ComponentsTest do
       render_component(&Components.notice/1,
         tone: :risk,
         inner_block: [
-          %{inner_block: fn _, _ -> "Locked — revoke active sessions and unlock below." end}
+          %{inner_block: fn _, _ -> "Locked — review active sessions with Manage sessions." end}
         ]
       )
 
@@ -436,7 +513,7 @@ defmodule Sigra.Admin.ComponentsTest do
     html =
       render_component(&Components.notice_link/1,
         href: "/admin/users?needs_review=true",
-        inner_block: [%{inner_block: fn _, _ -> "Review accounts" end}]
+        inner_block: [%{inner_block: fn _, _ -> "Review users" end}]
       )
 
     assert html == @notice_link_golden,
@@ -733,5 +810,20 @@ defmodule Sigra.Admin.ComponentsTest do
 
     assert html =~ ~s(href="/admin/audit?cursor=previous-cursor")
     refute html =~ ~s(href="/admin/audit?cursor=next-cursor")
+  end
+
+  test "activity_value renders equivalent offsets as the same UTC instant" do
+    utc = ~U[2025-02-02 14:07:00Z]
+    plus_two = %{utc | hour: 16, utc_offset: 7_200, time_zone: "UTC+02", zone_abbr: "+02"}
+    minus_five = %{utc | hour: 9, utc_offset: -18_000, time_zone: "UTC-05", zone_abbr: "-05"}
+    expected = "2025-02-02 2:07 PM UTC"
+
+    assert Components.activity_value(utc) == expected
+    assert Components.activity_value(plus_two) == expected
+    assert Components.activity_value(minus_five) == expected
+  end
+
+  test "activity_value keeps the unavailable timestamp fallback" do
+    assert Components.activity_value(nil) == "Not available"
   end
 end

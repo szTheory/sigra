@@ -234,6 +234,19 @@ cost wins (iteration time, GitHub Actions minutes) that do not reduce coverage, 
 pointless bottlenecks in place. The standing preference is recorded in the
 `GSD Workflow Preferences` section of the repository-root `CLAUDE.md`.
 
+Before dispatching or waiting on a hosted CI or release gate, run its cheapest relevant preflight
+and the closest local mirror available. Use `act` when the job's services, runtime, and permissions
+can be reproduced locally; otherwise run the exact repository scripts or Mix commands. Record
+hosted-only gaps plainly: local success does not replace a required GitHub status. After the run,
+inspect measured durations, the critical path, duplicate setup, and cache results. Make only
+evidence-backed changes that preserve the same coverage and security checks.
+
+For Docker work, use descriptive project/purpose names or labels and track every resource created
+by the task. Run the matching project cleanup command when finished (for this repo's test database,
+`scripts/db/down.sh`). Remove task-owned containers, networks, and volumes; remove images only when
+they are uniquely owned by the task. Do not use global prune commands or remove resources that
+predate the task or are shared with other projects.
+
 ### Honest-skip set after Phase 230 (v1.47 FAST-02/FAST-03/FAST-05)
 
 `ci-gate` counts a `skipped` conclusion as a pass (the `ci-gate` job's result loop treats

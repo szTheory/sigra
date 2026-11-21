@@ -4,13 +4,46 @@ defmodule Sigra.Install.GeneratorPasskeyPrimaryLoginTest do
   @core_template_dir Path.join([File.cwd!(), "priv", "templates", "sigra.install", "core"])
 
   describe "passkey-primary controller login template" do
-    test "renders identifier-first passkey login without LiveView submission" do
+    test "fresh passkey config uses the resolved product name and keeps ceremony settings" do
+      config =
+        Path.join([
+          File.cwd!(),
+          "priv",
+          "templates",
+          "sigra.install",
+          "passkeys",
+          "config_injection.ex"
+        ])
+        |> EEx.eval_file(
+          otp_app: :example_app,
+          app_name: "Example Product",
+          context_module: "Example.Accounts"
+        )
+
+      assert config =~ ~s(rp_name: "Example Product")
+
+      for unchanged <- [
+            ~s(rp_id: "localhost"),
+            ~s(origin: "http://localhost:4000"),
+            "timeout_ms: 60_000",
+            "attestation: :none",
+            "user_verification: :preferred",
+            "ceremony_rate_limit: [limit: 5, window_ms: 60_000]",
+            "passkey_primary_enabled: true"
+          ] do
+        assert config =~ unchanged
+      end
+    end
+
+    test "renders discoverable passkey login without an email field or LiveView submission" do
       content = read_core_template("login_html.ex")
 
       for expected <- [
             "@passkey_primary_enabled",
-            ~s(autocomplete="username webauthn"),
             ~s(id="passkey_login_form"),
+            ~s(id="magic_link_email"),
+            ~s(id="login_email"),
+            ~s(id="enterprise_login_email"),
             ~s(id="passkey_login_button"),
             "passkey[response]",
             "/users/log_in/passkey",
@@ -23,6 +56,8 @@ defmodule Sigra.Install.GeneratorPasskeyPrimaryLoginTest do
           ] do
         assert content =~ expected
       end
+
+      refute content =~ "passkey_login_email"
 
       refute content =~ "window.SigraPasskeys"
       refute content =~ "phx-submit"
@@ -54,9 +89,17 @@ defmodule Sigra.Install.GeneratorPasskeyPrimaryLoginTest do
     test "session controller refuses unconfirmed passkey-primary login before authentication" do
       content = read_core_template("session_controller.ex")
 
+      passkey_completion =
+        content
+        |> String.split("def complete_passkey(conn, %", parts: 2)
+        |> Enum.at(1)
+        |> String.split("def complete_mfa_passkey", parts: 2)
+        |> hd()
+
       assert content =~ "Auth.ensure_passkey_primary_user_eligible(user)"
       assert content =~ "{:error, :email_not_confirmed}"
-      assert content =~ "String.slice(to_string(email), 0, 160)"
+      refute passkey_completion =~ "get_in(params, [\"user\", \"email\"])"
+      refute content =~ "maybe_put_passkey_email"
 
       assert content =~
                "We couldn't finish passkey sign-in. Try again or use another way to continue."

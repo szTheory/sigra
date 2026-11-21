@@ -2,41 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
-current_phase: 261
-current_phase_name: Tokens, Type, Logo, Favicon and Contrast
-current_plan: 9
-status: executing
-stopped_at: Completed 261-08-PLAN.md
-last_updated: "2026-11-19T22:34:20.049Z"
-last_activity: 2026-11-19
-last_activity_desc: Completed quick task 261119-nt6: Add scoped Docker resource cleanup and verification guidance to OpenGSD milestone workflows; audit and clean confirmed stale Sigra Docker resources
-state_head: 593995b729b8a70229a9d521022b1be1d3a2dcd7
+status: Awaiting next milestone
+stopped_at: v1.51 internal closeout complete; tag approval pending
+last_updated: "2026-11-21T14:52:26Z"
+last_activity: 2026-11-21
+last_activity_desc: Milestone v1.51 completed and archived
+state_head: e61220bddc4b7c350a7ac06a09fceb3eaadd248a
 progress:
-  total_phases: 5
-  completed_phases: 2
-  total_plans: 11
-  completed_plans: 0
-  percent: 0
+  total_phases: 10
+  completed_phases: 10
+  total_plans: 86
+  completed_plans: 86
+  percent: 100
+next_command: $gsd-new-milestone
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md
+See: .planning/PROJECT.md (updated 2026-11-21)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 260 — Deterministic Output, Before Catalog and PNG Park
+**Current focus:** v1.51 is closed internally; the next milestone is not scoped.
 
 ## Current Position
 
-Phase: 261 — Tokens, Type, Logo, Favicon and Contrast
-Current Plan: 9
-Total Plans in Phase: 12
-Status: Ready to execute
-Last activity: 2026-11-19 - Completed quick task 261119-nt6: Add scoped Docker resource cleanup and verification guidance to OpenGSD milestone workflows; audit and clean confirmed stale Sigra Docker resources
-
-Progress: [░░░░░░░░░░] 0% (0/5 phases)
+Phase: Milestone v1.51 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-21 — v1.51 archive and project records updated; local tag awaits owner approval
 
 ## Deferred Requirements
 
@@ -50,7 +45,7 @@ Progress: [░░░░░░░░░░] 0% (0/5 phases)
 
 ## Deferred Items
 
-Items acknowledged by the production audit writer at the v1.50 closeout. Acknowledgment suppresses the audit until an item changes; it does not resolve the underlying work. Forty-two records were newly acknowledged; 54 were already acknowledged by prior closes.
+Items acknowledged by the production audit writer at prior closeouts and at v1.51. Acknowledgment suppresses the audit until an item changes; it does not resolve the underlying work. At v1.51 close, three records were newly acknowledged and 96 were already acknowledged by earlier closes.
 
 | Category | Item | Status | Deferred At | Milestone |
 |---|---|---|---|---|
@@ -96,32 +91,44 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 | deferred_items | `255.1/fd966a49e076` | acknowledged | 2026-11-10 | v1.50 |
 | deferred_items | `240/8b4e48b719b8` | acknowledged | 2026-11-10 | v1.50 |
 | deferred_items | `244/534052033cf9` | acknowledged | 2026-11-10 | v1.50 |
+| todos | `2026-11-13-cut-ui-process-machinery-on-main.md` | (presence-only) | 2026-11-21 | v1.51 |
+| todos | `2026-11-13-decide-shared-cache-writer-363.md` | (presence-only) | 2026-11-21 | v1.51 |
+| todos | `2026-11-14-brand-harness-review-deferred-findings.md` | (presence-only) | 2026-11-21 | v1.51 |
 
 ## Durable Evidence
 
 - Approved partial-closeout proposal: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/RESCOPE-PROPOSAL.md` (SHA-256 `f2b29ccbae3b8c89f0e5b55942f076e154944986bf8e81aff3fb0c1ecbfc3700`).
 - User decision receipt: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/RESCOPE-DECISION-01.json` (SHA-256 `b9d5e34fa7af98323051a7fa9964ccaf4fe0c9419ac9ee09293bbee27d2e43b8`).
 - Final audit: `.planning/milestones/v1.50-MILESTONE-AUDIT.md`; requirements: `.planning/milestones/v1.50-REQUIREMENTS.md`; full roadmap: `.planning/milestones/v1.50-ROADMAP.md`.
+- v1.51 closeout: `.planning/milestones/v1.51-MILESTONE-AUDIT.md`, `.planning/milestones/v1.51-REQUIREMENTS.md`, `.planning/milestones/v1.51-ROADMAP.md`, and `.planning/milestones/v1.51-phases/`. The audit remains `tech_debt`; the three newly acknowledged TODOs are listed above.
+- PR #384 is still open/unmerged; its green CI was on `b2af88bdb962197b8b274399355bc86284068300`. Local follow-up `e61220bdd` is not on that PR head. No tag or release was created.
 - Phase trees: `.planning/milestones/v1.50-phases/`; exact recovery archive and status manifest: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/write-ahead/phase-archive-01/`.
 - Newly acknowledged item ledger: `.planning/recovery/opengsd-health-20261106/phase253-milestone-closeout-20261110-01/write-ahead/reconcile-06/ACKNOWLEDGMENT-LEDGER.json`.
 - Cross-phase integration audit: `.planning/execution/v1.50-audit/INTEGRATION.md` (17/17 connections wired; performance flow has no passing sample).
 - Final route write-ahead copy: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/write-ahead/reconcile-08/PRESERVATION.json`.
-- Scrypath handoff verification and provenance: `.planning/notes/2026-11-18-scrypath-handoff-sigra.md`; dependency follow-ups: `.planning/todos/pending/2026-11-18-resolve-ecto-plug-advisory-locks.md` and `.planning/todos/pending/2026-11-18-review-cloak-crypto-advisories.md`.
 
 ## Session Continuity
 
-Last session: 2026-11-16T01:55:13.916Z
-Stopped at: Completed 261-08-PLAN.md
+Last session: 2026-11-21T14:52:26Z
+Stopped at: v1.51 internal closeout complete; separate local v1.51 tag approval remains
 Resume file: None
 
-No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.51 roadmap: `.planning/ROADMAP.md`). Preserve all halted one-use attempts; do not retry or renew them.
+## Accumulated Context
+
+### Roadmap Evolution
+
+- Phase 264 added after the milestone audit, with owner direction to close the remaining admin keyboard/control and fixture-tool safety gaps before milestone closeout.
+- Phase 265 added after the audit surfaced a deterministic locked-sign-in work difference; the owner directed continued gap closure rather than silent debt acceptance.
+- Phase 266 added for the remaining reset and magic-link account-specific request work; the owner selected durable dispatch with no synchronous fallback when dispatch is unavailable.
+- Phase 267 added to correct upgrade-test discovery, guard public tracked files against private names/home paths and oversized one-use evidence, and reduce admin-eval registration without reducing test coverage.
+
 
 ### Quick Tasks Completed
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261115-nnd | Add GSD Workflow Preferences (standing discuss/verify boilerplates) to CLAUDE.md, with a CI efficiency sweep pointer in MAINTAINING.md | 2026-11-15 | 4dd223ffc | [261115-nnd-add-gsd-workflow-preferences-section-to-](./quick/261115-nnd-add-gsd-workflow-preferences-section-to-/) |
-| 261119-nt6 | Add scoped Docker resource cleanup and verification guidance to OpenGSD milestone workflows; audit and clean confirmed stale Sigra Docker resources | 2026-11-19 | 593995b72 | [261119-nt6-add-scoped-docker-resource-cleanup-and-v](./quick/261119-nt6-add-scoped-docker-resource-cleanup-and-v/) |
+| 2 | Corrected stale admin guidance for the Phase 261 token and logo migration | 2026-11-21 | 48afe7d3f | — |
 
 ## Performance Metrics
 
@@ -165,6 +172,24 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 | Phase 261 P06 | 12 min | 3 tasks | 2 files |
 | Phase 261 P07 | 7 min | 3 tasks | 8 files |
 | Phase 261 P08 | 45 min | 3 tasks | 2 files |
+| Phase 262 P04 | 22 | 2 tasks | 5 files |
+| Phase 262 P05 | 25min | 2 tasks | 9 files |
+| Phase 262 P06 | 31min | 3 tasks | 14 files |
+| Phase 262 P10 | 22min | 3 tasks | 14 files |
+| Phase 262 P11 | 12m | 3 tasks | 13 files |
+| Phase 262 P12 | 18min | 2 tasks | 6 files |
+| Phase 264 P01 | 4 min | 2 tasks | 2 files |
+| Phase 264 P02 | 14min | 2 tasks | 14 files |
+| Phase 264 P03 | 9 min | 2 tasks | 8 files |
+| Phase 266 P02 | 48min | 3 tasks | 20 files |
+| Phase 266 P04 | 81m | 3 tasks | 23 files |
+| Phase 267 P01 | 6min | 2 tasks | 5 files |
+| Phase 267 P03 | 9min | 2 tasks | 3 files |
+| Phase 267 P04 | about 41m | 3 tasks | 15 files |
+| Phase 268 P01 | 10min | 2 tasks | 4 files |
+| Phase 263 P11 | 0 | 2 tasks | 2 files |
+| Phase 262 P16 | 17min | 2 tasks | 2 files |
+| Phase 262 P17 | 14min | 2 tasks | 2 files |
 
 ## Decisions
 
@@ -252,3 +277,46 @@ No phase command is active. Plan the next phase with `/gsd-plan-phase 260` (v1.5
 - [Phase 261]: 261-07: Playwright pins read their expected value from the template stylesheet or brand/tokens.json through helpers that throw when the value is absent; the active theme-switch text expectation is state-aware (ink when light is shown, on-brand-solid when dark is shown) — A pin with a literal copy goes stale and a pin that reads nothing passes vacuously; the rules apply the dark text colour whenever dark is shown, which a throwaway Chromium run over the template stylesheet confirmed in 12 preference and state combinations
 - [Phase 261]: 261-08: the axe test reads its TestInfo from test.info() because the phase 230 and 260 contract tests pin the axe test declaration line verbatim — Same single analyze() result and annotation, no contract test edit
 - [Phase 261]: 261-08: the dark primary hover contrast test reads colours after the element's transitions settle; the 4.5 threshold is unchanged — The Kiln label changes from white to near-black across the theme switch, so a mid-transition frame measured 1.2 to 3.5
+- [Phase 262]: Per-user audit keeps its existing scoped queries, routes, and preset semantics while clarifying filtered zero states.
+- [Phase 262]: Plan 04 captures only its seven audit snapshots; the complete generated-host catalog is deferred to the later catalog plan.
+- [Phase 262]: Kept existing audit routes, query validation, filters, pagination, authorization scope, and actions unchanged.
+- [Phase 262]: Used scoped catalog captures because the complete generated-host producer requires the forbidden dependency-install step.
+- [Phase 262]: Current admin navigation uses aria-current=page in shipped and example shells.
+- [Phase 262]: Selected-row and current-tab styling uses existing Phase 261 tokens in current sg-* layers.
+- [Phase 262]: The example organization catalog records reachable populated state; the library catalog records pure empty state.
+- [Phase 262]: Generated-auth msgid changes are restricted to exact source-surface rows in the rename table; the sigra domain and routes remain fixed.
+- [Phase 262]: Generated auth copy stays in host-owned templates and Gettext catalogs rather than a runtime copy map.
+- [Phase 262]: Preserve machine-facing JSON and plain response bodies while localizing generated auth UI copy.
+- [Phase 262]: Remove library identity from host-owned account deletion copy using the approved neutral wording.
+- [Phase 262]: Keep each text email's actionable URL in the leading action line; remove redundant second URL copies.
+- [Phase 262]: Import the generated host's existing Gettext backend at the template boundary so generated auth error messages compile without a new dependency.
+- [Phase 264]: Use a lifecycle callback seam to prove help and invalid arguments return before fixture setup or writes.
+- [Phase 264]: Resolve the two supported execution modes as :write and :check only after strict validation.
+- [Phase 264]: Create a test-owned organization before checking scope-switch focus because the control is intentionally absent for a single-scope user.
+- [Phase 264]: Treat rendered PNGs as current-state captures and make no pixel-parity claim.
+- [Phase 264]: Synchronize the two stale unlayered example control-edge declarations because they override the canonical stylesheet in the running example.
+- [Phase 264]: Keep the existing axe test title because Phase 230 and Phase 260 contract tests pin it verbatim; focus the live check without adding a second scan.
+- [Phase 266]: Public reset and magic-link endpoints use durable queue admission and a generic unavailable response without synchronous fallback.
+- [Phase 266]: Magic-link consumption checks current mailbox, enablement, and host sign-in policy under a row lock before consuming the token; optional authorization preserves low-level API callers.
+- [Phase 266]: Document Oban APIs against the supported minimum version; use Oban.whereis(Oban) and version-appropriate queue-health handling.
+- [Phase 266]: Keep the recovery public contract about durable admission and generic outcomes; make no exact-timing or constant-time claim.
+- [Phase 266]: Redeem the generated magic link before password reset, which intentionally revokes all outstanding user credentials.
+- [Phase 266]: Do not change CI workflows because the measured browser failure passed its single retry and no safe coverage-preserving reduction was established.
+- [Phase 267]: Use supported mix archive discovery with exact pinned phx_new version and pure policy controls.
+- [Phase 267]: Required CI archive absence fails before ExUnit startup; local archive absence skips only upgrade tests.
+- [Phase 267]: Share browser authentication state because eval cases only change page-local DOM fixtures and write local evidence bundles; they do not mutate server account state after setup.
+- [Phase 267]: Use separate unique accounts and storage-state files for desktop, iPhone 13, and dark Desktop Chrome projects.
+- [Phase 267]: Use exact hosted CI for workflow and routing evidence; act would duplicate local checks.
+- [Phase 267]: Do not claim hosted savings because the measured wall-time and runner-time deltas are within noise.
+- [Phase 267]: Retain all 192 admin-eval cases and zero retries while reducing setup registrations from 192 to 3.
+- [Phase 268]: Normalize only the fixed non-breaking-space entity spellings before whitespace collapse.
+- [Phase 268]: Admit lowercase single-word literals only in direct put_flash message and dgettext msgid positions.
+- [Phase 263]: Keep claims limited to exact measured dimensions and preserve explicit exclusions.
+- [Phase 262]: Catalog detail and users-index fixtures use canonical threshold 5 and duration 900 with a fixed UTC instant.
+- [Phase 262]: Users-index catalog fixtures receive lockout options because that renderer requires the same policy assign.
+- [Phase 262]: Locked catalog personas provide five failed attempts and a lock timestamp 600 seconds before the pinned policy time.
+- [Phase 262]: Locked status regression checks bind the mark to the persona's desktop row and mobile card.
+
+## Operator Next Steps
+
+- Start the next milestone with $gsd-new-milestone

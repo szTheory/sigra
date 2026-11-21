@@ -4,7 +4,7 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
   alias SigraInstallGoldenTmp.Accounts, as: Auth
   alias SigraInstallGoldenTmpWeb.UserAuth
 
-  @impersonation_denial_message "You can't change account security settings while impersonating."
+  @impersonation_denial_message dgettext("sigra", "You can't change account security settings while impersonating.")
 
   plug Sigra.Plug.ForbidDuringImpersonation,
        [
@@ -36,17 +36,16 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
   end
 
   def create(conn, %{"_action" => "magic_link", "user" => %{"email" => email}}) do
-    url_fun = fn token -> url(conn, ~p"/users/log_in/#{token}") end
+    case Auth.queue_recovery_request(:magic_link, email) do
+      {:ok, _} ->
+        recovery_request_ack(conn)
 
-    case Auth.request_magic_link(email, url_fun) do
-      {:ok, _} -> :ok
-      {:error, :rate_limited} -> :ok
+      {:error, reason} when reason in [:rate_limited, :invalid_request] ->
+        recovery_request_ack(conn)
+
+      {:error, _reason} ->
+        recovery_request_unavailable(conn)
     end
-
-    # Always show same message for enumeration prevention
-    conn
-    |> put_flash(:info, "If your email is registered, you will receive a magic link shortly.")
-    |> redirect(to: ~p"/users/log_in")
   end
 
   def create(conn, %{"_action" => "enterprise", "user" => %{"email" => email}}) do
@@ -73,11 +72,11 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
   end
 
   def create(conn, %{"_action" => "registered"} = params) do
-    create(conn, params, "Account created successfully!")
+    create(conn, params, dgettext("sigra", "Account created successfully!"))
   end
 
   def create(conn, params) do
-    create(conn, params, "Welcome back!")
+    create(conn, params, dgettext("sigra", "Welcome back!"))
   end
 
   defp create(conn, %{"user" => user_params}, info) do
@@ -92,7 +91,7 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
       {:error, :sso_required, %{organization_slug: slug}}
       when is_binary(slug) and slug != "" ->
         conn
-        |> put_flash(:error, "Your organization requires enterprise sign-in.")
+        |> put_flash(:error, dgettext("sigra", "Your organization requires enterprise sign-in."))
         |> redirect(
           to:
             ~p"/organizations/#{slug}/sso?#{%{routing_source: "local_policy"}}"
@@ -100,22 +99,44 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
 
       _ ->
         conn
-        |> put_flash(:error, "Invalid email or password")
+        |> put_flash(:error, dgettext("sigra", "Invalid email or password"))
         |> put_flash(:email, String.slice(email, 0, 160))
         |> redirect(to: ~p"/users/log_in")
     end
   end
 
+  defp recovery_request_ack(conn) do
+    conn
+    |> put_flash(:info, dgettext("sigra", "If your email is registered, you will receive a magic link shortly."))
+    |> redirect(to: ~p"/users/log_in")
+  end
+
+  defp recovery_request_unavailable(conn) do
+    conn
+    |> put_flash(:error, dgettext("sigra", "We couldn't send your request right now. Please try again later."))
+    |> redirect(to: ~p"/users/log_in")
+  end
+
   def magic_link(conn, %{"token" => token}) do
     case Auth.verify_magic_link(token) do
       {:ok, user} ->
-        conn
-        |> put_flash(:info, "Welcome!")
-        |> UserAuth.log_in_user(user)
+        if Auth.mfa_enabled?(user) do
+          session_token = Auth.generate_user_session_token(user, type: :mfa_pending)
+
+          conn
+          |> UserAuth.put_user_session_token(session_token)
+          |> put_session(:mfa_pending, true)
+          |> put_session(:mfa_return_to, ~p"/")
+          |> redirect(to: ~p"/users/mfa")
+        else
+          conn
+          |> put_flash(:info, dgettext("sigra", "Welcome!"))
+          |> UserAuth.log_in_user(user)
+        end
 
       {:error, _} ->
         conn
-        |> put_flash(:error, "Magic link is invalid or has expired.")
+        |> put_flash(:error, dgettext("sigra", "Magic link is invalid or has expired."))
         |> redirect(to: ~p"/users/log_in")
     end
   end
@@ -138,23 +159,12 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
     json(conn, %{options: conditional_passkey_authentication_options_json(challenge, config)})
   end
 
-  def passkey_authentication_options(conn, %{"user" => %{"email" => email}}) do
+  def passkey_authentication_options(conn, _params) do
     config = Sigra.Passkeys.config()
+    {conn, challenge} = Sigra.Plug.PasskeyChallenge.issue(conn, :authentication, config)
 
-    case Auth.get_user_by_email(email) do
-      nil ->
-        json(conn, %{error: "unavailable"})
-
-      user ->
-        {conn, challenge} = Sigra.Plug.PasskeyChallenge.issue(conn, :authentication, config)
-
-        json(conn, %{
-          options: passkey_authentication_options_json(user, challenge, Auth.passkeys_for_user(user), config)
-        })
-    end
+    json(conn, %{options: discoverable_passkey_authentication_options_json(challenge, config)})
   end
-
-  def passkey_authentication_options(conn, _params), do: json(conn, %{error: "unavailable"})
 
   def passkey_mfa_options(conn, _params) do
     if get_session(conn, :mfa_pending) == true do
@@ -185,44 +195,23 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
       _ = credential
 
       conn
-      |> put_flash(:info, "Passkey added.")
+      |> put_flash(:info, dgettext("sigra", "Passkey added."))
       |> redirect(to: ~p"/users/settings/mfa#passkeys")
     else
       {:error, _conn, :duplicate_passkey} ->
         conn
-        |> put_flash(:warning, "This passkey is already registered.")
+        |> put_flash(:warning, dgettext("sigra", "This passkey is already registered."))
         |> redirect(to: ~p"/users/settings/mfa#passkeys")
 
       {:error, :duplicate_passkey} ->
         conn
-        |> put_flash(:warning, "This passkey is already registered.")
+        |> put_flash(:warning, dgettext("sigra", "This passkey is already registered."))
         |> redirect(to: ~p"/users/settings/mfa#passkeys")
 
       _ ->
         conn
-        |> put_flash(:error, "We couldn't finish adding this passkey. Try again or use another way to continue.")
+        |> put_flash(:error, dgettext("sigra", "We couldn't finish adding this passkey. Try again or use another way to continue."))
         |> redirect(to: ~p"/users/settings/mfa#passkeys")
-    end
-  end
-
-  def complete_passkey(conn, %{"user" => %{"email" => email}, "passkey" => passkey_params}) do
-    user = Auth.get_user_by_email(email)
-
-    with {:ok, decoded_response} <- decode_passkey_response(passkey_params),
-         %{} <- user,
-         :ok <- Auth.ensure_passkey_primary_user_eligible(user),
-         {:ok, conn, _credential} <-
-           Sigra.Plug.PasskeyChallenge.verify(conn, :authentication, Sigra.Passkeys.config(), [], fn challenge ->
-             Auth.authenticate_passkey(user, Map.put(decoded_response, "challenge", challenge))
-           end) do
-      conn
-      |> put_flash(:info, "Welcome back!")
-      |> UserAuth.log_in_user(user, %{})
-    else
-      {:error, :email_not_confirmed} ->
-        passkey_login_failed(conn, email)
-
-      _ -> passkey_login_failed(conn, email)
     end
   end
 
@@ -237,18 +226,15 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
            end),
          :ok <- Auth.ensure_passkey_primary_user_eligible(user) do
       conn
-      |> put_flash(:info, "Welcome back!")
+      |> put_flash(:info, dgettext("sigra", "Welcome back!"))
       |> UserAuth.log_in_user(user, %{})
     else
-      {:error, :email_not_confirmed} -> passkey_login_failed(conn, nil)
-      _ -> passkey_login_failed(conn, nil)
+      {:error, :email_not_confirmed} -> passkey_login_failed(conn)
+      _ -> passkey_login_failed(conn)
     end
   end
 
-  def complete_passkey(conn, params) do
-    email = get_in(params, ["user", "email"])
-    passkey_login_failed(conn, email)
-  end
+  def complete_passkey(conn, _params), do: passkey_login_failed(conn)
 
   def complete_mfa_passkey(conn, %{"passkey" => passkey_params}) do
     return_to = get_session(conn, :mfa_return_to) || ~p"/"
@@ -269,12 +255,12 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
       |> delete_session(:mfa_pending)
       |> delete_session(:mfa_return_to)
       |> delete_session(:mfa_remember_me)
-      |> put_flash(:info, "Two-factor authentication verified.")
+        |> put_flash(:info, dgettext("sigra", "Two-factor authentication verified."))
       |> redirect(to: return_to)
     else
       _ ->
         conn
-        |> put_flash(:error, "We couldn't finish passkey sign-in. Try again or use another way to continue.")
+        |> put_flash(:error, dgettext("sigra", "We couldn't finish passkey sign-in. Try again or use another way to continue."))
         |> redirect(to: ~p"/users/mfa")
     end
   end
@@ -295,21 +281,21 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
 
       {:error, :impersonation_forbidden} ->
         conn
-        |> put_flash(:error, "You can't change account security settings while impersonating.")
+        |> put_flash(:error, dgettext("sigra", "You can't change account security settings while impersonating."))
         |> redirect(to: ~p"/users/settings/mfa#passkeys")
 
       {:error, _reason} ->
         conn
-        |> put_flash(:error, "We couldn't delete that passkey. Re-authenticate and try again.")
+        |> put_flash(:error, dgettext("sigra", "We couldn't delete that passkey. Re-authenticate and try again."))
         |> redirect(to: ~p"/users/settings/mfa#passkeys")
     end
   end
 
   defp delete_passkey_success_message(:last_deleted) do
-    "Last passkey deleted. Next time, sign in with your password, authenticator code, backup code, or magic link until you add another passkey."
+    dgettext("sigra", "Last passkey deleted. Next time, sign in with your password, authenticator code, backup code, or magic link until you add another passkey.")
   end
 
-  defp delete_passkey_success_message(:deleted), do: "Passkey deleted."
+  defp delete_passkey_success_message(:deleted), do: dgettext("sigra", "Passkey deleted.")
 
 
   def delete(conn, _params) do
@@ -320,7 +306,7 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
     )
 
     conn
-    |> put_flash(:info, "Logged out successfully.")
+    |> put_flash(:info, dgettext("sigra", "Logged out successfully."))
     |> UserAuth.log_out_user()
   end
 
@@ -333,13 +319,13 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
   end
 
   defp enterprise_discovery_error(:multiple_org_matches),
-    do: "We couldn't determine your organization from that work email. Enter your organization and try again."
+    do: dgettext("sigra", "We couldn't determine your organization from that work email. Enter your organization and try again.")
 
   defp enterprise_discovery_error(:org_connection_unavailable),
-    do: "Enterprise sign-in is not available for that organization right now. Try again or contact your administrator."
+    do: dgettext("sigra", "Enterprise sign-in is not available for that organization right now. Try again or contact your administrator.")
 
   defp enterprise_discovery_error(_reason),
-    do: "We couldn't find an enterprise sign-in route for that work email. Check your organization details and try again."
+    do: dgettext("sigra", "We couldn't find an enterprise sign-in route for that work email. Check your organization details and try again.")
 
 
   defp passkey_registration_options_json(user, challenge, passkeys, config) do
@@ -355,6 +341,8 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
       timeout: Keyword.get(config.passkeys, :timeout_ms, 60_000),
       attestation: to_string(Keyword.get(config.passkeys, :attestation, :none)),
       authenticatorSelection: %{
+        residentKey: "required",
+        requireResidentKey: true,
         userVerification: to_string(Keyword.get(config.passkeys, :user_verification, :preferred))
       },
       excludeCredentials: passkey_credentials_json(passkeys)
@@ -379,6 +367,16 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
       userVerification: to_string(Keyword.get(config.passkeys, :user_verification, :preferred)),
       allowCredentials: [],
       useBrowserAutofill: true
+    }
+  end
+
+  defp discoverable_passkey_authentication_options_json(challenge, config) do
+    %{
+      challenge: Base.url_encode64(challenge.bytes, padding: false),
+      rpId: challenge.rp_id,
+      timeout: Keyword.get(config.passkeys, :timeout_ms, 60_000),
+      userVerification: to_string(Keyword.get(config.passkeys, :user_verification, :preferred)),
+      allowCredentials: []
     }
   end
 
@@ -407,17 +405,10 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
     }
   end
 
-  defp passkey_login_failed(conn, email) do
+  defp passkey_login_failed(conn) do
     conn
-    |> put_flash(:error, "We couldn't finish passkey sign-in. Try again or use another way to continue.")
-    |> maybe_put_passkey_email(email)
+    |> put_flash(:error, dgettext("sigra", "We couldn't finish passkey sign-in. Try again or use another way to continue."))
     |> redirect(to: ~p"/users/log_in")
   end
-
-  defp maybe_put_passkey_email(conn, email) when is_binary(email) do
-    put_flash(conn, :email, String.slice(to_string(email), 0, 160))
-  end
-
-  defp maybe_put_passkey_email(conn, _email), do: conn
 
 end

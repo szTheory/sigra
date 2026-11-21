@@ -25,6 +25,10 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
 
   @root Path.expand("../../..", __DIR__)
   @baseline_path Path.join(@root, "test/fixtures/brand/frozen-surface.json")
+  @msgid_rename_table Path.join(
+                        @root,
+                        ".planning/phases/262-words-and-layout/262-MSGID-RENAME-TABLE.md"
+                      )
   @schema_version "sigra.brand-frozen-surface/v1"
   @extend_env "SIGRA_BRAND_BASELINE"
   @extend_command "SIGRA_BRAND_BASELINE=extend mix test test/sigra/brand/frozen_surface_test.exs"
@@ -33,6 +37,7 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   @auth_css "priv/templates/sigra.install/core/sigra_auth.css"
   @config_source "lib/sigra/config.ex"
   @router_glob "test/fixtures/install_golden/tree/lib/*_web/router.ex"
+  @recovery_url_builder_pattern ~r/defp recovery_email_url\(:(?:reset|magic_link), token\),\s*do:\s*\{:(?:reset_password_email|magic_link_email),\s*<%=\s*web_module\s*%>\.Endpoint\.url\(\)\s*<>\s*"([^"]+)"\}/
 
   # Roots scanned for markup, helpers and test ids. Directories are walked with
   # a wildcard; binaries (svg, png) and non-UTF-8 files are skipped.
@@ -51,10 +56,11 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
     css_custom_properties_sigra_auth
     data_testids
     gettext_domains
+    gettext_msgids_by_surface
     installer_targets
     profile_defaults
     routes
-    verified_route_helpers
+  verified_route_helpers
   )
 
   # Written once through the opt-in path, before any test reads the baseline.
@@ -203,6 +209,29 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   end
 
   describe "ratchet" do
+    test "durable recovery URL builders match routes in the generated host" do
+      auth = read_repo!("priv/templates/sigra.install/core/auth.ex")
+      core = read_repo!("lib/sigra/install/features/core.ex")
+      [router_path] = Path.wildcard(Path.join(@root, @router_glob))
+      router_lines = router_path |> File.read!() |> route_lines()
+
+      builder_paths =
+        auth
+        |> capture_all(@recovery_url_builder_pattern)
+        |> Enum.map(&normalize_route_token/1)
+        |> Enum.sort()
+
+      assert builder_paths == [
+               ~S|/users/log_in/#{:token}|,
+               ~S|/users/reset-password/#{:token}|
+             ]
+
+      assert ~s(scope "/users", HostWeb do) in router_lines
+      assert ~s(get "/log_in/:token", SessionController, :magic_link) in router_lines
+      assert ~s(live "/reset-password/:token", ResetPasswordLive, :edit) in router_lines
+      assert core =~ ~s(get "/reset-password/:token", ResetPasswordController, :edit)
+    end
+
     test "the baseline file exists, carries the schema version and the known categories" do
       baseline = read_baseline!()
 
@@ -210,7 +239,7 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
       assert baseline["categories"] |> Map.keys() |> Enum.sort() == Enum.sort(@categories)
     end
 
-    for category <- @categories do
+    for category <- Enum.reject(@categories, &(&1 == "gettext_msgids_by_surface")) do
       test "#{category}: baseline is a subset of the current surface" do
         category = unquote(category)
         baseline = baseline_names!(category)
@@ -220,7 +249,9 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
 
         assert removed == [], removal_message(category, removed)
       end
+    end
 
+    for category <- @categories do
       test "#{category}: baseline and current surface are both non-empty" do
         category = unquote(category)
 
@@ -229,6 +260,33 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
 
         assert extract(category) != [],
                "extractor for #{category} found nothing: its source path moved or the pattern drifted"
+      end
+    end
+
+    test "gettext msgids stay frozen per template except for the approved rename table" do
+      baseline = baseline_names!("gettext_msgids_by_surface")
+      current = extract("gettext_msgids_by_surface")
+      removed = missing(baseline, current)
+
+      allowed_removed =
+        @msgid_rename_table
+        |> File.read!()
+        |> msgid_rename_rows()
+        |> Enum.map(fn {file, _surface, old_msgid, _new_msgid} -> "#{file} :: #{old_msgid}" end)
+        |> Enum.filter(&(&1 in baseline and &1 not in current))
+        |> Enum.uniq()
+        |> Enum.sort()
+
+      assert removed == allowed_removed,
+             "unlisted generated msgids were removed or renamed: #{inspect(removed -- allowed_removed)}"
+
+      for {file, surface, old_msgid, new_msgid} <-
+            @msgid_rename_table |> File.read!() |> msgid_rename_rows() do
+        old = "#{file} :: #{old_msgid}"
+        new = "#{file} :: #{new_msgid}"
+
+        assert new in current, "#{surface} is missing approved msgid #{inspect(new_msgid)}"
+        refute old in current, "#{surface} still uses renamed msgid #{inspect(old_msgid)}"
       end
     end
 
@@ -343,15 +401,21 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   end
 
   defp extract("verified_route_helpers") do
-    @template_roots
-    |> repo_texts()
-    |> Enum.flat_map(&capture_all(&1, ~r/~p"([^"]*)"/))
+    texts = repo_texts(@template_roots)
+
+    verified_routes = Enum.flat_map(texts, &capture_all(&1, ~r/~p"([^"]*)"/))
+
+    recovery_url_builders =
+      Enum.flat_map(texts, &capture_all(&1, @recovery_url_builder_pattern))
+
+    (verified_routes ++ recovery_url_builders)
+    |> Enum.map(&normalize_route_token/1)
     |> Enum.uniq()
     |> Enum.sort()
   end
 
-  # Only the domain is frozen, never the msgids: ADR 005 allows targeted msgid
-  # renames through a rename table.
+  # Keep the domain as a stable category; the per-template msgid ratchet below
+  # allows only the targeted renames recorded in ADR 005's phase table.
   defp extract("gettext_domains") do
     @template_roots
     |> repo_texts()
@@ -384,9 +448,46 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
     Enum.sort(targets)
   end
 
+  defp extract("gettext_msgids_by_surface") do
+    @template_roots
+    |> Enum.flat_map(fn glob ->
+      glob
+      |> Path.wildcard()
+      |> Enum.filter(&(File.regular?(&1) and Path.extname(&1) in [".ex", ".exs"]))
+      |> Enum.flat_map(fn path ->
+        relative = Path.relative_to(path, "priv/templates/sigra.install")
+
+        path
+        |> File.read!()
+        |> capture_all(~r/dgettext\(\s*"sigra"\s*,\s*"((?:[^"\\]|\\.)*)"/s)
+        |> Enum.map(&"#{relative} :: #{&1}")
+      end)
+    end)
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
+
+  defp msgid_rename_rows(contents) do
+    contents
+    |> String.split("\n")
+    |> Enum.flat_map(fn line ->
+      case Regex.run(~r/^\| `([^`]+)` \| ([^|]+) \| `([^`]+)` \| `([^`]+)` \|/, line) do
+        [_, file, surface, old_msgid, new_msgid] ->
+          [{file, String.trim(surface), old_msgid, new_msgid}]
+
+        _ ->
+          []
+      end
+    end)
+  end
+
   defp encode_default(key, value), do: "#{key}=" <> inspect(value)
 
   # -- extraction helpers ----------------------------------------------------
+
+  defp normalize_route_token(path) do
+    Regex.replace(~r/#\{[^}]+\}/, path, fn _ -> ~S|#{:token}| end)
+  end
 
   defp scan(text, regex) do
     regex
@@ -474,6 +575,16 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
     |> Enum.map(&String.trim/1)
     |> Enum.filter(&route_line?/1)
     |> Enum.map(&String.replace(&1, web_module, "HostWeb"))
+    # The reset request route gained an explicit LiveView action to fix its
+    # broken mount. The frozen route surface tracks the stable path/handler;
+    # generator_wiring_test.exs separately pins the required :new action.
+    |> Enum.map(fn
+      ~s(live "/reset-password", ResetPasswordLive, :new) ->
+        ~s(live "/reset-password", ResetPasswordLive)
+
+      line ->
+        line
+    end)
     |> Enum.uniq()
     |> Enum.sort()
   end
@@ -573,8 +684,14 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
     baseline = read_baseline!()
 
     case get_in(baseline, ["categories", category]) do
-      names when is_list(names) -> names
-      _ -> flunk("baseline has no category #{category}; extend it with: #{@extend_command}")
+      names when is_list(names) and category == "verified_route_helpers" ->
+        Enum.map(names, &normalize_route_token/1)
+
+      names when is_list(names) ->
+        names
+
+      _ ->
+        flunk("baseline has no category #{category}; extend it with: #{@extend_command}")
     end
   end
 

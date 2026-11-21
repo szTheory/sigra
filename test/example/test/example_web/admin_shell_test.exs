@@ -47,6 +47,7 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "Branding"
       assert html =~ "href=\"/admin/auth-branding\""
       assert_live_nav_link(html, "/admin")
+      assert_current_nav_link(html, "/admin")
       assert_live_nav_link(html, "/admin/users")
       assert_live_nav_link(html, "/admin/audit")
       assert_live_nav_link(html, "/admin/auth-branding")
@@ -162,7 +163,7 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "href=\"/admin/organizations/#{organization.slug}/users\""
       assert html =~ "Audit"
       assert html =~ "href=\"/admin/organizations/#{organization.slug}/audit\""
-      assert html =~ "Work inside this organization scope"
+      assert html =~ "Members, audit events, and invitations stay within this organization."
       assert html =~ "data-scope=\"organization\""
       assert html =~ "Org · Acme Ops"
       assert sidebar_overviews_before_workspace?(html)
@@ -171,6 +172,32 @@ defmodule ExampleWeb.AdminShellTest do
       assert_live_nav_link(html, "/admin/organizations/#{organization.slug}/users")
       assert_live_nav_link(html, "/admin/organizations/#{organization.slug}/audit")
       refute_live_nav_link(html, "/admin")
+    end
+
+    test "preserves a maximum-length organization name in shell labels" do
+      org_admin =
+        AccountsFixtures.user_fixture(%{
+          email: "platform-admin+long-shell-#{System.unique_integer([:positive])}@example.com"
+        })
+
+      prefix = "Phase 264 #{System.unique_integer([:positive])} "
+      name = prefix <> String.duplicate("🧪", 255 - String.length(prefix))
+      assert String.length(name) == 255
+
+      organization =
+        AccountsFixtures.create_organization(%{name: name, slug: "phase264-long-shell"})
+
+      AccountsFixtures.create_membership(org_admin, organization, :admin)
+
+      html =
+        build_conn()
+        |> log_in_user(org_admin)
+        |> get(~p"/admin/organizations/#{organization.slug}")
+        |> html_response(200)
+
+      assert html =~ name
+      assert html =~ "Org · #{name}"
+      assert html =~ "data-overview-label=\"#{name}\""
     end
 
     test "renders Overview parent breadcrumb for organization workspace pages" do
@@ -302,6 +329,19 @@ defmodule ExampleWeb.AdminShellTest do
     assert fragment =~ ~s(data-phx-link-state="push")
   end
 
+  defp assert_current_nav_link(html, href) do
+    fragment = html |> admin_navigation_fragment() |> anchor_fragment(href)
+
+    assert fragment =~ ~s(aria-current="page")
+    assert fragment =~ "active"
+  end
+
+  defp admin_navigation_fragment(html) do
+    [_before, after_nav] = String.split(html, ~s(<nav aria-label="Admin navigation"), parts: 2)
+    [fragment | _] = String.split(after_nav, "</nav>", parts: 2)
+    fragment
+  end
+
   defp refute_live_nav_link(html, href) do
     fragment = anchor_fragment(html, href)
 
@@ -364,7 +404,7 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "sg-notice"
       assert html =~ "Find a user"
       assert html =~ "Investigate an event"
-      assert html =~ "Review risky users"
+      assert html =~ "Review users"
       refute html =~ ~s(role="status")
       refute html =~ ~s(data-phx-id=)
       refute html =~ "sg-metric-link__value"
@@ -475,7 +515,7 @@ defmodule ExampleWeb.AdminShellTest do
       assert html_offset(html, "sg-notice") < html_offset(html, "sg-grid sg-grid--2")
 
       assert html_offset(html, "sg-grid sg-grid--2") <
-               html_offset(html, "Members")
+               html_offset(html, "Members</h2>")
 
       assert html =~ "Members"
       assert html =~ "Pending invitations"

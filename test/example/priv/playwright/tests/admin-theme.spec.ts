@@ -3,13 +3,25 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { contrastRatio } from "../helpers/brandContrast";
+import { contrastRatio, rgbChannels } from "../helpers/brandContrast";
 import { assertBrandFontsLoaded } from "../helpers/brandFonts";
 import { brandTokensJson, repoRoot, tokenValue } from "../helpers/brandSource";
 import { TEST_PASSWORD } from "../helpers/fixtures";
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from "../helpers/registration";
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+
+test("converts the OKLab blue reference vector correctly", () => {
+  const [red, green, blue] = rgbChannels("oklab(45.2% -0.0325 -0.3115)");
+
+  expect(red).toBeLessThan(1);
+  expect(green).toBeLessThan(1);
+  expect(blue).toBeGreaterThan(254);
+});
 
 interface IcoEntry {
   size: number;
@@ -216,7 +228,8 @@ async function registerUser(page: Page, email: string, password: string) {
     .evaluate((form) => {
       (form as HTMLFormElement).requestSubmit();
     });
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 }
 
 async function logInAsPlatformAdmin(page: Page) {
@@ -505,7 +518,7 @@ test.describe("admin theme switch", () => {
     const notice = page.locator(".sg-notice");
     await expect(notice).toHaveCount(1);
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText(/users need review|No flagged accounts/);
+    await expect(notice).toContainText(/users need review/);
     await expect(notice).not.toHaveAttribute("role", /.+/);
     await expect(notice).not.toHaveAttribute("data-phx-id", /.+/);
   });
@@ -519,7 +532,7 @@ test.describe("admin theme switch", () => {
 
     const notice = page.locator(".sg-notice");
     await expect(notice).toHaveCount(1);
-    await expect(notice).toContainText(/users need review|No flagged accounts/);
+    await expect(notice).toContainText(/users need review/);
     await expect(notice).not.toHaveAttribute("role", /.+/);
 
     const switcher = page.getByRole("radiogroup", { name: "Theme" });
@@ -1016,7 +1029,7 @@ test.describe("admin theme switch", () => {
       page.getByRole("heading", { name: "Investigate an event" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Review risky users" }),
+      page.getByRole("heading", { name: "Review users" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "User snapshot" }),

@@ -1,5 +1,6 @@
 defmodule Sigra.Brand.VocabularyDocsTest do
   use ExUnit.Case, async: true
+  alias Sigra.Test.Brand.CopyScan
 
   @moduledoc """
   Doc contract for the brand book vocabulary reconciliation (BCOPY-01) in
@@ -36,6 +37,7 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   """
 
   @glossary "guides/reference/admin-glossary.md"
+  @announcement "docs/launch/v1.51/announcement.md"
   @heading "## Brand book v2.0 reconciliation"
   @columns ["Canonical", "Banned synonyms", "Context rule", "Enforcement"]
 
@@ -44,6 +46,7 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   @required_terms [
     "Suspended",
     "Deletion scheduled",
+    "Deleted",
     "Locked",
     "sign in",
     "revoke",
@@ -62,15 +65,16 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   @anchor_pairs [
     {"Locked", "lib/sigra/admin/live/user_show_live.ex"},
     {"Deletion scheduled", "lib/sigra/admin/live/user_show_live.ex"},
-    {"unlock below", "lib/sigra/admin/live/user_show_live.ex"},
+    {"Deleted", "lib/sigra/admin/live/user_show_live.ex"},
+    {"Manage sessions", "lib/sigra/admin/live/user_show_live.ex"},
     {"auto-unlocks", "lib/sigra/lockout.ex"},
     {"Log in", "test/example/lib/example_web/controllers/session_html.ex"},
     {"Confirmed", "lib/sigra/admin/live/user_show_live.ex"},
     {"Unconfirmed", "lib/sigra/admin/live/user_show_live.ex"},
     {"Active", "lib/sigra/admin/live/index_live.ex"},
     {"Review users", "lib/sigra/admin/live/index_live.ex"},
-    {"No flagged accounts", "lib/sigra/admin/live/index_live.ex"},
-    {"Review accounts", "lib/sigra/admin/components.ex"},
+    {"No users need review.", "lib/sigra/admin/live/index_live.ex"},
+    {"Review users", "lib/sigra/admin/components.ex"},
     {"Admin (operator)", "test/example/lib/example/demo/personas.ex"}
   ]
 
@@ -675,6 +679,14 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       # Assert
       assert missing == ["test/sigra/brand/no_such_test.exs"]
       assert unnamed == ["**vague**"]
+    end
+  end
+
+  describe "release announcement" do
+    test "the local draft passes the existing brand-book lexicon scanner" do
+      lines = read!(@announcement) |> String.split("\n")
+
+      assert CopyScan.scan_lines(:lexicon, @announcement, lines) == []
     end
   end
 end

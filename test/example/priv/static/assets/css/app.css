@@ -50,9 +50,9 @@
   --vt-focus-ring: 0 0 0 3px
     color-mix(in oklab, var(--vt-color-accent) 38%, transparent);
 
-  /* Vaultr mini-brand type — its OWN face, deliberately distinct from the Sigra
-   * wordmark (Space Grotesk). Display = Fraunces (contemporary serif), text =
-   * Inter (humanist sans). Serif-vs-Sigra's-sans = unmistakable separation. */
+  /* Vaultr mini-brand type — its OWN face, deliberately distinct from Sigra's
+   * Instrument Sans admin typography. Display = Fraunces (contemporary serif),
+   * text = Inter (humanist sans). */
   --vt-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --vt-font-text: 'Inter', ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -88,8 +88,8 @@
  * ------------------------------------------------------------------------*/
 
 /* Vaultr typography — scoped to vt-* surfaces ONLY. The Sigra admin shell
- * (sg-*) deliberately keeps the Sigra font (Space Grotesk via --font-sans);
- * do not touch it here. Body text = Inter; titles + the "Vaultr" logotype =
+ * (sg-*) uses its opt-in Instrument Sans face from sigra_admin.css;
+ * do not override it here. Body text = Inter; titles + the "Vaultr" logotype =
  * Fraunces serif, so the demo app reads as its own business and the word
  * "Sigra" in body copy no longer renders in the Sigra logo typeface. */
 .vt-home,
@@ -731,8 +731,8 @@ a.vt-panel {
 [data-demo-brand-surface][data-theme="dark"],
 [data-demo-auth-preview][data-theme="dark"],
 [data-demo-email-preview][data-theme="dark"] {
-  --sigra-auth-accent: var(--sigra-auth-dark-accent, #c2410c);
-  --sigra-auth-on-accent: var(--sigra-auth-dark-on-accent, #ffffff);
+  --sigra-auth-accent: var(--sigra-auth-dark-accent, #F08A55);
+  --sigra-auth-on-accent: var(--sigra-auth-dark-on-accent, #17120F);
   --sigra-auth-bg: var(--sigra-auth-dark-bg, #171614);
   --sigra-auth-surface: var(--sigra-auth-dark-surface, #211f1c);
   --sigra-auth-text: var(--sigra-auth-dark-text, #f4f1eb);
@@ -765,8 +765,8 @@ a.vt-panel {
   [data-demo-brand-surface][data-theme="system"],
   [data-demo-auth-preview][data-theme="system"],
   [data-demo-email-preview][data-theme="system"] {
-    --sigra-auth-accent: var(--sigra-auth-dark-accent, #c2410c);
-    --sigra-auth-on-accent: var(--sigra-auth-dark-on-accent, #ffffff);
+    --sigra-auth-accent: var(--sigra-auth-dark-accent, #F08A55);
+    --sigra-auth-on-accent: var(--sigra-auth-dark-on-accent, #17120F);
     --sigra-auth-bg: var(--sigra-auth-dark-bg, #171614);
     --sigra-auth-surface: var(--sigra-auth-dark-surface, #211f1c);
     --sigra-auth-text: var(--sigra-auth-dark-text, #f4f1eb);
@@ -1223,8 +1223,11 @@ a.vt-panel {
 }
 
 .vt-auth__panel {
+  box-sizing: border-box;
+  min-width: 0;
   width: min(100%, 27rem);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sg-space-4);
   border-radius: var(--vt-radius);
   background: color-mix(in oklab, var(--vt-color-panel) 95%, transparent);
@@ -1421,6 +1424,12 @@ a.vt-panel {
   color: var(--vt-color-muted);
   font-size: var(--sg-text-xs);
   font-weight: var(--sg-weight-bold);
+}
+
+#registration_form .label.mb-1,
+#confirmation_form .label.mb-1,
+#invitation-signup-form .label.mb-1 {
+  color: var(--vt-color-muted);
 }
 
 .vt-auth .input,
@@ -1727,11 +1736,15 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
   text-decoration: none;
   transition: var(--sg-transition-tone);
 }
-.sg-scope-switch__item:hover,
+.sg-scope-switch__item:hover {
+  background: var(--sg-color-brand-soft);
+  color: var(--sg-color-brand-strong);
+}
 .sg-scope-switch__item:focus-visible {
   background: var(--sg-color-brand-soft);
   color: var(--sg-color-brand-strong);
   outline: none;
+  box-shadow: var(--sg-focus-ring);
 }
 .sg-scope-switch__item[aria-current="true"] {
   background: var(--sg-color-panel-alt);
@@ -1770,17 +1783,26 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
   text-decoration: none;
   transition: var(--sg-transition-tone);
 }
-.sg-nav-link:hover,
+.sg-nav-link:hover {
+  background: var(--sg-color-brand-soft);
+  color: var(--sg-color-brand-strong);
+}
 .sg-nav-link:focus-visible {
   background: var(--sg-color-brand-soft);
   color: var(--sg-color-brand-strong);
   outline: none;
+  box-shadow: var(--sg-focus-ring);
 }
 .sg-nav-link.active,
 .sg-nav-link[aria-current="page"] {
   background: var(--sg-color-brand);
   color: var(--sg-color-on-brand);
   box-shadow: 0 10px 20px -16px var(--sg-color-brand);
+  transition: box-shadow var(--sg-motion-fast) var(--sg-ease);
+}
+.sg-nav-link.active:focus-visible,
+.sg-nav-link[aria-current="page"]:focus-visible {
+  box-shadow: var(--sg-focus-ring);
 }
 
 .sg-bottom-nav {
@@ -1805,11 +1827,13 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
   font-size: var(--sg-text-2xs);
   font-weight: var(--sg-weight-semibold);
   text-decoration: none;
-  transition: var(--sg-transition-tone);
+  /* Theme changes replace the panel ground immediately; animating muted text
+   * can expose a dark-on-dark frame before the foreground catches up. */
 }
 .sg-bottom-nav__item.active,
 .sg-bottom-nav .active {
   color: var(--sg-color-brand-strong);
+  transition: none;
 }
 /* Owns its own responsive hide (later source order than .sg-show-mobile so
  * it reliably beats the .sg-bottom-nav display:flex rule above on desktop). */
@@ -1946,12 +1970,6 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
 .sg-tabs__tab:hover {
   color: var(--sg-color-ink);
 }
-.sg-tabs__tab--active,
-.sg-tabs__tab[aria-current="page"] {
-  color: var(--sg-color-brand-strong);
-  border-bottom-color: var(--sg-color-brand);
-}
-
 .sg-branding-editor__status {
   display: flex;
   flex-wrap: wrap;
@@ -2070,7 +2088,7 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
   block-size: var(--sg-control-sm);
   inline-size: 4rem;
   padding: 0;
-  border: 1px solid var(--sg-color-line-strong);
+  border: 1px solid var(--sg-color-control-edge);
   border-radius: var(--sg-radius-xs);
   background-color: var(--sg-color-panel);
   color: var(--sg-color-ink);
@@ -2381,11 +2399,6 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
   font-size: var(--sg-text-sm);
   cursor: pointer;
 }
-.sg-cmdk__item.is-active,
-.sg-cmdk__item[aria-selected="true"] {
-  background: var(--sg-color-brand-soft);
-  color: var(--sg-color-brand-strong);
-}
 .sg-cmdk__empty {
   padding: var(--sg-space-3);
   color: var(--sg-color-muted);
@@ -2395,7 +2408,7 @@ html[data-sg-admin-page-loading="complete"] .sg-admin-loading-bar::before {
   display: none;
   align-items: center;
   gap: var(--sg-pill-gap);
-  border: 1px solid var(--sg-color-line);
+  border: 1px solid var(--sg-color-control-edge);
   border-radius: var(--sg-radius-sm);
   background: transparent;
   color: var(--sg-color-muted);
@@ -2411,14 +2424,18 @@ html[data-sg-admin-js="true"] .sg-cmdk__trigger {
   color: var(--sg-color-ink);
   background: var(--sg-color-panel-alt);
 }
+.sg-cmdk__trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--sg-focus-ring);
+}
 .sg-cmdk__trigger-kbd {
   font-variant-numeric: tabular-nums;
   color: var(--sg-color-muted);
 }
 
-/* D-08: Self-hosted Space Grotesk brand font for OS-independent render determinism.
+/* D-08: Self-hosted Space Grotesk for Tasklane host chrome and deterministic renders.
  * Served from the example priv/static path; this file loads LAST in root.html.heex
- * (after default.css → sigra_admin.css), so the :root override wins the cascade.
+ * (after default.css → sigra_admin.css). Sigra admin surfaces opt into Instrument Sans.
  * Do NOT copy this block to sigra_admin.css or any priv/templates/sigra.install/**
  * file (installer-parity scope — Deferred Idea). */
 @font-face {

@@ -8,8 +8,8 @@ All entries document **current reality** and **already-locked winners** only. No
 
 The v1.36 admin brand pass preserved the v1.34 component contract while bringing brand treatment into admin chrome. The system the admin chrome is being aligned to is the v1.51 brand book in `brand/`.
 
-- The `sg-*` token layer remains the admin UI source of truth. Token names stay, and class names should not churn unless there is a deliberate migration. Token values move to `brand/tokens.json` in a later phase of the brand adoption milestone.
-- The admin shell owns Sigra identity. The target is the book's logo assets in `brand/assets/logo/`, which shipped assets move to in a later phase; never use a placeholder tile or a black wordmark on dark surfaces.
+- The `sg-*` token layer remains the admin UI source of truth. Token names stay, and class names should not churn unless there is a deliberate migration. Admin token values follow `brand/tokens.json` after the Phase 261 Kiln migration.
+- The admin shell owns Sigra identity. Shipped lockups use the book's v2.0 assets in `brand/assets/logo/`; never use a placeholder tile or a black wordmark on dark surfaces.
 - Admin supports Light, Dark, and System. Explicit Light/Dark choices set `data-sg-admin-theme` on the document root and `data-theme` on `.sg-admin-shell`; System removes the override and follows `prefers-color-scheme`.
 - Theme controls are shell-level utilities, not page content. They must be reachable by keyboard, expose selected state, and persist without server state.
 - New visual polish must be routed through reusable `sg-*` primitives or `Sigra.Admin.Components`; one-off padding, radius, hover, and color fixes are contract drift.
@@ -200,7 +200,7 @@ The three archetypes define how components compose into full pages. All composit
 
 - Admin shell breadcrumbs are present on every admin page. Overview pages render a single current-page crumb (`Overview`); workspace pages render `Overview / Current page`; user leaf pages render structured paths such as `Overview / Users / email` and `Overview / Users / email / Audit`. Scope remains visible in the topbar and page body, not duplicated in breadcrumb labels.
 - The alarm is now `<.notice tone={:risk|:ok}>` as the first child after the header, with `role="status"` opt-in for the org post-load dynamic count (Phase 157, LAND-01).
-- All `<.notice>` slot content is inline — no block children. The `notice/1` component wraps the slot in the notice text wrapper, so callers should keep copy sentence-shaped. Use `<.notice_link>` for inline notice actions such as "Review accounts"; reserve buttons or split action rows for heavier future alert layouts.
+- All `<.notice>` slot content is inline — no block children. The `notice/1` component wraps the slot in the notice text wrapper, so callers should keep copy sentence-shaped. Use `<.notice_link>` for inline notice actions such as "Review users"; reserve buttons or split action rows for heavier future alert layouts.
 - Deferred data load via `connected?(socket)` gate: disconnected mount assigns `loading: true` + empty structs; connected mount runs queries inline and assigns `loading: false`. Containing `<section>` carries `aria-busy="true"` during load.
 - No `page_back` on Overview screens (leaf-only constraint).
 - **role="status" adjudication (v1.34 close):** The alarm notice uses `role="status"` as an opt-in live-region attribute for the post-load dynamic count. This is intentional — `role="status"` is the correct ARIA live-region for polite post-load count updates on Overview screens (as opposed to `role="alert"` which is reserved for interrupting content). Resolved: no code change needed. Ratified at v1.34 close.

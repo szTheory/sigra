@@ -12,37 +12,21 @@ Authentication that works out of the box with great DX on the happy path and rou
 
 Shift verification left: automate phase acceptance criteria with deterministic tests and durable CI evidence wherever practical. Keep human verification for genuinely irreducible judgment or manual actions. See [VERIFICATION-POLICY.md](VERIFICATION-POLICY.md).
 
-## Current Milestone: v1.51 BRAND-IDENTITY-ADOPTION
+## Latest Closed Milestone: v1.51 BRAND-IDENTITY-ADOPTION
 
-**Goal:** Adopt the signed-off brand book v2.0 ("Kiln", kept orange `#C2410C`; reference copy in `brand/`) across generated output, admin/auth UI, and public package surfaces, without breaking any public API.
+**Closed:** 2026-11-21 as an internal planning closeout (`override_closeout`), not a product release. No PR was merged, package was published, or Git tag created. The milestone audit remains `tech_debt`: all 53 requirements, 10 phase verifications, 17 integration links, and 7 end-to-end flows pass, while three current TODOs were acknowledged and exact reset/magic-link timing remains unproved. See `.planning/milestones/v1.51-MILESTONE-AUDIT.md` and `.planning/MILESTONES.md`.
 
-**Target features:**
-- Compatibility policy: public module names, config keys, and `--sg-*` / `--sigra-auth-*` tokens stay; only on-screen words and visuals change. Hash-pinned brand book, a copy-contract test, and a name-clearance record.
-- Deterministic, diffable generated output (templates, golden install fixtures, admin CSS bundle) plus a before-screen catalog on realistic fixtures. Prefer a component-catalog approach over growing the Playwright baseline matrix.
-- Tokens, fonts, logo, and favicon in light and dark with browser contrast checks.
-- Words and layout: one operator job end to end first, then every screen. Includes SEED-010 (auth pages daisyUI unbranding) and SEED-003 (auth copy and locale hardening).
-- README, HexDocs, and Hex package assets; announcement and any trademark claim last.
+**Delivered locally:** Adopted brand book v2.0 across generated output, admin/auth UI, README, HexDocs, and package assets while preserving public API names; added deterministic brand, copy, installer, contrast, accessibility, fixture-safety, auth-enumeration, recovery-dispatch, and CI integrity contracts. The ExDoc review led to complete branded navigation and a single product mark in the hero. Follow-up product and contract fixes are committed locally at `e61220bdd`; they are not on the recorded GitHub head of PR [#384](https://github.com/szTheory/sigra/pull/384).
 
-**Out of scope:** the deferred v1.50 CI requirements (CISPEED-01/02, CIREL-01, CIDX-02); renaming modules, config keys, or tokens; any push, merge, release, or tag without explicit approval. The old `brandbook/` stays until replaced deliberately.
+**Delivery state:** PR #384 remains open and unmerged. Its recorded head `b2af88bdb962197b8b274399355bc86284068300` has successful required CI; that run predates the local follow-up commit. This checkout points `origin` to another local checkout, and its branch has diverged from the PR branch, so this closeout does not push or rewrite the PR branch. A Git tag remains a separate owner-approval gate.
 
-**Constraints:** No personal names, emails, or home paths in committed or `.planning` files. Rolling roadmap and carried-over lessons: `.planning/MILESTONE-ARC.md`, `.planning/notes/2026-11-13-v1.50-closeout-lessons-and-cuts.md`, and `.planning/notes/2026-11-18-scrypath-handoff-sigra.md`.
+**Known debt:** The acknowledged TODOs cover the nightly UI process machinery, the shared-cache writer measurement, and broader CopyScan scope. The audit also preserves nine historical phase-deferred notes and makes no exact recovery-timing claim. Acknowledgment records deferral; it does not resolve these items. The v1.50 CI requirements remain out of scope and unresolved.
 
-## Previous Closed Milestone: v1.50 CI-SPEED-AND-RELIABILITY
-
-**Closed:** 2026-11-10 as a partial internal closeout (`override_closeout`); no package release or Git tag.
-**Outcome:** Four requirements satisfied, one adjusted, and four deferred/open. Only Phase252 and Phase255 are currently verified complete (2/8); Phase253 is `gaps_found`, Phase254 verification is missing, and Phases255.1–258 remain incomplete. The audit stays `gaps_found`.
-**Performance:** The saved replay faithfully reports `insufficient_data`, with zero comparable successful pairs and no median/p95. No speed improvement is claimed.
-**Reliability:** Required-check behavior is covered; the selected Phase253 registration failure remains unreproduced, so CIREL-01 is deferred.
-**CI:** Main CI run `42756400672` passed on `970055abcf1ee4e8b5d8ebcf79de0eeecf4f223d`. It does not cover the current dirty diagnostics edits. The working tree remains dirty; `.git` was read-only during this closeout.
-**Next:** Define a new scope with `$gsd-new-milestone`. Deferred requirements need fresh scope and authorization before any new external attempt.
-
-## Current State — 2026-11-10
-
-The project is between milestones. The prior v1.50 phase plans, receipts, and summaries are archived under `.planning/milestones/v1.50-phases/`; the full roadmap, requirements, and final audit are in `.planning/milestones/`. The closeout and artifact acknowledgment receipts remain under `.planning/recovery/opengsd-health-20261106/`. No plan is active. No merge, release, tag, or new GitHub request was made.
+**Next:** The next milestone is not scoped. Use `$gsd-new-milestone` after the v1.51 closeout boundary is settled. Keep the current codebase at roughly 40.3k tracked lines under `lib/`, 31.9k under `priv/`, and 345.4k under `test/` (the latter includes fixtures and generated test assets); the stack remains Elixir/Phoenix/Ecto/PostgreSQL with TypeScript/Playwright browser coverage and GitHub Actions CI.
 
 ## Historical project records
 
-All milestone, state, and next-goal sections below are retained snapshots from earlier project cycles. The v1.50 closeout and `.planning/ROADMAP.md` above contain the current status and route.
+Sections below retain snapshots from earlier project cycles. The v1.51 closeout, `.planning/ROADMAP.md`, and `.planning/STATE.md` contain the current status; no next milestone is active.
 
 ## Historical Milestone: v1.49 RELEASE-1.6.0
 
@@ -783,6 +767,20 @@ Sigra is a Phoenix 1.8+ authentication platform spanning the v1.0 auth stack, v1
 
 ## Requirements
 
+### Validated — v1.51 BRAND-IDENTITY-ADOPTION
+
+- ✓ **BPOL-01..BPOL-07, BCOPY-01..BCOPY-07:** Compatibility rules, brand-source pin, copy inventories/contracts, bounded enumeration claims, and migration documentation verified.
+- ✓ **BGEN-01..BGEN-08:** Deterministic installer output, before-catalog evidence, CSS guard wiring, and generated-host parity verified.
+- ✓ **BTOK-01..BTOK-08:** Kiln token values, contrast, typography, lockups, favicon, and font-hosting constraints verified.
+- ✓ **BOPS-01..BOPS-08, BAUTH-01..BAUTH-07:** Admin support surfaces and generated authentication/email copy verified.
+- ✓ **BPUB-01..BPUB-06, BREL-01..BREL-02:** README, ExDoc/package assets, adopter guidance, and draft-only release narrative verified.
+
+The milestone audit remains `tech_debt` because three project TODOs and nine historical phase-deferred notes remain acknowledged; the requirements themselves are satisfied. See `.planning/milestones/v1.51-REQUIREMENTS.md`, `.planning/milestones/v1.51-ROADMAP.md`, and `.planning/milestones/v1.51-MILESTONE-AUDIT.md`.
+
+### Active
+
+None. The next milestone has not been scoped.
+
 ### Validated — v1.50 partial closeout
 
 - ✓ **CIMEAS-02:** Ranked runtime-cost evidence from Phase252; verification passed.
@@ -1212,6 +1210,18 @@ _SEED-001 and SEED-002 were promoted and **closed in v1.4** (see `.planning/mile
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
+| Freeze public names and ownership boundaries; change only approved copy and visual values (v1.51) | Existing tokens, routes, helpers, classes, and generated-host ownership are compatibility contracts | ✓ 53/53 v1.51 requirements passed; the migration guide documents which copied assets hosts must refresh |
+| Use discoverable passkeys and generic registration responses with manual sign-in | Credential options and account-specific registration outcomes can reveal identity existence | ✓ New enrollments require resident credentials; generated registration responses converge without automatic sign-in |
+| Require durable dispatch before public recovery lookup; fail closed if unavailable | Synchronous delivery can create account-dependent work and unstable request timing | ✓ Oban remains optional; the host dispatcher contract is durable, queue admission precedes lookup, and no synchronous fallback is used |
+| Keep recovery timing claims bounded to proven behavior | Dispatch ordering does not establish exact response-time equivalence | ✓ Tests and docs claim durable admission and generic responses, not exact timing |
+| Put cheap, deterministic CI checks before longer suites; preserve required checks absent repeatable evidence | Fast feedback helps iteration, while noisy measurements do not justify weakening coverage | ✓ Phase 267 added early privacy/archive/upgrade checks and reused admin-eval setup; the one-pair CI comparison showed no savings, so cache and gate policy stayed unchanged |
+| Use hosted CI when it exercises workflow expressions and runner/service routing that `act` cannot reproduce | A local duplicate of already-passing full checks would add work without stronger evidence | ✓ Phase 267 used the full local gate plus hosted PR run; `act` was not needed |
+| Keep CopyScan limited to reviewed semantic positions until broader scope has a separate contract | Broad literal matching risks false positives and overstates copy coverage | ✓ Phase 268 closed the approved entity/input/direct-message gaps; remaining JS-hook, some HEEx-attribute, and raw-literal boundaries stay documented |
+| Do not archive historical quick tasks without milestone provenance | The old quick-task folders cannot be attributed safely to v1.51 | ✓ Quick-task archival skipped at the v1.51 closeout |
+| Do not create a v1.51 Git tag without separate owner approval | Internal milestone identifiers are not product releases and may collide with release conventions | Pending — no tag was created in this closeout |
+| Preserve `--sg-*` names while adopting the Kiln values (Phase 261) | Existing adopter stylesheets depend on the public token names | ✓ BTOK-01..08 verified; one migration table governs the four stylesheet blocks |
+| Default Sigra admin typography to the host and keep installer assets binary-free (Phase 261) | The installer cannot vend font binaries, and adopters own their typeface | ✓ Licensed Kiln fonts are an opt-in on Sigra-owned example surfaces; host type remains the default |
+| Keep the approved light/dark lockups and admin-scoped favicon under frozen filenames (Phase 261) | Preserve generated-host compatibility and avoid Sigra identity on host-owned pages | ✓ Owner approved the contact sheet; geometry and 16/32px favicon checks pass |
 | Keep the saved comparison terminal insufficient_data (Phase 255) | Failed baseline and zero successful comparable pairs cannot establish a speed improvement | Replayed independently from 191 unchanged inputs; CISPEED-01/02 stay open |
 | Retain original failures and separately verified sanitized diagnostics (Phase 255) | Contributors need exact commands, signals and seeds without publishing auth storage | Native Mix/browser and real hosted terminal outcomes verified; missing cancellation files stay missing |
 | Close hosted and distribution allowances after their bounded proof (Phase 255) | Ordinary local repairs must not silently renew external or acceptance budgets | Later repairs tested locally; original hosted/distribution source identities retained |
@@ -1413,3 +1423,7 @@ This document evolves at phase transitions and milestone boundaries.
 *Route update 2026-11-10T04:57:39Z: Phase258 budget review found no preparation headroom under current limits after reserving the unchanged comparison. See `.planning/recovery/opengsd-health-20261106/phase258-budget-review-01/CAPACITY-REVIEW.json` and `.planning/recovery/opengsd-health-20261106/phase258-budget-review-01/ROUTE-REFRESH-04.json`.*
 
 *Last updated: 2026-11-10 after the approved v1.50 partial internal closeout; see the archived audit for deferred outcomes.*
+*Last updated: 2026-11-16 after Phase 261 — verified on the corrected PR #382 head; awaiting owner approval to merge before Phase 262 execution.*
+
+---
+*Last updated: 2026-11-21 after the v1.51 internal closeout. The audit remains `tech_debt`; PR #384 is open and unmerged, and no Git tag or release was created.*

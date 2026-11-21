@@ -1,0 +1,155 @@
+{
+  "evidence": "current-state-capture; no pixel parity claim",
+  "measurements": [
+    {
+      "surface": "admin-shell",
+      "control": "admin-navigation-link",
+      "state": "focus-visible",
+      "theme": "Light",
+      "ring": "rgb(247, 243, 238) 0px 0px 0px 2px, rgb(154, 52, 18) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "admin-shell",
+      "control": "admin-scope-switch-item",
+      "state": "focus-visible",
+      "theme": "Light",
+      "ring": "rgb(247, 243, 238) 0px 0px 0px 2px, rgb(154, 52, 18) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "auth-branding",
+      "control": "branding-color-field",
+      "state": "resting-edge",
+      "theme": "Light",
+      "edge": "rgb(133, 117, 105)"
+    },
+    {
+      "surface": "admin-shell",
+      "control": "branding-color-field",
+      "state": "focus-visible",
+      "theme": "Light",
+      "ring": "rgb(247, 243, 238) 0px 0px 0px 2px, rgb(154, 52, 18) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "admin-shell",
+      "control": "command-palette-trigger",
+      "state": "resting-edge",
+      "theme": "Light",
+      "edge": "rgb(133, 117, 105)"
+    },
+    {
+      "surface": "admin-shell",
+      "control": "command-palette-trigger",
+      "state": "focus-visible",
+      "theme": "Light",
+      "ring": "rgb(247, 243, 238) 0px 0px 0px 2px, rgb(154, 52, 18) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "admin-shell",
+      "control": "admin-navigation-link",
+      "state": "focus-visible",
+      "theme": "Dark",
+      "ring": "rgb(23, 18, 15) 0px 0px 0px 2px, rgb(240, 138, 85) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "admin-shell",
+      "control": "admin-scope-switch-item",
+      "state": "focus-visible",
+      "theme": "Dark",
+      "ring": "rgb(23, 18, 15) 0px 0px 0px 2px, rgb(240, 138, 85) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "auth-branding",
+      "control": "branding-color-field",
+      "state": "resting-edge",
+      "theme": "Dark",
+      "edge": "rgb(139, 125, 114)"
+    },
+    {
+      "surface": "admin-shell",
+      "control": "branding-color-field",
+      "state": "focus-visible",
+      "theme": "Dark",
+      "ring": "rgb(23, 18, 15) 0px 0px 0px 2px, rgb(240, 138, 85) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "admin-shell",
+      "control": "command-palette-trigger",
+      "state": "resting-edge",
+      "theme": "Dark",
+      "edge": "rgb(139, 125, 114)"
+    },
+    {
+      "surface": "admin-shell",
+      "control": "command-palette-trigger",
+      "state": "focus-visible",
+      "theme": "Dark",
+      "ring": "rgb(23, 18, 15) 0px 0px 0px 2px, rgb(240, 138, 85) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "admin-shell",
+      "control": "admin-navigation-link",
+      "state": "focus-visible",
+      "theme": "System",
+      "ring": "rgb(247, 243, 238) 0px 0px 0px 2px, rgb(154, 52, 18) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "admin-shell",
+      "control": "admin-scope-switch-item",
+      "state": "focus-visible",
+      "theme": "System",
+      "ring": "rgb(247, 243, 238) 0px 0px 0px 2px, rgb(154, 52, 18) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "auth-branding",
+      "control": "branding-color-field",
+      "state": "resting-edge",
+      "theme": "System",
+      "edge": "rgb(133, 117, 105)"
+    },
+    {
+      "surface": "admin-shell",
+      "control": "branding-color-field",
+      "state": "focus-visible",
+      "theme": "System",
+      "ring": "rgb(247, 243, 238) 0px 0px 0px 2px, rgb(154, 52, 18) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    },
+    {
+      "surface": "admin-shell",
+      "control": "command-palette-trigger",
+      "state": "resting-edge",
+      "theme": "System",
+      "edge": "rgb(133, 117, 105)"
+    },
+    {
+      "surface": "admin-shell",
+      "control": "command-palette-trigger",
+      "state": "focus-visible",
+      "theme": "System",
+      "ring": "rgb(247, 243, 238) 0px 0px 0px 2px, rgb(154, 52, 18) 0px 0px 0px 4px",
+      "outline": "none",
+      "focused": true
+    }
+  ]
+}

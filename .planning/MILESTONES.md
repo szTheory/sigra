@@ -1,5 +1,92 @@
 # Milestones
 
+## v1.51 BRAND-IDENTITY-ADOPTION (Closed: 2026-11-21 — override_closeout)
+
+**Phases completed:** 10 phases, 86 plans, 182 tasks
+
+**Classification:** Internal planning closeout, not a product release. The audit remains `tech_debt`: 53/53 requirements, 10/10 phases, 17/17 integration links, and 7/7 end-to-end flows pass; three current TODOs were acknowledged and exact reset/magic-link timing remains unproved. **Known verification overrides:** 3 newly acknowledged, 96 carried forward from prior closes (see STATE.md Deferred Items).
+
+**Delivery state:** PR #384 remains open and unmerged. Its recorded GitHub head `b2af88bdb962197b8b274399355bc86284068300` has successful required CI; the local follow-up commit `e61220bdd` is not on that PR head. No merge, release, tag, publication, or public issue was created by this closeout. Quick-task archives were skipped because their milestone provenance is unknown.
+
+**Archives:** `milestones/v1.51-ROADMAP.md`, `v1.51-REQUIREMENTS.md`, `v1.51-MILESTONE-AUDIT.md`, and `v1.51-phases/`.
+
+**Key accomplishments:**
+- ADR 005, a public brand-compatibility guide and a contract.md section that state the frozen and add-only surfaces, the three ownership lanes and who owns each surface's identity, with one doc-contract test that fails when a decision or heading goes missing.
+- A root brand.sha256 manifest (72 files, verifiable with stock `shasum -a 256 -c`), a `.gitattributes` byte-exact guard and one ExUnit module that fails on any added, removed or changed byte under brand/, plus a binary-aware privacy scan of every vendored file that is clean on the real tree without any allowance.
+- A test-only `loginSubmit` Playwright helper (`#login_form button:not([type="button"])`) now replaces all 11 "Log in" button-text locators across 6 files, with an example-host ConnTest proving the selector matches exactly one element, so the Phase 262/263 copy changes cannot break browser tests.
+- A pure-filesystem ExUnit contract that every documented `{:sigra, "<req>"}` tuple across README, guides, docs and generator templates is a three-segment `~> X.Y.Z` requirement and that all of them are identical, with planted-input controls proving it can go red.
+- Three committed TSV copy inventories (host 4 rows, generated 608, library 322) kept equal to a fresh extraction by an exact-equality test, with an opt-in regeneration flag, a positive control and an independent msgid recount.
+- A 13-row public-surfaces registry and an example-host harness that proves three pre-auth surfaces identical for existing versus unknown identities, asserts three known leaks (passkey options, registration, lockout) still differ, and goes red exactly once on a planted leak.
+- A three-scope copy scanner (README/guides lexicon, admin chrome, generated templates) with the brand book's Do-not-say words read from the pinned brand.json, matched only against copy segments, and a shrink-only baseline of 42 reviewed hits that fails on any new violation or stale entry.
+- CLAUDE.md, AGENTS.md and the two admin guides now send executors to the v1.51 brand book in brand/ instead of the retired brandbook/ source, with a line-level doc-contract test that also forbids claiming admin token values already match the book.
+- The README, six guides, the demo-showcase guide and the example README now claim only what the parity registry proves (one message for an existing and an unknown address at a single attempt, on sign-in and magic-link requests), say what is not covered, and a 37-test doc contract with a repo-wide sweep keeps it that way.
+- ADR 006 logs the name lookups as a search log that says in its title it is not a clearance, records crosswake_sigra as an apparent own companion pending maintainer confirmation, defaults clear space to the book's 2 T rule, and carries a 21-row claims register that an 18-test doc contract keeps in step with all 13 enumeration registry rows; the phase gate then ran green with every control passing.
+- The admin glossary now reconciles every brand book voice.term (17 at the pinned v2.0) in one 23-row Agrees/Differs table with seven rulings anchored to verified file:line product truth, guarded by a doc test that reads the book at run time and turns red on a missing term, a stripped marker or a drifted anchor.
+- Three fix-tracking todos (passkey options existence oracle, lockout and rate-limit channels, deferred lib moduledoc over-claims) plus a parity-test assertion that keeps every registry todo path a real file, with a planted control proving the helper can report a missing one.
+- Example-host reset request page repaired (route `:new` live action, binary-email call) and `password-reset-request` flipped from not_proven to a non-vacuous parity row, with a 6-test regression suite and a bounded claims-register row.
+- Example-host confirm page made reachable in both session states (`live_session :confirmation` on `:mount_current_scope` plus a nil-safe `session_user/1`), and `confirmation-resend` flipped from not_proven to a non-vacuous parity row whose probe asserts identical redirect, flash, body and zero tokens for a payload email that is an existing account versus an unknown address.
+- The enumeration-parity test no longer lets any account-existence surface be not_proven, and counts mfa-challenge (code kind) and confirmation-resend (payload ignored) as separate classes through `named_surface_violations/1`, which judges every named id on its own and is proven able to fail by five planted controls.
+- The generated reset request page's two defects (a live route emitted without `:new`, and a user struct passed to a binary-only function head) are filed once with file:line evidence labelled read in source, the generated-confirm todo is narrowed to the non-live controller flavor that Phase 246 left open, and the `password-reset-request` row now references the new todo with the parity test requiring that reference to stay real.
+- The README Enumeration row and the password-reset guide now say what the parity rows prove (sign-in, magic-link and password-reset requests, single attempt, example application, generated code not covered), the false "tests do not currently run a comparison" sentence is retired and guarded, ADR 006 and deferred-items.md agree, and the whole phase gate ran green with no owner override.
+- Comparison-level PNG park on a local branch off origin/main: an explicit `SIGRA_PNG_COMPARE_SKIP` env switch on the three Playwright shard steps (axe and behavior keep running, unset means compare), pinned by a 17-test contract test with planted controls.
+- A deterministic, privacy-scanned text catalog harness: a pure normalizer, 19 literal-assign renders of the eight library admin LiveViews, a guarded opt-in writer, and a hash-protected immutable `before` manifest, each guard seen failing once.
+- Tier 2 (20 example admin pages on seeded .test personas, timestamps pinned in SQL at the source) and the generated lane (5 anonymous auth pages and 18 email builders from one fresh generated host) are now dumped as raw text, with the one real adopter defect they hit recorded instead of hidden.
+- The PNG-compare park (PR #381, squash `4154a913e6c31f54f357587553c0dc7846ebc915` on main) is merged through the ruleset after a live two-polarity positive control and two separate owner approvals, with no admin, force or baseline recapture; Phase 261 is unblocked by this plan.
+- A 63-file normalized text catalog (19 pure renders, 20 example admin pages on seeded .test personas, 5 generated auth pages, 18 generated emails, plus a hash-pinned MANIFEST.json) captured once while lib/ and priv/ were byte-identical to origin/main, proven deterministic across two timed captures and two fresh generated hosts, and write-protected by a refuse-to-overwrite writer and a live re-hash test.
+- A byte-parity table that classifies all 8 installer-template assets (caught the example `sigra_auth.css` 18,205 bytes short, red first, then refreshed) and a two-fresh-installs proof that agrees after normalization and differs raw only in migration filenames and config salts, wired into `mix ci.install_golden` at about one minute of shard cost.
+- `admin-css-conformance.sh` and `admin-token-completeness.sh` now run on every `mix ci` (right after compile, before any test), so the PR-required Library tests shard enforces raw-hex, raw-px, `transition: all` and token-drift rules on the shipped admin CSS with no `.github` diff; proven by a contract test, one observed failure through the real alias, and the guards plus their self-tests on `ubuntu:24.04`.
+- The merged park PR is on the milestone branch with ADR 005 recording how it was authored, the full local gate, the fresh-host smoke, the example's final-CSS browser run and the before/after catalog (no differences) are all green, and Phase 260's own commits touch lib and priv only at the one shipped admin stylesheet.
+- Instrument Sans and Red Hat Mono (woff2 plus both OFL texts) and the book's favicon pair copied byte-identical into the Sigra-owned example, with a brand stylesheet linked after app.css, favicon links emitted only on /admin pages, and a sha256 parity test that fails on one planted byte.
+- The Kiln values are live in both themes under unchanged token names: one reviewed 44-row old-to-new table applied by hand to all four blocks of sigra_admin.css (dark accent Kiln Bright with a Char label, weights 400/600/700/700, ten additive tokens, a two-layer focus ring), proven equal to the stylesheet row by row under test, documented against brand/tokens.json, with the two pinned admin_test assertions reading from source and one block parser left in the suite.
+- The two additive font tokens (host-inherited sans, system mono) and the selectors that apply them, interactive-control edges moved to the Control Edge token and the table header to the sunken ground, all as values on existing selectors with no new class, pinned by a 20-test rule-level contract file with planted controls and an arrow-glyph guard over the admin markup.
+- The brand book's v2 lockup replaces the rail logo bytes at the frozen filenames (book file plus one inserted `<title>sigra</title>`, sha256-pinned), the shell images and the lockup box move to the book's 96px minimum with the 16px clearance and a 64px topbar, and every old-logo pin now reads its expectation from `brand/`.
+- All 30 brand.json contrast pairs, every hover, active, armed, notice and chip state, the four kept tones on the new grounds and the token-level 3:1 pairs are proven over the shipped stylesheet in both ways each theme is shown, with exact oklab compositing, a fail-closed scan of every colour expression, and planted controls that go red, in `mix test` with no new script or job.
+- The Playwright token pins now read their expected value from the template stylesheet or brand/tokens.json (with a state-aware active theme-switch text), three small helper files carry the readers, the contrast arithmetic and a non-vacuous Instrument Sans plus Red Hat Mono font guard, and the three Space Grotesk guards are gone with no new spec file.
+- The existing axe gate now records what it cannot decide, a non-text 3:1 test measures the focus ring, control edge and logo square in both themes, a six-combination theme matrix proves the shown theme drives the brand tokens, focus ring and lockup, and a computed-style probe proves the font defaults, all run whole against a booted example app with no template change needed.
+- Real-browser geometry and favicon proofs, plus a scoped Tasklane table-header contrast fix.
+- Generated-host admin styling now ships from the installer with a tested Light, Dark, and System theme surface.
+- The demo's Rail Accent preset now points at the demo's own Tasklane mark and the three stray files (the Phoenix-glyph logo.svg and both rail-accent marks) are deleted, with a before-and-after reference grep proving nothing referenced was removed and no PNG baseline touched.
+- The Users list now shows one accessible status mark per user, using persisted-field precedence, approved wording, and the existing brand tokens.
+- User detail and session pages now show consistent UTC activity times, truthful revoke confirmations, and overflow-safe support cards at narrow widths.
+- Fail-closed 4a evidence covers stale CSS diagnostics, pinned 1.7.1 compatibility, support catalog changes, and Light/Dark browser checks.
+- Per-user audit orientation and filter-aware empty copy, with scoped preset browser coverage and seven normalized audit snapshots.
+- Approved overview review copy and scoped global audit empty/error states, with focused LiveView, browser, and catalog evidence.
+- Organizations, branding preview, and admin navigation now follow the approved copy and token rules, with catalog and computed-style evidence across themes.
+- Generated auth source strings now have a static, explicitly bounded inventory, with tests for raw strings, HEEx/JS forms, and shrink-only exception handling.
+- Generated organization screens and demo auth actions now use the neutral sigra-auth class lane, with the existing switch and organization behaviors pinned by contract tests.
+- New passkey installs use the resolved product name, generated email controls have distinct labels and IDs, and example plus fresh generated-host auth surfaces pass their identity, accessibility, and reflow checks.
+- Generated registration, confirmation, and reset copy now follows the approved sign-in wording under a surface-scoped msgid ratchet, with host-owned Gettext workflow guidance.
+- MFA, account settings, sudo, and session feedback now use the `sigra` Gettext domain with machine responses and authentication behavior preserved.
+- Expired lockouts no longer appear active across the operator support views.
+- Restored deterministic catalog rendering by pinning the canonical lockout policy in shared user-detail and users-index fixtures.
+- Packaged theme-aware ExDoc branding and approved Hex metadata through the existing docs boundary
+- Packaged approved logos and the social card with byte-verified showcase screenshots for ExDoc.
+- Approved the public README identity, aligned adopter install examples, and isolated the resolver proof to pull-request CI.
+- Bounded the published Sigra library claims and removed the completed prose-only registry blocker
+- Current brand consumers now resolve to `brand/`, the legacy tree is removed, and both the Hex archive and generated ExDoc theme have passed their boundary checks.
+- Recorded the deferred social-preview handoff and created a locally marked v1.51 announcement draft as the final product artifact.
+- Proved the published Sigra pin resolves in pull-request CI and recorded the clean, still-unmerged Phase 263 delivery.
+- Moved the 11 rejected sample email addresses to `.test` and restored the Phase 263 privacy gate without changing the checker or public release copy.
+- Restored the Phase 263 full-diff privacy check with one exact Phase 267 policy-header exception and regression coverage for every other scanned source.
+- The fixture rebless task now handles help and rejects unsupported arguments before changing the Mix environment or entering the fixture writer lifecycle.
+- Admin navigation and scope focus rings, control-edge tokens, and real-browser evidence now agree across Light, Dark, and System themes.
+- The existing axe scan now reports each undecided rule and target with deterministic check details while violations still fail the test.
+- Phase 264 validation now passes on the exact open PR head, with responsive focus checks and honest axe and CI evidence.
+- All 20 state backstops now have deterministic evidence, and the narrow approved label-wrapping fix passes the exact-head delivery gates.
+- Locked-account sign-in now performs the configured dummy password verification and retains a generic failure across lockout variants.
+- Encrypted queue admission and transactional worker checkpoints now deliver redeemable reset links with stable retries while preserving account-independent responses.
+- Generated and Example recovery routes now enqueue requests consistently, while magic links are redeemed once against the account's current mailbox and sign-in policy.
+- Reference-host recovery parity is covered, the existing generated install smoke now carries a durable no-Oban dispatcher probe, and the installer golden matches the updated templates.
+- Generated hosts can configure durable reset and magic-link delivery, operators can diagnose queue availability across the supported Oban floor, and both local and hosted gates pass on one exact source SHA.
+- Upgrade tests now discover the exact Phoenix archive through a supported Mix task and cannot be silently excluded in the required library CI lane.
+- Tracked files now have a fast privacy and evidence-size ratchet with a tested first-baseline path and shrink-only updates.
+- Admin eval now registers one unique administrator per project and reuses that project’s state across the unchanged render/probe cases.
+- CI now runs early privacy checks, requires upgrade-test archive discovery, and preserves all admin-eval cases with three registrations; local and hosted gates pass on one exact source SHA.
+- CopyScan now catches non-breaking-space entity separators and direct one-word auth messages without widening generic literal matching.
+- CopyScan now recognizes readable raw-input values, discovers every library admin Elixir source, and records the current canonical brand references without changing reviewed fixtures.
+
+---
+
 ## v1.32 Roadmap: Sigra (Backfilled: 2026-11-10)
 
 **Note:** Synthesized from archive snapshot by `$gsd-health --backfill`. Original completion date unknown.

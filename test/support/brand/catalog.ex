@@ -84,11 +84,12 @@ defmodule Sigra.Test.Brand.Catalog do
   # Pinned data clock. Every data timestamp in a tier-1 literal is a constant on or
   # before `@clock_pin`; only wall-clock relative text is normalized.
   @clock_pin ~D[2026-05-15]
+  @lockout_now ~U[2026-05-15 12:00:00Z]
   @registered_at ~U[2026-03-02 10:00:00Z]
   @confirmed_at ~U[2026-03-02 10:05:00Z]
   @last_active_at ~U[2026-05-14 08:12:00Z]
   @older_active_at ~U[2026-05-12 16:40:00Z]
-  @locked_at ~U[2026-05-13 17:45:00Z]
+  @locked_at ~U[2026-05-15 11:50:00Z]
   @deleted_at ~U[2026-05-10 09:00:00Z]
   @invite_expires_at ~U[2026-05-15 00:00:00Z]
   @invite_expired_at ~U[2026-05-01 00:00:00Z]
@@ -370,7 +371,11 @@ defmodule Sigra.Test.Brand.Catalog do
         last_active_at: @last_active_at
       ),
       index_row(:unconfirmed, confirmed_at: nil),
-      index_row(:locked, locked_at: @locked_at, last_active_at: @older_active_at),
+      index_row(:locked,
+        locked_at: @locked_at,
+        failed_login_attempts: 5,
+        last_active_at: @older_active_at
+      ),
       index_row(:scheduled_deletion, deleted_at: @deleted_at)
     ]
 
@@ -593,6 +598,7 @@ defmodule Sigra.Test.Brand.Catalog do
         inserted_at: user.inserted_at
       },
       sessions: sessions,
+      lockout_options: [threshold: 5, duration: 900, now: @lockout_now],
       security: %{
         mfa_status: Keyword.get(opts, :mfa_status),
         passkeys: [],
@@ -635,14 +641,18 @@ defmodule Sigra.Test.Brand.Catalog do
   end
 
   defp user_show_detail(:locked) do
-    detail(user(:locked, locked_at: @locked_at),
+    detail(user(:locked, locked_at: @locked_at, failed_login_attempts: 5),
       sessions: [session(:standard, "203.0.113.24", @last_active_at, <<1, 2, 3, 4>>)],
       recent_audit: audit_rows([{"auth.lockout.locked", "failure", :locked, :locked, @locked_at}])
     )
   end
 
   defp user_show_detail(:scheduled_deletion) do
-    detail(user(:scheduled_deletion, deleted_at: @deleted_at),
+    detail(
+      user(:scheduled_deletion,
+        deleted_at: @deleted_at,
+        scheduled_deletion_at: @deleted_at
+      ),
       sessions: [session(:standard, "203.0.113.31", @older_active_at, <<9, 8, 7, 6>>)]
     )
   end
@@ -651,7 +661,11 @@ defmodule Sigra.Test.Brand.Catalog do
     orgs = Keyword.get(opts, :orgs, [])
 
     %{
-      user: user(key, Keyword.take(opts, [:confirmed_at, :locked_at, :deleted_at])),
+      user:
+        user(
+          key,
+          Keyword.take(opts, [:confirmed_at, :locked_at, :deleted_at, :failed_login_attempts])
+        ),
       display_name: nil,
       last_active_at: Keyword.get(opts, :last_active_at),
       has_mfa: Keyword.get(opts, :mfa?, false),
@@ -676,6 +690,7 @@ defmodule Sigra.Test.Brand.Catalog do
         current_page: 1
       },
       current_params: params,
+      lockout_options: [threshold: 5, duration: 900, now: @lockout_now],
       summary_stats: %{
         posture: posture,
         growth: %{new_this_week: 0, new_this_month: 1},

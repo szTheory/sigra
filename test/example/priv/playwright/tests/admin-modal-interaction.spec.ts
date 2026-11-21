@@ -2,6 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { adminUsersEmailLocator } from '../helpers/adminUsersIndex';
 import { TEST_PASSWORD } from '../helpers/fixtures';
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from '../helpers/registration';
 
 // Phase 189 Plan 03: dedicated ConfirmDialog modal-interaction spec.
 //
@@ -36,7 +40,8 @@ async function registerUser(page: Page, email: string, password: string) {
   await page.locator('form:has(input[name="user[password]"])').first().evaluate((form) => {
     (form as HTMLFormElement).requestSubmit();
   });
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 }
 
 async function clearBrowserSession(page: Page) {
@@ -109,6 +114,14 @@ test.describe('ConfirmDialog modal interaction (PAGE-03 APG gates)', () => {
     await expect(overlay).toBeVisible();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await expect(dialog).toHaveAttribute('aria-labelledby', 'user-session-confirm-title');
+    await expect(dialog.locator('#user-session-confirm-title')).toHaveText('Revoke this session?');
+    await expect(dialog).toContainText(
+      `${targetEmail} will be signed out of this browser or device immediately and must sign in again.`,
+    );
+    await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Revoke session', exact: true })).toBeVisible();
 
     // ── Gate 2: Initial focus is on Cancel button ─────────────────────────────
     // The ConfirmDialog hook focuses the Cancel button (first focusable) on mount.

@@ -13,6 +13,9 @@ files:
   - test/sigra/brand/frozen_surface_test.exs
   - test/example/test/example_web/enumeration_parity_test.exs
   - test/sigra/brand/source_pin_test.exs
+audit_acknowledged:
+  milestone: v1.51
+  at: 2026-11-21
 ---
 
 Phase 259's code review found 0 critical and 8 warnings. WR-01, WR-02, WR-06, WR-07, WR-08 and the wording-only part of WR-03 were fixed (see `259-REVIEW-FIX.md`). The items below were deliberately NOT changed because they are scope or owner decisions, not mechanical fixes. Evidence and suggested fixes are in `259-REVIEW.md` under the same ids.

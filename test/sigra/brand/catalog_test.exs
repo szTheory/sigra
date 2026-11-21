@@ -40,6 +40,8 @@ defmodule Sigra.Brand.CatalogTest do
     UsersIndexLive
   }
 
+  alias Sigra.Admin.Components
+  import Phoenix.LiveViewTest, only: [render_component: 2]
   alias Sigra.Test.Brand.Catalog
 
   @root Path.expand("../../..", __DIR__)
@@ -171,7 +173,7 @@ defmodule Sigra.Brand.CatalogTest do
       raw = Catalog.tier1_raw({UserShowLive, :locked})
       normalized = Catalog.tier1_html({UserShowLive, :locked})
 
-      assert normalized =~ "revoke active sessions and unlock below."
+      assert normalized =~ "Locked — review active sessions with Manage sessions."
       assert normalized =~ "Locked"
 
       # The raw render really did carry the volatiles the normalizer is claimed to remove.
@@ -179,6 +181,40 @@ defmodule Sigra.Brand.CatalogTest do
       assert raw =~ ~r/\d+d ago/
       assert normalized =~ "{{CSRF}}"
       assert normalized =~ "{{RELATIVE}}"
+    end
+  end
+
+  describe "Phase 262 overview and audit copy" do
+    test "overview and global audit captures use the approved zero-state language" do
+      overview = Catalog.tier1_html({IndexLive, :overview})
+      needs_review = Catalog.tier1_html({IndexLive, :needs_review})
+      audit_empty = Catalog.tier1_html({AuditIndexLive, :empty})
+      branding = Catalog.tier1_html({BrandingLive, :default_profile})
+
+      assert overview =~ "No users need review."
+      refute overview =~ "No flagged accounts"
+      assert needs_review =~ "Review users"
+      refute needs_review =~ "Review risky users"
+      assert audit_empty =~ "No audit events yet."
+      assert audit_empty =~ "Audit events appear here as activity is recorded."
+      assert branding =~ "Sign-in preview"
+      refute branding =~ "Login preview"
+    end
+  end
+
+  describe "Phase 262 organization catalog states" do
+    test "populated and empty organization captures retain scoped language and truthful states" do
+      populated = Catalog.tier1_html({OrganizationLive, :populated})
+      empty = Catalog.tier1_html({OrganizationLive, :empty})
+
+      assert populated =~ "Members, audit events, and invitations stay within this organization."
+      assert populated =~ "Review members"
+      refute populated =~ "No flagged accounts"
+      assert empty =~ "No members need review"
+      refute empty =~ "No flagged accounts"
+      assert empty =~ "No members yet"
+      assert empty =~ "No pending invitations"
+      refute empty =~ "Review members"
     end
   end
 
@@ -546,6 +582,73 @@ defmodule Sigra.Brand.CatalogTest do
     end
   end
 
+  describe "generated host after catalog review" do
+    test "after capture includes the complete generated auth and email surface set" do
+      if Sigra.Test.Brand.RegenGuard.requested?(Catalog.regen_env(), "after") do
+        after_dir = Catalog.out_dir(:after)
+
+        paths =
+          after_dir
+          |> Path.join("**/*")
+          |> Path.wildcard()
+          |> Enum.filter(&File.regular?/1)
+          |> Enum.map(&Path.relative_to(&1, after_dir))
+
+        for path <- ~w(
+          generated-host-pages/confirm.html
+          generated-host-pages/log-in.html
+          generated-host-pages/register.html
+          generated-host-pages/reset-password-invalid-token.html
+          generated-host-pages/reset-password.html
+          generated-host-emails/confirmation.txt
+          generated-host-emails/reset-password.txt
+          generated-host-emails/magic-link.txt
+          generated-host-emails/suspicious-login.txt
+          generated-host-emails/oauth-reset.txt
+          generated-host-emails/enterprise-sso-reset.txt
+          generated-host-emails/passkey-registration.txt
+          generated-host-emails/lockout-notification.txt
+          generated-host-emails/mfa-enabled.txt
+          generated-host-emails/mfa-disabled.txt
+          generated-host-emails/backup-code-used.txt
+          generated-host-emails/mfa-lockout.txt
+          generated-host-emails/email-changed.txt
+          generated-host-emails/deletion-scheduled.txt
+          generated-host-emails/deletion-cancelled.txt
+          generated-host-emails/deletion-finalized.txt
+          generated-host-emails/password-changed.txt
+          generated-host-emails/organization-invitation.txt
+        ) do
+          assert path in paths, "generated host catalog is missing #{path}"
+        end
+
+        for path <- Enum.filter(paths, &String.starts_with?(&1, "generated-host-emails/")) do
+          email = after_dir |> Path.join(path) |> File.read!()
+          assert email =~ "=== HTML ==="
+          assert email =~ "=== TEXT ==="
+        end
+
+        for path <- paths,
+            String.starts_with?(path, "generated-host-emails/") or
+              String.starts_with?(path, "generated-host-pages/") do
+          content = after_dir |> Path.join(path) |> File.read!()
+          visible_text = content |> then(&Regex.replace(~r/<!--.*?-->/s, &1, " "))
+          visible_text = Regex.replace(~r/<[^>]*>/, visible_text, " ")
+
+          accessible_labels =
+            Regex.scan(~r/\b(?:aria-label|alt|title)="([^"]*)"/i, content,
+              capture: :all_but_first
+            )
+            |> List.flatten()
+            |> Enum.join(" ")
+
+          refute visible_text <> " " <> accessible_labels =~ ~r/\b(?:Sigra|Kiln)\b/i,
+                 "#{path} exposes library identity"
+        end
+      end
+    end
+  end
+
   describe "privacy_violations/1 planted-failure controls" do
     @slash "/"
     @users_dir @slash <> "Users" <> @slash
@@ -681,30 +784,92 @@ defmodule Sigra.Brand.CatalogTest do
     end
   end
 
+  describe "catalog-only status mark specimen" do
+    test "Suspended renders as a pure specimen and stays out of runtime page output" do
+      html = render_component(&Components.status_mark/1, status: :suspended)
+      visible_text = html |> String.replace(~r/<[^>]+>/, "") |> String.trim()
+      runtime_pages = Enum.map(Catalog.tier1_states(), &Catalog.tier1_html/1)
+
+      assert html =~ ~s(data-status="suspended")
+      assert visible_text == "Suspended"
+      refute Enum.any?(runtime_pages, &String.contains?(&1, "Suspended"))
+    end
+  end
+
   describe "tier 1 state matrix" do
     # The state the pure render must actually show: a marker the shipped markup
     # produces only for that state, so a state cannot silently render as another.
     @state_markers [
       {{UsersIndexLive, :populated}, "Open user"},
-      {{UsersIndexLive, :empty}, "No users match this view"},
+      {{UsersIndexLive, :empty}, "No users yet"},
       {{UsersIndexLive, :filtered_empty}, "No users match the active filters"},
       {{UserShowLive, :active}, "MFA + passkeys"},
       {{UserShowLive, :unconfirmed}, "Email unconfirmed"},
-      {{UserShowLive, :locked}, "revoke active sessions and unlock below."},
+      {{UserShowLive, :locked}, "Locked — review active sessions with Manage sessions."},
       {{UserShowLive, :scheduled_deletion}, "Deletion scheduled"},
       {{UserSessionsLive, :populated}, "Revoke all sessions"},
       {{UserSessionsLive, :empty}, "This user has no active sessions in the current scope."},
       {{AuditIndexLive, :populated}, "Impersonation started"},
-      {{AuditIndexLive, :empty}, "No audit events match this view"},
-      {{AuditUserLive, :populated}, "Auth Login Success"},
+      {{AuditIndexLive, :empty}, "No audit events yet."},
+      {{AuditUserLive, :populated}, "Review recorded activity for this user."},
       {{AuditUserLive, :empty}, "No scoped events are currently tied to this user."},
       {{OrganizationLive, :populated}, "members need review"},
       {{OrganizationLive, :empty}, "No members yet"},
-      {{IndexLive, :overview}, "No flagged accounts"},
+      {{IndexLive, :overview}, "No users need review."},
       {{IndexLive, :needs_review}, "users need review"},
       {{BrandingLive, :default_profile}, "Config defaults"},
       {{BrandingLive, :explicit_profile}, "Admin profile"}
     ]
+
+    test "locked user detail and list render the canonical status mark deterministically" do
+      locked_detail_entry = {UserShowLive, :locked}
+      users_index_entry = {UsersIndexLive, :populated}
+      locked_detail = Catalog.tier1_html(locked_detail_entry)
+      users_index = Catalog.tier1_html(users_index_entry)
+      locked_status_mark = ~r/<span[^>]*data-status="locked"[^>]*>(?s:.*?)Locked(?s:.*?)<\/span>/
+      locked_email = "locked.user@demo.tasklane.test"
+
+      locked_desktop_row =
+        users_index |> String.split("<tr") |> Enum.find(&String.contains?(&1, locked_email))
+
+      locked_mobile_card =
+        users_index |> String.split("<article") |> Enum.find(&String.contains?(&1, locked_email))
+
+      assert Regex.match?(locked_status_mark, locked_detail)
+      assert is_binary(locked_desktop_row)
+      assert Regex.match?(locked_status_mark, locked_desktop_row)
+      assert is_binary(locked_mobile_card)
+      assert Regex.match?(locked_status_mark, locked_mobile_card)
+      assert locked_detail != ""
+      assert users_index != ""
+      assert locked_detail == Catalog.tier1_html(locked_detail_entry)
+      assert users_index == Catalog.tier1_html(users_index_entry)
+    end
+
+    test "populated and empty user sessions show their status deterministically" do
+      populated_entry = {UserSessionsLive, :populated}
+      empty_entry = {UserSessionsLive, :empty}
+      populated = Catalog.tier1_html(populated_entry)
+      empty = Catalog.tier1_html(empty_entry)
+
+      assert populated =~ "Active"
+      assert populated =~ "Revoke all sessions"
+      assert populated != ""
+      assert populated == Catalog.tier1_html(populated_entry)
+
+      assert empty =~ "Unconfirmed"
+      assert empty =~ "This user has no active sessions in the current scope."
+      assert empty != ""
+      assert empty == Catalog.tier1_html(empty_entry)
+    end
+
+    test "unfiltered empty users state is framed as a first-use state" do
+      html = Catalog.tier1_html({UsersIndexLive, :empty})
+
+      assert html =~ "No users yet"
+      assert html =~ "Users appear here as people register and sign in."
+      refute html =~ "No users match this view"
+    end
 
     test "tier1_states/0 is a sorted, unique list that covers the planned matrix" do
       states = Catalog.tier1_states()

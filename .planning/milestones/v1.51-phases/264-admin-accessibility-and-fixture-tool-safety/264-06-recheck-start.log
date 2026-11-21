@@ -1,0 +1,170 @@
+[36m==> sigra UAT environment bring-up[0m
+[36m==> Compose project: sigra-phase264-recheck-5d5b40c6ca3b[0m
+[36m==> Starting Postgres in Docker[0m
+ Container sigra-phase264-recheck-5d5b40c6ca3b-postgres-1 Running 
+[36m==> Waiting for Postgres to be ready[0m
+[32m    Postgres is ready[0m
+[36m==> Fetching deps for test/example[0m
+[36m==> Creating + migrating database[0m
+
+00:01:00.157 [info] Migrations already up
+[36m==> Seeding demo personas[0m
+[debug] QUERY OK source="users" db=1.0ms decode=0.7ms queue=13.7ms idle=0.0ms
+SELECT count(*) FROM "auth"."users" AS u0 WHERE (u0."email" LIKE 'loadtest-%') []
+[90m↳ Example.Demo.Seeds.seed_bulk_users/0, at: lib/example/demo/seeds.ex:117[0m
+[debug] QUERY OK source="users" db=1.0ms queue=1.2ms idle=14.4ms
+SELECT count(*) FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-i18n-rtl@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.seed_bulk_users/0, at: lib/example/demo/seeds.ex:177[0m
+[debug] QUERY OK source="users" db=4.2ms queue=1.4ms idle=21.7ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["admin@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=3.5ms idle=29.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["alice@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=2.5ms idle=33.0ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["bob@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=2.9ms idle=35.7ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["carol@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=2.8ms idle=38.8ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["dave@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=2.1ms idle=41.8ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["frank@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=1.8ms idle=44.1ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["morgan@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=1.8ms idle=46.1ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["pat@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=1.2ms idle=46.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["grace@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="users" db=1.1ms idle=32.7ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["zoe@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK source="organizations" db=0.6ms queue=0.6ms idle=24.3ms
+SELECT o0."id", o0."name", o0."slug", o0."deleted_at", o0."personal", o0."owner_user_id", o0."inserted_at", o0."updated_at" FROM "auth"."organizations" AS o0 WHERE (o0."slug" = $1) ["acme-corp"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:349[0m
+[debug] QUERY OK source="organizations" db=1.1ms idle=20.2ms
+SELECT o0."id", o0."name", o0."slug", o0."deleted_at", o0."personal", o0."owner_user_id", o0."inserted_at", o0."updated_at" FROM "auth"."organizations" AS o0 WHERE (o0."slug" = $1) ["beta-labs"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:349[0m
+[debug] QUERY OK source="organizations" db=1.0ms idle=18.7ms
+SELECT o0."id", o0."name", o0."slug", o0."deleted_at", o0."personal", o0."owner_user_id", o0."inserted_at", o0."updated_at" FROM "auth"."organizations" AS o0 WHERE (o0."slug" = $1) ["ghost-org"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:349[0m
+[debug] QUERY OK source="organization_memberships" db=0.5ms queue=0.9ms idle=28.9ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["abb38177-0475-4aef-89b8-0a5d6b7083d7", :owner, "17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "ad96d9ff-cfc7-4f56-84e2-cb7ac6e2d9f1"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:377[0m
+[debug] QUERY OK source="organization_memberships" db=0.5ms queue=0.7ms idle=28.7ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["a32f2f4f-82ff-4d3b-810e-835044541765", :admin, "17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "e1d898f9-a9c7-4f8b-973d-b50947e17d1f"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:378[0m
+[debug] QUERY OK source="organization_memberships" db=0.6ms queue=0.5ms idle=27.6ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["099f3205-5eae-4430-8120-0b56f8bf51c0", :member, "17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "3af63d2d-1afe-4180-86a6-071f61ec88f0"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:379[0m
+[debug] QUERY OK source="organization_memberships" db=0.5ms queue=0.6ms idle=27.1ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["950d008c-2493-415b-9d90-5004188396b5", :member, "17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "ec899ce7-f18e-4c89-b82d-196e5cb7f9c6"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:380[0m
+[debug] QUERY OK source="organization_memberships" db=0.5ms queue=0.4ms idle=26.4ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["f7c63a20-1a7f-4888-964f-6c8ff703ee41", :member, "17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "bf7ee3f4-7ae5-49fd-b119-8c2765622b6e"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:381[0m
+[debug] QUERY OK source="organization_memberships" db=0.5ms queue=0.5ms idle=26.3ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["e630a6b9-1445-4e2d-a60e-6329a465850a", :member, "17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "cda9648b-75ef-44f9-a2e9-45b8db0db863"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:382[0m
+[debug] QUERY OK source="organization_memberships" db=0.5ms queue=0.9ms idle=26.2ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["abb38177-0475-4aef-89b8-0a5d6b7083d7", :member, "5758926a-4eb2-41cb-bb62-7310efae9cde", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "402033dc-4e0a-47e8-90d0-c90f8dc9dfa8"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:391[0m
+[debug] QUERY OK source="organization_memberships" db=0.6ms queue=0.6ms idle=25.4ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["cf85261d-bad6-407a-a075-1863edc04914", :owner, "5758926a-4eb2-41cb-bb62-7310efae9cde", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "20afa895-dce6-4b78-9f4c-374f31e5bd34"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:71[0m
+[debug] QUERY OK source="organization_invitations" db=0.8ms queue=0.9ms idle=26.4ms
+SELECT o0."id", o0."email", o0."role", o0."hashed_token", o0."accepted_at", o0."revoked_at", o0."expires_at", o0."organization_id", o0."invited_by_id", o0."accepted_by_id", o0."revoked_by_id", o0."inserted_at", o0."updated_at" FROM "auth"."organization_invitations" AS o0 WHERE ((((o0."organization_id" = $1) AND (o0."email" = $2)) AND (o0."accepted_at" IS NULL)) AND (o0."revoked_at" IS NULL)) ["17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", "invited@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.seed_invitation/1, at: lib/example/demo/seeds.ex:411[0m
+[debug] QUERY OK source="organization_invitations" db=1.0ms idle=27.1ms
+SELECT o0."id", o0."email", o0."role", o0."hashed_token", o0."accepted_at", o0."revoked_at", o0."expires_at", o0."organization_id", o0."invited_by_id", o0."accepted_by_id", o0."revoked_by_id", o0."inserted_at", o0."updated_at" FROM "auth"."organization_invitations" AS o0 WHERE ((((o0."organization_id" = $1) AND (o0."email" = $2)) AND (o0."accepted_at" IS NULL)) AND (o0."revoked_at" IS NULL)) ["17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", "expired-invite@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.seed_invitation/1, at: lib/example/demo/seeds.ex:439[0m
+[debug] QUERY OK source="user_mfa_credentials" db=0.5ms queue=0.6ms idle=15.4ms
+INSERT INTO "auth"."user_mfa_credentials" ("type","user_id","enabled_at","encrypted_secret","failed_attempts","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("user_id","type") DO NOTHING ["totp", "abb38177-0475-4aef-89b8-0a5d6b7083d7", ~U[2026-04-01 10:00:00.000000Z], <<20, 144, 191, 228, 105, 252, 77, 113, 154, 241, 50, 43, 184, 120, 89, 64, 92, 73, 76, 86>>, 0, ~U[2026-11-20 05:01:01.243112Z], ~U[2026-11-20 05:01:01.243112Z], "f2bebc66-2a2b-42a9-9526-dba7ed7f2dc1"]
+[90m↳ Example.Demo.Seeds.seed_mfa_credentials/1, at: lib/example/demo/seeds.ex:469[0m
+[debug] QUERY OK source="user_mfa_credentials" db=0.5ms queue=0.5ms idle=14.8ms
+INSERT INTO "auth"."user_mfa_credentials" ("type","user_id","enabled_at","encrypted_secret","failed_attempts","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("user_id","type") DO NOTHING ["totp", "cf85261d-bad6-407a-a075-1863edc04914", ~U[2026-04-01 10:00:00.000000Z], <<20, 144, 191, 228, 105, 252, 77, 113, 154, 241, 50, 43, 184, 120, 89, 64, 92, 73, 76, 86>>, 0, ~U[2026-11-20 05:01:01.245141Z], ~U[2026-11-20 05:01:01.245141Z], "370a08a3-73a1-48db-abf4-5d54193dda57"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:73[0m
+[debug] QUERY OK source="user_passkeys" db=0.5ms queue=0.6ms idle=15.5ms
+INSERT INTO "auth"."user_passkeys" ("user_id","public_key","credential_id","nickname","sign_count","transports","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT ("credential_id") DO NOTHING ["abb38177-0475-4aef-89b8-0a5d6b7083d7", <<228, 249, 17, 127, 20, 136, 219, 247, 171, 44, 228, 214, 102, 156, 113, 14, 181, 13, 228, 236, 111, 30, 227, 33, 224, 59, 217, 213, 232, 31, 193, 235>>, <<141, 160, 58, 31, 98, 191, 255, 234, 4, 169, 103, 22, 146, 211, 153, 182, 69, 19, 179, 176, 99, 98, 108, 235, 235, 102, 172, 220, 6, 8, 245, 64>>, "Demo Security Key", 0, [], ~U[2026-11-20 05:01:01.247135Z], ~U[2026-11-20 05:01:01.247135Z], "1404927d-b235-45dd-9712-6b9eb0c4f908"]
+[90m↳ Example.Demo.Seeds.seed_passkey/1, at: lib/example/demo/seeds.ex:493[0m
+[debug] QUERY OK source="user_passkeys" db=0.5ms queue=0.5ms idle=15.4ms
+INSERT INTO "auth"."user_passkeys" ("user_id","public_key","credential_id","nickname","sign_count","transports","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT ("credential_id") DO NOTHING ["0553c937-33e1-420f-81db-9e995c7103b5", <<118, 72, 179, 53, 32, 231, 138, 148, 236, 87, 129, 240, 9, 187, 165, 218, 77, 237, 167, 128, 226, 7, 10, 119, 118, 24, 94, 23, 107, 202, 182, 142>>, <<117, 73, 189, 29, 40, 176, 223, 95, 225, 95, 103, 130, 227, 186, 116, 97, 115, 126, 253, 237, 251, 254, 78, 178, 230, 166, 2, 99, 114, 162, 249, 29>>, "Demo Security Key", 0, [], ~U[2026-11-20 05:01:01.248433Z], ~U[2026-11-20 05:01:01.248433Z], "36a6a164-528d-4ed4-b768-b09aa153db93"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:74[0m
+[debug] QUERY OK source="user_sessions" db=0.6ms queue=0.5ms idle=17.0ms
+INSERT INTO "auth"."user_sessions" ("type","ip","user_id","user_agent","hashed_token","inserted_at","last_active_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("hashed_token") DO NOTHING ["standard", "203.0.113.10", "abb38177-0475-4aef-89b8-0a5d6b7083d7", "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_4) AppleWebKit/605.1.15", <<98, 131, 137, 105, 76, 250, 136, 34, 26, 225, 45, 46, 9, 71, 68, 27, 46, 13, 100, 80, 95, 98, 42, 48, 107, 75, 112, 103, 199, 116, 26, 83>>, ~U[2026-05-15 12:00:00.000000Z], ~U[2026-05-15 12:00:00.000000Z], "d386479b-95b8-41a8-8170-5574c0fae183"]
+[90m↳ Enum."-each/2-lists^foreach/1-0-"/2, at: lib/enum.ex:961[0m
+[debug] QUERY OK source="user_sessions" db=0.6ms queue=0.5ms idle=17.2ms
+INSERT INTO "auth"."user_sessions" ("type","ip","user_id","user_agent","hashed_token","inserted_at","last_active_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("hashed_token") DO NOTHING ["standard", "198.51.100.22", "abb38177-0475-4aef-89b8-0a5d6b7083d7", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0", <<109, 80, 77, 160, 73, 41, 248, 5, 246, 215, 39, 192, 87, 71, 163, 21, 193, 87, 74, 58, 40, 98, 203, 135, 193, 159, 0, 207, 13, 33, 160, 206>>, ~U[2026-05-14 12:00:00.000000Z], ~U[2026-05-14 12:00:00.000000Z], "4918d3c8-efd0-4229-a7f1-57a53fa8baba"]
+[90m↳ Enum."-each/2-lists^foreach/1-0-"/2, at: lib/enum.ex:961[0m
+[debug] QUERY OK source="user_sessions" db=0.5ms queue=0.5ms idle=16.9ms
+INSERT INTO "auth"."user_sessions" ("type","ip","user_id","user_agent","hashed_token","inserted_at","last_active_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("hashed_token") DO NOTHING ["standard", "192.0.2.44", "abb38177-0475-4aef-89b8-0a5d6b7083d7", "Mozilla/5.0 (X11; Linux x86_64) Firefox/125.0", <<50, 0, 228, 116, 37, 248, 141, 112, 215, 143, 97, 34, 182, 219, 116, 219, 170, 159, 119, 52, 108, 153, 166, 134, 134, 13, 43, 156, 36, 47, 184, 166>>, ~U[2026-05-12 12:00:00.000000Z], ~U[2026-05-12 12:00:00.000000Z], "009d7ee9-d560-483a-af34-47fc69a37d58"]
+[90m↳ Enum."-each/2-lists^foreach/1-0-"/2, at: lib/enum.ex:961[0m
+[debug] QUERY OK source="enterprise_connections" db=2.5ms queue=2.0ms idle=17.7ms
+SELECT e0."id", e0."protocol", e0."status", e0."display_name", e0."login_hint_domains", e0."last_validated_at", e0."last_validation_error", e0."organization_id", e0."oidc_settings", e0."inserted_at", e0."updated_at" FROM "auth"."enterprise_connections" AS e0 WHERE (((e0."organization_id" = $1) AND (e0."display_name" = $2)) AND (e0."status" = $3)) ["17af931a-6cb7-4ee7-a6dd-cf4c515e6d2a", "Acme Corp SSO", :active]
+[90m↳ Example.Demo.Seeds.seed_enterprise_connection/1, at: lib/example/demo/seeds.ex:586[0m
+[debug] QUERY OK source="user_identities" db=2.2ms queue=0.7ms idle=21.1ms
+INSERT INTO "auth"."user_identities" ("metadata","user_id","provider","provider_email","provider_uid","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("user_id","provider") DO NOTHING [%{}, "950d008c-2493-415b-9d90-5004188396b5", "github", "carol@demo.tasklane.test", "carol-gh-demo-uid", ~U[2026-11-20 05:01:01Z], ~U[2026-11-20 05:01:01Z], "3231ab51-d67c-480a-af30-d57d0e345233"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:77[0m
+
+=== Demo Credentials ===
+[debug] QUERY OK source="audit_events" db=1.0ms queue=0.7ms idle=24.8ms
+SELECT count(*) FROM "auth"."audit_events" AS a0 WHERE (a0."effective_user_id" = ANY($1)) [["abb38177-0475-4aef-89b8-0a5d6b7083d7", "099f3205-5eae-4430-8120-0b56f8bf51c0", "cf85261d-bad6-407a-a075-1863edc04914", "950d008c-2493-415b-9d90-5004188396b5", "f7c63a20-1a7f-4888-964f-6c8ff703ee41", "dd433579-10a0-4264-81fc-d9cf3d637236", "e630a6b9-1445-4e2d-a60e-6329a465850a", "a32f2f4f-82ff-4d3b-810e-835044541765", "0553c937-33e1-420f-81db-9e995c7103b5", "e754ab74-82b3-4e04-9b2b-e39f8d3aac49"]]
+[90m↳ Example.Demo.Seeds.seed_audit_events/2, at: lib/example/demo/seeds.ex:817[0m
+[admin]  admin@demo.tasklane.test  DemoAdmin1!SecurePass  (Admin — TOTP MFA, passkey display row, multi-org owner, rich audit trail)
+[alice]  alice@demo.tasklane.test  AliceDemoPass1!  (Standard confirmed user — happy path login, Acme Corp member)
+[bob]  bob@demo.tasklane.test  BobDemoPass1!Beta  (TOTP MFA enrolled — org owner (Beta Labs))
+[carol]  carol@demo.tasklane.test  CarolDemoPass1!Github  (OAuth identity — GitHub-linked login (carol@demo.tasklane.test))
+[dave]  dave@demo.tasklane.test  DaveDemoPass1!Locked  (Locked account — failed login attempts exhausted, unconfirmed)
+[frank]  frank@demo.tasklane.test  FrankDemoPass1!Deleted  (Scheduled deletion — account marked for deletion)
+[morgan]  morgan@demo.tasklane.test  MorganDemo1!OrgAdmin  (Org admin — Acme Corp admin, non-platform, org-scoped console)
+[pat]  pat@demo.tasklane.test  PatDemoPass1!Passkey  (Passkey-only user — no MFA, passkey display row, demonstrates Passkeys pill on users index)
+[grace]  grace@demo.tasklane.test  GraceDemoPass1!Acme  (Deletion-scheduled Acme member — demonstrates in-roster Deletion scheduled pill)
+[zoe]  zoe@demo.tasklane.test  ZoeDemoPass1!Empty  (Zero-state user — confirmed, no MFA/passkey/identity/org/sessions/audit; drives empty panels on user detail)
+[36m==> Starting host-run Phoenix (logs: /private/tmp/sigra-phase264-recheck-5d5b40c6ca3b/tmp/uat-phoenix.log)[0m
+[36m==> Waiting for http://127.0.0.1:4011 to respond (up to 120s)[0m
+[32m    Up — http://127.0.0.1:4011 responded after 1s[0m
+[32m==> Wrote UAT env to /private/tmp/sigra-phase264-recheck-5d5b40c6ca3b/tmp/uat.env[0m
+
+────────────────────────────────────────────────────────────
+ Sigra UAT  ·  project: sigra-phase264-recheck-5d5b40c6ca3b
+────────────────────────────────────────────────────────────
+
+ PRIMARY URL   http://127.0.0.1:4011
+
+ AUTH ROUTES   (copy-paste)
+   Register    http://127.0.0.1:4011/users/register
+   Log in      http://127.0.0.1:4011/users/log_in
+   Sessions    http://127.0.0.1:4011/users/sessions
+   Settings    http://127.0.0.1:4011/users/settings
+   MFA / TOTP  http://127.0.0.1:4011/users/settings/mfa
+   Sudo        http://127.0.0.1:4011/users/sudo
+   Reactivate  http://127.0.0.1:4011/users/reactivation
+
+ ADMIN ROUTES  (sign in as admin@demo.vaultr.test)
+   Dashboard   http://127.0.0.1:4011/admin
+   Users       http://127.0.0.1:4011/admin/users
+   Audit       http://127.0.0.1:4011/admin/audit
+   Branding    http://127.0.0.1:4011/admin/auth-branding
+   Design      http://127.0.0.1:4011/admin/_design
+   Org-scoped  http://127.0.0.1:4011/admin/organizations/acme-corp
+
+ OPS
+   Mailbox     http://127.0.0.1:4011/dev/mailbox
+   Demo creds  http://127.0.0.1:4011/demo/credentials
+   Postgres    127.0.0.1:63611  (user postgres / pw postgres / db example_dev)
+
+ COMMANDS  (copy-paste)
+ Logs          tail -f /private/tmp/sigra-phase264-recheck-5d5b40c6ca3b/tmp/uat-phoenix.log  ·  Attach IEx: cd test/example && PGHOST=127.0.0.1 PGPORT=63611 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=example_dev PORT=4011 SIGRA_EXAMPLE_BIND=127.0.0.1 SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 iex -S mix phx.server
+   Playwright  cd test/example/priv/playwright && SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 npx playwright test
+   Env         scripts/uat/up.sh --print-env
+   Runbook     scripts/uat/RUNBOOK.md
+   Teardown    scripts/uat/down.sh
+────────────────────────────────────────────────────────────
+NAME                                             IMAGE                COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+sigra-phase264-recheck-5d5b40c6ca3b-postgres-1   postgres:16-alpine   "docker-entrypoint.s…"   postgres   3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:63611->5432/tcp

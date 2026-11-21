@@ -11,28 +11,53 @@
     {
       "number": "260",
       "name": "Deterministic Output, Before Catalog and PNG Park",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "261",
       "name": "Tokens, Type, Logo, Favicon and Contrast",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "262",
       "name": "Words and Layout",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "263",
       "name": "Public Surfaces and Release Narrative",
-      "status": "pending"
+      "status": "complete"
+    },
+    {
+      "number": "264",
+      "name": "Admin Accessibility and Fixture Tool Safety",
+      "status": "complete"
+    },
+    {
+      "number": "265",
+      "name": "Equalize Locked-Account Sign-In Verification Work",
+      "status": "complete"
+    },
+    {
+      "number": "266",
+      "name": "Queued Recovery Requests and Delivery",
+      "status": "complete"
+    },
+    {
+      "number": "267",
+      "name": "CI Integrity and Iteration Efficiency",
+      "status": "complete"
+    },
+    {
+      "number": "268",
+      "name": "Close stale brand references and copy scanner gaps",
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step (verify)",
-    "reason": "Phase 2 of 5 · ready to verify"
+    "command": "$gsd-new-milestone",
+    "label": "Start next milestone",
+    "reason": "v1.51 is closed; no next milestone is scoped"
   },
-  "updated_at": "2026-11-15T21:24:36.165Z"
+  "updated_at": "2026-11-21T14:40:45.029Z"
 }

@@ -10,13 +10,16 @@ defmodule Sigra.Brand.CopyContractTest do
     * `lexicon` - `README.md`, `guides/introduction/*.md`, `guides/flows/*.md`.
       Lexicon only: the book's "Do not say" words, read from the pinned
       `brand/brand.json`.
-    * `admin` - the nine admin chrome files the glossary guard watches plus the
-      shipped admin templates. Banned terms (the glossary terms, the book's
-      phrase-level avoid-words, "admin (operator)") and the lexicon.
-    * `generated` - `priv/templates/sigra.install/**`. "log in", "log out",
+    * `admin` - every Elixir source under `lib/sigra/admin/` plus the shipped
+      admin templates. Raw `lib/sigra/error.ex` is excluded because its inventory
+      boundary is limited to `safe_message/1`. Banned terms (the glossary terms,
+      the book's phrase-level avoid-words, "admin (operator)") and the lexicon.
+    * `generated` - `priv/templates/sigra.install/**` and
+      `priv/templates/sigra.gen.oauth/**`. "log in", "log out",
       "login", "logout", "signin" and "admin (operator)" are banned as COPY
-      (string literals, HEEx text, the `aria-label`, `title`, `placeholder`,
-      `label`, `alt` and `action` attribute values), never as identifiers, route
+      (string literals, HEEx text and user-visible attribute values such as
+      `aria-label`, `aria-description`, `title`, `placeholder`, `label`, `alt`,
+      `action`, `data-confirm` and `phx-disable-with`), never as identifiers, route
       paths or telemetry atoms. The lexicon applies to the same copy segments.
 
   A hit's `kind` is `lexicon` for a Do-not-say word in any scope and
@@ -267,6 +270,15 @@ defmodule Sigra.Brand.CopyContractTest do
       assert line == "You must log in to access this page."
     end
 
+    test "joins adjacent string literals before checking copy on one line and across lines" do
+      for lines <- [
+            [~s'copy = "Please log " <> "in to continue"'],
+            [~s'copy = "Please log " <>', ~s'  "in to continue"']
+          ] do
+        assert [%{kind: "banned_term", line: "Please log in to continue"}] = generated(lines)
+      end
+    end
+
     test "flags every banned spelling when it is copy" do
       for phrase <- ["Log in", "log out", "Login", "logout", "signin", "admin (operator)"] do
         assert [%{kind: "banned_term"}] =
@@ -289,7 +301,17 @@ defmodule Sigra.Brand.CopyContractTest do
     end
 
     test "flags the copy attributes and nothing else on a tag" do
-      for attr <- ["aria-label", "title", "placeholder", "label", "alt", "action"] do
+      for attr <- [
+            "aria-label",
+            "aria-description",
+            "title",
+            "placeholder",
+            "label",
+            "alt",
+            "action",
+            "data-confirm",
+            "phx-disable-with"
+          ] do
         assert [%{line: "Log in here"}] =
                  generated([~s'~H"""', ~s'<input #{attr}="Log in here" />', ~s'"""']),
                "expected #{attr} to be scanned"
@@ -603,6 +625,157 @@ defmodule Sigra.Brand.CopyContractTest do
   end
 
   describe "scanner blind spots stay closed (planted sources)" do
+    test "word-separator entities normalize before banned phrase matching" do
+      for entity <- ["&nbsp;", "&#160;", "&#xA0;", "&#xa0;"] do
+        assert [%{kind: "banned_term", line: "Please log in now"}] =
+                 generated([~s'copy = "Please log#{entity}in now"'])
+
+        assert [%{kind: "banned_term", line: "Please log in now"}] =
+                 generated([~s'~H"""', "<p>Please log#{entity}in now</p>", ~s'"""'])
+
+        assert [%{kind: "banned_term", line: "Please log in now"}] =
+                 generated([
+                   ~s'~H"""',
+                   "<button title=\"Please log#{entity}in now\">Continue</button>",
+                   ~s'"""'
+                 ])
+      end
+
+      assert generated([~s'copy = "Please log&copy;in now"']) == []
+      assert generated([~s'~H"""', "<p>Please log&copy;in now</p>", ~s'"""']) == []
+    end
+
+    test "direct lowercase one-word messages are scoped to their message arguments" do
+      for source <- [
+            [~s'put_flash(conn, :error, "login")'],
+            [~s'conn |> put_flash(:error, "login")'],
+            [~s'active && put_flash(conn, :error, "login")'],
+            [~s'put_flash(conn, :error,', ~s'  # comma, inside a comment', ~s'  "login")'],
+            [~s'conn |> put_flash(:error,', ~s'  # comma, inside a comment', ~s'  "login")'],
+            [~s'put_flash(conn, :error, ("login"))'],
+            [~s'conn |> put_flash(:error, (("login")))'],
+            [~s'put_flash(conn, :error, "log" <> "in")'],
+            [~s'put_flash(conn, :error, "log"', ~s'  <> "in")'],
+            [~s'put_flash(conn, :error, ~s"login")'],
+            [~s'dgettext("sigra", ~S"login")'],
+            [~s'dgettext("sigra", "login")']
+          ] do
+        assert [%{kind: "banned_term", line: "login"}] = generated(source),
+               "expected the direct message literal in #{inspect(source)} to be scanned"
+      end
+
+      for source <- [
+            [~s'message = "login"'],
+            [~s'other("login")'],
+            [~s'def put_flash(:error, "login") do :ok end'],
+            [~s'defp dgettext("sigra", "login"), do: :ok'],
+            [~s'handler = &put_flash(&1, :error, "login")'],
+            [~s'handler = &dgettext("sigra", "login", &1)'],
+            [~s'handler = &Phoenix.LiveView.put_flash(&1, :error, "login")'],
+            [~s'handler = &Phoenix.LiveView.dgettext("sigra", "login", &1)'],
+            [~s'handler = &client.put_flash(&1, :error, "login")'],
+            [~s'handler = &client.dgettext("sigra", "login", &1)'],
+            [~s'handler = &(put_flash(&1, :error, "login"))'],
+            [~s'handler = &(dgettext("sigra", "login", &1))'],
+            [~s'put_flash(conn, :error, message)'],
+            [~s'put_flash(conn, :error, String.downcase("login"))'],
+            [~s'put_flash(conn, :error, "log" <> suffix)'],
+            [~S'put_flash(conn, :error, "#{@message}")'],
+            [~S'put_flash(conn, :error, ~s"lo#{@middle}in")'],
+            [~S'put_flash(conn, :error, ~S"lo#{@middle}in")'],
+            [~s'path = ~p"/login"'],
+            [~s'~H"""', ~s'<a class="login">Open</a>', ~s'"""']
+          ] do
+        assert generated(source) == [],
+               "expected the non-message literal in #{inspect(source)} to stay excluded"
+      end
+    end
+
+    test "readable raw input values are copy independent of attribute order" do
+      lines = [
+        ~s'~H"""',
+        ~s'<input value="Please log in with the default type" />',
+        ~s'<input type="text" value="Please log in with text" />',
+        ~s'<input value="Please log in with search" type="search" />',
+        ~s'<input type="email" value="Please log in with email" />',
+        ~s'<input value="Please log in with tel" type="tel" />',
+        ~s'<input type="url" value="Please log in with url" />',
+        ~s'<input type="button" value="Please log in with button" />',
+        ~s'<input value="Please log in with submit" type="submit" />',
+        ~s'<input type="reset" value={"Please log in with reset"} />',
+        ~s'<input value="Please log in with static text" type={"text"} />',
+        ~s'<input value="Please log in with static email" type={"email"} />',
+        ~s'<input value="Please log in with static submit" type={"submit"} />',
+        ~s'<input type="unknown" value="Please log in with unknown type" />',
+        ~s'<input value="Please log in with future type" type={"future-browser-type"} />',
+        ~s'<input value="Please log in with legacy invalid type" type="datetime" />',
+        ~s'"""'
+      ]
+
+      assert Enum.map(generated(lines), & &1.line) |> Enum.sort() ==
+               [
+                 "Please log in with the default type",
+                 "Please log in with text",
+                 "Please log in with search",
+                 "Please log in with email",
+                 "Please log in with tel",
+                 "Please log in with url",
+                 "Please log in with button",
+                 "Please log in with submit",
+                 "Please log in with reset",
+                 "Please log in with static text",
+                 "Please log in with static email",
+                 "Please log in with static submit",
+                 "Please log in with unknown type",
+                 "Please log in with future type",
+                 "Please log in with legacy invalid type"
+               ]
+               |> Enum.sort()
+    end
+
+    test "dynamic raw input types do not expose their values as copy" do
+      for type <- ["@input_type", ~s'if @locked, do: "text", else: "hidden"'] do
+        lines = [
+          ~s'~H"""',
+          "<input value=\"Please log in from dynamic type\" type={#{type}} />",
+          ~s'"""'
+        ]
+
+        assert generated(lines) == [], "#{type} is dynamic and stays excluded"
+      end
+    end
+
+    test "non-readable input types do not expose their value as copy" do
+      for type <-
+            ~w(hidden password checkbox radio file image color range date datetime-local month week time number) do
+        lines = [
+          ~s'~H"""',
+          "<input type=\"#{type}\" value=\"Please log in from #{type}\" />",
+          ~s'"""'
+        ]
+
+        assert generated(lines) == [], "#{type} is a control value, not readable copy"
+      end
+    end
+
+    test "non-input values stay excluded while their visible text remains copy" do
+      lines = [
+        ~s'~H"""',
+        ~s'<option value="Please log in from the option value">Please log in in the option text</option>',
+        ~s'<.button value="Please log in from the component value">Please log in in the component text</.button>',
+        ~s'<div value="Please log in from the element value">Please log in in the element text</div>',
+        ~s'"""'
+      ]
+
+      assert Enum.map(generated(lines), & &1.line) |> Enum.sort() ==
+               [
+                 "Please log in in the option text",
+                 "Please log in in the component text",
+                 "Please log in in the element text"
+               ]
+               |> Enum.sort()
+    end
+
     test "a keyword that merely ends in doc is copy, a doc: option is not, on one line or the next" do
       assert [%{line: "Please log in now"}] =
                generated([~s'opts = [my_doc: "Please log in now"]'])
@@ -620,7 +793,17 @@ defmodule Sigra.Brand.CopyContractTest do
     end
 
     test "a single-quoted copy attribute value is copy, any other single-quoted value is not" do
-      for attr <- ["aria-label", "title", "placeholder", "label", "alt", "action"] do
+      for attr <- [
+            "aria-label",
+            "aria-description",
+            "title",
+            "placeholder",
+            "label",
+            "alt",
+            "action",
+            "data-confirm",
+            "phx-disable-with"
+          ] do
         assert [%{line: "Log in here"}] =
                  generated([~s'~H"""', ~s'<a #{attr}=\'Log in here\'>x</a>', ~s'"""']),
                "expected single-quoted #{attr} to be scanned"
@@ -737,6 +920,7 @@ defmodule Sigra.Brand.CopyContractTest do
                  "Email confirmed",
                  "Your email has been confirmed.",
                  "Email address",
+                 "Are you sure?",
                  "Locked",
                  "Active"
                ]
@@ -783,8 +967,11 @@ defmodule Sigra.Brand.CopyContractTest do
   end
 
   describe "scope file lists (non-vacuous)" do
-    test "the admin scope is the nine glossary files plus the shipped admin templates" do
+    test "the admin scope covers every library admin file and the shipped admin templates" do
       files = CopyScan.files_for(:admin)
+      library_files = Enum.filter(files, &String.starts_with?(&1, "lib/sigra/admin/"))
+      expected_library_files = Path.wildcard("lib/sigra/admin/**/*.ex") |> Enum.sort()
+      presenter = "lib/sigra/admin/audit/presenter.ex"
 
       for file <- [
             "lib/sigra/admin/components.ex",
@@ -795,7 +982,17 @@ defmodule Sigra.Brand.CopyContractTest do
         assert file in files
       end
 
-      assert Enum.count(files, &String.starts_with?(&1, "lib/sigra/admin/")) == 9
+      assert library_files == expected_library_files
+      assert presenter in library_files
+      refute "lib/sigra/error.ex" in files
+
+      presenter_segments =
+        presenter
+        |> File.read!()
+        |> String.split("\n")
+        |> then(&CopyScan.copy_segments(:admin, presenter, &1))
+
+      assert "Impersonation started" in presenter_segments
       assert Enum.any?(files, &String.starts_with?(&1, "priv/templates/sigra.install/admin/"))
       assert Enum.all?(files, &(Path.extname(&1) in [".ex", ".eex", ".heex"]))
     end
@@ -806,8 +1003,31 @@ defmodule Sigra.Brand.CopyContractTest do
       assert length(files) >= 50
       assert "priv/templates/sigra.install/core/emails.ex" in files
       assert "priv/templates/sigra.install/core/user_auth.ex" in files
-      assert Enum.all?(files, &String.starts_with?(&1, "priv/templates/sigra.install/"))
+      assert "priv/templates/sigra.gen.oauth/oauth_controller.ex" in files
+
+      assert Enum.all?(files, fn file ->
+               String.starts_with?(file, "priv/templates/sigra.install/") or
+                 String.starts_with?(file, "priv/templates/sigra.gen.oauth/")
+             end)
+
       assert Enum.all?(files, &(Path.extname(&1) in [".ex", ".eex", ".heex"]))
+    end
+
+    test "upgrade templates are deliberately outside the generated-copy scope" do
+      files = CopyScan.files_for(:generated)
+
+      upgrade_files =
+        Path.wildcard("priv/templates/sigra.upgrade/**/*") |> Enum.filter(&File.regular?/1)
+
+      assert upgrade_files != []
+      refute Enum.any?(files, &String.starts_with?(&1, "priv/templates/sigra.upgrade/"))
+
+      for path <- upgrade_files do
+        source = File.read!(path)
+
+        refute source =~ ~r/~H\b|dgettext\(|put_flash\(/,
+               "#{path} must remain migration code without user-facing copy forms"
+      end
     end
 
     test "the code scopes extract real copy from real files" do
@@ -847,6 +1067,14 @@ defmodule Sigra.Brand.CopyContractTest do
       assert "README.md" in files
       assert "guides/introduction/contract.md" in files
       assert Enum.any?(files, &String.starts_with?(&1, "guides/flows/"))
+
+      for file <- [
+            "guides/introduction/first-hour.md",
+            "guides/introduction/getting-started.md",
+            "guides/introduction/installation.md"
+          ] do
+        assert file in files, "primary guide missing from the lexicon source list: #{file}"
+      end
 
       %{entries: entries} = CopyScan.load_baseline()
       assert Enum.count(entries, &(&1.scope == "lexicon")) >= 1

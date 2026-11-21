@@ -26,7 +26,8 @@ defmodule Sigra.Admin.Live.UserShowLive do
   @impl true
   def handle_params(%{"id" => user_id} = params, _uri, socket) do
     admin_scope = socket.assigns.admin_scope
-    detail = Detail.load!(socket.assigns.sigra_config, admin_scope, user_id)
+    now = DateTime.utc_now()
+    detail = Detail.load!(socket.assigns.sigra_config, admin_scope, user_id, now: now)
     return_to = sanitize_return_to(Map.get(params, "return_to"), admin_scope)
 
     {:noreply,
@@ -46,6 +47,10 @@ defmodule Sigra.Admin.Live.UserShowLive do
       <header class="sg-page-header">
         <p class="sg-page-kicker">User detail</p>
         <h1 class="sg-page-title">{@detail.display_name || @detail.user.email}</h1>
+        <.status_mark
+          status={status_for_user(@detail.user, @detail.lockout_options)}
+          size={:detail}
+        />
         <div class="sg-cluster sg-cluster--2">
           <span class="sg-muted sg-text-sm">{@detail.user.email}</span>
           <code class="sg-code">{@detail.user.id}</code>
@@ -108,7 +113,9 @@ defmodule Sigra.Admin.Live.UserShowLive do
           </table>
         </div>
 
-        <.empty_state :if={@detail.sessions == []} title="No active sessions"><p class="sg-muted sg-text-sm">No sessions are associated with this user in the current scope.</p></.empty_state>
+        <.empty_state :if={@detail.sessions == []} title="No active sessions">
+          <p class="sg-muted sg-text-sm">This user has no active sessions in the current scope.</p>
+        </.empty_state>
       </section>
 
       <div class="sg-detail-grid">
@@ -327,13 +334,15 @@ defmodule Sigra.Admin.Live.UserShowLive do
   # risky states (locked/deletion) as pills — "active" states are not noise.
   defp status_pills(detail) do
     identity = detail.identity
+    deletion_status = status_for_user(detail.user, detail.lockout_options)
 
     confirmation =
       if identity.confirmed?, do: {"Confirmed", "ok"}, else: {"Unconfirmed", "warn"}
 
     [confirmation, security_pill(detail.security)]
     |> maybe_append(identity.locked?, {"Locked", "risk"})
-    |> maybe_append(identity.deleted?, {"Deletion scheduled", "warn"})
+    |> maybe_append(deletion_status == :deleting, {"Deletion scheduled", "warn"})
+    |> maybe_append(deletion_status == :deleted, {"Deleted", "risk"})
   end
 
   defp maybe_append(pills, true, pill), do: pills ++ [pill]
@@ -382,7 +391,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
 
     cond do
       identity.locked? ->
-        {:risk, "Locked — revoke active sessions and unlock below."}
+        {:risk, "Locked — review active sessions with Manage sessions."}
 
       not identity.confirmed? ->
         {:warn, "Email unconfirmed — the user cannot complete sign-in."}

@@ -12,9 +12,13 @@ Key constraints:
 ## Automation-first verification
 
 - Within explicitly authorized work, replace human verification and UAT with deterministic tests, browser automation, CI polling, and committed machine-readable evidence.
+- Before a long test suite, build, server boot, or CI run, run the cheapest relevant consistency checks first: diff/format and static parsing, generated-copy parity, focused contract checks, live-spec ownership reconciliation, and browser-runner `--list` when applicable. Fix preflight failures before starting the long gate; record material bottleneck findings with phase evidence.
 - Agents may create or update scoped evidence branches and pull requests, dispatch CI workflows, inspect run logs, and enable auto-merge when those actions are required by the authorized delivery workflow.
 - Retry transient failures once and automatically diagnose and repair deterministic failures. Never waive, auto-approve, or mark missing evidence as passed; block with durable diagnostics when a requirement cannot be proven automatically.
 - Do not use automation-first verification as authority to start unrelated phases or expand product scope.
+- Before starting hosted CI or release/CD gates, run the closest relevant local checks first. Use `act` for jobs its local Docker/runtime setup can reproduce; otherwise run the exact repository commands and record any hosted-only gap. A local pass never substitutes for a required GitHub status.
+- Whenever CI is running or finishes, review measured job durations, the critical path, repeated work, and cache misses for evidence-backed speed or cost improvements that preserve coverage and security. Avoid speculative caches, concurrency, or weaker gates.
+- When using Docker, give project-owned containers, networks, and volumes descriptive project/purpose names or labels; track the resources created by the task and remove those resources when done. Remove an image only when it is uniquely owned by the task. Never use global prune commands or remove pre-existing/shared resources.
 
 ## GitHub API usage
 

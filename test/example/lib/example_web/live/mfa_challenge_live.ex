@@ -12,6 +12,7 @@ defmodule ExampleWeb.MFAChallengeLive do
   use ExampleWeb, :live_view
 
   alias Example.Accounts, as: Auth
+  alias ExampleWeb.Layouts
 
   def mount(_params, session, socket) do
     mfa_pending = session["mfa_pending"]
@@ -46,6 +47,7 @@ defmodule ExampleWeb.MFAChallengeLive do
   def render(assigns) do
     ~H"""
     <section class="vt-auth" data-theme="system" data-testid="mfa-challenge">
+      <Layouts.flash_group flash={@flash} />
       <div class="vt-auth__panel">
         <a href={~p"/"} class="vt-brand">
           <img src={~p"/images/tasklane-mark.svg"} alt="Tasklane logo" class="vt-brand__mark" />
