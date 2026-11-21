@@ -715,8 +715,8 @@ defmodule Sigra.Test.Brand.CopyScan do
       {"doc", <<":", value::binary>>} ->
         code(skip_doc_value(String.trim_leading(value)), ctx, acc)
 
-      {_identifier, rest} ->
-        code(rest, ctx, acc)
+      {identifier, rest} ->
+        code(rest, ctx, direct_message_segment(identifier, rest, acc))
     end
   end
 
@@ -778,6 +778,85 @@ defmodule Sigra.Test.Brand.CopyScan do
 
     if copy_literal?(text), do: [normalize(text) | acc], else: acc
   end
+
+  # A one-word lowercase literal is copy only at a direct user-message
+  # position. put_flash/2 covers pipeline calls; put_flash/3 covers ordinary
+  # calls with the conn argument. dgettext/2-3 takes its msgid at position two.
+  defp direct_message_segment(identifier, rest, acc)
+       when identifier in ["put_flash", "dgettext"] do
+    with <<?(, arguments::binary>> <- String.trim_leading(rest),
+         {:ok, args, _tail} <- take_call_arguments(arguments),
+         index when is_integer(index) <- message_argument_index(identifier, length(args)),
+         argument when is_binary(argument) <- Enum.at(args, index),
+         raw when is_binary(raw) <- direct_string_body(argument),
+         text <- raw |> split_interpolation() |> elem(0) |> unescape(),
+         false <- copy_literal?(text),
+         true <- Regex.match?(~r/\A\p{Ll}+\z/u, text) do
+      [normalize(text) | acc]
+    else
+      _ -> acc
+    end
+  end
+
+  defp direct_message_segment(_identifier, _rest, acc), do: acc
+
+  defp message_argument_index("put_flash", 2), do: 1
+  defp message_argument_index("put_flash", 3), do: 2
+  defp message_argument_index("dgettext", arity) when arity in [2, 3], do: 1
+  defp message_argument_index(_identifier, _arity), do: nil
+
+  defp direct_string_body(argument) do
+    case String.trim(argument) do
+      <<?", rest::binary>> ->
+        {raw, trailing} = take_string(rest)
+        if String.trim(trailing) == "", do: raw
+
+      _other ->
+        nil
+    end
+  end
+
+  defp take_call_arguments(rest), do: take_call_arguments(rest, [], [], [])
+
+  defp take_call_arguments(<<")", rest::binary>>, [], current, args) do
+    {:ok, Enum.reverse([IO.iodata_to_binary(current) | args]), rest}
+  end
+
+  defp take_call_arguments(<<",", rest::binary>>, [], current, args) do
+    take_call_arguments(rest, [], [], [IO.iodata_to_binary(current) | args])
+  end
+
+  defp take_call_arguments(<<open, rest::binary>>, stack, current, args)
+       when open in [?(, ?[, ?{] do
+    take_call_arguments(rest, [call_closer(open) | stack], [current, <<open>>], args)
+  end
+
+  defp take_call_arguments(<<close, rest::binary>>, [close | stack], current, args) do
+    take_call_arguments(rest, stack, [current, <<close>>], args)
+  end
+
+  defp take_call_arguments(<<"\"", rest::binary>>, stack, current, args) do
+    {raw, rest} = take_string(rest)
+    take_call_arguments(rest, stack, [current, "\"", raw, "\""], args)
+  end
+
+  defp take_call_arguments(<<"?\\", escaped, rest::binary>>, stack, current, args) do
+    take_call_arguments(rest, stack, [current, "?\\", escaped], args)
+  end
+
+  defp take_call_arguments(<<"?", char::utf8, rest::binary>>, stack, current, args) do
+    take_call_arguments(rest, stack, [current, "?", char], args)
+  end
+
+  defp take_call_arguments(<<char::utf8, rest::binary>>, stack, current, args) do
+    take_call_arguments(rest, stack, [current, char], args)
+  end
+
+  defp take_call_arguments(<<>>, _stack, _current, _args), do: :error
+
+  defp call_closer(?(), do: ?)
+  defp call_closer(?[), do: ?]
+  defp call_closer(?{), do: ?}
 
   # Adjacent literal fragments joined with `<>` are one rendered string. Keep
   # this deliberately narrow: only a literal immediately followed by another
