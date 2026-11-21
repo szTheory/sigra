@@ -7,8 +7,18 @@ defmodule ExampleWeb.Storybook.ReviewRoutes do
       {session_name, session_options, route_options} =
         apply(ExampleWeb.Storybook.Review, :route_contract!, [])
 
+      {iframe_session_name, iframe_session_options, iframe_route_options} =
+        apply(ExampleWeb.Storybook.Review, :iframe_route_contract!, [])
+
       session_options =
         Keyword.put(session_options, :on_mount, [
+          {ExampleWeb.UserAuth, :ensure_authenticated},
+          {ExampleWeb.Storybook.Review, :ensure_global_admin},
+          PhoenixStorybook.Mount
+        ])
+
+      iframe_session_options =
+        Keyword.put(iframe_session_options, :on_mount, [
           {ExampleWeb.UserAuth, :ensure_authenticated},
           {ExampleWeb.Storybook.Review, :ensure_global_admin},
           PhoenixStorybook.Mount
@@ -51,6 +61,14 @@ defmodule ExampleWeb.Storybook.ReviewRoutes do
         scope "/admin/storybook", alias: false, as: false do
           pipe_through [:browser, :require_authenticated, :admin_global]
 
+          live_session unquote(iframe_session_name),
+                       unquote(Macro.escape(iframe_session_options)) do
+            live "/iframe/*story",
+                 PhoenixStorybook.Story.ComponentIframeLive,
+                 :story_iframe,
+                 unquote(Macro.escape(iframe_route_options))
+          end
+
           live_session unquote(session_name), unquote(Macro.escape(session_options)) do
             live "/", PhoenixStorybook.StoryLive, :root, unquote(Macro.escape(route_options))
 
@@ -78,6 +96,7 @@ if Application.compile_env(:example, :storybook_review, false) do
     @assets_path "#{@root_path}/assets"
     @live_socket_path "/live"
     @session_name :admin_storybook
+    @iframe_session_name :admin_storybook_iframe
 
     Code.ensure_loaded!(PhoenixStorybook.Router)
 
@@ -105,7 +124,13 @@ if Application.compile_env(:example, :storybook_review, false) do
       compilation_mode: :eager
 
     @doc false
-    def route_contract! do
+    def route_contract!, do: route_options_contract!(@session_name, :root)
+
+    @doc false
+    def iframe_route_contract!,
+      do: route_options_contract!(@iframe_session_name, :root_iframe)
+
+    defp route_options_contract!(session_name, root_layout) do
       options = [
         application_router: ExampleWeb.Router,
         backend_module: __MODULE__,
@@ -119,11 +144,11 @@ if Application.compile_env(:example, :storybook_review, false) do
         apply(PhoenixStorybook.Router, :__options__, [
           options,
           @root_path,
-          @session_name,
-          :root
+          session_name,
+          root_layout
         ])
 
-      validate_route_options!(result)
+      validate_route_options!(result, session_name, root_layout)
     rescue
       error ->
         raise "Phoenix Storybook route contract mismatch for #{@expected_version}: #{Exception.message(error)}"
@@ -145,7 +170,11 @@ if Application.compile_env(:example, :storybook_review, false) do
       end
     end
 
-    defp validate_route_options!({@session_name, session_options, route_options} = result)
+    defp validate_route_options!(
+           {session_name, session_options, route_options} = result,
+           session_name,
+           root_layout
+         )
          when is_list(session_options) and is_list(route_options) do
       expected_session =
         {PhoenixStorybook.Router, :__session__,
@@ -168,7 +197,7 @@ if Application.compile_env(:example, :storybook_review, false) do
       }
 
       valid_session? =
-        Keyword.get(session_options, :root_layout) == {PhoenixStorybook.LayoutView, :root} and
+        Keyword.get(session_options, :root_layout) == {PhoenixStorybook.LayoutView, root_layout} and
           Keyword.get(session_options, :on_mount) == PhoenixStorybook.Mount and
           Keyword.get(session_options, :session) == expected_session
 
@@ -183,7 +212,7 @@ if Application.compile_env(:example, :storybook_review, false) do
       end
     end
 
-    defp validate_route_options!(_result) do
+    defp validate_route_options!(_result, _session_name, _root_layout) do
       raise_contract_error!("Router.__options__/4 output shape changed")
     end
 
