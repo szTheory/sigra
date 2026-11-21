@@ -50,9 +50,9 @@
   --vt-focus-ring: 0 0 0 3px
     color-mix(in oklab, var(--vt-color-accent) 38%, transparent);
 
-  /* Vaultr mini-brand type — its OWN face, deliberately distinct from the Sigra
-   * wordmark (Space Grotesk). Display = Fraunces (contemporary serif), text =
-   * Inter (humanist sans). Serif-vs-Sigra's-sans = unmistakable separation. */
+  /* Vaultr mini-brand type — its OWN face, deliberately distinct from Sigra's
+   * Instrument Sans admin typography. Display = Fraunces (contemporary serif),
+   * text = Inter (humanist sans). */
   --vt-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --vt-font-text: 'Inter', ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -88,8 +88,8 @@
  * ------------------------------------------------------------------------*/
 
 /* Vaultr typography — scoped to vt-* surfaces ONLY. The Sigra admin shell
- * (sg-*) deliberately keeps the Sigra font (Space Grotesk via --font-sans);
- * do not touch it here. Body text = Inter; titles + the "Vaultr" logotype =
+ * (sg-*) uses its opt-in Instrument Sans face from sigra_admin.css;
+ * do not override it here. Body text = Inter; titles + the "Vaultr" logotype =
  * Fraunces serif, so the demo app reads as its own business and the word
  * "Sigra" in body copy no longer renders in the Sigra logo typeface. */
 .vt-home,
@@ -2433,9 +2433,9 @@ html[data-sg-admin-js="true"] .sg-cmdk__trigger {
   color: var(--sg-color-muted);
 }
 
-/* D-08: Self-hosted Space Grotesk brand font for OS-independent render determinism.
+/* D-08: Self-hosted Space Grotesk for Tasklane host chrome and deterministic renders.
  * Served from the example priv/static path; this file loads LAST in root.html.heex
- * (after default.css → sigra_admin.css), so the :root override wins the cascade.
+ * (after default.css → sigra_admin.css). Sigra admin surfaces opt into Instrument Sans.
  * Do NOT copy this block to sigra_admin.css or any priv/templates/sigra.install/**
  * file (installer-parity scope — Deferred Idea). */
 @font-face {

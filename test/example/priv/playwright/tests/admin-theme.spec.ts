@@ -518,7 +518,7 @@ test.describe("admin theme switch", () => {
     const notice = page.locator(".sg-notice");
     await expect(notice).toHaveCount(1);
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText(/users need review|No flagged accounts/);
+    await expect(notice).toContainText(/users need review/);
     await expect(notice).not.toHaveAttribute("role", /.+/);
     await expect(notice).not.toHaveAttribute("data-phx-id", /.+/);
   });
@@ -532,7 +532,7 @@ test.describe("admin theme switch", () => {
 
     const notice = page.locator(".sg-notice");
     await expect(notice).toHaveCount(1);
-    await expect(notice).toContainText(/users need review|No flagged accounts/);
+    await expect(notice).toContainText(/users need review/);
     await expect(notice).not.toHaveAttribute("role", /.+/);
 
     const switcher = page.getByRole("radiogroup", { name: "Theme" });

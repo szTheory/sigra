@@ -188,7 +188,7 @@ lib/sigra/admin/live/organization_live.ex	heex_text	Locked
 lib/sigra/admin/live/organization_live.ex	heex_text	Members
 lib/sigra/admin/live/organization_live.ex	heex_text	Members appear here as people join this organization.
 lib/sigra/admin/live/organization_live.ex	heex_text	Members, audit events, and invitations stay within this organization.
-lib/sigra/admin/live/organization_live.ex	heex_text	No flagged accounts
+lib/sigra/admin/live/organization_live.ex	heex_text	No members need review
 lib/sigra/admin/live/organization_live.ex	heex_text	Organization overview
 lib/sigra/admin/live/organization_live.ex	heex_text	Pending invitations
 lib/sigra/admin/live/organization_live.ex	heex_text	Unconfirmed

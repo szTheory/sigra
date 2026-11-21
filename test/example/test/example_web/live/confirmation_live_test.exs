@@ -100,6 +100,17 @@ defmodule ExampleWeb.ConfirmationLiveTest do
       assert has_element?(view, "a[phx-click=resend]")
     end
 
+    test "an invalid email token is handled without a signed-in scope", %{conn: conn} do
+      {:ok, view, html} = live(conn, ~p"/users/confirm?token=not-a-token")
+
+      assert html =~ "Confirm your email"
+
+      assert live_flash(view)["error"] ==
+               "This confirmation link is invalid or has expired."
+
+      assert has_element?(view, "#confirmation_form")
+    end
+
     test "resend redirects to log in with an error flash and creates no confirmation token", %{
       conn: conn
     } do

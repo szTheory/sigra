@@ -209,6 +209,9 @@ defmodule Sigra.Brand.CatalogTest do
 
       assert populated =~ "Members, audit events, and invitations stay within this organization."
       assert populated =~ "Review members"
+      refute populated =~ "No flagged accounts"
+      assert empty =~ "No members need review"
+      refute empty =~ "No flagged accounts"
       assert empty =~ "No members yet"
       assert empty =~ "No pending invitations"
       refute empty =~ "Review members"

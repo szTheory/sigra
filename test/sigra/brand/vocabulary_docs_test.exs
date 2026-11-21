@@ -74,7 +74,7 @@ defmodule Sigra.Brand.VocabularyDocsTest do
     {"Active", "lib/sigra/admin/live/index_live.ex"},
     {"Review users", "lib/sigra/admin/live/index_live.ex"},
     {"No users need review.", "lib/sigra/admin/live/index_live.ex"},
-    {"Review accounts", "lib/sigra/admin/components.ex"},
+    {"Review users", "lib/sigra/admin/components.ex"},
     {"Admin (operator)", "test/example/lib/example/demo/personas.ex"}
   ]
 

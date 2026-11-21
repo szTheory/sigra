@@ -16,6 +16,8 @@ defmodule ExampleWeb.SessionHTML do
 
   import ExampleWeb.Components.DemoBar
 
+  alias ExampleWeb.Layouts
+
   def new(assigns) do
     ~H"""
     <%!--
@@ -45,6 +47,8 @@ defmodule ExampleWeb.SessionHTML do
       data-theme="system"
     >
       <div class="vt-auth__panel">
+        <Layouts.flash_group flash={@flash} />
+
         <a href={~p"/"} class="vt-brand">
           <img src={~p"/images/tasklane-mark.svg"} alt="Tasklane logo" class="vt-brand__mark" />
           <span>

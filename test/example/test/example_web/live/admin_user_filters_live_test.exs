@@ -72,7 +72,7 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       refute html =~ ~s(id="users-metric-total-help")
 
       assert html =~
-               "These users are locked out after failed sign-in attempts. Review the user before unlocking."
+               "These users are locked out after failed sign-in attempts. The lock clears automatically after its configured duration."
 
       assert html =~
                "These users are scheduled for deletion. Access is disabled and active sessions are revoked."

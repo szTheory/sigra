@@ -161,6 +161,9 @@ defmodule ExampleWeb.SessionControllerTest do
 
       assert redirected_to(conn) == ~p"/users/log_in"
       assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Invalid email or password"
+
+      login_page = conn |> recycle() |> get(~p"/users/log_in") |> html_response(200)
+      assert login_page =~ "Invalid email or password"
     end
 
     test "SSO-only denial redirects to the organization enterprise sign-in route", %{
