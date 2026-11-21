@@ -818,13 +818,21 @@ defmodule Sigra.Brand.CatalogTest do
       {{BrandingLive, :explicit_profile}, "Admin profile"}
     ]
 
-    test "populated user sessions render Active deterministically" do
-      entry = {UserSessionsLive, :populated}
-      first = Catalog.tier1_html(entry)
+    test "populated and empty user sessions show their status deterministically" do
+      populated_entry = {UserSessionsLive, :populated}
+      empty_entry = {UserSessionsLive, :empty}
+      populated = Catalog.tier1_html(populated_entry)
+      empty = Catalog.tier1_html(empty_entry)
 
-      assert first =~ "Active"
-      assert first != ""
-      assert first == Catalog.tier1_html(entry)
+      assert populated =~ "Active"
+      assert populated =~ "Revoke all sessions"
+      assert populated != ""
+      assert populated == Catalog.tier1_html(populated_entry)
+
+      assert empty =~ "Unconfirmed"
+      assert empty =~ "This user has no active sessions in the current scope."
+      assert empty != ""
+      assert empty == Catalog.tier1_html(empty_entry)
     end
 
     test "unfiltered empty users state is framed as a first-use state" do
