@@ -22,7 +22,13 @@
 - ✅ **v1.34 ADMIN-UI-COHERENCE** — Phases 154–160 (shipped 2026-06-05).
 - ✅ **v1.33 POST-1.0-MAINTENANCE-AND-STRATEGIC-BETS** — Phases 150–153 (shipped 2026-06-02).
 
-No next milestone is active. Start one with `$gsd-new-milestone` after the v1.51 closeout boundary is settled.
+## Proposed next milestones
+
+1. **v1.52 Operator Storybook** — Open a dev-only Phoenix Storybook that lets the owner review one complete Tasklane support investigation, from production controls to the full job. Carry realistic normal, error, and boundary cases through it and retain mounted proof for actual product behavior. [Upstream proposal](research/2026-11-21-v1.52-operator-storybook-proposal.md)
+2. **v1.53 Generated Auth Proof** — Refresh the browser coverage inventory against current generated output and close the highest-value remaining install-and-use gaps in a fresh host, including behavior and accessibility. Carry cases into Storybook when they improve review. [Generated-auth coverage follow-up](todos/pending/2026-07-28-w3-generated-auth-runtime-coverage-is-login-only.md)
+3. **v1.54 Operator Catalog and CI Simplification** — Expand the catalog in the order suggested by operator feedback. Retire redundant legacy UI-process jobs after their coverage has a verified owner. [Legacy UI jobs follow-up](todos/pending/2026-11-13-cut-ui-process-machinery-on-main.md)
+
+These are proposals. v1.51 delivery reconciliation remains an open source and review task. The [rolling roadmap](MILESTONE-ARC.md#rolling-roadmap) records sequencing, dependencies, and later choices. Activate the selected scope with `$gsd-new-milestone`.
 
 ## Phases
 

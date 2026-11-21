@@ -291,13 +291,16 @@ To protect the architectural integrity and maintainability of Sigra, we explicit
 
 If a future milestone proposal does not clearly advance production trust, integration clarity, or DX on rough edges, treat it as lower priority than the ranked candidates above. After `DEMO-SHOWCASE`, default to the adoption push over any further feature wedge unless a concrete adopter need proves a new seam.
 
-## Rolling roadmap (refreshed 2026-11-13)
+## Rolling roadmap
 
-Near term (ordered):
-1. **v1.51 BRAND-IDENTITY-ADOPTION**: adopt the owner-approved brand book (kept in `brand/`, pinned by hash). Phases: compatibility policy + copy contract + name-clearance record; deterministic generated output + before-screen catalog; tokens/fonts/logo/favicon with browser contrast checks; words + layout (one operator job first); README/HexDocs/Hex assets, announcement/trademark claim last. Seeds in scope: SEED-010 (auth pages unbranding), SEED-003 (auth copy hardening). Public API names, config keys and `--sg-*`/`--sigra-auth-*` tokens stay unchanged.
-2. **Security hardening follow-up**: duplicate-registration timing oracle; upgrade tests silently excluded on main (see `todos/pending/2026-11-13-*`).
-3. **Admin/operator UI via a component catalog (Storybook-style)** replacing Playwright baseline machinery; then cut the old UI-process jobs on main.
+Refreshed 2026-11-21 from the owner direction, current Sigra sources, and the [cross-project Storybook evidence](notes/2026-11-21-sigra-storybook-cross-project-research.md).
 
-Mid term: CI guard for personal names/home paths; decide shared-cache writer (#363); W-3 generated-auth browser proof; deferred v1.50 CI requirements only with fresh scope and a real hosted before/after.
+**Delivery carryover.** v1.51 is closed internally. Its registration hardening, upgrade discovery, and tracked privacy guard have local closeout evidence. Reconcile the local follow-up fixes and the actual GitHub target before claiming the new baseline is delivered. PR #384 is open and its prior green evidence belongs to its existing revision. Keep this delivery work visible alongside the new catalog proposal. [v1.51 closeout audit](milestones/v1.51-MILESTONE-AUDIT.md) · [PR #384](https://github.com/szTheory/sigra/pull/384)
 
-Lessons from v1.50 are in `notes/2026-11-13-v1.50-closeout-lessons-and-cuts.md`.
+| Order | Proposed milestone | Why now and what would change the order |
+|---|---|---|
+| Next | **v1.52 Operator Storybook** | Build the owner-requested review surface around one connected Tasklane job. Prove the example-only dependency boundary, use the production brand and renderer, open the current catalog at the milestone boundary, and get feedback before expansion. [Upstream proposal](research/2026-11-21-v1.52-operator-storybook-proposal.md) |
+| Following | **v1.53 Generated Auth Proof** | Give adopters fresh-install browser and accessibility proof for the highest-value remaining gaps. Reconcile the historical gap records with current sign-in and generated confirmation coverage, including the confirmation axe check. Decide between invitations, recovery, and account-security journeys from the refreshed inventory. Logistify and Finanza provide plausible host contexts. [Current confirmation spec](../test/example/priv/playwright/tests/generated-confirmation.spec.ts) · [Historical browser gap](todos/pending/2026-07-28-w3-generated-auth-runtime-coverage-is-login-only.md) · [Historical accessibility gap](todos/pending/2026-07-28-w4-no-axe-run-covers-generated-auth.md) · [Adopter sources](notes/2026-11-21-sigra-storybook-brandbook-handoff.md) |
+| Then | **v1.54 Operator Catalog and CI Simplification** | Apply feedback to the next operator job. Clinicly's scope and privacy case is a candidate when it exercises a real host policy. Replace legacy UI-process jobs only when the new owner proves the relevant coverage and the jobs' measured overhead warrants removal. Keep critical mounted login, generated host, accessibility, and golden installation checks. Move this ahead of v1.53 only if catalog feedback exposes a material operator blocker or the legacy process prevents effective review. [Legacy UI follow-up](todos/pending/2026-11-13-cut-ui-process-machinery-on-main.md) |
+
+**Later choices.** Schedule release or adoption work against actual delivery and adopter evidence. Assess the shared-cache writer separately with comparable runs. Reopen deferred v1.50 CI targets only with a fresh hosted baseline and clear scope. Brand and description drift from the catalog belongs with the product change that exposed it. [Deferred CI closeout](milestones/v1.50-MILESTONE-AUDIT.md) · [Measured process lessons](notes/2026-11-13-v1.50-closeout-lessons-and-cuts.md)

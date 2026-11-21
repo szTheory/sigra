@@ -5,9 +5,15 @@ For admin UI work, follow `guides/reference/admin-ui-principles.md` and `guides/
 Key constraints:
 
 - Preserve the `sg-*` cascade-layer/BEM design system.
-- Use the brand book in `brand/` (identity rules in `brand/BRAND.md`, tokens in `brand/tokens.json`). The `--sg-*` token names stay; token values move to the book in a later phase.
+- Use the current Kiln brand book in `brand/` (`brand/BRAND.md` and `brand/tokens.json`). Preserve public `--sg-*` token names.
 - Support Light, Dark, and System modes.
 - Keep Playwright/admin UI tests deterministic: role selectors, stable hooks, LiveView readiness, no sleeps.
+
+## Milestone direction and review
+
+- For material direction decisions that call for fan-out, use [the project fan-out prompt](prompts/fan-out-prompt.txt). Review distinct questions through the relevant lenses, check primary sources and sibling claims, challenge the combined recommendation, and stop when another pass would leave the decision unchanged. Record the outcome and provenance in `.planning/`.
+- Prefer existing code or a small local implementation for bounded needs. Add a dependency when its demonstrated benefit outweighs its tree, security and maintenance costs, with a clear boundary for adopters.
+- Execute the approved milestone in OpenGSD autonomous mode when the owner selects it. At every milestone end, follow [Milestone-end product review](.planning/METHODOLOGY.md#milestone-end-product-review) and open the verified Storybook for feedback.
 
 ## Automation-first verification
 

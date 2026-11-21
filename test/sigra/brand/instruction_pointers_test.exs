@@ -3,8 +3,8 @@ defmodule Sigra.Brand.InstructionPointersTest do
   Doc-contract test for the instruction-file pointer fix (BPOL-06).
 
   Executors and live design consumers must point at the v1.51 brand sources,
-  never at the retired `brandbook/` tree. Keep admin-token alignment claims
-  bounded by the current migration state.
+  never at the retired `brandbook/` tree. Keep public admin-token names and
+  direct readers to the adopted token source.
   """
   use ExUnit.Case, async: true
 
@@ -33,11 +33,6 @@ defmodule Sigra.Brand.InstructionPointersTest do
                       "test/sigra/architecture_guides_contract_test.exs"
                     ]
   @pointer_files @instruction_files ++ @identity_reference_files
-
-  @admin_guides [
-    "guides/reference/admin-ui-principles.md",
-    "guides/reference/admin-design-contract.md"
-  ]
 
   # Pure matchers, one per defect class. Each is applied line by line so a
   # failure names the offending line.
@@ -124,7 +119,7 @@ defmodule Sigra.Brand.InstructionPointersTest do
   end
 
   describe "preserved wording" do
-    test "CLAUDE.md keeps the sg-* design system, theme support and says token values move later" do
+    test "CLAUDE.md keeps the design system, token source and theme support" do
       line = line_with(read!("CLAUDE.md"), "When changing Sigra admin UI")
 
       assert line != "", "CLAUDE.md lost its Admin UI Direction paragraph"
@@ -132,29 +127,22 @@ defmodule Sigra.Brand.InstructionPointersTest do
       assert line =~ "Light/Dark/System"
       assert line =~ "browser tests deterministic"
       assert line =~ "`brand/BRAND.md`"
-      assert line =~ "`brand/tokens.json`"
+      assert line =~ "reference values in `brand/tokens.json`"
       assert line =~ "`--sg-*` token names stay"
-      assert line =~ "later phase"
     end
 
-    test "admin guides keep their H1 and say token values move to the book in a later phase" do
+    test "admin guides keep their H1 and reference the adopted token values" do
       principles = read!("guides/reference/admin-ui-principles.md")
       contract = read!("guides/reference/admin-design-contract.md")
 
       assert String.starts_with?(principles, "# Sigra Admin UI Principles\n")
       assert String.starts_with?(contract, "# Sigra Admin Design Contract\n")
 
-      for guide <- @admin_guides do
-        content = read!(guide)
-
-        assert content =~ "`brand/tokens.json`", "#{guide} does not name brand/tokens.json"
-
-        assert content =~ "later phase",
-               "#{guide} does not say token values move in a later phase"
-      end
-
       assert principles =~ "`brand/BRAND.md`"
+      assert principles =~ "`brand/tokens.json` as the reference for brand values"
       assert principles =~ "Preserve existing `--sg-*` names"
+      assert contract =~ "Admin token values follow `brand/tokens.json`"
+      assert contract =~ "Token names stay"
       assert contract =~ "`brand/assets/logo/`"
       assert contract =~ "never use a placeholder tile or a black wordmark on dark surfaces"
     end

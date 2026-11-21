@@ -12,6 +12,12 @@ Treat human verification as the last resort: use it only for outcomes that canno
 
 When a requirement depends on hosted event delivery or artifact retention for success, failure, and cancellation, plan a safe non-publishing canary before implementation and verify all terminal outcomes there. Hermetic fixtures prove local contracts, not hosted trigger expressions, artifact upload, retention, or retrieval. Do not leave failure/cancellation proof until milestone closeout and wait for a natural production incident, and never manufacture it by interrupting a real release. Give the canary no publish credentials, bind each artifact to the source run, and have CI retrieve and validate the retained receipt.
 
+## Milestone-end product review
+
+At every milestone end, start the project-owned dev Storybook in the background on loopback from the source being reviewed. Check that its assets, seeded content, and relevant story load. Open that story in the user's browser, leave the review tab available, and provide the stable URL and a short description of the cases to inspect. Select a representative existing journey when a milestone changes no UI. Before Storybook exists or when its launch is blocked, state the reason and open the closest verified local review surface if available.
+
+For autonomous work, arrange the preview in the terminal deliverable so it happens at the milestone boundary, including when the stock workflow proceeds through audit, archive, and cleanup. Keep the preview available for feedback and leave any retained server or database identifiable. Treat human feedback as product judgment and record it against the story, case, theme, viewport, and originating source. Deterministic acceptance and existing approval boundaries still govern implementation, verification, merge, and release.
+
 ## Validation Source Identity
 
 Bind every build, generated-artifact comparison, and CI claim to the exact source identity it tested. Before interpreting a result, record the checkout's commit SHA, branch or trusted ref, product version, dirty/clean state, and language/runtime toolchain. Refresh the trusted target ref before using it as a baseline; a stale local tracking ref is not authoritative.

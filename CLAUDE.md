@@ -227,11 +227,13 @@ No project skills found. Add skills to any of: `.claude/skills/`, `.agents/skill
 
 ## Admin UI Direction
 
-When changing Sigra admin UI, follow `guides/reference/admin-ui-principles.md` and `guides/reference/admin-design-contract.md`. Preserve the `sg-*` cascade-layer/BEM design system, use the brand book in `brand/` (identity rules in `brand/BRAND.md`, tokens in `brand/tokens.json`), support Light/Dark/System theme behavior, and keep browser tests deterministic. The `--sg-*` token names stay; token values move to the book in a later phase.
+When changing Sigra admin UI, follow `guides/reference/admin-ui-principles.md` and `guides/reference/admin-design-contract.md`. Preserve the `sg-*` cascade-layer/BEM design system, use the brand book in `brand/` (identity rules in `brand/BRAND.md`, reference values in `brand/tokens.json`), support Light/Dark/System theme behavior, and keep browser tests deterministic. The `--sg-*` token names stay.
 
 ## GSD Workflow Preferences
 
 Standing owner preferences for GSD runs, including `/gsd-autonomous`. Subagents: apply these by default.
+
+For the milestone-end Storybook handoff and durable direction rules, follow [AGENTS.md](AGENTS.md#milestone-direction-and-review).
 
 ### Discuss phases
 
