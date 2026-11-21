@@ -43,13 +43,13 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| STORY-01 | TBD | Pending |
-| STORY-02 | TBD | Pending |
-| STORY-03 | TBD | Pending |
-| TASK-01 | TBD | Pending |
-| TASK-02 | TBD | Pending |
-| TASK-03 | TBD | Pending |
-| REVIEW-01 | TBD | Pending |
-| REVIEW-02 | TBD | Pending |
+| STORY-01 | Phase 269 | Pending |
+| STORY-02 | Phase 269 | Pending |
+| STORY-03 | Phase 269 | Pending |
+| TASK-01 | Phase 270 | Pending |
+| TASK-02 | Phase 270 | Pending |
+| TASK-03 | Phase 270 | Pending |
+| REVIEW-01 | Phase 271 | Pending |
+| REVIEW-02 | Phase 271 | Pending |
 
 Previous v1.51 records remain in the [closeout requirements](milestones/v1.51-REQUIREMENTS.md). The exact former live requirements file is retained in commit `6fa1c22b9` at `.planning/REQUIREMENTS.md`.
