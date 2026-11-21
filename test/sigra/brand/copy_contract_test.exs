@@ -649,6 +649,8 @@ defmodule Sigra.Brand.CopyContractTest do
       for source <- [
             [~s'put_flash(conn, :error, "login")'],
             [~s'conn |> put_flash(:error, "login")'],
+            [~s'put_flash(conn, :error,', ~s'  # comma, inside a comment', ~s'  "login")'],
+            [~s'conn |> put_flash(:error,', ~s'  # comma, inside a comment', ~s'  "login")'],
             [~s'dgettext("sigra", "login")']
           ] do
         assert [%{kind: "banned_term", line: "login"}] = generated(source),

@@ -821,6 +821,10 @@ defmodule Sigra.Test.Brand.CopyScan do
     {:ok, Enum.reverse([IO.iodata_to_binary(current) | args]), rest}
   end
 
+  defp take_call_arguments(<<"#", rest::binary>>, stack, current, args) do
+    take_call_arguments(skip_line(rest), stack, current, args)
+  end
+
   defp take_call_arguments(<<",", rest::binary>>, [], current, args) do
     take_call_arguments(rest, [], [], [IO.iodata_to_binary(current) | args])
   end
