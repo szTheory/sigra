@@ -45,7 +45,11 @@ defmodule Sigra.Brand.NameClearanceTest do
   }
 
   @promoted_parity_specs [
-    {"registration", ["status", "redirect", "flash", "body"]}
+    {"registration", ["status", "redirect", "flash", "body"]},
+    {"passkey-signin-options", ["status", "json_keys"]},
+    {"password-signin-repeat-attempts", ["result"]},
+    {"magic-link-rate-limit", ["result"]},
+    {"password-reset-rate-limit", ["result"]}
   ]
 
   defp root, do: Path.expand("../../..", __DIR__)
