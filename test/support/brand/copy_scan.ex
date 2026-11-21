@@ -93,6 +93,11 @@ defmodule Sigra.Test.Brand.CopyScan do
     aria-label aria-description title placeholder label alt action data-confirm phx-disable-with
   )
 
+  # `input.value` is visible text only for these HTML input states. A missing
+  # type defaults to text; all other types carry a control token or a non-text
+  # representation and stay outside the copy scan.
+  @readable_input_types ~w(text search email tel url button submit reset)
+
   # The admin chrome shows a replica of the host's sign-in screen. Its copy is
   # the host's, so the glossary guard exempts it and so does this scanner.
   @preview_marker "sigra-auth sigra-auth--preview"
@@ -1150,54 +1155,99 @@ defmodule Sigra.Test.Brand.CopyScan do
     end
   end
 
-  # A tag, from just after its `<`. Returns the accumulator with the values of
-  # its copy attributes added, and what follows the closing `>`.
+  # A tag, from just after its `<`. Raw input values are held until the type is
+  # known so the value/type attribute order cannot change their semantics.
   defp take_tag(rest, ctx, acc) do
     [name] = Regex.run(~r/\A[^\s>\/{]*/, rest)
-    tag_attrs(drop(rest, name), ctx, acc)
-  end
+    input_tag? = String.downcase(name) == "input"
+    input_attrs = %{type: :missing, values: []}
+    {acc, rest, input_attrs} = tag_attrs(drop(rest, name), ctx, acc, input_tag?, input_attrs)
 
-  defp tag_attrs(<<>>, _ctx, _acc), do: raise(ArgumentError, "unterminated tag")
-  defp tag_attrs(<<">", rest::binary>>, _ctx, acc), do: {acc, rest}
-
-  # A root attribute expression such as `{@rest}`.
-  defp tag_attrs(<<"{", rest::binary>>, ctx, acc) do
-    {_expression, rest} = take_balanced(rest)
-    tag_attrs(rest, ctx, acc)
-  end
-
-  defp tag_attrs(rest, ctx, acc) do
-    case Regex.run(~r/\A([^\s=>\/{"']+)[ \t\r\n]*=[ \t\r\n]*/, rest) do
-      [head, name] ->
-        {acc, rest} = attr_value(drop(rest, head), name in @copy_attrs, ctx, acc)
-        tag_attrs(rest, ctx, acc)
-
-      nil ->
-        <<_byte, rest::binary>> = rest
-        tag_attrs(rest, ctx, acc)
+    if input_tag? and readable_input_type?(input_attrs.type) do
+      acc = Enum.reduce(Enum.reverse(input_attrs.values), acc, &input_value(&1, ctx, &2))
+      {acc, rest}
+    else
+      {acc, rest}
     end
   end
 
-  defp attr_value(<<"\"", rest::binary>>, copy?, ctx, acc) do
+  defp tag_attrs(<<>>, _ctx, _acc, _input_tag?, _input_attrs),
+    do: raise(ArgumentError, "unterminated tag")
+
+  defp tag_attrs(<<">", rest::binary>>, _ctx, acc, _input_tag?, input_attrs),
+    do: {acc, rest, input_attrs}
+
+  # A root attribute expression such as `{@rest}`.
+  defp tag_attrs(<<"{", rest::binary>>, ctx, acc, input_tag?, input_attrs) do
+    {_expression, rest} = take_balanced(rest)
+    tag_attrs(rest, ctx, acc, input_tag?, input_attrs)
+  end
+
+  defp tag_attrs(rest, ctx, acc, input_tag?, input_attrs) do
+    case Regex.run(~r/\A([^\s=>\/{"']+)[ \t\r\n]*=[ \t\r\n]*/, rest) do
+      [head, name] ->
+        attr_rest = drop(rest, head)
+
+        if input_tag? and String.downcase(name) in ["type", "value"] do
+          {value, rest} = take_attribute_value(attr_rest)
+          input_attrs = remember_input_attribute(input_attrs, String.downcase(name), value)
+          tag_attrs(rest, ctx, acc, input_tag?, input_attrs)
+        else
+          {acc, rest} = attr_value(attr_rest, name in @copy_attrs, ctx, acc)
+          tag_attrs(rest, ctx, acc, input_tag?, input_attrs)
+        end
+
+      nil ->
+        <<_byte, rest::binary>> = rest
+        tag_attrs(rest, ctx, acc, input_tag?, input_attrs)
+    end
+  end
+
+  defp remember_input_attribute(%{type: :missing} = attrs, "type", value),
+    do: %{attrs | type: value}
+
+  defp remember_input_attribute(attrs, "type", _value), do: %{attrs | type: :duplicate}
+
+  defp remember_input_attribute(attrs, "value", value),
+    do: %{attrs | values: [value | attrs.values]}
+
+  defp readable_input_type?(:missing), do: true
+  defp readable_input_type?({:literal, type}), do: String.downcase(type) in @readable_input_types
+  defp readable_input_type?(_type), do: false
+
+  defp attr_value(rest, copy?, ctx, acc) do
+    {value, rest} = take_attribute_value(rest)
+    {if(copy?, do: copy_attribute_value(value, ctx, acc), else: acc), rest}
+  end
+
+  defp take_attribute_value(<<"\"", rest::binary>>) do
     {raw, rest} = take_string(rest)
-    {if(copy?, do: attr_literal(raw, ctx, acc), else: acc), rest}
+    {{:literal, raw}, rest}
   end
 
-  defp attr_value(<<"{", rest::binary>>, copy?, ctx, acc) do
+  defp take_attribute_value(<<"{", rest::binary>>) do
     {expression, rest} = take_balanced(rest)
-    {if(copy?, do: code(expression, ctx, acc), else: acc), rest}
+    {{:expression, expression}, rest}
   end
 
-  # HEEx accepts single-quoted values; a copy attribute's is copy like a double-quoted one.
-  defp attr_value(<<"'", rest::binary>>, copy?, ctx, acc) do
+  # HEEx accepts single-quoted attribute values as literals too.
+  defp take_attribute_value(<<"'", rest::binary>>) do
     {raw, rest} = take_single_quoted(rest)
-    {if(copy?, do: attr_literal(raw, ctx, acc), else: acc), rest}
+    {{:literal, raw}, rest}
   end
 
-  defp attr_value(rest, _copy?, _ctx, acc) do
+  defp take_attribute_value(rest) do
     [value] = Regex.run(~r/\A[^\s>]*/, rest)
-    {acc, drop(rest, value)}
+    {{:unquoted, value}, drop(rest, value)}
   end
+
+  defp copy_attribute_value({:literal, raw}, ctx, acc), do: attr_literal(raw, ctx, acc)
+  defp copy_attribute_value({:expression, expression}, ctx, acc), do: code(expression, ctx, acc)
+  defp copy_attribute_value({:unquoted, _value}, _ctx, acc), do: acc
+
+  defp input_value({:literal, raw}, ctx, acc), do: attr_literal(raw, ctx, acc)
+  defp input_value({:expression, expression}, ctx, acc), do: code(expression, ctx, acc)
+  defp input_value({:unquoted, raw}, ctx, acc), do: attr_literal(raw, ctx, acc)
 
   # The value of a copy attribute is copy whatever its shape, unless it is a route.
   defp attr_literal(raw, ctx, acc) do
