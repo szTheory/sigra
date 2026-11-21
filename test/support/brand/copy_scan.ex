@@ -847,13 +847,79 @@ defmodule Sigra.Test.Brand.CopyScan do
   end
 
   defp direct_string_body(argument) do
-    case String.trim(argument) do
-      <<?", rest::binary>> ->
-        {raw, trailing} = take_string(rest)
-        if String.trim(trailing) == "", do: raw
+    argument
+    |> String.trim()
+    |> unwrap_grouped_expression()
+    |> direct_static_string_sequence()
+  end
+
+  defp unwrap_grouped_expression(<<"(", rest::binary>> = expression) do
+    case take_call_arguments(rest) do
+      {:ok, [inner], tail} ->
+        if String.trim(tail) == "",
+          do: unwrap_grouped_expression(String.trim(inner)),
+          else: expression
 
       _other ->
-        nil
+        expression
+    end
+  end
+
+  defp unwrap_grouped_expression(expression), do: expression
+
+  defp direct_static_string_sequence(expression) do
+    case take_static_string_literal(String.trim_leading(expression)) do
+      {:ok, raw, rest} -> concat_static_strings(rest, raw)
+      :error -> nil
+    end
+  end
+
+  defp concat_static_strings(rest, raw) do
+    case String.trim_leading(rest) do
+      <<"<>", after_operator::binary>> ->
+        case take_static_string_literal(String.trim_leading(after_operator)) do
+          {:ok, next, tail} -> concat_static_strings(tail, raw <> next)
+          :error -> nil
+        end
+
+      _other ->
+        if String.trim(rest) == "", do: raw, else: nil
+    end
+  end
+
+  defp take_static_string_literal(<<"\"\"\"", rest::binary>>) do
+    {raw, rest} = take_heredoc(rest)
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(<<"\"", rest::binary>>) do
+    {raw, rest} = take_string(rest)
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(<<"~", sigil, "\"\"\"", rest::binary>>)
+       when sigil in [?s, ?S] do
+    {raw, rest} = take_heredoc(rest)
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(<<"~", sigil, "'''", rest::binary>>) when sigil in [?s, ?S] do
+    {raw, rest} = take_heredoc(rest, "'''")
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(<<"~", sigil, delimiter, rest::binary>>)
+       when sigil in [?s, ?S] and delimiter in [?", ?', ?/, ?|, ?(, ?[, ?{, ?<] do
+    {raw, rest} = take_sigil_body(rest, closing(delimiter))
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(_expression), do: :error
+
+  defp static_string_literal(raw, rest) do
+    case split_interpolation(raw) do
+      {_text, []} -> {:ok, raw, rest}
+      {_text, _expressions} -> :error
     end
   end
 

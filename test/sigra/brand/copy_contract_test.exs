@@ -652,6 +652,12 @@ defmodule Sigra.Brand.CopyContractTest do
             [~s'active && put_flash(conn, :error, "login")'],
             [~s'put_flash(conn, :error,', ~s'  # comma, inside a comment', ~s'  "login")'],
             [~s'conn |> put_flash(:error,', ~s'  # comma, inside a comment', ~s'  "login")'],
+            [~s'put_flash(conn, :error, ("login"))'],
+            [~s'conn |> put_flash(:error, (("login")))'],
+            [~s'put_flash(conn, :error, "log" <> "in")'],
+            [~s'put_flash(conn, :error, "log"', ~s'  <> "in")'],
+            [~s'put_flash(conn, :error, ~s"login")'],
+            [~s'dgettext("sigra", ~S"login")'],
             [~s'dgettext("sigra", "login")']
           ] do
         assert [%{kind: "banned_term", line: "login"}] = generated(source),
@@ -669,6 +675,12 @@ defmodule Sigra.Brand.CopyContractTest do
             [~s'handler = &Phoenix.LiveView.dgettext("sigra", "login", &1)'],
             [~s'handler = &(put_flash(&1, :error, "login"))'],
             [~s'handler = &(dgettext("sigra", "login", &1))'],
+            [~s'put_flash(conn, :error, message)'],
+            [~s'put_flash(conn, :error, String.downcase("login"))'],
+            [~s'put_flash(conn, :error, "log" <> suffix)'],
+            [~S'put_flash(conn, :error, "#{@message}")'],
+            [~S'put_flash(conn, :error, ~s"lo#{@middle}in")'],
+            [~S'put_flash(conn, :error, ~S"lo#{@middle}in")'],
             [~s'path = ~p"/login"'],
             [~s'~H"""', ~s'<a class="login">Open</a>', ~s'"""']
           ] do
