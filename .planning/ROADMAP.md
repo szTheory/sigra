@@ -164,6 +164,22 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
   4. (4c) Generated auth and email screens say "Sign in" per the rename table with route paths, helpers and function names untouched and tier-1 exact strings unchanged; `organizations/**` and `org_switcher` use neutral `sigra-auth-*` classes (never `vt-*`, never Kiln-styled) with the a/b/c decision recorded; the brand-lane refute test shows no Sigra name or logo on rendered host-user screens or emails and the literal-"Sigra" lint under `priv/templates/sigra.install/core` is green; new installs resolve the passkey relying-party default to the product name; the SEED-003 literal inventory exists with a shrink-only allowlist and no runtime copy map.
   5. The phase lands in one consolidated PR (#383) with required CI green and explicit owner approval to merge; the approved consolidation supersedes the planned 4a/4b/4c split. At most one golden rebless is reviewed per directory, with mechanical changes in separate commits; no migration or query appears in a brand PR and no UI is drawn for a state the model cannot produce; the changelog gets a "Visual and copy changes" section via conventional-commit scopes; enumeration parity re-runs green on touched pre-auth slices; frozen-surface ratchet, privacy grep, process budget and the fresh-host run hold.
 **Plans**: 15
+- [x] 262-01-PLAN.md
+- [x] 262-02-PLAN.md
+- [x] 262-03-PLAN.md
+- [x] 262-04-PLAN.md
+- [x] 262-05-PLAN.md
+- [x] 262-06-PLAN.md
+- [x] 262-07-PLAN.md
+- [x] 262-08-PLAN.md
+- [x] 262-09-PLAN.md
+- [x] 262-10-PLAN.md
+- [x] 262-11-PLAN.md
+- [x] 262-12-PLAN.md
+- [x] 262-13-PLAN.md
+- [x] 262-14-PLAN.md
+- [x] 262-15-PLAN.md
+
 **UI hint**: yes
 **Research at planning**: Yes (largest phase: slice rubric, `status_mark` precedence from existing columns, time helper, old-CSS render test, SEED-003 literal inventory).
 **Owner decisions resolved**: #10 converted `organizations/**` to neutral `sigra-auth-*`; #16 selected the product name as the new-install passkey relying-party default; the owner approved consolidated delivery in PR #383 and separately approved its squash merge. The original 4a/4b/4c split was superseded.
@@ -263,7 +279,7 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
 | 259. Compatibility Policy, Pinned Source and Copy Contract | 18/18 | Complete    | 2026-11-15 |
 | 260. Deterministic Output, Before Catalog and PNG Park | 11/11 | Complete    | 2026-11-15 |
 | 261. Tokens, Type, Logo, Favicon and Contrast | 12/12 | Complete    | 2026-11-16 |
-| 262. Words and Layout | 14/14 | Complete    | 2026-11-17 |
+| 262. Words and Layout | 15/15 | In Progress |  |
 | 263. Public Surfaces and Release Narrative | 10/10 | Complete    | 2026-11-20 |
 | 264. Admin Accessibility and Fixture Tool Safety | 6/6 | Complete    | 2026-11-20 |
 | 265. Equalize Locked-Account Sign-In Verification Work | 1/1 | Complete | 2026-11-20 |
