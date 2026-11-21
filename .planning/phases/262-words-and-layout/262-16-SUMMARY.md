@@ -82,7 +82,7 @@ status: complete
 1. **Task 1: Restore catalog lockout assigns** - `2b06af3f4` (fix)
 2. **Task 2: Assert both sessions states** - `efaeb681a` (test)
 
-**Plan metadata:** pending summary and state update commit.
+**Plan metadata:** State and roadmap recorded in `b39d0c205`.
 
 ## Files Created/Modified
 
