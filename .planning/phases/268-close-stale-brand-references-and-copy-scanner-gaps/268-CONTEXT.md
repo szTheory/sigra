@@ -6,7 +6,7 @@
 <domain>
 ## Phase Boundary
 
-Resolve the remaining v1.51 audit items for three active retired-`brandbook/` references and the Phase 259 copy-contract coverage gaps that still exist in the current source. Update the reference guides and panel lens to reflect the current v2 brand in `brand/`, and close only verified gaps in the test-only copy scanner/inventory and enumeration-claim contract. Do not retire or alter the pinned legacy `brandbook/` tree, change shipped authentication behavior, or absorb unrelated TODOs.
+Resolve the remaining v1.51 audit items for an outdated completed-TODO record and the Phase 259 copy-contract coverage gaps that still exist in the current source. Confirm the three named reference/panel files remain aligned with the v2 brand in `brand/`; update their source only if a cheap current-source check finds a real discrepancy. Close only verified gaps in the test-only copy scanner/inventory and enumeration-claim contract. Do not retire or alter the pinned legacy `brandbook/` tree, change shipped authentication behavior, or absorb unrelated TODOs.
 
 </domain>
 
@@ -14,8 +14,8 @@ Resolve the remaining v1.51 audit items for three active retired-`brandbook/` re
 ## Implementation Decisions
 
 ### Brand references
-- **D-01:** Update only `guides/reference/admin-graphic-design-lens.md`, `guides/reference/admin-fractal-scorecard.md`, and `scripts/panel/lenses.mjs`. Replace stale source pointers with the appropriate `brand/BRAND.md` and `brand/tokens.json` references, and correct retired visual facts where the text still prescribes the old Core Rails palette or Space Grotesk. Preserve each document's purpose and the panel's prompt/schema behavior; this is a factual refresh, not a redesign.
-- **D-02:** Reconcile `.planning/todos/completed/2026-11-13-residual-brandbook-pointers.md`: it is marked completed while its body says the three references remain deferred. Update its completion evidence after the source references are actually fixed; do not claim the old `brandbook/` tree itself is retired.
+- **D-01:** Verify `guides/reference/admin-graphic-design-lens.md`, `guides/reference/admin-fractal-scorecard.md`, and `scripts/panel/lenses.mjs` with a cheap source check. They already cite `brand/BRAND.md` / `brand/tokens.json` and use the current Kiln and type rules. Leave these files unchanged if that remains true; make only a minimal factual correction if the check exposes drift, while preserving the panel prompt/schema behavior.
+- **D-02:** Reconcile `.planning/todos/completed/2026-11-13-residual-brandbook-pointers.md`: it is marked completed while its body says the three references remain deferred. Update the record to say the live sources were confirmed current and name the verification evidence; do not imply this phase retired the old `brandbook/` tree.
 
 ### Copy scanner and claim contract
 - **D-03:** Re-check every deferred finding against the current branch before implementing. Existing controls already cover concatenated string literals, OAuth generator templates, common unqualified enumeration claims, and `aria-description` / `data-confirm` / `phx-disable-with` attributes. Keep those protections and their tests; do not duplicate them merely because the 2026-11-14 review note predates those fixes.
@@ -75,7 +75,7 @@ Resolve the remaining v1.51 audit items for three active retired-`brandbook/` re
 - Several old review findings are already implemented (joined literal handling, OAuth scope, claim probes, and many copy attributes), so current source and tests outrank stale TODO wording.
 
 ### Integration Points
-- The three guide/panel files consume the canonical brand book and tokens.
+- The three guide/panel files already consume the canonical brand book and tokens; the stale completion record is the only known brand-reference artifact that needs editing.
 - Scanner scope connects to `copy-baseline.json`; inventory changes connect to generated/library TSV files and regeneration tests.
 - The copy and claims contracts are part of the existing test suite; do not create a separate CI lane for them.
 </code_context>

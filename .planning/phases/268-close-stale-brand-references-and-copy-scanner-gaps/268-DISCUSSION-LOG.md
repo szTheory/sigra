@@ -31,7 +31,7 @@
 
 ## Corrections Made
 
-No user corrections were needed. Direct source inspection corrected the stale review summary: joined-literal scanning, OAuth generated templates, common enumeration claim controls, and several visible attributes already have implementation and tests. The phase context targets only what still reproduces.
+No user corrections were needed. Direct source inspection corrected the stale review summary: the three named guide/panel sources already reference the current brand, and joined-literal scanning, OAuth generated templates, common enumeration claim controls, and several visible attributes already have implementation and tests. The phase context now targets the stale completion record and only scanner gaps that still reproduce.
 
 ## Auto-Resolved
 
