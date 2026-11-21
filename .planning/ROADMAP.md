@@ -349,5 +349,8 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
+**Wave 1**
 - [ ] 268-01-PLAN.md — Detect entity-separated phrases and direct one-word user messages without broadening generic literals
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 268-02-PLAN.md — Constrain visible values, scan every admin Elixir source, preserve reviewed fixtures, and correct the stale completion record
