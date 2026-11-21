@@ -12,21 +12,31 @@ Authentication that works out of the box with great DX on the happy path and rou
 
 Shift verification left: automate phase acceptance criteria with deterministic tests and durable CI evidence wherever practical. Keep human verification for genuinely irreducible judgment or manual actions. See [VERIFICATION-POLICY.md](VERIFICATION-POLICY.md).
 
+## Current Milestone: v1.52 Operator Storybook
+
+**Goal:** Open a dev-only Phoenix Storybook where the owner can review a complete Tasklane support investigation through Sigra's production UI.
+
+**Target features:**
+
+- Prove the example-only runtime, admin access boundary, and full branded Users preview before expanding the catalog.
+- Connect a realistic search, account detail and audit journey to its controls, screen areas and named cases. Verify the actual return path and permissions in the mounted host.
+- Leave the verified catalog running and open it in the owner's browser at milestone closeout. Carry feedback into the next catalog scope.
+
+See the [approved scope](research/2026-11-21-v1.52-operator-storybook-proposal.md) and [requirements](REQUIREMENTS.md).
+
 ## Latest Closed Milestone: v1.51 BRAND-IDENTITY-ADOPTION
 
 **Closed:** 2026-11-21 as an internal planning closeout (`override_closeout`), not a product release. No PR was merged, package was published, or Git tag created. The milestone audit remains `tech_debt`: all 53 requirements, 10 phase verifications, 17 integration links, and 7 end-to-end flows pass, while three current TODOs were acknowledged and exact reset/magic-link timing remains unproved. See `.planning/milestones/v1.51-MILESTONE-AUDIT.md` and `.planning/MILESTONES.md`.
 
 **Delivered locally:** Adopted brand book v2.0 across generated output, admin/auth UI, README, HexDocs, and package assets while preserving public API names; added deterministic brand, copy, installer, contrast, accessibility, fixture-safety, auth-enumeration, recovery-dispatch, and CI integrity contracts. The ExDoc review led to complete branded navigation and a single product mark in the hero. Follow-up product and contract fixes are committed locally at `e61220bdd`; they are not on the recorded GitHub head of PR [#384](https://github.com/szTheory/sigra/pull/384).
 
-**Delivery state:** PR #384 remains open and unmerged. Its recorded head `b2af88bdb962197b8b274399355bc86284068300` has successful required CI; that run predates the local follow-up commit. This checkout points `origin` to another local checkout, and its branch has diverged from the PR branch, so this closeout does not push or rewrite the PR branch. A Git tag remains a separate owner-approval gate.
+**Delivery state at closeout:** PR #384 remained open and unmerged. Its recorded head `b2af88bdb962197b8b274399355bc86284068300` had successful required CI before the local follow-up commit. The local branch and PR branch diverged. v1.52 starts from the integrated local closeout at `a0a74682c`, which contains the follow-up fixes. Prior hosted delivery and a Git tag have separate approval boundaries.
 
 **Known debt:** The acknowledged TODOs cover the nightly UI process machinery, the shared-cache writer measurement, and broader CopyScan scope. The audit also preserves nine historical phase-deferred notes and makes no exact recovery-timing claim. Acknowledgment records deferral; it does not resolve these items. The v1.50 CI requirements remain out of scope and unresolved.
 
-**Next:** The next milestone is not scoped. Use `$gsd-new-milestone` after the v1.51 closeout boundary is settled. Keep the current codebase at roughly 40.3k tracked lines under `lib/`, 31.9k under `priv/`, and 345.4k under `test/` (the latter includes fixtures and generated test assets); the stack remains Elixir/Phoenix/Ecto/PostgreSQL with TypeScript/Playwright browser coverage and GitHub Actions CI.
-
 ## Historical project records
 
-Sections below retain snapshots from earlier project cycles. The v1.51 closeout, `.planning/ROADMAP.md`, and `.planning/STATE.md` contain the current status; no next milestone is active.
+Sections below retain snapshots from earlier project cycles. See `.planning/ROADMAP.md` and `.planning/STATE.md` for current status.
 
 ## Historical Milestone: v1.49 RELEASE-1.6.0
 
@@ -779,7 +789,9 @@ The milestone audit remains `tech_debt` because three project TODOs and nine his
 
 ### Active
 
-None. The next milestone has not been scoped.
+- **STORY-01–03:** Example-only review runtime, access isolation and production styling.
+- **TASK-01–03:** Tasklane investigation, consistent cases and mounted behavior.
+- **REVIEW-01–02:** Focused evidence and owner Storybook review.
 
 ### Validated — v1.50 partial closeout
 
@@ -1426,4 +1438,4 @@ This document evolves at phase transitions and milestone boundaries.
 *Last updated: 2026-11-16 after Phase 261 — verified on the corrected PR #382 head; awaiting owner approval to merge before Phase 262 execution.*
 
 ---
-*Last updated: 2026-11-21 after the v1.51 internal closeout. The audit remains `tech_debt`; PR #384 is open and unmerged, and no Git tag or release was created.*
+*Last updated: 2026-11-21 when v1.52 Operator Storybook entered OpenGSD planning.*

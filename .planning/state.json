@@ -1,63 +1,12 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.51 — BRAND-IDENTITY-ADOPTION",
-  "phases": [
-    {
-      "number": "259",
-      "name": "Compatibility Policy, Pinned Source and Copy Contract",
-      "status": "complete"
-    },
-    {
-      "number": "260",
-      "name": "Deterministic Output, Before Catalog and PNG Park",
-      "status": "complete"
-    },
-    {
-      "number": "261",
-      "name": "Tokens, Type, Logo, Favicon and Contrast",
-      "status": "complete"
-    },
-    {
-      "number": "262",
-      "name": "Words and Layout",
-      "status": "complete"
-    },
-    {
-      "number": "263",
-      "name": "Public Surfaces and Release Narrative",
-      "status": "complete"
-    },
-    {
-      "number": "264",
-      "name": "Admin Accessibility and Fixture Tool Safety",
-      "status": "complete"
-    },
-    {
-      "number": "265",
-      "name": "Equalize Locked-Account Sign-In Verification Work",
-      "status": "complete"
-    },
-    {
-      "number": "266",
-      "name": "Queued Recovery Requests and Delivery",
-      "status": "complete"
-    },
-    {
-      "number": "267",
-      "name": "CI Integrity and Iteration Efficiency",
-      "status": "complete"
-    },
-    {
-      "number": "268",
-      "name": "Close stale brand references and copy scanner gaps",
-      "status": "complete"
-    }
-  ],
+  "milestone": "v1.52",
+  "phases": [],
   "next": {
-    "command": "$gsd-new-milestone",
-    "label": "Start next milestone",
-    "reason": "v1.51 is closed; no next milestone is scoped"
+    "command": "$gsd-discuss-phase",
+    "label": "Discuss the first phase",
+    "reason": "Project initialized — plan your first phase"
   },
-  "updated_at": "2026-11-21T14:40:45.029Z"
+  "updated_at": "2026-11-21T19:03:39.566Z"
 }
