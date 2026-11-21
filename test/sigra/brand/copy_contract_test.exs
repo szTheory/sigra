@@ -917,8 +917,11 @@ defmodule Sigra.Brand.CopyContractTest do
   end
 
   describe "scope file lists (non-vacuous)" do
-    test "the admin scope is the nine glossary files plus the shipped admin templates" do
+    test "the admin scope covers every library admin file and the shipped admin templates" do
       files = CopyScan.files_for(:admin)
+      library_files = Enum.filter(files, &String.starts_with?(&1, "lib/sigra/admin/"))
+      expected_library_files = Path.wildcard("lib/sigra/admin/**/*.ex") |> Enum.sort()
+      presenter = "lib/sigra/admin/audit/presenter.ex"
 
       for file <- [
             "lib/sigra/admin/components.ex",
@@ -929,7 +932,17 @@ defmodule Sigra.Brand.CopyContractTest do
         assert file in files
       end
 
-      assert Enum.count(files, &String.starts_with?(&1, "lib/sigra/admin/")) == 9
+      assert library_files == expected_library_files
+      assert presenter in library_files
+      refute "lib/sigra/error.ex" in files
+
+      presenter_segments =
+        presenter
+        |> File.read!()
+        |> String.split("\n")
+        |> then(&CopyScan.copy_segments(:admin, presenter, &1))
+
+      assert "Impersonation started" in presenter_segments
       assert Enum.any?(files, &String.starts_with?(&1, "priv/templates/sigra.install/admin/"))
       assert Enum.all?(files, &(Path.extname(&1) in [".ex", ".eex", ".heex"]))
     end
