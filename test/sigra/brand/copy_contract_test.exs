@@ -649,6 +649,7 @@ defmodule Sigra.Brand.CopyContractTest do
       for source <- [
             [~s'put_flash(conn, :error, "login")'],
             [~s'conn |> put_flash(:error, "login")'],
+            [~s'active && put_flash(conn, :error, "login")'],
             [~s'put_flash(conn, :error,', ~s'  # comma, inside a comment', ~s'  "login")'],
             [~s'conn |> put_flash(:error,', ~s'  # comma, inside a comment', ~s'  "login")'],
             [~s'dgettext("sigra", "login")']
@@ -664,6 +665,10 @@ defmodule Sigra.Brand.CopyContractTest do
             [~s'defp dgettext("sigra", "login"), do: :ok'],
             [~s'handler = &put_flash(&1, :error, "login")'],
             [~s'handler = &dgettext("sigra", "login", &1)'],
+            [~s'handler = &Phoenix.LiveView.put_flash(&1, :error, "login")'],
+            [~s'handler = &Phoenix.LiveView.dgettext("sigra", "login", &1)'],
+            [~s'handler = &(put_flash(&1, :error, "login"))'],
+            [~s'handler = &(dgettext("sigra", "login", &1))'],
             [~s'path = ~p"/login"'],
             [~s'~H"""', ~s'<a class="login">Open</a>', ~s'"""']
           ] do

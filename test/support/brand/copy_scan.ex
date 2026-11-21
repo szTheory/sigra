@@ -86,6 +86,7 @@ defmodule Sigra.Test.Brand.CopyScan do
   # Known non-text input states render values as controls or data instead of
   # readable text. Missing and invalid type values use HTML's text default.
   @non_readable_input_types ~w(hidden password checkbox radio file image color range date datetime-local month week time number)
+  @direct_message_capture ~r/\A(?:(?:[A-Z][A-Za-z0-9_]*|__MODULE__)\.)*(?:put_flash|dgettext)[ \t\r\n]*\(/
 
   # The admin chrome shows a replica of the host's sign-in screen. Its copy is
   # the host's, so the glossary guard exempts it and so does this scanner.
@@ -702,9 +703,14 @@ defmodule Sigra.Test.Brand.CopyScan do
   defp code(<<"&", rest::binary>>, ctx, acc) do
     candidate = String.trim_leading(rest)
 
-    case Regex.run(~r/\A(?:put_flash|dgettext)[ \t\r\n]*\(/, candidate) do
-      [head] -> code(drop(candidate, head), ctx, acc)
-      nil -> code(rest, ctx, acc)
+    case captured_call_arguments(candidate) do
+      {:ok, args, tail} ->
+        capture_ctx = Map.put(ctx, :suppress_direct_messages, true)
+        acc = Enum.reduce(args, acc, &code(&1, capture_ctx, &2))
+        code(tail, ctx, acc)
+
+      :error ->
+        code(rest, ctx, acc)
     end
   end
 
@@ -731,7 +737,12 @@ defmodule Sigra.Test.Brand.CopyScan do
         code(skip_message_function_head(rest), ctx, acc)
 
       {identifier, rest} ->
-        code(rest, ctx, direct_message_segment(identifier, rest, acc))
+        direct_acc =
+          if Map.get(ctx, :suppress_direct_messages, false),
+            do: acc,
+            else: direct_message_segment(identifier, rest, acc)
+
+        code(rest, ctx, direct_acc)
     end
   end
 
@@ -843,6 +854,15 @@ defmodule Sigra.Test.Brand.CopyScan do
 
       _other ->
         nil
+    end
+  end
+
+  defp captured_call_arguments(<<"(", rest::binary>>), do: take_call_arguments(rest)
+
+  defp captured_call_arguments(candidate) do
+    case Regex.run(@direct_message_capture, candidate) do
+      [head] -> take_call_arguments(drop(candidate, head))
+      nil -> :error
     end
   end
 
