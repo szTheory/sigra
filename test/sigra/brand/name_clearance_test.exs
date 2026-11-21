@@ -44,6 +44,10 @@ defmodule Sigra.Brand.NameClearanceTest do
     "by_design" => "by design"
   }
 
+  @promoted_parity_specs [
+    {"registration", ["status", "redirect", "flash", "body"]}
+  ]
+
   defp root, do: Path.expand("../../..", __DIR__)
   defp read!(rel), do: root() |> Path.join(rel) |> File.read!()
   defp record, do: read!(@record)
@@ -154,6 +158,38 @@ defmodule Sigra.Brand.NameClearanceTest do
           true -> [{id, :status_mismatch} | acc]
         end
     end
+  end
+
+  # The generic status contract permits any registry row to move with its
+  # register entry. This promoted cohort pins exact evidence-backed parity
+  # states so coordinated edits to both artifacts are caught.
+  defp promoted_parity_violations(surfaces, rows, specs) do
+    for {id, expected_dimensions} <- specs, reduce: [] do
+      acc ->
+        registry_rows = Enum.filter(surfaces, &(&1["id"] == id))
+
+        claim_rows =
+          Enum.filter(rows, fn [_claim, _where, evidence, _status] ->
+            evidence_cites?(evidence, id)
+          end)
+
+        violation =
+          cond do
+            registry_rows == [] -> :no_registry_row
+            length(registry_rows) > 1 -> :duplicate_registry_rows
+            hd(registry_rows)["state"] != "parity" -> :not_parity
+            hd(registry_rows)["compare"] != expected_dimensions -> :comparison_mismatch
+            hd(registry_rows)["todo"] != nil -> :todo
+            hd(registry_rows)["blocker"] != nil -> :blocker
+            claim_rows == [] -> :no_claim_row
+            length(claim_rows) > 1 -> :duplicate_claim_rows
+            status_kind(List.last(hd(claim_rows))) != "bounded" -> :status_mismatch
+            true -> nil
+          end
+
+        if violation, do: [{id, violation} | acc], else: acc
+    end
+    |> Enum.reverse()
   end
 
   defp evidence_cites?(evidence, id), do: String.contains?(evidence, "`" <> id <> "`")
@@ -350,6 +386,35 @@ defmodule Sigra.Brand.NameClearanceTest do
 
       # Assert
       assert violations == []
+    end
+
+    test "promoted registration parity has its exact bounded evidence" do
+      # Arrange
+      rows = record() |> section("Claims register") |> table_rows()
+
+      # Act
+      violations = promoted_parity_violations(surfaces(), rows, @promoted_parity_specs)
+
+      # Assert
+      assert violations == []
+    end
+
+    test "positive control: a downgraded promoted claim is reported" do
+      # Arrange
+      rows = record() |> section("Claims register") |> table_rows()
+
+      downgraded_rows =
+        Enum.map(rows, fn [claim, where, evidence, _status] = row ->
+          if evidence_cites?(evidence, "registration"),
+            do: [claim, where, evidence, "not proven"],
+            else: row
+        end)
+
+      # Act
+      violations = promoted_parity_violations(surfaces(), downgraded_rows, @promoted_parity_specs)
+
+      # Assert
+      assert violations == [{"registration", :status_mismatch}]
     end
 
     test "positive control: a non-parity row read as bounded, or a missing row, is reported" do
