@@ -665,6 +665,67 @@ defmodule Sigra.Brand.CopyContractTest do
       end
     end
 
+    test "readable raw input values are copy independent of attribute order" do
+      lines = [
+        ~s'~H"""',
+        ~s'<input value="Please log in with the default type" />',
+        ~s'<input type="text" value="Please log in with text" />',
+        ~s'<input value="Please log in with search" type="search" />',
+        ~s'<input type="email" value="Please log in with email" />',
+        ~s'<input value="Please log in with tel" type="tel" />',
+        ~s'<input type="url" value="Please log in with url" />',
+        ~s'<input type="button" value="Please log in with button" />',
+        ~s'<input value="Please log in with submit" type="submit" />',
+        ~s'<input type="reset" value={"Please log in with reset"} />',
+        ~s'"""'
+      ]
+
+      assert Enum.map(generated(lines), & &1.line) |> Enum.sort() ==
+               [
+                 "Please log in with the default type",
+                 "Please log in with text",
+                 "Please log in with search",
+                 "Please log in with email",
+                 "Please log in with tel",
+                 "Please log in with url",
+                 "Please log in with button",
+                 "Please log in with submit",
+                 "Please log in with reset"
+               ]
+               |> Enum.sort()
+    end
+
+    test "non-readable input types do not expose their value as copy" do
+      for type <-
+            ~w(hidden password checkbox radio file image color range date datetime datetime-local month week time number unknown) do
+        lines = [
+          ~s'~H"""',
+          "<input type=\"#{type}\" value=\"Please log in from #{type}\" />",
+          ~s'"""'
+        ]
+
+        assert generated(lines) == [], "#{type} is a control value, not readable copy"
+      end
+    end
+
+    test "non-input values stay excluded while their visible text remains copy" do
+      lines = [
+        ~s'~H"""',
+        ~s'<option value="Please log in from the option value">Please log in in the option text</option>',
+        ~s'<.button value="Please log in from the component value">Please log in in the component text</.button>',
+        ~s'<div value="Please log in from the element value">Please log in in the element text</div>',
+        ~s'"""'
+      ]
+
+      assert Enum.map(generated(lines), & &1.line) |> Enum.sort() ==
+               [
+                 "Please log in in the option text",
+                 "Please log in in the component text",
+                 "Please log in in the element text"
+               ]
+               |> Enum.sort()
+    end
+
     test "a keyword that merely ends in doc is copy, a doc: option is not, on one line or the next" do
       assert [%{line: "Please log in now"}] =
                generated([~s'opts = [my_doc: "Please log in now"]'])
