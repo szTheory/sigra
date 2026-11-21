@@ -86,7 +86,7 @@ defmodule Sigra.Test.Brand.CopyScan do
   # Known non-text input states render values as controls or data instead of
   # readable text. Missing and invalid type values use HTML's text default.
   @non_readable_input_types ~w(hidden password checkbox radio file image color range date datetime-local month week time number)
-  @direct_message_capture ~r/\A(?:(?:[A-Z][A-Za-z0-9_]*|__MODULE__)\.)*(?:put_flash|dgettext)[ \t\r\n]*\(/
+  @direct_message_capture ~r/\A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:put_flash|dgettext)[ \t\r\n]*\(/
 
   # The admin chrome shows a replica of the host's sign-in screen. Its copy is
   # the host's, so the glossary guard exempts it and so does this scanner.
