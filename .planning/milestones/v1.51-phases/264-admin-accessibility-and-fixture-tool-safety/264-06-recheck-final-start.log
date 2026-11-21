@@ -1,0 +1,1151 @@
+[36m==> sigra UAT environment bring-up[0m
+[36m==> Compose project: sigra-phase264-recheck-5d5b40c6ca3b[0m
+[36m==> Starting Postgres in Docker[0m
+ Network sigra-phase264-recheck-5d5b40c6ca3b_default Creating 
+ Network sigra-phase264-recheck-5d5b40c6ca3b_default Created 
+ Volume sigra-phase264-recheck-5d5b40c6ca3b_pgdata Creating 
+ Volume sigra-phase264-recheck-5d5b40c6ca3b_pgdata Created 
+ Container sigra-phase264-recheck-5d5b40c6ca3b-postgres-1 Creating 
+ Container sigra-phase264-recheck-5d5b40c6ca3b-postgres-1 Created 
+ Container sigra-phase264-recheck-5d5b40c6ca3b-postgres-1 Starting 
+ Container sigra-phase264-recheck-5d5b40c6ca3b-postgres-1 Started 
+[36m==> Waiting for Postgres to be ready[0m
+[32m    Postgres is ready[0m
+[36m==> Fetching deps for test/example[0m
+Error opening ETS file /Users/jon/.hex/cache.ets: :badfile
+[36m==> Creating + migrating database[0m
+
+00:03:32.503 [info] == Running 20260410125242 Example.Repo.Migrations.CreateSigraAuthTables.up/0 forward
+
+00:03:32.506 [info] execute "CREATE SCHEMA IF NOT EXISTS auth"
+
+00:03:32.507 [info] execute "CREATE EXTENSION IF NOT EXISTS citext"
+
+00:03:32.517 [info] create table auth.users
+
+00:03:32.521 [info] create index auth.users_email_active_index
+
+00:03:32.524 [info] create index auth.users_pending_email_index
+
+00:03:32.526 [info] create index auth.users_inserted_at_index
+
+00:03:32.529 [info] create table auth.user_tokens
+
+00:03:32.533 [info] create index auth.user_tokens_user_id_index
+
+00:03:32.534 [info] create index auth.user_tokens_context_token_index
+
+00:03:32.536 [info] create table auth.user_sessions
+
+00:03:32.540 [info] create index auth.user_sessions_hashed_token_index
+
+00:03:32.541 [info] create index auth.user_sessions_user_id_index
+
+00:03:32.543 [info] create index auth.user_sessions_user_id_type_index
+
+00:03:32.544 [info] create index auth.user_sessions_inserted_at_index
+
+00:03:32.545 [info] create index auth.user_sessions_last_active_at_index
+
+00:03:32.547 [info] create index auth.user_sessions_user_id_last_active_at_index
+
+00:03:32.549 [info] create table auth.user_mfa_credentials
+
+00:03:32.553 [info] create index auth.user_mfa_credentials_user_id_type_index
+
+00:03:32.555 [info] create table auth.user_backup_codes
+
+00:03:32.557 [info] create index auth.user_backup_codes_user_id_index
+
+00:03:32.559 [info] alter table auth.users
+
+00:03:32.561 [info] == Migrated 20260410125242 in 0.0s
+
+00:03:32.579 [info] == Running 20260410125243 Example.Repo.Migrations.AddActiveOrganizationIdToUserSessions.change/0 forward
+
+00:03:32.579 [info] alter table auth.user_sessions
+
+00:03:32.580 [info] == Migrated 20260410125243 in 0.0s
+
+00:03:32.584 [info] == Running 20260410125244 Example.Repo.Migrations.CreateAuditEvents.change/0 forward
+
+00:03:32.584 [info] create table auth.audit_events
+
+00:03:32.589 [info] create index auth.audit_events_actor_id_inserted_at_index
+
+00:03:32.591 [info] create index auth.audit_events_action_inserted_at_index
+
+00:03:32.592 [info] create index auth.audit_events_inserted_at_index
+
+00:03:32.593 [info] == Migrated 20260410125244 in 0.0s
+
+00:03:32.597 [info] == Running 20260410125245 Example.Repo.Migrations.CreateOrganizations.up/0 forward
+
+00:03:32.597 [info] create table auth.organizations
+
+00:03:32.600 [info] create index auth.organizations_slug_active_index
+
+00:03:32.602 [info] create table auth.organization_memberships
+
+00:03:32.604 [info] create index auth.organization_memberships_user_id_organization_id_index
+
+00:03:32.606 [info] create index auth.organization_memberships_organization_id_index
+
+00:03:32.609 [info] create table auth.organization_invitations
+
+00:03:32.612 [info] create index auth.organization_invitations_pending_index
+
+00:03:32.614 [info] create index auth.organization_invitations_hashed_token_index
+
+00:03:32.616 [info] == Migrated 20260410125245 in 0.0s
+
+00:03:32.620 [info] == Running 20260410125246 Example.Repo.Migrations.AlterAuditEventsAddOrgColumns.up/0 forward
+
+00:03:32.620 [info] alter table auth.audit_events
+
+00:03:32.623 [info] create index auth.audit_events_organization_id_inserted_at_index
+
+00:03:32.626 [info] == Migrated 20260410125246 in 0.0s
+
+00:03:32.629 [info] == Running 20260413120000 Example.Repo.Migrations.CreateOrganizationSlugAliases.up/0 forward
+
+00:03:32.629 [info] create table auth.organization_slug_aliases
+
+00:03:32.632 [info] create index auth.organization_slug_aliases_organization_id_index
+
+00:03:32.634 [info] create index auth.organization_slug_aliases_old_slug_active_idx
+
+00:03:32.635 [info] == Migrated 20260413120000 in 0.0s
+
+00:03:32.638 [info] == Running 20260414000000 Example.Repo.Migrations.AddRevokedByIdToOrganizationInvitations.change/0 forward
+
+00:03:32.638 [info] alter table auth.organization_invitations
+
+00:03:32.639 [info] == Migrated 20260414000000 in 0.0s
+
+00:03:32.642 [info] == Running 20260415000001 Example.Repo.Migrations.AddOwnerUserIdAndPersonalToOrganizations.change/0 forward
+
+00:03:32.642 [info] alter table auth.organizations
+
+00:03:32.644 [info] create index auth.organizations_owner_user_id_index
+
+00:03:32.646 [info] create index auth.organizations_personal_owner_unique_index
+
+00:03:32.647 [info] == Migrated 20260415000001 in 0.0s
+
+00:03:32.649 [info] == Running 20260415000002 Example.Repo.Migrations.CreateUserPasskeys.change/0 forward
+
+00:03:32.650 [info] create table auth.user_passkeys
+
+00:03:32.653 [info] create index auth.user_passkeys_user_id_index
+
+00:03:32.655 [info] create index auth.user_passkeys_credential_id_index
+
+00:03:32.656 [info] == Migrated 20260415000002 in 0.0s
+
+00:03:32.659 [info] == Running 20260416193000 Example.Repo.Migrations.AddDisplayNameToUsers.change/0 forward
+
+00:03:32.659 [info] alter table auth.users
+
+00:03:32.660 [info] create index auth.users_display_name_index
+
+00:03:32.662 [info] == Migrated 20260416193000 in 0.0s
+
+00:03:32.665 [info] == Running 20260525010000 Example.Repo.Migrations.CreateEnterpriseConnections.change/0 forward
+
+00:03:32.665 [info] create table auth.enterprise_connections
+
+00:03:32.669 [info] create index auth.enterprise_connections_organization_id_index
+
+00:03:32.671 [info] create index auth.enterprise_connections_active_display_name_index
+
+00:03:32.673 [info] == Migrated 20260525010000 in 0.0s
+
+00:03:32.677 [info] == Running 20260526043000 Example.Repo.Migrations.CreateOrganizationAuthPolicies.change/0 forward
+
+00:03:32.678 [info] create table auth.organization_auth_policies
+
+00:03:32.680 [info] create index auth.organization_auth_policies_organization_id_index
+
+00:03:32.682 [info] create table auth.organization_auth_policy_exemptions
+
+00:03:32.684 [info] create index auth.organization_auth_policy_exemptions_organization_id_index
+
+00:03:32.686 [info] create index auth.organization_auth_policy_exemptions_organization_id_user_id_index
+
+00:03:32.688 [info] identifier "organization_auth_policy_exemptions_organization_id_user_id_index" will be truncated to "organization_auth_policy_exemptions_organization_id_user_id_ind"
+
+00:03:32.688 [info] == Migrated 20260526043000 in 0.0s
+
+00:03:32.695 [info] == Running 20260528152137 ThreadlineAuditSchema.up/0 forward
+
+00:03:32.695 [info] execute "CREATE TABLE IF NOT EXISTS audit_transactions (\n  id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),\n  txid        bigint      NOT NULL UNIQUE,\n  occurred_at timestamptz NOT NULL DEFAULT now(),\n  source      text,\n  meta        jsonb\n)\n"
+
+00:03:32.700 [info] execute "CREATE INDEX IF NOT EXISTS audit_transactions_txid_idx ON audit_transactions (txid)"
+
+00:03:32.701 [info] execute "CREATE TABLE IF NOT EXISTS audit_changes (\n  id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),\n  transaction_id uuid        NOT NULL REFERENCES audit_transactions(id) ON DELETE CASCADE,\n  table_schema   text        NOT NULL,\n  table_name     text        NOT NULL,\n  table_pk       jsonb       NOT NULL,\n  op             text        NOT NULL CHECK (op IN ('insert', 'update', 'delete')),\n  data_after     jsonb,\n  changed_fields text[],\n  changed_from     jsonb,\n  captured_at    timestamptz NOT NULL DEFAULT now()\n)\n"
+
+00:03:32.706 [info] execute "CREATE INDEX IF NOT EXISTS audit_changes_transaction_id_idx ON audit_changes (transaction_id)"
+
+00:03:32.708 [info] execute "CREATE INDEX IF NOT EXISTS audit_changes_table_name_idx ON audit_changes (table_name)"
+
+00:03:32.711 [info] execute "CREATE INDEX IF NOT EXISTS audit_changes_captured_at_idx ON audit_changes (captured_at)"
+
+00:03:32.713 [info] execute "CREATE OR REPLACE FUNCTION threadline_capture_changes()\nRETURNS TRIGGER\nLANGUAGE plpgsql\nAS $threadline_trigger$\nDECLARE\n  v_txid           bigint;\n  v_tx_id          uuid;\n  v_data_after     jsonb;\n  v_table_pk       jsonb;\n  v_changed_fields text[];\nBEGIN\n  v_txid := txid_current();\n\n  -- Upsert the audit_transactions row keyed on the PostgreSQL transaction ID.\n  -- ON CONFLICT DO NOTHING is idempotent: multiple writes in the same transaction\n  -- reuse the existing row. This is PgBouncer-safe because txid_current() is\n  -- transaction-scoped, not session-scoped.\n  INSERT INTO audit_transactions (id, txid, occurred_at, actor_ref)\n  VALUES (\n    gen_random_uuid(),\n    v_txid,\n    clock_timestamp(),\n    NULLIF(current_setting('threadline.actor_ref', true), '')::jsonb\n  )\n  ON CONFLICT (txid) DO NOTHING;\n\n  SELECT id INTO v_tx_id\n  FROM audit_transactions\n  WHERE txid = v_txid;\n\n\n  IF TG_OP = 'DELETE' THEN\n    v_table_pk       := jsonb_build_object('id', (to_jsonb(OLD) ->> 'id'));\n    v_data_after     := NULL;\n    v_changed_fields := NULL;\n\n  ELSIF TG_OP = 'INSERT' THEN\n    v_table_pk       := jsonb_build_object('id', (to_jsonb(NEW) ->> 'id'));\n    v_data_after     := to_jsonb(NEW);\n    v_changed_fields := NULL;\n\n  ELSE\n    -- UPDATE: capture changed field names\n    v_table_pk   := jsonb_build_object('id', (to_jsonb(NEW) ->> 'id'));\n    v_data_after := to_jsonb(NEW);\n\n    SELECT array_agg(n.key ORDER BY n.key)\n    INTO   v_changed_fields\n    FROM   jsonb_each(to_jsonb(NEW)) AS n\n    JOIN   jsonb_each(to_jsonb(OLD)) AS o ON n.key = o.key\n    WHERE  n.value IS DISTINCT FROM o.value;\n  END IF;\n\n  INSERT INTO audit_changes (\n    id, transaction_id, table_schema, table_name,\n    table_pk, op, data_after, changed_fields, changed_from, captured_at\n  ) VALUES (\n    gen_random_uuid(), v_tx_id, TG_TABLE_SCHEMA, TG_TABLE_NAME,\n    v_table_pk, lower(TG_OP), v_data_after, v_changed_fields, NULL::jsonb, clock_timestamp()\n  );\n\n\n  IF TG_OP = 'DELETE' THEN\n    RETURN OLD;\n  END IF;\n  RETURN NEW;\nEND;\n$threadline_trigger$\n"
+
+00:03:32.715 [info] == Migrated 20260528152137 in 0.0s
+
+00:03:32.721 [info] == Running 20260528152138 ThreadlineSemanticsMigration.up/0 forward
+
+00:03:32.721 [info] execute "CREATE TABLE IF NOT EXISTS audit_actions (\n  id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),\n  name           text        NOT NULL,\n  actor_ref      jsonb       NOT NULL,\n  status         text        NOT NULL CHECK (status IN ('ok', 'error')),\n  verb           text,\n  category       text,\n  reason         text,\n  comment        text,\n  correlation_id text,\n  request_id     text,\n  job_id         text,\n  inserted_at    timestamptz NOT NULL DEFAULT now()\n)\n"
+
+00:03:32.725 [info] execute "CREATE INDEX IF NOT EXISTS audit_actions_actor_ref_idx\n  ON audit_actions USING GIN (actor_ref)\n"
+
+00:03:32.726 [info] execute "CREATE INDEX IF NOT EXISTS audit_actions_inserted_at_idx\n  ON audit_actions (inserted_at)\n"
+
+00:03:32.728 [info] execute "CREATE INDEX IF NOT EXISTS audit_actions_name_idx\n  ON audit_actions (name)\n"
+
+00:03:32.730 [info] execute "ALTER TABLE audit_transactions\n  ADD COLUMN IF NOT EXISTS actor_ref jsonb,\n  ADD COLUMN IF NOT EXISTS action_id uuid REFERENCES audit_actions(id) ON DELETE SET NULL\n"
+
+00:03:32.731 [info] == Migrated 20260528152138 in 0.0s
+
+00:03:32.734 [info] == Running 20260528152139 ThreadlineGovernanceSchema.up/0 forward
+
+00:03:32.734 [info] execute "CREATE TABLE IF NOT EXISTS threadline_export_jobs (\n  id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),\n  status         text        NOT NULL,\n  query_params   jsonb       NOT NULL,\n  actor_ref      jsonb,\n  file_path      text,\n  error_message  text,\n  started_at     timestamptz,\n  completed_at   timestamptz,\n  expires_at     timestamptz,\n  inserted_at    timestamptz NOT NULL DEFAULT now(),\n  updated_at     timestamptz NOT NULL DEFAULT now()\n)\n"
+
+00:03:32.737 [info] execute "CREATE TABLE IF NOT EXISTS threadline_retention_runs (\n  id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),\n  status         text        NOT NULL,\n  deleted_count  integer,\n  duration_ms    integer,\n  error_message  text,\n  started_at     timestamptz,\n  completed_at   timestamptz,\n  inserted_at    timestamptz NOT NULL DEFAULT now(),\n  updated_at     timestamptz NOT NULL DEFAULT now()\n)\n"
+
+00:03:32.740 [info] execute "CREATE TABLE IF NOT EXISTS threadline_saved_views (\n  id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),\n  name           text        NOT NULL,\n  actor_ref      jsonb       NOT NULL,\n  filters        jsonb       NOT NULL,\n  inserted_at    timestamptz NOT NULL DEFAULT now(),\n  updated_at     timestamptz NOT NULL DEFAULT now()\n)\n"
+
+00:03:32.744 [info] execute "CREATE TABLE IF NOT EXISTS threadline_evidence_records (\n  id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),\n  subject        text        NOT NULL,\n  subject_ref    jsonb       NOT NULL,\n  summary_status text        NOT NULL,\n  recorded_at    timestamptz NOT NULL,\n  actor_ref      jsonb,\n  provenance     jsonb       NOT NULL DEFAULT '{}'::jsonb,\n  detail         jsonb       NOT NULL DEFAULT '{}'::jsonb,\n  schema_version integer     NOT NULL DEFAULT 1,\n  inserted_at    timestamptz NOT NULL DEFAULT now()\n)\n"
+
+00:03:32.747 [info] execute "CREATE INDEX IF NOT EXISTS threadline_evidence_records_subject_idx\n  ON threadline_evidence_records (subject)\n"
+
+00:03:32.748 [info] execute "CREATE INDEX IF NOT EXISTS threadline_evidence_records_recorded_at_idx\n  ON threadline_evidence_records (recorded_at)\n"
+
+00:03:32.749 [info] execute "CREATE INDEX IF NOT EXISTS threadline_evidence_records_subject_ref_idx\n  ON threadline_evidence_records\n  USING gin (subject_ref)\n"
+
+00:03:32.750 [info] == Migrated 20260528152139 in 0.0s
+
+00:03:32.752 [info] == Running 20260529000000 Example.Repo.Migrations.CreateUserIdentities.change/0 forward
+
+00:03:32.753 [info] create table if not exists auth.user_identities
+
+00:03:32.756 [info] create index if not exists auth.user_identities_user_id_provider_index
+
+00:03:32.758 [info] create index if not exists auth.user_identities_provider_provider_uid_index
+
+00:03:32.760 [info] create index if not exists auth.user_identities_user_id_index
+
+00:03:32.761 [info] == Migrated 20260529000000 in 0.0s
+
+00:03:32.763 [info] == Running 20260607000000 Example.Repo.Migrations.CreateSigraBrandProfiles.up/0 forward
+
+00:03:32.764 [info] execute "CREATE SCHEMA IF NOT EXISTS auth"
+
+00:03:32.764 [info] schema "auth" already exists, skipping
+
+00:03:32.764 [info] create table auth.sigra_brand_profiles
+
+00:03:32.768 [info] create index auth.sigra_brand_profiles_scope_index
+
+00:03:32.771 [info] == Migrated 20260607000000 in 0.0s
+
+00:03:32.773 [info] == Running 20260623000000 Example.Repo.Migrations.AddObanJobsTable.up/0 forward
+
+00:03:32.783 [info] execute "DO $$\nBEGIN\nIF NOT EXISTS (SELECT 1 FROM pg_type\n               WHERE typname = 'oban_job_state'\n                 AND typnamespace = 'public'::regnamespace::oid) THEN\n    CREATE TYPE \"public\".oban_job_state AS ENUM (\n      'available',\n      'suspended',\n      'scheduled',\n      'executing',\n      'retryable',\n      'completed',\n      'discarded',\n      'cancelled'\n    );\n  END IF;\nEND$$;\n"
+
+00:03:32.785 [info] create table if not exists public.oban_jobs
+
+00:03:32.789 [info] create index if not exists public.oban_jobs_queue_index
+
+00:03:32.791 [info] create index if not exists public.oban_jobs_state_index
+
+00:03:32.793 [info] create index if not exists public.oban_jobs_scheduled_at_index
+
+00:03:32.795 [info] execute "CREATE OR REPLACE FUNCTION \"public\".oban_jobs_notify() RETURNS trigger AS $$\nDECLARE\n  channel text;\n  notice json;\nBEGIN\n  IF (TG_OP = 'INSERT') THEN\n    channel = 'public.oban_insert';\n    notice = json_build_object('queue', NEW.queue, 'state', NEW.state);\n\n    -- No point triggering for a job that isn't scheduled to run now\n    IF NEW.scheduled_at IS NOT NULL AND NEW.scheduled_at > now() AT TIME ZONE 'utc' THEN\n      RETURN null;\n    END IF;\n  ELSE\n    channel = 'public.oban_update';\n    notice = json_build_object('queue', NEW.queue, 'new_state', NEW.state, 'old_state', OLD.state);\n  END IF;\n\n  PERFORM pg_notify(channel, notice::text);\n\n  RETURN NULL;\nEND;\n$$ LANGUAGE plpgsql;\n"
+
+00:03:32.796 [info] execute "DROP TRIGGER IF EXISTS oban_notify ON \"public\".oban_jobs"
+
+00:03:32.796 [info] trigger "oban_notify" for relation "public.oban_jobs" does not exist, skipping
+
+00:03:32.797 [info] execute "CREATE TRIGGER oban_notify\nAFTER INSERT OR UPDATE OF state ON \"public\".oban_jobs\nFOR EACH ROW EXECUTE PROCEDURE \"public\".oban_jobs_notify();\n"
+
+00:03:32.797 [info] drop index if exists public.oban_jobs_scheduled_at_index
+
+00:03:32.798 [info] create index public.oban_jobs_scheduled_at_index
+
+00:03:32.800 [info] create check constraint worker_length on table public.oban_jobs
+
+00:03:32.801 [info] create check constraint queue_length on table public.oban_jobs
+
+00:03:32.802 [info] execute "CREATE OR REPLACE FUNCTION \"public\".oban_wrap_id(value bigint) RETURNS int AS $$\nBEGIN\n  RETURN (CASE WHEN value > 2147483647 THEN mod(value, 2147483647) ELSE value END)::int;\nEND;\n$$ LANGUAGE plpgsql IMMUTABLE;\n"
+
+00:03:32.803 [info] alter table public.oban_jobs
+
+00:03:32.803 [info] execute "DROP FUNCTION IF EXISTS \"public\".oban_wrap_id(value bigint)"
+
+00:03:32.805 [info] drop index if exists public.oban_jobs_scheduled_at_index
+
+00:03:32.806 [info] drop index if exists public.oban_jobs_queue_index
+
+00:03:32.806 [info] drop index if exists public.oban_jobs_state_index
+
+00:03:32.807 [info] create index if not exists public.oban_jobs_queue_state_scheduled_at_id_index
+
+00:03:32.809 [info] create index if not exists public.oban_jobs_attempted_at_id_index
+
+00:03:32.811 [info] alter table public.oban_jobs
+
+00:03:32.812 [info] alter table public.oban_jobs
+
+00:03:32.813 [info] drop index if exists public.oban_jobs_queue_state_scheduled_at_id_index
+
+00:03:32.813 [info] create index if not exists public.oban_jobs_state_queue_priority_scheduled_at_id_index
+
+00:03:32.815 [info] execute "CREATE OR REPLACE FUNCTION \"public\".oban_jobs_notify() RETURNS trigger AS $$\nDECLARE\n  channel text;\n  notice json;\nBEGIN\n  IF NEW.state = 'available' THEN\n    channel = 'public.oban_insert';\n    notice = json_build_object('queue', NEW.queue);\n\n    PERFORM pg_notify(channel, notice::text);\n  END IF;\n\n  RETURN NULL;\nEND;\n$$ LANGUAGE plpgsql;\n"
+
+00:03:32.816 [info] execute "DROP TRIGGER IF EXISTS oban_notify ON \"public\".oban_jobs"
+
+00:03:32.816 [info] execute "CREATE TRIGGER oban_notify\nAFTER INSERT ON \"public\".oban_jobs\nFOR EACH ROW EXECUTE PROCEDURE \"public\".oban_jobs_notify();\n"
+
+00:03:32.817 [info] alter table public.oban_jobs
+
+00:03:32.818 [info] execute "ALTER TYPE \"public\".oban_job_state ADD VALUE IF NOT EXISTS 'cancelled'"
+
+00:03:32.819 [info] enum label "cancelled" already exists, skipping
+
+00:03:32.819 [info] create index if not exists public.oban_jobs_state_queue_priority_scheduled_at_id_index
+
+00:03:32.819 [info] relation "oban_jobs_state_queue_priority_scheduled_at_id_index" already exists, skipping
+
+00:03:32.819 [info] alter table public.oban_jobs
+
+00:03:32.821 [info] create check constraint priority_range on table public.oban_jobs
+
+00:03:32.822 [info] create check constraint positive_max_attempts on table public.oban_jobs
+
+00:03:32.822 [info] create check constraint attempt_range on table public.oban_jobs
+
+00:03:32.823 [info] drop index if exists public.oban_jobs_args_vector
+
+00:03:32.823 [info] index "oban_jobs_args_vector" does not exist, skipping
+
+00:03:32.823 [info] drop index if exists public.oban_jobs_worker_gist
+
+00:03:32.824 [info] index "oban_jobs_worker_gist" does not exist, skipping
+
+00:03:32.824 [info] drop index if exists public.oban_jobs_attempted_at_id_index
+
+00:03:32.825 [info] create index if not exists public.oban_jobs_args_index
+
+00:03:32.826 [info] create index if not exists public.oban_jobs_meta_index
+
+00:03:32.827 [info] create table if not exists public.oban_peers
+
+00:03:32.829 [info] execute "ALTER TABLE \"public\".oban_peers SET UNLOGGED"
+
+00:03:32.832 [info] drop constraint priority_range from table public.oban_jobs
+
+00:03:32.832 [info] create check constraint non_negative_priority on table public.oban_jobs
+
+00:03:32.833 [info] execute "DROP TRIGGER IF EXISTS oban_notify ON \"public\".oban_jobs"
+
+00:03:32.836 [info] execute "DROP FUNCTION IF EXISTS \"public\".oban_jobs_notify()"
+
+00:03:32.836 [info] execute "COMMENT ON TABLE \"public\".oban_jobs IS '12'"
+
+00:03:32.837 [info] == Migrated 20260623000000 in 0.0s
+[36m==> Seeding demo personas[0m
+[debug] QUERY OK source="users" db=0.8ms decode=0.6ms queue=15.7ms idle=0.0ms
+SELECT count(*) FROM "auth"."users" AS u0 WHERE (u0."email" LIKE 'loadtest-%') []
+[90m↳ Example.Demo.Seeds.seed_bulk_users/0, at: lib/example/demo/seeds.ex:117[0m
+[debug] QUERY OK db=0.5ms idle=12.6ms
+begin []
+[90m↳ Example.Demo.Seeds.seed_bulk_users/0, at: lib/example/demo/seeds.ex:124[0m
+[debug] QUERY OK source="users" db=1.0ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-01-3e74a1a309cb5ee27f33e64bf5952fa6@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=2.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-01-3e74a1a309cb5ee27f33e64bf5952fa6@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$Ry6qlUgb7h9uRarW/rF1PA$ybm5R+2J4GcWZUik0nJAzwb2KxwRg8oQjwsK9cXZQaA", "Load Test User 01 Very Long Display Name bulk-1-c87373d7", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "c994eeef-65bb-4415-89cf-856e15bd9e71"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.6ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "c994eeef-65bb-4415-89cf-856e15bd9e71"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.6ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-02-5f66d26329186074f2795433a3b023f4@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.6ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-02-5f66d26329186074f2795433a3b023f4@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$DhEujZ23YOgPe/kf8WiPTw$WxhMYzxLLwa/cOaBqUB8j9Vx8nXDQXYWHKr+GvimuaI", "Load Test User 02 Very Long Display Name bulk-2-f732d8a5", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "157c2160-0a81-4f08-8166-33457fd31360"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "157c2160-0a81-4f08-8166-33457fd31360"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-03-f6eda579f7bacd1481036834ff39955e@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-03-f6eda579f7bacd1481036834ff39955e@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$D8nlVOlrqRhvLiFPF+OJ7Q$2tdhWy51euYPaksY1SbGEFoXa3Myvgam7j5RDnQC9Js", "Load Test User 03 Very Long Display Name bulk-3-493512ba", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "8e82ee50-bd15-4aa7-845e-83fdd4b859e3"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "8e82ee50-bd15-4aa7-845e-83fdd4b859e3"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-04-877d83e1a1f4dcf83307a9ea46a6390b@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-04-877d83e1a1f4dcf83307a9ea46a6390b@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$sWOViI4Rva5tuc15+Rg3JA$m27iQe20589yaVqno7yn6stGVVMHeFim2mXxEZbf170", "Load Test User 04 Very Long Display Name bulk-4-441d8c34", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "37c77961-c8bd-4a16-8f91-cf3624668516"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "37c77961-c8bd-4a16-8f91-cf3624668516"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-05-3b607975cd9d58ea04f2884e9e126ec5@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-05-3b607975cd9d58ea04f2884e9e126ec5@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$IKholcF8y/tExJbyibGj9w$7HywynL3yIaKRQmfU9DEeniVapKIVzp6/0+naxx/VAk", "Load Test User 05 Very Long Display Name bulk-5-defd8725", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "5ed30f63-531a-4d56-bea7-652cfb3cd76d"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "5ed30f63-531a-4d56-bea7-652cfb3cd76d"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-06-a42508c571b590ee5e3012d06a7c00fd@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-06-a42508c571b590ee5e3012d06a7c00fd@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$qBZAWmO+JPvFaQnpp6VInA$chXeCQhNTyQJmEVp8baB4R2n/l1OllPb8zq1mB0Vll0", "Load Test User 06 Very Long Display Name bulk-6-b3f44b64", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "27ecfba4-94e6-4d8e-b498-d48cc6eb7697"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=1.6ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "27ecfba4-94e6-4d8e-b498-d48cc6eb7697"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-07-1c137da2b63f1466b6a8e3218c538970@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-07-1c137da2b63f1466b6a8e3218c538970@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$vDmJUt6U/HYJUdlWoLbntg$aTDGklBqy3+MNRV+NhEal2Dv4MT4uhhmukpjD+tmwsk", "Load Test User 07 Very Long Display Name bulk-7-3636e71e", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "dcc35ec6-4d3f-40fd-89b7-1cb89dc3a192"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "dcc35ec6-4d3f-40fd-89b7-1cb89dc3a192"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-08-edcc3de78651dc45ecad74e1e264a70c@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-08-edcc3de78651dc45ecad74e1e264a70c@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$DMghpVYvFCa2eKObUzwlHw$U0Ok409pdZ3q/SZtc9s3PTPCNbCDYxi1xMKYKlO0F8U", "Load Test User 08 Very Long Display Name bulk-8-a241912b", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "3d62c727-44a8-491d-9297-a7b128e24a23"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=1.7ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "3d62c727-44a8-491d-9297-a7b128e24a23"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-09-f0e7ab9856753bba9930a2350b7054f1@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-09-f0e7ab9856753bba9930a2350b7054f1@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$kriNY30ieASdn7wKy3blfQ$S+15PJRd270KeEMR9p9K+0RVgLa4rsLdGKbx8pn5/00", "Load Test User 09 Very Long Display Name bulk-9-49fe6c23", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "e42a973c-1a81-4d91-bad8-1c7e82c47ef0"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "e42a973c-1a81-4d91-bad8-1c7e82c47ef0"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-10-1d4b3e9842ebb9e8137805c9f1e2e84b@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-10-1d4b3e9842ebb9e8137805c9f1e2e84b@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$bugHWyQ9Ksq/dWXrDgr49w$4huI8rKILZE1Ly6+SjtESX7VDUnPlcRbggi4WnzNoHo", "Load Test User 10 Very Long Display Name bulk-10-8453bf8b", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "7b067f4f-4db0-45ad-b1eb-ab918ee54b38"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "7b067f4f-4db0-45ad-b1eb-ab918ee54b38"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-11-4c3a3a75d533cf22ca906b20fc6a9c2b@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-11-4c3a3a75d533cf22ca906b20fc6a9c2b@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$xEbR8f+oeRFX0+tFfp4Eeg$Zw7CIuYBI3cOkXTwmcRA14/gFUP/FP5RXhAW5ys2egM", "Load Test User 11 Very Long Display Name bulk-11-4aff7904", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "dc307806-c9b4-47a5-a03d-27dae9700a29"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "dc307806-c9b4-47a5-a03d-27dae9700a29"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-12-55590d846e85e7d4c8d8b25b2dd01f27@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.7ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-12-55590d846e85e7d4c8d8b25b2dd01f27@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$TidGI12RDVTNOIP+BI5PhQ$7RWCTbDyiz1QCoDar0hhgsAfCduk8wCjs+CyBWFaY00", "Load Test User 12 Very Long Display Name bulk-12-6c10c306", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "029794d3-7d85-46c0-98ae-9a21c2a08ebe"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "029794d3-7d85-46c0-98ae-9a21c2a08ebe"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-13-00f953a253918d756be984ba91974546@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-13-00f953a253918d756be984ba91974546@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$gXNpCarePsBd1aCmBALokw$Pb8TBR/Iph71o3u83LFHQrjOBQ2h5lixfU6YrpHLK18", "Load Test User 13 Very Long Display Name bulk-13-cf23a294", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "9183e061-e458-4ae6-bf21-4431462ade0d"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "9183e061-e458-4ae6-bf21-4431462ade0d"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-14-572c08d51909b9c471254c68a3fdc67c@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-14-572c08d51909b9c471254c68a3fdc67c@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$4lf/OWELuZJGgSB6C99z8w$o3xC6q4guWnqc2xpf+TggMKfgf14hfNNZAtCwOxFEK0", "Load Test User 14 Very Long Display Name bulk-14-b67cf400", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "7dd7bf5b-8cda-4830-af2d-35055697b87a"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "7dd7bf5b-8cda-4830-af2d-35055697b87a"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-15-3051e976695b31af73591cded1bab73f@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-15-3051e976695b31af73591cded1bab73f@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$7Kzkfz3mSbH3NuG8rpH2hA$coG1ZNSgW0QIiqTnrSYXP2DZb/M+XnFLvzoNmwXpyXw", "Load Test User 15 Very Long Display Name bulk-15-3f3f0167", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "2900bdab-2f80-44bc-a3af-2aee458953a5"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "2900bdab-2f80-44bc-a3af-2aee458953a5"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-16-488ea2648ff83c37fe53cc7832152555@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-16-488ea2648ff83c37fe53cc7832152555@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$8Uk30/aBlyuX3yNG7NJZRg$G7CVObiZ3vR4teu93IUMTqOqetLMN0tVZSxiM5cGuB0", "Load Test User 16 Very Long Display Name bulk-16-e54653be", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "adc2fdb0-f9d9-4065-8430-ec5b35299358"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "adc2fdb0-f9d9-4065-8430-ec5b35299358"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-17-390bbc5f634e609140dca2b12048a5b3@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-17-390bbc5f634e609140dca2b12048a5b3@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$4MAM/3Qxv8d0kT5YhkYI0Q$hGkolczhej+3DVyc6typuwJJSqwvrQTEPQjqFum4b0I", "Load Test User 17 Very Long Display Name bulk-17-58946f9b", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "fa4dc040-c064-45b5-8b5a-badf276ba168"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "fa4dc040-c064-45b5-8b5a-badf276ba168"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.9ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-18-026ba0c0533a6f596edeb42d998c86dd@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.7ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-18-026ba0c0533a6f596edeb42d998c86dd@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$AjCFWmlkfqBbA65Vg7bU+g$3zOfTjFuFUFBwoWjluiHWWqRpIZjSPx3oantnIvzl8k", "Load Test User 18 Very Long Display Name bulk-18-f0dcfb7b", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "4cbd7ef1-1495-4899-964a-d75ac87921d5"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "4cbd7ef1-1495-4899-964a-d75ac87921d5"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-19-7e89e9d15a241f37218300430e6b356e@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-19-7e89e9d15a241f37218300430e6b356e@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$XtJjCJ5+tg1OiP8uQxWS5w$EAFDwFxrmYZD8wg1fCrlBO/EbdLJ1X/e381o5PXCLSQ", "Load Test User 19 Very Long Display Name bulk-19-b5d7c5d1", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "13237a23-ef6c-49ce-be31-84ef292c8d86"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "13237a23-ef6c-49ce-be31-84ef292c8d86"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-20-7e46a96c2dd44e6aa050f2069991cbbc@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-20-7e46a96c2dd44e6aa050f2069991cbbc@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$tIVYb5546YnwnLDeFMX9sw$WFQqB7xCkCbCsPFg5htpuxqnBb8Fcf220IrWmBz4Aho", "Load Test User 20 Very Long Display Name bulk-20-5252179d", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "c9dcf9ec-7d31-4272-8644-bbbaefe1ae34"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "c9dcf9ec-7d31-4272-8644-bbbaefe1ae34"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-21-089f4e786781d4301a8009e091125306@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.6ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-21-089f4e786781d4301a8009e091125306@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$jhswylh+TUVON1e4KsMOgg$a+TjrQOC63uGzeRQ3rid/r5FnBnrPTQb/a3FZOK/16E", "Load Test User 21 Very Long Display Name bulk-21-f9224484", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "c5d07b2d-58fd-403d-a59d-24465b1d0e59"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "c5d07b2d-58fd-403d-a59d-24465b1d0e59"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-22-0bb24370baabd313e8a9eb946f94d45b@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-22-0bb24370baabd313e8a9eb946f94d45b@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$V5oS/UTlZDctplwOcJheSQ$RWMJgIhoA42qpj198kt1ewW0mMXDmiq/ctyr96Sf7eA", "Load Test User 22 Very Long Display Name bulk-22-2f52d47d", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "78006a3b-97eb-45d7-acbf-9c24468c8d68"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=1.2ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "78006a3b-97eb-45d7-acbf-9c24468c8d68"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-23-c6017f9662cac029d0139f440fed85f9@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-23-c6017f9662cac029d0139f440fed85f9@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$ZhANm4sFppzFsiA2y2iCQQ$ygrpaLneKRYx+Uw8KOl/w1DSJ0CPeIyrNvMoXXNwbKM", "Load Test User 23 Very Long Display Name bulk-23-423b762b", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "fa848d72-9485-4017-a42b-a80097f4252a"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "fa848d72-9485-4017-a42b-a80097f4252a"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-24-2dcb272906019e2a99599c95a742c65a@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-24-2dcb272906019e2a99599c95a742c65a@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$9mgixq9UKecFQNZzeDW5Mg$bxmJmYeMQBiIJkGlH8Kgesm4dHZYMs2mLbEalkGPo9M", "Load Test User 24 Very Long Display Name bulk-24-c039ae17", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "c5fd2a08-a800-4159-b1a9-d68bb0fe699a"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "c5fd2a08-a800-4159-b1a9-d68bb0fe699a"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-25-b2c34648dc6b936f4ae7b418bd13dfc4@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-25-b2c34648dc6b936f4ae7b418bd13dfc4@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$aAHu29ndIOr1ueOz/dEfdw$5+KkQ9lLrJv69o9QS+AIZ48Yn9ravEwhFZ5X48nAwfg", "Load Test User 25 Very Long Display Name bulk-25-6203a666", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "a466c7f2-b188-4c0d-8c4d-7299f64acdfd"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "a466c7f2-b188-4c0d-8c4d-7299f64acdfd"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-26-126fb1ace2b10b5b5d06a7eed3b6f08a@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-26-126fb1ace2b10b5b5d06a7eed3b6f08a@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$uwmogqpsJthjaUb++tzCgw$tjDEz7iNbb9/yxrO2ExwpA4tzACKiYLq4CjiqltEmj8", "Load Test User 26 Very Long Display Name bulk-26-00b8de14", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "e33467ae-7bef-4183-8851-bdd3ad53b4fc"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "e33467ae-7bef-4183-8851-bdd3ad53b4fc"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-27-403ab9be8b629e330ac96a7376a09198@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-27-403ab9be8b629e330ac96a7376a09198@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$Qn/wkSQu6G5nENQsQWX2tg$e3Cal8UhZKEFqbiw74/2vbUYjf6oLeuNJFeHeFWziQI", "Load Test User 27 Very Long Display Name bulk-27-38d80188", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "112e846e-e0a6-4409-9664-54a306e231de"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "112e846e-e0a6-4409-9664-54a306e231de"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-28-6d2ac485600c7f772a8c43fad85bd0e1@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-28-6d2ac485600c7f772a8c43fad85bd0e1@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$SAMEWfUqsp+MjYT22tM8ng$j22uEOABIkpQzGT8gXloLxst8J0hCS7isPrQLXZ4LGQ", "Load Test User 28 Very Long Display Name bulk-28-ccece0a3", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "1f1eef89-c0af-4fda-bd9e-d88c65135ce3"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "1f1eef89-c0af-4fda-bd9e-d88c65135ce3"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-29-38d8ddd10bd50a0ca1076223615cd81e@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-29-38d8ddd10bd50a0ca1076223615cd81e@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$j3jtyPBsjWy6HzG+oOombw$RheiyyFaSQ0VynaSga257Z+WQvZT/PaRaZFDPnqMHMo", "Load Test User 29 Very Long Display Name bulk-29-96ce3877", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "b97d162f-7e3f-4c76-9219-64cf392ad9cc"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "b97d162f-7e3f-4c76-9219-64cf392ad9cc"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-30-f53993728c22c0c00426eee4a15adbc7@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-30-f53993728c22c0c00426eee4a15adbc7@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$krKDvFPLOo/0XzYgB6moFQ$icNsFESVAosDg+IPWu2h1kuhCPYqEjUBDiHxvgaQqcQ", "Load Test User 30 Very Long Display Name bulk-30-153780a5", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "f996e545-ce2a-4af7-8c07-e0e7ebc1bd1c"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "f996e545-ce2a-4af7-8c07-e0e7ebc1bd1c"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-31-381e3883288547540a0163f49ae0fbad@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-31-381e3883288547540a0163f49ae0fbad@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$g4fODOt/eaemjqLZlcA4cg$q7yAbOfdMnzc4in8jqRRmE1LcbkBALgXXoHVR2FHQc8", "Load Test User 31 Very Long Display Name bulk-31-e04536c3", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "66330550-9968-43d5-ac02-f528c3a36edf"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.5ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "66330550-9968-43d5-ac02-f528c3a36edf"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-32-a72681954389c865c6e505f7c1419b01@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-32-a72681954389c865c6e505f7c1419b01@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$srL3kosEmEJwEnbmq2QPBg$cN0Eh9hQQDPxk24X2FSvmm4mp9UVTmO/KRPEO1qNQBI", "Load Test User 32 Very Long Display Name bulk-32-3ac79ca8", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "208130ab-4dac-4efb-9930-6f44e050e340"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "208130ab-4dac-4efb-9930-6f44e050e340"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=1.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-33-ec53dc99b3505c27066510a0b31aacbe@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-33-ec53dc99b3505c27066510a0b31aacbe@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$Vo6cIj++qVm2lwJTlfELFw$C45jUatXW+C2RyyjThgjuLx8Ha44bb+hkRTC8y3xTaw", "Load Test User 33 Very Long Display Name bulk-33-e76098e4", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "de064105-21a9-4d76-8d13-f7a5fa1a8c9e"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "de064105-21a9-4d76-8d13-f7a5fa1a8c9e"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-34-f0573ebac67a1c404130d326706baaec@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-34-f0573ebac67a1c404130d326706baaec@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$VrybgrEwDo5AyAT2SoOq3A$Dpk0+txvL8NC+QNtEORN4x2noYoT+KdbgqgT6JhSRB8", "Load Test User 34 Very Long Display Name bulk-34-e2121a97", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "06235ce8-eb57-40de-917a-fd6ebbef47a0"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "06235ce8-eb57-40de-917a-fd6ebbef47a0"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-35-8cfd40b4a6ec4c202f342baf502c723a@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-35-8cfd40b4a6ec4c202f342baf502c723a@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$ly6J9NiYufA0yHUinmEviw$Jf2D94h+bfw/sJCMS6rAVPWrS/3yhq4zzW5y5EuZ2c4", "Load Test User 35 Very Long Display Name bulk-35-81349439", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "dd867d2c-5208-4104-8590-59a086d25ce4"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "dd867d2c-5208-4104-8590-59a086d25ce4"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-36-d766edaeb218564a7217313e4a7fc3a0@demo.tasklane.test"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-36-d766edaeb218564a7217313e4a7fc3a0@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$fsO4r+ShbtQmPDHv+5Cgew$8/m9SAFbZAWsknj5sK+8QCp0CR0/MckiLsEAR2qj1QE", "Load Test User 36 Very Long Display Name bulk-36-b48e4850", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "781257df-1487-4727-b76f-00c2bca2a146"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="users" db=0.3ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "781257df-1487-4727-b76f-00c2bca2a146"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK db=0.7ms
+commit []
+[90m↳ Example.Demo.Seeds.seed_bulk_users/0, at: lib/example/demo/seeds.ex:124[0m
+[debug] QUERY OK source="users" db=1.1ms queue=0.9ms idle=151.1ms
+SELECT count(*) FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-i18n-rtl@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.seed_bulk_users/0, at: lib/example/demo/seeds.ex:177[0m
+[debug] QUERY OK source="users" db=1.5ms idle=153.3ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["loadtest-i18n-rtl@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.6ms idle=156.6ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=1.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["loadtest-i18n-rtl@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$10hBk0GVbsbZO3G1zdKvwA$R6erKVmCdKGS1NTyilWR89w+SyDn8w+RUGHoTWIHF9E", "张三李四 مستخدم café résumé 🌏 Test", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "508248ba-6edd-4908-84fd-2c7bb5670c73"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.7ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=1.5ms queue=1.1ms idle=161.1ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "508248ba-6edd-4908-84fd-2c7bb5670c73"]
+[90m↳ Example.Demo.Seeds.seed_bulk_users/0, at: lib/example/demo/seeds.ex:190[0m
+[debug] QUERY OK source="users" db=1.8ms idle=164.8ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["admin@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.4ms idle=168.0ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=1.2ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["admin@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$YgCsDQ1hm/13RXfZBeoyVQ$WL+2bZUi4w60xcVpzEtz8JXHlX6lX5fE69yyoMdLPjc", "Admin (operator)", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.6ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=1.0ms queue=0.6ms idle=171.8ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="users" db=1.7ms idle=173.5ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["alice@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.3ms idle=174.8ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.6ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["alice@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$7T1n7TigENvjSri1aBBprA$W1c4PIVf2yAjtU4uR+UHVfTiRnkqpj33tMd3537mGcA", "Alice", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "09182ce8-1f65-445e-a6c6-8d44b9264430"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.6ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.5ms idle=29.6ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "09182ce8-1f65-445e-a6c6-8d44b9264430"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="users" db=0.6ms idle=26.6ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["bob@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.3ms idle=26.7ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["bob@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$5WfCg6di4SaFtjiMOnVw9w$SPe/v/c77fgTt3Qlln4trtCxuba2rhzSwfIyujUjU3g", "Bob", 0, false, ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "8f949177-2e6a-4cd0-8000-482ab855d3b9"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.4ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.8ms queue=1.7ms idle=22.5ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:33Z], ~U[2026-11-20 05:03:33Z], "8f949177-2e6a-4cd0-8000-482ab855d3b9"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="users" db=1.0ms idle=22.4ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["carol@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.3ms idle=21.7ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["carol@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$7wN6hJCxOqbX9hM4MUHKXQ$awiBQMDL08oddDW7OE9Pf15wGiueHbgBHXdTuIdv1a8", "Carol", 0, false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "d320a024-c1e7-40d1-b363-85524548fbba"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.4ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.7ms queue=0.3ms idle=18.7ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "d320a024-c1e7-40d1-b363-85524548fbba"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="users" db=1.5ms idle=18.1ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["dave@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.4ms idle=19.2ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["dave@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$awx9lkEPycHcDDPynXcfuA$yfqjcGRiQm+NKaGH3r8vWXQvBz5MxhobZU1wdeDIvno", "Dave", 0, false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "204f5d96-6049-40e3-a219-82e9fd378576"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.6ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.7ms queue=0.5ms idle=17.9ms
+UPDATE "auth"."users" SET "locked_at" = $1, "failed_login_attempts" = $2, "updated_at" = $3 WHERE "id" = $4 [~U[2026-05-14 09:00:00Z], 5, ~U[2026-11-20 05:03:34Z], "204f5d96-6049-40e3-a219-82e9fd378576"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:266[0m
+[debug] QUERY OK source="users" db=0.7ms queue=0.5ms idle=18.6ms
+UPDATE "auth"."users" SET "hashed_password" = $1, "updated_at" = $2 WHERE "id" = $3 [nil, ~U[2026-11-20 05:03:34Z], "204f5d96-6049-40e3-a219-82e9fd378576"]
+[90m↳ anonymous fn/1 in Example.Demo.Seeds.seed_users/0, at: lib/example/demo/seeds.ex:203[0m
+[debug] QUERY OK source="users" db=0.4ms idle=19.2ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["frank@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.4ms idle=17.9ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["frank@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$UmUWeQ9Txkm9hR9QRZqx3g$sRT7oF5ep4k1487QVpHZ43/+4cKQPCTqvdoQT0wjXfY", "Frank", 0, false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "9259f2eb-eb49-4ba5-a9cb-40f178782c70"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.9ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.5ms idle=17.2ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "9259f2eb-eb49-4ba5-a9cb-40f178782c70"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="users" db=1.9ms queue=0.3ms idle=16.7ms
+UPDATE "auth"."users" SET "scheduled_deletion_at" = $1, "deleted_at" = $2, "updated_at" = $3 WHERE "id" = $4 [~U[2026-05-30 08:00:00Z], ~U[2026-05-16 08:00:00Z], ~U[2026-11-20 05:03:34Z], "9259f2eb-eb49-4ba5-a9cb-40f178782c70"]
+[90m↳ anonymous fn/1 in Example.Demo.Seeds.seed_users/0, at: lib/example/demo/seeds.ex:203[0m
+[debug] QUERY OK source="users" db=0.3ms idle=16.0ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["morgan@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.3ms idle=16.6ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["morgan@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$BqmpDZ3VJBBSnjTMtfoFog$yqH5UPit8zpEBXVpF6UqjiJeG23PkjCXPWZtJir4Wko", "Morgan (org admin)", 0, false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "58a37cb4-79da-43eb-a15a-c9671a9644f6"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.7ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.8ms idle=16.8ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "58a37cb4-79da-43eb-a15a-c9671a9644f6"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="users" db=0.5ms idle=14.1ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["pat@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.4ms idle=15.0ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["pat@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$4Ug+VyDUFa9V374njtyViw$Oa816diyCrqVcT5hGxAtpT/i3hWHInTfFDNOk80ZkJs", "Pat", 0, false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "7599a503-3b4a-45f9-b33c-1d0ecc4fad01"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.6ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.8ms queue=0.4ms idle=15.5ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "7599a503-3b4a-45f9-b33c-1d0ecc4fad01"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="users" db=0.6ms idle=16.4ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["grace@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.4ms idle=15.6ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.5ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["grace@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$S8LEUH1dZZKZMkppy/qNGA$D/rsX4XFwtUOHvoqyH+ZgTrzWSaWVnuOd2sMOz2EDVg", "Grace", 0, false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "546e7a2b-3745-495d-a54f-06fe086c3304"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.5ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.7ms idle=16.8ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "546e7a2b-3745-495d-a54f-06fe086c3304"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="users" db=0.6ms idle=15.4ms
+UPDATE "auth"."users" SET "scheduled_deletion_at" = $1, "deleted_at" = $2, "updated_at" = $3 WHERE "id" = $4 [~U[2026-05-30 08:00:00Z], ~U[2026-05-16 08:00:00Z], ~U[2026-11-20 05:03:34Z], "546e7a2b-3745-495d-a54f-06fe086c3304"]
+[90m↳ anonymous fn/1 in Example.Demo.Seeds.seed_users/0, at: lib/example/demo/seeds.ex:203[0m
+[debug] QUERY OK source="users" db=0.4ms idle=15.6ms
+SELECT u0."id", u0."email", u0."display_name", u0."hashed_password", u0."confirmed_at", u0."failed_login_attempts", u0."locked_at", u0."password_changed_at", u0."pending_email", u0."deleted_at", u0."scheduled_deletion_at", u0."original_email", u0."must_change_password", u0."inserted_at", u0."updated_at" FROM "auth"."users" AS u0 WHERE (u0."email" = $1) ["zoe@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.upsert_user/1, at: lib/example/demo/seeds.ex:229[0m
+[debug] QUERY OK db=0.5ms idle=14.4ms
+begin []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.4ms
+INSERT INTO "auth"."users" ("email","hashed_password","display_name","failed_login_attempts","must_change_password","password_changed_at","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ["zoe@demo.tasklane.test", "$argon2id$v=19$m=4096,t=2,p=4$eU3xMQF60eF0mSiNyBD54w$bOpaSVEyHeQ4R1DVntTn1nQJlWF096yaa5reSdlX2eE", "Zoe", 0, false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "b909c0ad-cb1f-41e6-93d4-a43025482a60"]
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK db=0.8ms
+commit []
+[90m↳ anonymous fn/3 in Sigra.Auth.register/3, at: lib/sigra/auth.ex:167[0m
+[debug] QUERY OK source="users" db=0.9ms idle=15.7ms
+UPDATE "auth"."users" SET "confirmed_at" = $1, "updated_at" = $2 WHERE "id" = $3 [~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "b909c0ad-cb1f-41e6-93d4-a43025482a60"]
+[90m↳ Example.Demo.Seeds.patch_user_state/2, at: lib/example/demo/seeds.ex:265[0m
+[debug] QUERY OK source="organizations" db=1.0ms queue=0.7ms idle=17.1ms
+SELECT o0."id", o0."name", o0."slug", o0."deleted_at", o0."personal", o0."owner_user_id", o0."inserted_at", o0."updated_at" FROM "auth"."organizations" AS o0 WHERE (o0."slug" = $1) ["acme-corp"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:349[0m
+[debug] QUERY OK source="organizations" db=1.0ms queue=0.8ms idle=18.1ms
+INSERT INTO "auth"."organizations" ("name","slug","personal","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING ["Acme Corp", "acme-corp", false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "e7381a29-c2ab-4045-8c16-46fc242f70a4"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:356[0m
+[debug] QUERY OK source="organizations" db=2.1ms idle=18.8ms
+SELECT o0."id", o0."name", o0."slug", o0."deleted_at", o0."personal", o0."owner_user_id", o0."inserted_at", o0."updated_at" FROM "auth"."organizations" AS o0 WHERE (o0."slug" = $1) ["beta-labs"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:349[0m
+[debug] QUERY OK source="organizations" db=0.9ms queue=0.6ms idle=20.3ms
+INSERT INTO "auth"."organizations" ("name","slug","personal","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING ["Beta Labs", "beta-labs", false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "be0c8ef6-f4ce-4a77-a8d5-357cd1dba4c8"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:356[0m
+[debug] QUERY OK source="organizations" db=1.0ms idle=18.5ms
+SELECT o0."id", o0."name", o0."slug", o0."deleted_at", o0."personal", o0."owner_user_id", o0."inserted_at", o0."updated_at" FROM "auth"."organizations" AS o0 WHERE (o0."slug" = $1) ["ghost-org"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:349[0m
+[debug] QUERY OK source="organizations" db=0.8ms queue=0.5ms idle=18.9ms
+INSERT INTO "auth"."organizations" ("name","slug","personal","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING ["Ghost Org", "ghost-org", false, ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "fea9dd6c-6c9c-4f37-82e1-3f0dac03c5a8"]
+[90m↳ Example.Demo.Seeds.upsert_organization/2, at: lib/example/demo/seeds.ex:356[0m
+[debug] QUERY OK source="organization_memberships" db=1.4ms queue=0.6ms idle=20.7ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", :owner, "e7381a29-c2ab-4045-8c16-46fc242f70a4", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "1cdc3281-9db1-4fc9-9d0a-860f8fa5b9e2"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:377[0m
+[debug] QUERY OK source="organization_memberships" db=2.0ms queue=0.5ms idle=22.5ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["58a37cb4-79da-43eb-a15a-c9671a9644f6", :admin, "e7381a29-c2ab-4045-8c16-46fc242f70a4", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "4fcc165f-4ad4-4178-8c04-e0ebdad5fdf0"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:378[0m
+[debug] QUERY OK source="organization_memberships" db=1.8ms queue=0.5ms idle=21.5ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["09182ce8-1f65-445e-a6c6-8d44b9264430", :member, "e7381a29-c2ab-4045-8c16-46fc242f70a4", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "1e6a166c-0aa1-44c5-a176-b9d1966a7c02"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:379[0m
+[debug] QUERY OK source="organization_memberships" db=1.5ms queue=0.7ms idle=23.1ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["d320a024-c1e7-40d1-b363-85524548fbba", :member, "e7381a29-c2ab-4045-8c16-46fc242f70a4", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "93f2257c-f833-4493-8288-35d53febde20"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:380[0m
+[debug] QUERY OK source="organization_memberships" db=1.0ms queue=0.5ms idle=22.7ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["204f5d96-6049-40e3-a219-82e9fd378576", :member, "e7381a29-c2ab-4045-8c16-46fc242f70a4", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "443afe4b-77e7-4d0d-bf34-83d2691f5a0f"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:381[0m
+[debug] QUERY OK source="organization_memberships" db=1.3ms queue=0.6ms idle=19.8ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["546e7a2b-3745-495d-a54f-06fe086c3304", :member, "e7381a29-c2ab-4045-8c16-46fc242f70a4", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "fd1327ba-f7c9-4d7a-b35c-a2cbf4fa55a9"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:382[0m
+[debug] QUERY OK source="organization_memberships" db=1.0ms queue=1.0ms idle=19.6ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", :member, "be0c8ef6-f4ce-4a77-a8d5-357cd1dba4c8", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "d25629dd-ac3d-4601-b292-bec2cf5f5d26"]
+[90m↳ Example.Demo.Seeds.seed_memberships/3, at: lib/example/demo/seeds.ex:391[0m
+[debug] QUERY OK source="organization_memberships" db=1.2ms queue=0.6ms idle=20.2ms
+INSERT INTO "auth"."organization_memberships" ("user_id","role","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT ("user_id","organization_id") DO NOTHING ["8f949177-2e6a-4cd0-8000-482ab855d3b9", :owner, "be0c8ef6-f4ce-4a77-a8d5-357cd1dba4c8", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "dd36339c-ddc6-49dd-bc4e-2d734622a7b2"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:71[0m
+[debug] QUERY OK source="organization_invitations" db=0.5ms queue=0.6ms idle=21.0ms
+SELECT o0."id", o0."email", o0."role", o0."hashed_token", o0."accepted_at", o0."revoked_at", o0."expires_at", o0."organization_id", o0."invited_by_id", o0."accepted_by_id", o0."revoked_by_id", o0."inserted_at", o0."updated_at" FROM "auth"."organization_invitations" AS o0 WHERE ((((o0."organization_id" = $1) AND (o0."email" = $2)) AND (o0."accepted_at" IS NULL)) AND (o0."revoked_at" IS NULL)) ["e7381a29-c2ab-4045-8c16-46fc242f70a4", "invited@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.seed_invitation/1, at: lib/example/demo/seeds.ex:411[0m
+[debug] QUERY OK source="organization_invitations" db=0.8ms queue=0.4ms idle=20.8ms
+INSERT INTO "auth"."organization_invitations" ("role","expires_at","email","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7) [:member, ~U[2099-06-30 00:00:00Z], "invited@demo.tasklane.test", "e7381a29-c2ab-4045-8c16-46fc242f70a4", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "37e38d20-8b8e-4013-b555-78d44ca70c3f"]
+[90m↳ Example.Demo.Seeds.seed_invitation/1, at: lib/example/demo/seeds.ex:429[0m
+[debug] QUERY OK source="organization_invitations" db=1.0ms idle=19.0ms
+SELECT o0."id", o0."email", o0."role", o0."hashed_token", o0."accepted_at", o0."revoked_at", o0."expires_at", o0."organization_id", o0."invited_by_id", o0."accepted_by_id", o0."revoked_by_id", o0."inserted_at", o0."updated_at" FROM "auth"."organization_invitations" AS o0 WHERE ((((o0."organization_id" = $1) AND (o0."email" = $2)) AND (o0."accepted_at" IS NULL)) AND (o0."revoked_at" IS NULL)) ["e7381a29-c2ab-4045-8c16-46fc242f70a4", "expired-invite@demo.tasklane.test"]
+[90m↳ Example.Demo.Seeds.seed_invitation/1, at: lib/example/demo/seeds.ex:439[0m
+[debug] QUERY OK source="organization_invitations" db=1.0ms queue=0.4ms idle=17.3ms
+INSERT INTO "auth"."organization_invitations" ("role","expires_at","email","organization_id","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7) [:member, ~U[2026-01-01 00:00:00Z], "expired-invite@demo.tasklane.test", "e7381a29-c2ab-4045-8c16-46fc242f70a4", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "c2a3dae1-5f7e-4aae-8d36-5eee15f179ae"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:72[0m
+[debug] QUERY OK source="user_mfa_credentials" db=1.1ms queue=0.7ms idle=17.7ms
+INSERT INTO "auth"."user_mfa_credentials" ("type","user_id","enabled_at","encrypted_secret","failed_attempts","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("user_id","type") DO NOTHING ["totp", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-01 10:00:00.000000Z], <<20, 144, 191, 228, 105, 252, 77, 113, 154, 241, 50, 43, 184, 120, 89, 64, 92, 73, 76, 86>>, 0, ~U[2026-11-20 05:03:34.084388Z], ~U[2026-11-20 05:03:34.084388Z], "6b77a994-c094-4b71-8cbd-a2b2667fd8f7"]
+[90m↳ Example.Demo.Seeds.seed_mfa_credentials/1, at: lib/example/demo/seeds.ex:469[0m
+[debug] QUERY OK source="user_mfa_credentials" db=0.8ms queue=0.5ms idle=17.3ms
+INSERT INTO "auth"."user_mfa_credentials" ("type","user_id","enabled_at","encrypted_secret","failed_attempts","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("user_id","type") DO NOTHING ["totp", "8f949177-2e6a-4cd0-8000-482ab855d3b9", ~U[2026-04-01 10:00:00.000000Z], <<20, 144, 191, 228, 105, 252, 77, 113, 154, 241, 50, 43, 184, 120, 89, 64, 92, 73, 76, 86>>, 0, ~U[2026-11-20 05:03:34.086504Z], ~U[2026-11-20 05:03:34.086504Z], "e269b5ed-5198-4fd7-bce4-c9606e3b22d9"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:73[0m
+[debug] QUERY OK source="user_passkeys" db=0.9ms queue=0.6ms idle=18.0ms
+INSERT INTO "auth"."user_passkeys" ("user_id","public_key","credential_id","nickname","sign_count","transports","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT ("credential_id") DO NOTHING ["73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", <<228, 249, 17, 127, 20, 136, 219, 247, 171, 44, 228, 214, 102, 156, 113, 14, 181, 13, 228, 236, 111, 30, 227, 33, 224, 59, 217, 213, 232, 31, 193, 235>>, <<141, 160, 58, 31, 98, 191, 255, 234, 4, 169, 103, 22, 146, 211, 153, 182, 69, 19, 179, 176, 99, 98, 108, 235, 235, 102, 172, 220, 6, 8, 245, 64>>, "Demo Security Key", 0, [], ~U[2026-11-20 05:03:34.088984Z], ~U[2026-11-20 05:03:34.088984Z], "22b99a92-17ee-46c1-ba66-f9267555fdb5"]
+[90m↳ Example.Demo.Seeds.seed_passkey/1, at: lib/example/demo/seeds.ex:493[0m
+[debug] QUERY OK source="user_passkeys" db=0.9ms queue=0.6ms idle=17.7ms
+INSERT INTO "auth"."user_passkeys" ("user_id","public_key","credential_id","nickname","sign_count","transports","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT ("credential_id") DO NOTHING ["7599a503-3b4a-45f9-b33c-1d0ecc4fad01", <<118, 72, 179, 53, 32, 231, 138, 148, 236, 87, 129, 240, 9, 187, 165, 218, 77, 237, 167, 128, 226, 7, 10, 119, 118, 24, 94, 23, 107, 202, 182, 142>>, <<117, 73, 189, 29, 40, 176, 223, 95, 225, 95, 103, 130, 227, 186, 116, 97, 115, 126, 253, 237, 251, 254, 78, 178, 230, 166, 2, 99, 114, 162, 249, 29>>, "Demo Security Key", 0, [], ~U[2026-11-20 05:03:34.090730Z], ~U[2026-11-20 05:03:34.090730Z], "87977e9b-e185-4fe5-af13-ef1fc65226c7"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:74[0m
+[debug] QUERY OK source="user_sessions" db=1.4ms queue=0.6ms idle=18.6ms
+INSERT INTO "auth"."user_sessions" ("type","ip","user_id","user_agent","hashed_token","inserted_at","last_active_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("hashed_token") DO NOTHING ["standard", "203.0.113.10", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_4) AppleWebKit/605.1.15", <<98, 131, 137, 105, 76, 250, 136, 34, 26, 225, 45, 46, 9, 71, 68, 27, 46, 13, 100, 80, 95, 98, 42, 48, 107, 75, 112, 103, 199, 116, 26, 83>>, ~U[2026-05-15 12:00:00.000000Z], ~U[2026-05-15 12:00:00.000000Z], "f133886d-d549-4105-ac2a-dcb33023748e"]
+[90m↳ Enum."-each/2-lists^foreach/1-0-"/2, at: lib/enum.ex:961[0m
+[debug] QUERY OK source="user_sessions" db=0.9ms queue=0.5ms idle=18.8ms
+INSERT INTO "auth"."user_sessions" ("type","ip","user_id","user_agent","hashed_token","inserted_at","last_active_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("hashed_token") DO NOTHING ["standard", "198.51.100.22", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0", <<109, 80, 77, 160, 73, 41, 248, 5, 246, 215, 39, 192, 87, 71, 163, 21, 193, 87, 74, 58, 40, 98, 203, 135, 193, 159, 0, 207, 13, 33, 160, 206>>, ~U[2026-05-14 12:00:00.000000Z], ~U[2026-05-14 12:00:00.000000Z], "4ee1c7f8-0905-4f02-aeee-45b722c727a3"]
+[90m↳ Enum."-each/2-lists^foreach/1-0-"/2, at: lib/enum.ex:961[0m
+[debug] QUERY OK source="user_sessions" db=1.3ms queue=1.5ms idle=19.1ms
+INSERT INTO "auth"."user_sessions" ("type","ip","user_id","user_agent","hashed_token","inserted_at","last_active_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("hashed_token") DO NOTHING ["standard", "192.0.2.44", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "Mozilla/5.0 (X11; Linux x86_64) Firefox/125.0", <<50, 0, 228, 116, 37, 248, 141, 112, 215, 143, 97, 34, 182, 219, 116, 219, 170, 159, 119, 52, 108, 153, 166, 134, 134, 13, 43, 156, 36, 47, 184, 166>>, ~U[2026-05-12 12:00:00.000000Z], ~U[2026-05-12 12:00:00.000000Z], "9c27e69b-27fb-4070-9c21-f811dcbfa498"]
+[90m↳ Enum."-each/2-lists^foreach/1-0-"/2, at: lib/enum.ex:961[0m
+[debug] QUERY OK source="enterprise_connections" db=0.8ms queue=1.1ms idle=21.6ms
+SELECT e0."id", e0."protocol", e0."status", e0."display_name", e0."login_hint_domains", e0."last_validated_at", e0."last_validation_error", e0."organization_id", e0."oidc_settings", e0."inserted_at", e0."updated_at" FROM "auth"."enterprise_connections" AS e0 WHERE (((e0."organization_id" = $1) AND (e0."display_name" = $2)) AND (e0."status" = $3)) ["e7381a29-c2ab-4045-8c16-46fc242f70a4", "Acme Corp SSO", :active]
+[90m↳ Example.Demo.Seeds.seed_enterprise_connection/1, at: lib/example/demo/seeds.ex:586[0m
+[debug] QUERY OK db=0.5ms idle=23.5ms
+begin []
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:76[0m
+[debug] QUERY OK source="enterprise_connections" db=2.5ms
+INSERT INTO "auth"."enterprise_connections" ("status","protocol","organization_id","display_name","oidc_settings","login_hint_domains","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [:active, :oidc, "e7381a29-c2ab-4045-8c16-46fc242f70a4", "Acme Corp SSO", %Example.Accounts.EnterpriseConnectionOIDCSettings{id: "fe95eaee-fbcd-464f-a03c-c88af69f81ee", issuer: "https://sso.acme-demo.example", discovery_document_uri: nil, client_id: "acme-demo-client", encrypted_client_secret: "demo-secret-not-real", client_authentication_method: "client_secret_basic", scopes: ["openid", "profile", "email"]}, [], ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "91588297-88ac-4b51-b0a3-c1138cf95bd7"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:76[0m
+[debug] QUERY OK db=0.9ms
+commit []
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:76[0m
+[debug] QUERY OK source="user_identities" db=1.3ms queue=0.7ms idle=29.2ms
+INSERT INTO "auth"."user_identities" ("metadata","user_id","provider","provider_email","provider_uid","inserted_at","updated_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT ("user_id","provider") DO NOTHING [%{}, "d320a024-c1e7-40d1-b363-85524548fbba", "github", "carol@demo.tasklane.test", "carol-gh-demo-uid", ~U[2026-11-20 05:03:34Z], ~U[2026-11-20 05:03:34Z], "103a7608-2c37-4b71-bc6b-4699d47cf834"]
+[90m↳ Example.Demo.Seeds.run/0, at: lib/example/demo/seeds.ex:77[0m
+[debug] QUERY OK source="audit_events" db=1.3ms queue=0.7ms idle=28.9ms
+SELECT count(*) FROM "auth"."audit_events" AS a0 WHERE (a0."effective_user_id" = ANY($1)) [["73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "09182ce8-1f65-445e-a6c6-8d44b9264430", "8f949177-2e6a-4cd0-8000-482ab855d3b9", "d320a024-c1e7-40d1-b363-85524548fbba", "204f5d96-6049-40e3-a219-82e9fd378576", "9259f2eb-eb49-4ba5-a9cb-40f178782c70", "546e7a2b-3745-495d-a54f-06fe086c3304", "58a37cb4-79da-43eb-a15a-c9671a9644f6", "7599a503-3b4a-45f9-b33c-1d0ecc4fad01", "b909c0ad-cb1f-41e6-93d4-a43025482a60"]]
+[90m↳ Example.Demo.Seeds.seed_audit_events/2, at: lib/example/demo/seeds.ex:817[0m
+[debug] QUERY OK db=0.4ms idle=29.6ms
+begin []
+[90m↳ Example.Demo.Seeds.insert_audit_batch/3, at: lib/example/demo/seeds.ex:833[0m
+[debug] QUERY OK source="audit_events" db=0.9ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.success", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-15 12:00:00.000000Z], ~U[2026-11-20 05:03:34.119037Z], "0bf88edd-4773-44c2-8a3c-1a4559348581"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.5ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.success", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-14 12:00:00.000000Z], ~U[2026-11-20 05:03:34.120882Z], "d92c945f-ea7f-4809-a3fa-9d5d6bb80543"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.5ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.success", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-13 12:00:00.000000Z], ~U[2026-11-20 05:03:34.121654Z], "23453ba8-1166-434d-adc5-d62a9ebf16e6"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=2.2ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.failure", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "failure", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-12 12:00:00.000000Z], ~U[2026-11-20 05:03:34.122354Z], "7312392c-2c22-45f7-9ebe-4be7e29f3aba"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.failure", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "failure", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-11 12:00:00.000000Z], ~U[2026-11-20 05:03:34.124759Z], "137e0f3d-7e57-4897-804d-e331f6dac730"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "mfa.enroll.success", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-10 12:00:00.000000Z], ~U[2026-11-20 05:03:34.125296Z], "9114f0ba-d35d-4e45-9d14-3dd5bcb313ea"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "session.create", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-09 12:00:00.000000Z], ~U[2026-11-20 05:03:34.125895Z], "b43a3195-79d4-4b42-946c-79d179ca6225"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "session.create", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-08 12:00:00.000000Z], ~U[2026-11-20 05:03:34.126351Z], "65a390bf-ec87-4154-8e09-38ea5ec322fe"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=1.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "session.revoke_all", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-07 12:00:00.000000Z], ~U[2026-11-20 05:03:34.126853Z], "67b5b7bd-28e8-4206-a0f9-ce26aa1b0afb"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "admin.impersonation.start", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-06 12:00:00.000000Z], ~U[2026-11-20 05:03:34.128253Z], "e71f1b8b-9d6f-449a-abed-b102db7f9261"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "admin.impersonation.stop", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-05 12:00:00.000000Z], ~U[2026-11-20 05:03:34.128648Z], "26b8a9f6-ad19-4b7e-be6a-a2922c10dee9"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "mfa.disable", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-04 12:00:00.000000Z], ~U[2026-11-20 05:03:34.129128Z], "004e7cd0-42b1-472c-8147-d1c20802abea"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "mfa.regenerate_backup_codes", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-03 12:00:00.000000Z], ~U[2026-11-20 05:03:34.129560Z], "70085c68-f90c-4a9b-bc6f-660ab82c231a"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.failure", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "failure", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-02 12:00:00.000000Z], ~U[2026-11-20 05:03:34.130047Z], "acdb50e9-c902-4373-afb8-9ee900523341"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "session.create", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-05-01 12:00:00.000000Z], ~U[2026-11-20 05:03:34.130461Z], "40a6a395-a043-4521-a8f2-cc272d1fabef"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.2ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "mfa.enroll.success", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-30 12:00:00.000000Z], ~U[2026-11-20 05:03:34.130842Z], "7fa79333-02ee-4b40-ba3b-9ffbb6f7e3c4"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.2ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.success", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-29 12:00:00.000000Z], ~U[2026-11-20 05:03:34.131177Z], "6b422b0a-a1e7-40d1-92f6-8efb1b50317b"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.2ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "session.revoke_all", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-28 12:00:00.000000Z], ~U[2026-11-20 05:03:34.131509Z], "2ef15fd5-a6cf-4ea9-b856-f95a6ab0a7f9"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.success", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-11 12:00:00.000000Z], ~U[2026-11-20 05:03:34.131853Z], "62137445-58de-43c6-95c0-df2971947243"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "session.create", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-10 12:00:00.000000Z], ~U[2026-11-20 05:03:34.132249Z], "4c227460-fb57-470c-b256-b4489033ae13"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "mfa.regenerate_backup_codes", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-09 12:00:00.000000Z], ~U[2026-11-20 05:03:34.132616Z], "252e3631-56e2-4f32-9445-8a5a5ca109df"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "admin.impersonation.start", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-08 12:00:00.000000Z], ~U[2026-11-20 05:03:34.132976Z], "4ef6f1f1-54d5-4a47-9729-9951e1b4bca9"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.failure", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "failure", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-07 12:00:00.000000Z], ~U[2026-11-20 05:03:34.133501Z], "a719b424-44f2-4028-93f1-d2acbdbea5bc"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "session.revoke_all", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-06 12:00:00.000000Z], ~U[2026-11-20 05:03:34.134015Z], "840f4dc2-be13-4836-9e51-86423aa0cecd"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "auth.login.failure", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "error", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-05 12:00:00.000000Z], ~U[2026-11-20 05:03:34.134472Z], "abf909d1-2946-422e-8d4a-4ee7bcab0c1b"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "mfa.disable", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-04 12:00:00.000000Z], ~U[2026-11-20 05:03:34.134898Z], "fc08fe33-9602-4bc7-9593-8e497e2d19bd"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) [%{}, "admin.impersonation.stop", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-03 12:00:00.000000Z], ~U[2026-11-20 05:03:34.135339Z], "4bc00855-db67-4183-98f7-ffded53119fb"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.5ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "auth.login.success", "user", "09182ce8-1f65-445e-a6c6-8d44b9264430", "success", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "09182ce8-1f65-445e-a6c6-8d44b9264430", ~U[2026-04-27 12:00:00.000000Z], "09182ce8-1f65-445e-a6c6-8d44b9264430", "user", ~U[2026-11-20 05:03:34.135822Z], "fc25f643-08d5-4b40-bdd9-e024dc3ecc5e"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "admin.impersonation.start", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "09182ce8-1f65-445e-a6c6-8d44b9264430", ~U[2026-04-26 12:00:00.000000Z], "09182ce8-1f65-445e-a6c6-8d44b9264430", "user", ~U[2026-11-20 05:03:34.136938Z], "2a77f8d0-d856-4731-85fd-09e62a8868a4"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.8ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "admin.impersonation.stop", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "09182ce8-1f65-445e-a6c6-8d44b9264430", ~U[2026-04-25 12:00:00.000000Z], "09182ce8-1f65-445e-a6c6-8d44b9264430", "user", ~U[2026-11-20 05:03:34.137441Z], "13d06f9e-5e6a-432d-bb21-cee7c00c1fbd"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.6ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "mfa.enroll.success", "user", "8f949177-2e6a-4cd0-8000-482ab855d3b9", "success", "be0c8ef6-f4ce-4a77-a8d5-357cd1dba4c8", "8f949177-2e6a-4cd0-8000-482ab855d3b9", ~U[2026-04-24 12:00:00.000000Z], "8f949177-2e6a-4cd0-8000-482ab855d3b9", "user", ~U[2026-11-20 05:03:34.138328Z], "ced5f54c-59b4-4237-8962-b9b3d075aa64"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.2ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "auth.login.success", "user", "8f949177-2e6a-4cd0-8000-482ab855d3b9", "success", "be0c8ef6-f4ce-4a77-a8d5-357cd1dba4c8", "8f949177-2e6a-4cd0-8000-482ab855d3b9", ~U[2026-04-23 12:00:00.000000Z], "8f949177-2e6a-4cd0-8000-482ab855d3b9", "user", ~U[2026-11-20 05:03:34.139042Z], "c6413d2d-143e-48b1-9646-113e7b4f22ab"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "auth.oauth.link", "user", "d320a024-c1e7-40d1-b363-85524548fbba", "success", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "d320a024-c1e7-40d1-b363-85524548fbba", ~U[2026-04-22 12:00:00.000000Z], "d320a024-c1e7-40d1-b363-85524548fbba", "user", ~U[2026-11-20 05:03:34.139392Z], "fb0ed4eb-491a-4328-91ad-07fed5f940ce"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=1.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "auth.login.success", "user", "d320a024-c1e7-40d1-b363-85524548fbba", "success", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "d320a024-c1e7-40d1-b363-85524548fbba", ~U[2026-04-21 12:00:00.000000Z], "d320a024-c1e7-40d1-b363-85524548fbba", "user", ~U[2026-11-20 05:03:34.139827Z], "ebe59e38-bf3e-4e6c-9248-4d039c59807c"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "auth.login.failure", "user", "204f5d96-6049-40e3-a219-82e9fd378576", "failure", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "204f5d96-6049-40e3-a219-82e9fd378576", ~U[2026-04-20 12:00:00.000000Z], "204f5d96-6049-40e3-a219-82e9fd378576", "user", ~U[2026-11-20 05:03:34.141392Z], "a0f1d683-6f9a-4f99-9c28-fb7daeb85a79"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.9ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "auth.lockout.start", "user", "204f5d96-6049-40e3-a219-82e9fd378576", "failure", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "204f5d96-6049-40e3-a219-82e9fd378576", ~U[2026-04-19 12:00:00.000000Z], "204f5d96-6049-40e3-a219-82e9fd378576", "user", ~U[2026-11-20 05:03:34.141967Z], "4f062ecb-2fcd-44e3-8ace-fd9f351e6330"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) [%{}, "account.deletion.schedule", "user", "9259f2eb-eb49-4ba5-a9cb-40f178782c70", "success", "9259f2eb-eb49-4ba5-a9cb-40f178782c70", ~U[2026-04-18 12:00:00.000000Z], "9259f2eb-eb49-4ba5-a9cb-40f178782c70", "user", ~U[2026-11-20 05:03:34.143003Z], "672db111-db0d-4d0f-acf8-73fb1b62e502"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.3ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "session.create", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-17 12:00:00.000000Z], "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "user", ~U[2026-11-20 05:03:34.143969Z], "c429d531-ca20-40ee-b157-9ae95e4c1430"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "session.create", "user", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "success", "be0c8ef6-f4ce-4a77-a8d5-357cd1dba4c8", "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", ~U[2026-04-16 12:00:00.000000Z], "73c393d9-d4eb-4a2b-bbd8-a3bb281fbf2a", "user", ~U[2026-11-20 05:03:34.144853Z], "92539468-9338-467e-9e9b-b3bea79791a7"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) [%{}, "auth.password.change", "user", "7599a503-3b4a-45f9-b33c-1d0ecc4fad01", "success", "7599a503-3b4a-45f9-b33c-1d0ecc4fad01", ~U[2026-04-15 12:00:00.000000Z], "7599a503-3b4a-45f9-b33c-1d0ecc4fad01", "user", ~U[2026-11-20 05:03:34.145407Z], "c5fd5a7a-70a0-40a4-ac18-93e587ef7782"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.5ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) [%{}, "auth.magic_link.sent", "user", "7599a503-3b4a-45f9-b33c-1d0ecc4fad01", "success", "7599a503-3b4a-45f9-b33c-1d0ecc4fad01", ~U[2026-04-14 12:00:00.000000Z], "7599a503-3b4a-45f9-b33c-1d0ecc4fad01", "user", ~U[2026-11-20 05:03:34.146508Z], "91370ec1-12f9-46b1-aa3d-a889c0d97626"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.5ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "api.token.create", "user", "546e7a2b-3745-495d-a54f-06fe086c3304", "success", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "546e7a2b-3745-495d-a54f-06fe086c3304", ~U[2026-04-13 12:00:00.000000Z], "546e7a2b-3745-495d-a54f-06fe086c3304", "user", ~U[2026-11-20 05:03:34.147202Z], "c73d583d-854e-4eb4-b624-3ee9d66b2694"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+[debug] QUERY OK source="audit_events" db=0.4ms
+INSERT INTO "auth"."audit_events" ("metadata","action","actor_type","actor_id","outcome","organization_id","effective_user_id","occurred_at","target_id","target_type","inserted_at","id") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) [%{}, "auth.oauth.link", "user", "d320a024-c1e7-40d1-b363-85524548fbba", "success", "e7381a29-c2ab-4045-8c16-46fc242f70a4", "d320a024-c1e7-40d1-b363-85524548fbba", ~U[2026-04-12 12:00:00.000000Z], "d320a024-c1e7-40d1-b363-85524548fbba", "user", ~U[2026-11-20 05:03:34.148206Z], "af79f1f5-9d89-4981-bfae-3e0846da31a9"]
+[90m↳ anonymous fn/3 in Ecto.Adapters.SQL.checkout_or_transaction/4, at: lib/ecto/adapters/sql.ex:1473[0m
+
+=== Demo Credentials ===
+[debug] QUERY OK db=0.6ms
+commit []
+[90m↳ Example.Demo.Seeds.insert_audit_batch/3, at: lib/example/demo/seeds.ex:833[0m
+[admin]  admin@demo.tasklane.test  DemoAdmin1!SecurePass  (Admin — TOTP MFA, passkey display row, multi-org owner, rich audit trail)
+[alice]  alice@demo.tasklane.test  AliceDemoPass1!  (Standard confirmed user — happy path login, Acme Corp member)
+[bob]  bob@demo.tasklane.test  BobDemoPass1!Beta  (TOTP MFA enrolled — org owner (Beta Labs))
+[carol]  carol@demo.tasklane.test  CarolDemoPass1!Github  (OAuth identity — GitHub-linked login (carol@demo.tasklane.test))
+[dave]  dave@demo.tasklane.test  DaveDemoPass1!Locked  (Locked account — failed login attempts exhausted, unconfirmed)
+[frank]  frank@demo.tasklane.test  FrankDemoPass1!Deleted  (Scheduled deletion — account marked for deletion)
+[morgan]  morgan@demo.tasklane.test  MorganDemo1!OrgAdmin  (Org admin — Acme Corp admin, non-platform, org-scoped console)
+[pat]  pat@demo.tasklane.test  PatDemoPass1!Passkey  (Passkey-only user — no MFA, passkey display row, demonstrates Passkeys pill on users index)
+[grace]  grace@demo.tasklane.test  GraceDemoPass1!Acme  (Deletion-scheduled Acme member — demonstrates in-roster Deletion scheduled pill)
+[zoe]  zoe@demo.tasklane.test  ZoeDemoPass1!Empty  (Zero-state user — confirmed, no MFA/passkey/identity/org/sessions/audit; drives empty panels on user detail)
+[36m==> Starting host-run Phoenix (logs: /private/tmp/sigra-phase264-recheck-5d5b40c6ca3b/tmp/uat-phoenix.log)[0m
+[36m==> Waiting for http://127.0.0.1:4011 to respond (up to 120s)[0m
+[32m    Up — http://127.0.0.1:4011 responded after 1s[0m
+[32m==> Wrote UAT env to /private/tmp/sigra-phase264-recheck-5d5b40c6ca3b/tmp/uat.env[0m
+
+────────────────────────────────────────────────────────────
+ Sigra UAT  ·  project: sigra-phase264-recheck-5d5b40c6ca3b
+────────────────────────────────────────────────────────────
+
+ PRIMARY URL   http://127.0.0.1:4011
+
+ AUTH ROUTES   (copy-paste)
+   Register    http://127.0.0.1:4011/users/register
+   Log in      http://127.0.0.1:4011/users/log_in
+   Sessions    http://127.0.0.1:4011/users/sessions
+   Settings    http://127.0.0.1:4011/users/settings
+   MFA / TOTP  http://127.0.0.1:4011/users/settings/mfa
+   Sudo        http://127.0.0.1:4011/users/sudo
+   Reactivate  http://127.0.0.1:4011/users/reactivation
+
+ ADMIN ROUTES  (sign in as admin@demo.vaultr.test)
+   Dashboard   http://127.0.0.1:4011/admin
+   Users       http://127.0.0.1:4011/admin/users
+   Audit       http://127.0.0.1:4011/admin/audit
+   Branding    http://127.0.0.1:4011/admin/auth-branding
+   Design      http://127.0.0.1:4011/admin/_design
+   Org-scoped  http://127.0.0.1:4011/admin/organizations/acme-corp
+
+ OPS
+   Mailbox     http://127.0.0.1:4011/dev/mailbox
+   Demo creds  http://127.0.0.1:4011/demo/credentials
+   Postgres    127.0.0.1:65057  (user postgres / pw postgres / db example_dev)
+
+ COMMANDS  (copy-paste)
+ Logs          tail -f /private/tmp/sigra-phase264-recheck-5d5b40c6ca3b/tmp/uat-phoenix.log  ·  Attach IEx: cd test/example && PGHOST=127.0.0.1 PGPORT=65057 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=example_dev PORT=4011 SIGRA_EXAMPLE_BIND=127.0.0.1 SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 iex -S mix phx.server
+   Playwright  cd test/example/priv/playwright && SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 npx playwright test
+   Env         scripts/uat/up.sh --print-env
+   Runbook     scripts/uat/RUNBOOK.md
+   Teardown    scripts/uat/down.sh
+────────────────────────────────────────────────────────────
+NAME                                             IMAGE                COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+sigra-phase264-recheck-5d5b40c6ca3b-postgres-1   postgres:16-alpine   "docker-entrypoint.s…"   postgres   9 seconds ago   Up 8 seconds (healthy)   127.0.0.1:65057->5432/tcp

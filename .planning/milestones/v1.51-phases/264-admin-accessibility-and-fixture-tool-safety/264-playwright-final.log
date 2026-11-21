@@ -1,0 +1,35 @@
+(node:8053) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:8054) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8054) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:8054) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [admin-design-setup-mobile] › tests/admin-design.setup.ts:50:6 › authenticate admin design mobile (2.5s)
+(node:8084) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8084) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:8084) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [admin-design-setup-chromium] › tests/admin-design.setup.ts:42:6 › authenticate admin design chromium (2.3s)
+(node:8097) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8097) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:8097) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [admin-design-chromium] › tests/admin-design.spec.ts:504:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned (4.7s)
+  ✓  4 [admin-design-chromium] › tests/admin-design.spec.ts:574:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope (4.3s)
+  ✓  5 [admin-design-chromium] › tests/admin-design.spec.ts:617:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection (5.5s)
+(node:8263) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8263) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:8263) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  6 [admin-design-mobile] › tests/admin-design.spec.ts:504:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned (3.5s)
+  ✓  7 [admin-design-mobile] › tests/admin-design.spec.ts:574:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope (4.3s)
+  ✓  8 [admin-design-mobile] › tests/admin-design.spec.ts:617:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection (5.5s)
+
+  8 passed (34.1s)

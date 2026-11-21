@@ -1,0 +1,9 @@
+command: env SIGRA_UAT_PROJECT=sigra-phase264-recheck-5d5b40c6ca3b COMPOSE_PROJECT_NAME= SIGRA_UAT_REAP=0 scripts/uat/up.sh --dev --no-open
+cwd: /private/tmp/sigra-phase264-recheck-5d5b40c6ca3b
+source head: 5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252
+startup exit status: 0
+url env file: /private/tmp/sigra-phase264-recheck-5d5b40c6ca3b/tmp/phase264-print-env.env
+url: http://127.0.0.1:4011
+browser exit status: 0
+teardown exit status: 0
+post-teardown labeled resources: containers=0 networks=0 volumes=0

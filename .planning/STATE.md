@@ -2,45 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
-current_phase: 263
-current_phase_name: Public Surfaces and Release Narrative
-current_plan: Not started
-status: planning
-stopped_at: Phase 265 complete, ready to plan Phase 263
-last_updated: "2026-11-21T13:50:15.566Z"
+status: Awaiting next milestone
+stopped_at: v1.51 internal closeout complete; tag approval pending
+last_updated: "2026-11-21T14:52:26Z"
 last_activity: 2026-11-21
-last_activity_desc: Phase 265 complete, transitioned to Phase 263
-state_head: c58a5c2dbed0a7ce869ef173d27d8ca12b909ae6
+last_activity_desc: Milestone v1.51 completed and archived
+state_head: e61220bddc4b7c350a7ac06a09fceb3eaadd248a
 progress:
   total_phases: 10
-  completed_phases: 9
+  completed_phases: 10
   total_plans: 86
   completed_plans: 86
-  percent: 90
-verification_status: pending
-next_command: $gsd-verify-work 267
+  percent: 100
+next_command: $gsd-new-milestone
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-16)
+See: .planning/PROJECT.md (updated 2026-11-21)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 262 — Words and Layout
+**Current focus:** v1.51 is closed internally; the next milestone is not scoped.
 
 ## Current Position
 
-Phase: 263 — Public Surfaces and Release Narrative
-Current Plan: Not started
-Total Plans in Phase: 17
-Status: Ready to plan
-Last activity: 2026-11-21 — Phase 265 complete, transitioned to Phase 263
-
-Progress: [█████████░] 90% (8/9 phases verified complete)
-
-Phase 263 implementation is complete across all nine plans. Focused contracts, package inspection, the warnings-as-errors docs build, privacy checks, and required PR CI passed. The GSD regression-gate detector resolved to `true` because this Elixir project has no configured runner; that no-op executed no tests and is not counted as evidence. Phase 263 verification and all three UAT checks pass. ExDoc shell styling and the single-logo title are confirmed in both themes and at 375px; the GitHub-rendered README is also confirmed. Phase 265 equalized configured dummy-verifier work for locked and unknown password sign-ins. Phase 266 moved generated reset and magic-link requests to durable dispatch before account lookup; its exact-head local gate and required PR #384 CI passed at `eea2832344510d398023a6fb8c1104ae68746143`. Phase 267's exact-head local gates and required PR #384 CI passed at `fd809fffe464ad21831e6b100b4ccaad74335a36`; the audit closes three CI TODOs. PR #384 remains open and unmerged. Three project TODOs and nine historical phase-deferred notes remain; exact reset/magic-link timing is still unproven. Phase 267 is ready for goal-backward verification.
+Phase: Milestone v1.51 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-21 — v1.51 archive and project records updated; local tag awaits owner approval
 
 ## Deferred Requirements
 
@@ -54,7 +45,7 @@ Phase 263 implementation is complete across all nine plans. Focused contracts, p
 
 ## Deferred Items
 
-Items acknowledged by the production audit writer at the v1.50 closeout. Acknowledgment suppresses the audit until an item changes; it does not resolve the underlying work. Forty-two records were newly acknowledged; 54 were already acknowledged by prior closes.
+Items acknowledged by the production audit writer at prior closeouts and at v1.51. Acknowledgment suppresses the audit until an item changes; it does not resolve the underlying work. At v1.51 close, three records were newly acknowledged and 96 were already acknowledged by earlier closes.
 
 | Category | Item | Status | Deferred At | Milestone |
 |---|---|---|---|---|
@@ -100,12 +91,17 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 | deferred_items | `255.1/fd966a49e076` | acknowledged | 2026-11-10 | v1.50 |
 | deferred_items | `240/8b4e48b719b8` | acknowledged | 2026-11-10 | v1.50 |
 | deferred_items | `244/534052033cf9` | acknowledged | 2026-11-10 | v1.50 |
+| todos | `2026-11-13-cut-ui-process-machinery-on-main.md` | (presence-only) | 2026-11-21 | v1.51 |
+| todos | `2026-11-13-decide-shared-cache-writer-363.md` | (presence-only) | 2026-11-21 | v1.51 |
+| todos | `2026-11-14-brand-harness-review-deferred-findings.md` | (presence-only) | 2026-11-21 | v1.51 |
 
 ## Durable Evidence
 
 - Approved partial-closeout proposal: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/RESCOPE-PROPOSAL.md` (SHA-256 `f2b29ccbae3b8c89f0e5b55942f076e154944986bf8e81aff3fb0c1ecbfc3700`).
 - User decision receipt: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/RESCOPE-DECISION-01.json` (SHA-256 `b9d5e34fa7af98323051a7fa9964ccaf4fe0c9419ac9ee09293bbee27d2e43b8`).
 - Final audit: `.planning/milestones/v1.50-MILESTONE-AUDIT.md`; requirements: `.planning/milestones/v1.50-REQUIREMENTS.md`; full roadmap: `.planning/milestones/v1.50-ROADMAP.md`.
+- v1.51 closeout: `.planning/milestones/v1.51-MILESTONE-AUDIT.md`, `.planning/milestones/v1.51-REQUIREMENTS.md`, `.planning/milestones/v1.51-ROADMAP.md`, and `.planning/milestones/v1.51-phases/`. The audit remains `tech_debt`; the three newly acknowledged TODOs are listed above.
+- PR #384 is still open/unmerged; its green CI was on `b2af88bdb962197b8b274399355bc86284068300`. Local follow-up `e61220bdd` is not on that PR head. No tag or release was created.
 - Phase trees: `.planning/milestones/v1.50-phases/`; exact recovery archive and status manifest: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/write-ahead/phase-archive-01/`.
 - Newly acknowledged item ledger: `.planning/recovery/opengsd-health-20261106/phase253-milestone-closeout-20261110-01/write-ahead/reconcile-06/ACKNOWLEDGMENT-LEDGER.json`.
 - Cross-phase integration audit: `.planning/execution/v1.50-audit/INTEGRATION.md` (17/17 connections wired; performance flow has no passing sample).
@@ -113,8 +109,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-21T12:51:23.642Z
-Stopped at: Phase 265 complete, ready to plan Phase 263
+Last session: 2026-11-21T14:52:26Z
+Stopped at: v1.51 internal closeout complete; separate local v1.51 tag approval remains
 Resume file: None
 
 ## Accumulated Context
@@ -132,6 +128,7 @@ Resume file: None
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261115-nnd | Add GSD Workflow Preferences (standing discuss/verify boilerplates) to CLAUDE.md, with a CI efficiency sweep pointer in MAINTAINING.md | 2026-11-15 | 4dd223ffc | [261115-nnd-add-gsd-workflow-preferences-section-to-](./quick/261115-nnd-add-gsd-workflow-preferences-section-to-/) |
+| 2 | Corrected stale admin guidance for the Phase 261 token and logo migration | 2026-11-21 | 48afe7d3f | — |
 
 ## Performance Metrics
 
@@ -319,3 +316,7 @@ Resume file: None
 - [Phase 262]: Users-index catalog fixtures receive lockout options because that renderer requires the same policy assign.
 - [Phase 262]: Locked catalog personas provide five failed attempts and a lock timestamp 600 seconds before the pinned policy time.
 - [Phase 262]: Locked status regression checks bind the mark to the persona's desktop row and mobile card.
+
+## Operator Next Steps
+
+- Start the next milestone with $gsd-new-milestone

@@ -1,0 +1,102 @@
+{
+  "tested_source_sha": "eea2832344510d398023a6fb8c1104ae68746143",
+  "source_commits": [
+    "1c2dff084",
+    "f182443f5",
+    "e56fc3923",
+    "4c094e367",
+    "72ecdb951",
+    "eea283234"
+  ],
+  "local_gate": {
+    "source_sha": "eea2832344510d398023a6fb8c1104ae68746143",
+    "command": "HEX_HOME=/private/tmp/sigra-phase262-hex MIX_ENV=test mix ci",
+    "exit_code": 0,
+    "conclusion": "success",
+    "execution": "approved process permission",
+    "tests": "33 doctests, 3 properties, 3571 tests, 0 failures, 12 skipped (28 excluded); follow-up 69 tests, 0 failures",
+    "log": "/private/tmp/phase266-eea283234-mix-ci.log",
+    "exit": "/private/tmp/phase266-eea283234-mix-ci.exit"
+  },
+  "focused_verification": [
+    {
+      "check": "GeneratedConfirmationCIContractTest",
+      "result": "4 tests, 0 failures"
+    },
+    {
+      "check": "Corrected generated-host recovery probe",
+      "result": "3 tests, 0 failures; magic link redeemed before password reset revokes outstanding credentials"
+    },
+    {
+      "check": "Formatting, install-smoke shell syntax, diff whitespace, and public-diff privacy",
+      "result": "passed"
+    }
+  ],
+  "pr_update": {
+    "pr_number": 384,
+    "state_before_update": "OPEN",
+    "state_after_update": "OPEN",
+    "base_ref": "main",
+    "head_ref": "codex/phase-263-autonomous-pr",
+    "old_head_sha": "72ecdb951fba5303c80e0546a8bbf8bf7a505636",
+    "new_head_sha": "eea2832344510d398023a6fb8c1104ae68746143",
+    "push_exit_code": 0,
+    "force": false,
+    "url": "https://github.com/szTheory/sigra/pull/384",
+    "push_command": "git push origin HEAD:refs/heads/codex/phase-263-autonomous-pr"
+  },
+  "pr": {
+    "state": "OPEN",
+    "head_sha": "eea2832344510d398023a6fb8c1104ae68746143",
+    "head_ref": "codex/phase-263-autonomous-pr",
+    "base_ref": "main",
+    "url": "https://github.com/szTheory/sigra/pull/384"
+  },
+  "ci": {
+    "run_id": "44793250362",
+    "head_sha": "eea2832344510d398023a6fb8c1104ae68746143",
+    "event": "pull_request",
+    "workflow_name": "CI",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/szTheory/sigra/actions/runs/44793250362",
+    "attempts": [
+      {
+        "attempt": 1,
+        "conclusion": "failure",
+        "failed_check": "Example Playwright shard (non_admin_smoke): passkey-options.spec.ts enrollment test encountered Chromium Protocol error: Network.getResponseBody: No resource with given identifier found",
+        "diagnosis": "Transient Playwright/CDP response-body failure in an unchanged test; 15 sibling tests passed."
+      },
+      {
+        "attempt": 2,
+        "rerun": "failed jobs only",
+        "conclusion": "success",
+        "non_admin_smoke": "passed in 269 seconds",
+        "full_lifecycle_and_ci_gate": "passed"
+      }
+    ],
+    "upgrade_smoke": "skipped for this pull_request event; upgrade-test discovery remains open follow-up debt"
+  },
+  "efficiency": {
+    "baseline_run_id": "44747019875",
+    "baseline_conclusion": "success",
+    "baseline_wall_seconds": 459,
+    "baseline_runner_seconds": 2420,
+    "delivery_wall_seconds_to_final_green": 864,
+    "initial_attempt_wall_seconds": 437,
+    "retry_attempt_wall_seconds": 283,
+    "initial_attempt_runner_seconds": 2368,
+    "retry_runner_seconds": 279,
+    "total_runner_seconds_including_retry": 2647,
+    "post_retry_logical_job_summary_seconds": 2397,
+    "post_retry_summary_note": "The final structured summary replaces the original failed shard's 239 seconds with the retry's 269 seconds; it does not include the original failed attempt. Actual execution consumption therefore sums the first attempt and retry: 2368 + 279 = 2647 seconds.",
+    "no_coverage_loss_opportunity_established": false,
+    "assessment": "The one failed-jobs retry added 7m17s of wall time before the final green result and 227 runner-seconds versus the baseline. The retry was needed for a transient browser failure; static evidence did not establish any safe CI workflow, cache, or concurrency reduction. act was not run because the local mix ci mirror plus hosted generated-host and browser jobs supplied the relevant coverage."
+  },
+  "delivery_status": "verified",
+  "merged": false,
+  "released": false,
+  "tagged": false,
+  "published": false,
+  "auto_merge": false
+}

@@ -21,18 +21,43 @@
     {
       "number": "262",
       "name": "Words and Layout",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "263",
       "name": "Public Surfaces and Release Narrative",
-      "status": "pending"
+      "status": "complete"
+    },
+    {
+      "number": "264",
+      "name": "Admin Accessibility and Fixture Tool Safety",
+      "status": "complete"
+    },
+    {
+      "number": "265",
+      "name": "Equalize Locked-Account Sign-In Verification Work",
+      "status": "complete"
+    },
+    {
+      "number": "266",
+      "name": "Queued Recovery Requests and Delivery",
+      "status": "complete"
+    },
+    {
+      "number": "267",
+      "name": "CI Integrity and Iteration Efficiency",
+      "status": "complete"
+    },
+    {
+      "number": "268",
+      "name": "Close stale brand references and copy scanner gaps",
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 4 of 5 · 60% · executing"
+    "command": "$gsd-new-milestone",
+    "label": "Start next milestone",
+    "reason": "v1.51 is closed; no next milestone is scoped"
   },
-  "updated_at": "2026-11-17T13:39:26Z"
+  "updated_at": "2026-11-21T14:40:45.029Z"
 }
