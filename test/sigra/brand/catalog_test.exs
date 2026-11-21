@@ -818,6 +818,15 @@ defmodule Sigra.Brand.CatalogTest do
       {{BrandingLive, :explicit_profile}, "Admin profile"}
     ]
 
+    test "populated user sessions render Active deterministically" do
+      entry = {UserSessionsLive, :populated}
+      first = Catalog.tier1_html(entry)
+
+      assert first =~ "Active"
+      assert first != ""
+      assert first == Catalog.tier1_html(entry)
+    end
+
     test "unfiltered empty users state is framed as a first-use state" do
       html = Catalog.tier1_html({UsersIndexLive, :empty})
 

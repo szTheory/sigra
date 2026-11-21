@@ -84,6 +84,7 @@ defmodule Sigra.Test.Brand.Catalog do
   # Pinned data clock. Every data timestamp in a tier-1 literal is a constant on or
   # before `@clock_pin`; only wall-clock relative text is normalized.
   @clock_pin ~D[2026-05-15]
+  @lockout_now ~U[2026-05-15 12:00:00Z]
   @registered_at ~U[2026-03-02 10:00:00Z]
   @confirmed_at ~U[2026-03-02 10:05:00Z]
   @last_active_at ~U[2026-05-14 08:12:00Z]
@@ -593,6 +594,7 @@ defmodule Sigra.Test.Brand.Catalog do
         inserted_at: user.inserted_at
       },
       sessions: sessions,
+      lockout_options: [threshold: 5, duration: 900, now: @lockout_now],
       security: %{
         mfa_status: Keyword.get(opts, :mfa_status),
         passkeys: [],
@@ -680,6 +682,7 @@ defmodule Sigra.Test.Brand.Catalog do
         current_page: 1
       },
       current_params: params,
+      lockout_options: [threshold: 5, duration: 900, now: @lockout_now],
       summary_stats: %{
         posture: posture,
         growth: %{new_this_week: 0, new_this_month: 1},
