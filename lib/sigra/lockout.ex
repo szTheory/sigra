@@ -30,6 +30,7 @@ defmodule Sigra.Lockout do
 
     * `:threshold` - Number of failed attempts before lockout. Default: `5`.
     * `:duration` - Lockout duration in seconds. Default: `900` (15 minutes).
+    * `:now` - UTC instant used for expiry checks. Defaults to the current UTC time.
 
   ## Examples
 
@@ -69,12 +70,13 @@ defmodule Sigra.Lockout do
   def check(user, opts) do
     threshold = Keyword.get(opts, :threshold, @default_threshold)
     duration = Keyword.get(opts, :duration, @default_duration)
+    now = Keyword.get(opts, :now, DateTime.utc_now())
 
     cond do
       user.failed_login_attempts < threshold -> :ok
       is_nil(user.locked_at) -> :ok
-      lockout_expired?(user.locked_at, duration) -> :ok
-      true -> {:error, :account_locked, remaining_seconds(user.locked_at, duration)}
+      lockout_expired?(user.locked_at, duration, now) -> :ok
+      true -> {:error, :account_locked, remaining_seconds(user.locked_at, duration, now)}
     end
   end
 
@@ -197,12 +199,12 @@ defmodule Sigra.Lockout do
     end
   end
 
-  defp lockout_expired?(locked_at, duration) do
-    DateTime.diff(DateTime.utc_now(), locked_at, :second) > duration
+  defp lockout_expired?(locked_at, duration, now) do
+    DateTime.diff(now, locked_at, :second) > duration
   end
 
-  defp remaining_seconds(locked_at, duration) do
-    elapsed = DateTime.diff(DateTime.utc_now(), locked_at, :second)
+  defp remaining_seconds(locked_at, duration, now) do
+    elapsed = DateTime.diff(now, locked_at, :second)
     max(duration - elapsed, 0)
   end
 end

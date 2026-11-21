@@ -528,8 +528,8 @@ defmodule Sigra.Admin.Components do
   ## Examples
 
       <.notice tone={:risk}>
-        3 accounts need review —
-        <.notice_link href="/admin/users?needs_review=true">Review accounts</.notice_link>
+        3 users need review —
+        <.notice_link href="/admin/users?needs_review=true">Review users</.notice_link>
       </.notice>
   """
   attr :href, :string, required: true, doc: "the URL the notice action navigates to"
@@ -1334,11 +1334,15 @@ defmodule Sigra.Admin.Components do
   end
 
   @doc false
-  def status_for_user(user) when is_map(user) do
+  def status_for_user(user, opts \\ [])
+
+  def status_for_user(user, opts) when is_map(user) do
+    lockout_user = Map.put_new(user, :failed_login_attempts, 0)
+
     cond do
       scheduled_deletion?(user) -> :deleting
       finalized_deletion?(user) -> :deleted
-      not is_nil(Map.get(user, :locked_at)) -> :locked
+      Sigra.Lockout.locked?(lockout_user, opts) -> :locked
       is_nil(Map.get(user, :confirmed_at)) -> :unconfirmed
       true -> :active
     end

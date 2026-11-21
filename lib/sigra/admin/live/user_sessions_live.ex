@@ -24,7 +24,8 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
   def handle_params(%{"id" => user_id} = params, _uri, socket) do
     admin_scope = socket.assigns.admin_scope
     config = socket.assigns.sigra_config
-    detail = Detail.load!(config, admin_scope, user_id)
+    now = DateTime.utc_now()
+    detail = Detail.load!(config, admin_scope, user_id, now: now)
     return_to = sanitize_return_to(Map.get(params, "return_to"), admin_scope, user_id)
 
     {:noreply,
@@ -109,7 +110,10 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
       <header class="sg-page-header">
         <p class="sg-page-kicker">Sessions</p>
         <h1 class="sg-page-title">{@detail.display_name || @detail.user.email}</h1>
-        <.status_mark status={status_for_user(@detail.user)} size={:detail} />
+        <.status_mark
+          status={status_for_user(@detail.user, @detail.lockout_options)}
+          size={:detail}
+        />
         <p class="sg-page-copy">{@detail.user.email}</p>
         <p class="sg-page-copy">{pluralize(length(@detail.sessions), "active session")}</p>
       </header>

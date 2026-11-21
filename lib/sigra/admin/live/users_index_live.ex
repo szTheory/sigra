@@ -29,6 +29,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
      |> assign(:page_title, "Users")
      |> assign(:rows, [])
      |> assign(:summary_stats, empty_summary_stats())
+     |> assign(:lockout_options, [])
      |> assign(:meta, nil)
      |> assign(:current_params, %{})}
   end
@@ -37,13 +38,17 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   def handle_params(params, _uri, socket) do
     admin_scope = socket.assigns.admin_scope
     config = socket.assigns.sigra_config
+    now = DateTime.utc_now()
+    lockout_options = lockout_options(config, now)
 
-    with {:ok, {rows, meta, normalized}} <- Query.list_users(config, admin_scope, params) do
+    with {:ok, {rows, meta, normalized}} <-
+           Query.list_users(config, admin_scope, params, now: now) do
       {:noreply,
        socket
        |> assign(:rows, rows)
        |> assign(:meta, meta)
-       |> assign(:summary_stats, Query.summary_stats(config, admin_scope))
+       |> assign(:summary_stats, Query.summary_stats(config, admin_scope, now: now))
+       |> assign(:lockout_options, lockout_options)
        |> assign(:current_params, normalized)
        |> assign(:filters_open?, filters_open?(normalized))
        |> assign(:page_title, page_title(admin_scope))}
@@ -58,6 +63,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
          |> assign(:rows, [])
          |> assign(:meta, nil)
          |> assign(:summary_stats, empty_summary_stats())
+         |> assign(:lockout_options, lockout_options)
          |> assign(:current_params, %{})}
     end
   end
@@ -102,7 +108,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
             value={locked_users}
             value_suffix="locked out"
             subvalue={summary_percent(locked_users, total_users)}
-            help="These users are locked out after failed sign-in attempts. Review the user before unlocking."
+            help="These users are locked out after failed sign-in attempts. The lock clears automatically after its configured duration."
             tone={summary_tone(locked_users, "risk")}
           />
           <.summary_chip
@@ -233,7 +239,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
                 <.user_name_stack row={row} />
               </td>
               <td>
-                <.user_status_cluster row={row} />
+                <.user_status_cluster row={row} lockout_options={@lockout_options} />
               </td>
               <td>
                 <div class="sg-stack sg-stack--1 sg-text-sm">
@@ -266,7 +272,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
         <article :for={row <- @rows} class="sg-card sg-stack sg-stack--3">
           <.user_name_stack row={row} />
 
-          <.user_status_cluster row={row} />
+          <.user_status_cluster row={row} lockout_options={@lockout_options} />
 
           <dl class="sg-kv">
             <div>
@@ -383,12 +389,17 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   # Rendered in both the desktop <td> (Status column) and the mobile <article> badge area.
   # extra_badges seam (D-07) is preserved in both desktop and mobile via this shared component.
   attr :row, :map, required: true
+  attr :lockout_options, :list, required: true
 
   defp user_status_cluster(assigns) do
     ~H"""
     <div class="sg-cluster sg-cluster--2">
-      <.status_mark status={status_for_user(@row.user)} />
-      <span :for={{label, tone} <- status_pills(@row)} class="sg-status-pill" data-tone={tone}>
+      <.status_mark status={status_for_user(@row.user, @lockout_options)} />
+      <span
+        :for={{label, tone} <- status_pills(@row, @lockout_options)}
+        class="sg-status-pill"
+        data-tone={tone}
+      >
         {label}
       </span>
       <span :for={badge <- @row.extra_badges} class="sg-status-pill">{badge_text(badge)}</span>
@@ -399,11 +410,11 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   # Compact, scannable status as tone pills. Only decision-bearing signals are surfaced.
   # Confirmed is dropped (absence of Unconfirmed implies confirmed — green pills are noise).
   # Security cond is collapsed: only No MFA (warn) when unsecured; secured rows show no security pill.
-  defp status_pills(row) do
+  defp status_pills(row, lockout_options) do
     []
     |> maybe_append(is_nil(row.user.confirmed_at), {"Unconfirmed", "warn"})
     |> maybe_append(no_security?(row), {"No MFA", "warn"})
-    |> maybe_append(row.user.locked_at, {"Locked", "risk"})
+    |> maybe_append(status_for_user(row.user, lockout_options) == :locked, {"Locked", "risk"})
     |> maybe_append(
       row.user.deleted_at && Map.get(row.user, :scheduled_deletion_at),
       {"Deletion scheduled", "warn"}
@@ -429,6 +440,16 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     host_config
     |> Keyword.put_new(:otp_app, otp_app)
     |> Sigra.Config.new!()
+  end
+
+  defp lockout_options(config, now) do
+    lockout = Map.get(config, :lockout, []) || []
+
+    [
+      threshold: Keyword.get(lockout, :threshold, 5),
+      duration: Keyword.get(lockout, :duration, 900),
+      now: now
+    ]
   end
 
   defp page_title(%Scope{mode: :global}), do: "Users"

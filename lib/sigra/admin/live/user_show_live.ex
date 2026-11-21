@@ -26,7 +26,8 @@ defmodule Sigra.Admin.Live.UserShowLive do
   @impl true
   def handle_params(%{"id" => user_id} = params, _uri, socket) do
     admin_scope = socket.assigns.admin_scope
-    detail = Detail.load!(socket.assigns.sigra_config, admin_scope, user_id)
+    now = DateTime.utc_now()
+    detail = Detail.load!(socket.assigns.sigra_config, admin_scope, user_id, now: now)
     return_to = sanitize_return_to(Map.get(params, "return_to"), admin_scope)
 
     {:noreply,
@@ -46,7 +47,10 @@ defmodule Sigra.Admin.Live.UserShowLive do
       <header class="sg-page-header">
         <p class="sg-page-kicker">User detail</p>
         <h1 class="sg-page-title">{@detail.display_name || @detail.user.email}</h1>
-        <.status_mark status={status_for_user(@detail.user)} size={:detail} />
+        <.status_mark
+          status={status_for_user(@detail.user, @detail.lockout_options)}
+          size={:detail}
+        />
         <div class="sg-cluster sg-cluster--2">
           <span class="sg-muted sg-text-sm">{@detail.user.email}</span>
           <code class="sg-code">{@detail.user.id}</code>
@@ -330,7 +334,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
   # risky states (locked/deletion) as pills — "active" states are not noise.
   defp status_pills(detail) do
     identity = detail.identity
-    deletion_status = status_for_user(detail.user)
+    deletion_status = status_for_user(detail.user, detail.lockout_options)
 
     confirmation =
       if identity.confirmed?, do: {"Confirmed", "ok"}, else: {"Unconfirmed", "warn"}
