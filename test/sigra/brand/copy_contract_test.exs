@@ -644,6 +644,27 @@ defmodule Sigra.Brand.CopyContractTest do
       assert generated([~s'~H"""', "<p>Please log&copy;in now</p>", ~s'"""']) == []
     end
 
+    test "direct lowercase one-word messages are scoped to their message arguments" do
+      for source <- [
+            [~s'put_flash(conn, :error, "login")'],
+            [~s'conn |> put_flash(:error, "login")'],
+            [~s'dgettext("sigra", "login")']
+          ] do
+        assert [%{kind: "banned_term", line: "login"}] = generated(source),
+               "expected the direct message literal in #{inspect(source)} to be scanned"
+      end
+
+      for source <- [
+            [~s'message = "login"'],
+            [~s'other("login")'],
+            [~s'path = ~p"/login"'],
+            [~s'~H"""', ~s'<a class="login">Open</a>', ~s'"""']
+          ] do
+        assert generated(source) == [],
+               "expected the non-message literal in #{inspect(source)} to stay excluded"
+      end
+    end
+
     test "a keyword that merely ends in doc is copy, a doc: option is not, on one line or the next" do
       assert [%{line: "Please log in now"}] =
                generated([~s'opts = [my_doc: "Please log in now"]'])
