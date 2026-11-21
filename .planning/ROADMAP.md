@@ -64,7 +64,7 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
 - [x] **Phase 265: Equalize Locked-Account Sign-In Verification Work** (completed 2026-11-20; audit closure)
 - [x] **Phase 266: Queued Recovery Requests and Delivery** (verified 2026-11-20)
 - [x] **Phase 267: CI Integrity and Iteration Efficiency** (completed 2026-11-20)
-- [ ] **Phase 268: Close stale brand references and copy scanner gaps**
+- [x] **Phase 268: Close stale brand references and copy scanner gaps** (completed 2026-11-21)
 
 ## Phase Details
 
@@ -163,7 +163,7 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
   3. (4b) Per-user audit, overview, audit index, organizations, branding workbench ("Sign-in preview") and shell each have a before/after catalog entry and apply the label rulings; per-user audit goes first, and the selected-row and current-tab rules are additive CSS only.
   4. (4c) Generated auth and email screens say "Sign in" per the rename table with route paths, helpers and function names untouched and tier-1 exact strings unchanged; `organizations/**` and `org_switcher` use neutral `sigra-auth-*` classes (never `vt-*`, never Kiln-styled) with the a/b/c decision recorded; the brand-lane refute test shows no Sigra name or logo on rendered host-user screens or emails and the literal-"Sigra" lint under `priv/templates/sigra.install/core` is green; new installs resolve the passkey relying-party default to the product name; the SEED-003 literal inventory exists with a shrink-only allowlist and no runtime copy map.
   5. The phase lands in one consolidated PR (#383) with required CI green and explicit owner approval to merge; the approved consolidation supersedes the planned 4a/4b/4c split. At most one golden rebless is reviewed per directory, with mechanical changes in separate commits; no migration or query appears in a brand PR and no UI is drawn for a state the model cannot produce; the changelog gets a "Visual and copy changes" section via conventional-commit scopes; enumeration parity re-runs green on touched pre-auth slices; frozen-surface ratchet, privacy grep, process budget and the fresh-host run hold.
-**Plans**: 14
+**Plans**: 15
 **UI hint**: yes
 **Research at planning**: Yes (largest phase: slice rubric, `status_mark` precedence from existing columns, time helper, old-CSS render test, SEED-003 literal inventory).
 **Owner decisions resolved**: #10 converted `organizations/**` to neutral `sigra-auth-*`; #16 selected the product name as the new-install passkey relying-party default; the owner approved consolidated delivery in PR #383 and separately approved its squash merge. The original 4a/4b/4c split was superseded.
@@ -346,7 +346,7 @@ Plans:
 **Goal:** Close the verified copy-scanner blind spots and admin-source coverage mismatch with planted controls and reviewable baseline/inventory proof, while preserving existing copy and claim boundaries and correcting only the stale brand-pointer completion record after current-source verification.
 **Requirements**: [BCOPY-02, BCOPY-03, BCOPY-04]
 **Depends on:** Phase 267
-**Plans:** 2/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 **Wave 1**
