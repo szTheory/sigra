@@ -2,21 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
-current_phase: 268
-current_phase_name: Close stale brand references and copy scanner gaps
-current_plan: 2
+current_phase: 262
+current_plan: 16
 status: completed
-stopped_at: Completed 268-01-PLAN.md
-last_updated: "2026-11-21T03:20:38.480Z"
-last_activity: 2026-11-20
-last_activity_desc: Phase 263 complete
-state_head: ad01dfcc7639b0c8435a9660998e865bd092eefe
+stopped_at: Completed 262-16-PLAN.md
+last_updated: "2026-11-21T12:21:01.715Z"
+last_activity: 2026-11-21
+last_activity_desc: Phase 262 complete
+state_head: 006b99a05bf94e3bcfb05907e227a6d0e52f350d
 progress:
   total_phases: 10
-  completed_phases: 9
-  total_plans: 82
-  completed_plans: 81
-  percent: 90
+  completed_phases: 7
+  total_plans: 85
+  completed_plans: 85
+  percent: 70
 verification_status: pending
 next_command: $gsd-verify-work 267
 ---
@@ -28,17 +27,17 @@ next_command: $gsd-verify-work 267
 See: .planning/PROJECT.md (updated 2026-11-16)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 263 — Public Surfaces and Release Narrative
+**Current focus:** Phase 262 — Words and Layout
 
 ## Current Position
 
-Phase: 268 (Close stale brand references and copy scanner gaps) — READY TO EXECUTE
-Current Plan: 2
-Total Plans in Phase: 2
+Phase: 262
+Current Plan: 16
+Total Plans in Phase: 16
 Status: All phases complete
-Last activity: 2026-11-20 — Phase 263 complete
+Last activity: 2026-11-21 — Phase 262 complete
 
-Progress: [█████████░] 90% (8/9 phases verified complete)
+Progress: [███████░░░] 70% (8/9 phases verified complete)
 
 Phase 263 implementation is complete across all nine plans. Focused contracts, package inspection, the warnings-as-errors docs build, privacy checks, and required PR CI passed. The GSD regression-gate detector resolved to `true` because this Elixir project has no configured runner; that no-op executed no tests and is not counted as evidence. Phase 263 verification and all three UAT checks pass. ExDoc shell styling and the single-logo title are confirmed in both themes and at 375px; the GitHub-rendered README is also confirmed. Phase 265 equalized configured dummy-verifier work for locked and unknown password sign-ins. Phase 266 moved generated reset and magic-link requests to durable dispatch before account lookup; its exact-head local gate and required PR #384 CI passed at `eea2832344510d398023a6fb8c1104ae68746143`. Phase 267's exact-head local gates and required PR #384 CI passed at `fd809fffe464ad21831e6b100b4ccaad74335a36`; the audit closes three CI TODOs. PR #384 remains open and unmerged. Three project TODOs and nine historical phase-deferred notes remain; exact reset/magic-link timing is still unproven. Phase 267 is ready for goal-backward verification.
 
@@ -113,8 +112,8 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-21T03:19:36.742Z
-Stopped at: Completed 268-01-PLAN.md
+Last session: 2026-11-21T12:21:01.323Z
+Stopped at: Completed 262-16-PLAN.md
 Resume file: None
 
 ## Accumulated Context
@@ -190,6 +189,8 @@ Resume file: None
 | Phase 267 P03 | 9min | 2 tasks | 3 files |
 | Phase 267 P04 | about 41m | 3 tasks | 15 files |
 | Phase 268 P01 | 10min | 2 tasks | 4 files |
+| Phase 263 P11 | 0 | 2 tasks | 2 files |
+| Phase 262 P16 | 17min | 2 tasks | 2 files |
 
 ## Decisions
 
@@ -311,3 +312,6 @@ Resume file: None
 - [Phase 267]: Retain all 192 admin-eval cases and zero retries while reducing setup registrations from 192 to 3.
 - [Phase 268]: Normalize only the fixed non-breaking-space entity spellings before whitespace collapse.
 - [Phase 268]: Admit lowercase single-word literals only in direct put_flash message and dgettext msgid positions.
+- [Phase 263]: Keep claims limited to exact measured dimensions and preserve explicit exclusions.
+- [Phase 262]: Catalog detail and users-index fixtures use canonical threshold 5 and duration 900 with a fixed UTC instant.
+- [Phase 262]: Users-index catalog fixtures receive lockout options because that renderer requires the same policy assign.

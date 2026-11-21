@@ -48,35 +48,35 @@ Priority: **M** must, **S** should (cut first if capacity is short). Net-new dep
 - [x] **BTOK-08** (S): Additive status, selected-row and current-tab tokens.
 
 ### Operator UI (BOPS) — Phase 4 (4a, 4b)
-- [ ] **BOPS-01** (M): Operator slice 4a "find a user who can't sign in and see why": Users list, user detail, user sessions, end to end, with a hard gate (before/after normalized-HTML diff in both themes, contrast + axe green, enumeration + lexicon tests green, old-CSS render test green, copy baseline shrinks). 4b/4c do not start until it passes.
-- [ ] **BOPS-02** (M): `status_mark` component beside `sg-status-pill` with one-status-per-user precedence from existing columns (Deleting, Locked, Unconfirmed, Active); word always rendered; Suspended drawn in the catalog only.
-- [ ] **BOPS-03** (M): One time helper rendering the zone on the same line ("2:07 PM UTC").
-- [ ] **BOPS-04** (M): Destructive-confirm, empty and error copy per rubric, naming the user and consequence; correct "unlock below" to the truth.
-- [ ] **BOPS-05** (M): Label rulings applied across the slice.
-- [ ] **BOPS-06** (M): Doctor check and CSS stamp: `mix sigra.doctor` warns when generated CSS is older than the library markup needs; new lib markup renders acceptably against the previous release's CSS.
-- [ ] **BOPS-07** (M): 4b remaining admin: per-user audit first, then overview, audit index, organizations, branding workbench ("Sign-in preview"), shell; each with before/after catalog entry.
-- [ ] **BOPS-08** (S): Selected-row 2 px rule and current-tab square (additive CSS).
+- [x] **BOPS-01** (M): Operator slice 4a "find a user who can't sign in and see why": Users list, user detail, user sessions, end to end, with a hard gate (before/after normalized-HTML diff in both themes, contrast + axe green, enumeration + lexicon tests green, old-CSS render test green, copy baseline shrinks). 4b/4c do not start until it passes.
+- [x] **BOPS-02** (M): `status_mark` component beside `sg-status-pill` with one-status-per-user precedence from existing columns (Deleting, Locked, Unconfirmed, Active); word always rendered; Suspended drawn in the catalog only.
+- [x] **BOPS-03** (M): One time helper rendering the zone on the same line ("2:07 PM UTC").
+- [x] **BOPS-04** (M): Destructive-confirm, empty and error copy per rubric, naming the user and consequence; correct "unlock below" to the truth.
+- [x] **BOPS-05** (M): Label rulings applied across the slice.
+- [x] **BOPS-06** (M): Doctor check and CSS stamp: `mix sigra.doctor` warns when generated CSS is older than the library markup needs; new lib markup renders acceptably against the previous release's CSS.
+- [x] **BOPS-07** (M): 4b remaining admin: per-user audit first, then overview, audit index, organizations, branding workbench ("Sign-in preview"), shell; each with before/after catalog entry.
+- [x] **BOPS-08** (S): Selected-row 2 px rule and current-tab square (additive CSS).
 
 ### Generated auth pages and email (BAUTH) — Phase 4 (4c)
-- [ ] **BAUTH-01** (M): SEED-010 residue: `organizations/**` and `org_switcher` converted to neutral `sigra-auth-*` classes (never `vt-*`, never Kiln-ified); demo pages (17 literals); `lib/sigra/admin/components.ex:1099` fixed additively; record the a/b/c decision.
-- [ ] **BAUTH-02** (M): Brand-lane refute test: no Sigra name or logo in rendered host-user screens or emails (opt-in plain-text footer excepted); literal "Sigra" lint under `priv/templates/sigra.install/core`.
-- [ ] **BAUTH-03** (M): "Sign in" vocabulary per surface across templates and emails; route paths, helpers and function names untouched; rename table; golden rebless.
-- [ ] **BAUTH-04** (M): SEED-003 audit and ratchet: inventory raw user-facing literals, allowlist that may only shrink; no runtime copy map.
-- [ ] **BAUTH-05** (M): Passkey relying-party default name: literal "Sigra" → resolved product name (generated template, new installs only).
-- [ ] **BAUTH-06** (S): Wrap core raw literals in `dgettext("sigra", ...)`; document `mix gettext.extract`/`merge`.
-- [ ] **BAUTH-07** (S): Email copy pass (action first, then what happens if ignored).
+- [x] **BAUTH-01** (M): SEED-010 residue: `organizations/**` and `org_switcher` converted to neutral `sigra-auth-*` classes (never `vt-*`, never Kiln-ified); demo pages (17 literals); `lib/sigra/admin/components.ex:1099` fixed additively; record the a/b/c decision.
+- [x] **BAUTH-02** (M): Brand-lane refute test: no Sigra name or logo in rendered host-user screens or emails (opt-in plain-text footer excepted); literal "Sigra" lint under `priv/templates/sigra.install/core`.
+- [x] **BAUTH-03** (M): "Sign in" vocabulary per surface across templates and emails; route paths, helpers and function names untouched; rename table; golden rebless.
+- [x] **BAUTH-04** (M): SEED-003 audit and ratchet: inventory raw user-facing literals, allowlist that may only shrink; no runtime copy map.
+- [x] **BAUTH-05** (M): Passkey relying-party default name: literal "Sigra" → resolved product name (generated template, new installs only).
+- [x] **BAUTH-06** (S): Wrap core raw literals in `dgettext("sigra", ...)`; document `mix gettext.extract`/`merge`.
+- [x] **BAUTH-07** (S): Email copy pass (action first, then what happens if ignored).
 
 ### Public surfaces (BPUB) — Phase 5
-- [ ] **BPUB-01** (M): README header (`<picture>` with light `<img>` fallback), tagline, descriptor; demo name Vaultr → Tasklane; absolute asset URLs pinned to a tag/SHA; lexicon lint passes.
-- [ ] **BPUB-02** (M): ExDoc: favicon, corrected stylesheet through the head hook (light and dark), **no typemark `logo:`**; keep pinned mermaid head block; rewrite the pinned favicon contract test once; verified in a real `mix docs --warnings-as-errors` build.
-- [ ] **BPUB-03** (M): Hex package `description`/links use approved text; `files:` unchanged; `mix hex.build --unpack` shows no `brand/` and no TTFs.
-- [ ] **BPUB-04** (M): Brand assets and refreshed screenshots through ExDoc `assets:`; social card referenced (GitHub social preview is a manual operator step); `brandbook/` retired last (retarget `axe-brandbook.mjs`).
-- [ ] **BPUB-05** (M): README/guide `~>` pins bumped to the latest published minor in one commit with the contract test (verify 1.7.1 vs 1.7.2 first).
-- [ ] **BPUB-06** (S): Vocabulary pass on primary-path guides.
+- [x] **BPUB-01** (M): README header (`<picture>` with light `<img>` fallback), tagline, descriptor; demo name Vaultr → Tasklane; absolute asset URLs pinned to a tag/SHA; lexicon lint passes.
+- [x] **BPUB-02** (M): ExDoc: favicon, corrected stylesheet through the head hook (light and dark), **no typemark `logo:`**; keep pinned mermaid head block; rewrite the pinned favicon contract test once; verified in a real `mix docs --warnings-as-errors` build.
+- [x] **BPUB-03** (M): Hex package `description`/links use approved text; `files:` unchanged; `mix hex.build --unpack` shows no `brand/` and no TTFs.
+- [x] **BPUB-04** (M): Brand assets and refreshed screenshots through ExDoc `assets:`; social card referenced (GitHub social preview is a manual operator step); `brandbook/` retired last (retarget `axe-brandbook.mjs`).
+- [x] **BPUB-05** (M): README/guide `~>` pins bumped to the latest published minor in one commit with the contract test (verify 1.7.1 vs 1.7.2 first).
+- [x] **BPUB-06** (S): Vocabulary pass on primary-path guides.
 
 ### Release narrative (BREL) — Phase 5
-- [ ] **BREL-01** (M): Upgrade guide: lane table, msgid rename table, token value table; conventional-commit scopes so release-please writes the changelog; nothing hand-added under CHANGELOG "Unreleased".
-- [ ] **BREL-02** (M): Announcement **draft only**, written last; approved descriptions only; passes the lexicon lint; no trademark symbol. Publishing needs explicit owner approval.
+- [x] **BREL-01** (M): Upgrade guide: lane table, msgid rename table, token value table; conventional-commit scopes so release-please writes the changelog; nothing hand-added under CHANGELOG "Unreleased".
+- [x] **BREL-02** (M): Announcement **draft only**, written last; approved descriptions only; passes the lexicon lint; no trademark symbol. Publishing needs explicit owner approval.
 
 ## Future Requirements (deferred)
 - Suspended/unsuspend/admin-unlock actions, Suspended state, "Needs an admin" panel and seven-day unconfirmed rule (new product capability; file a seed).
@@ -134,29 +134,29 @@ Filled by the roadmapper 2026-11-13. Every v1 requirement maps to exactly one ph
 | BTOK-06 | Phase 261 | Complete |
 | BTOK-07 | Phase 261 | Complete |
 | BTOK-08 | Phase 261 | Complete |
-| BOPS-01 | Phase 262 | Pending |
-| BOPS-02 | Phase 262 | Pending |
-| BOPS-03 | Phase 262 | Pending |
-| BOPS-04 | Phase 262 | Pending |
-| BOPS-05 | Phase 262 | Pending |
-| BOPS-06 | Phase 262 | Pending |
-| BOPS-07 | Phase 262 | Pending |
-| BOPS-08 | Phase 262 | Pending |
-| BAUTH-01 | Phase 262 | Pending |
-| BAUTH-02 | Phase 262 | Pending |
-| BAUTH-03 | Phase 262 | Pending |
-| BAUTH-04 | Phase 262 | Pending |
-| BAUTH-05 | Phase 262 | Pending |
-| BAUTH-06 | Phase 262 | Pending |
-| BAUTH-07 | Phase 262 | Pending |
-| BPUB-01 | Phase 263 | Pending |
-| BPUB-02 | Phase 263 | Pending |
-| BPUB-03 | Phase 263 | Pending |
-| BPUB-04 | Phase 263 | Pending |
-| BPUB-05 | Phase 263 | Pending |
-| BPUB-06 | Phase 263 | Pending |
-| BREL-01 | Phase 263 | Pending |
-| BREL-02 | Phase 263 | Pending |
+| BOPS-01 | Phase 262 | Complete |
+| BOPS-02 | Phase 262 | Complete |
+| BOPS-03 | Phase 262 | Complete |
+| BOPS-04 | Phase 262 | Complete |
+| BOPS-05 | Phase 262 | Complete |
+| BOPS-06 | Phase 262 | Complete |
+| BOPS-07 | Phase 262 | Complete |
+| BOPS-08 | Phase 262 | Complete |
+| BAUTH-01 | Phase 262 | Complete |
+| BAUTH-02 | Phase 262 | Complete |
+| BAUTH-03 | Phase 262 | Complete |
+| BAUTH-04 | Phase 262 | Complete |
+| BAUTH-05 | Phase 262 | Complete |
+| BAUTH-06 | Phase 262 | Complete |
+| BAUTH-07 | Phase 262 | Complete |
+| BPUB-01 | Phase 263 | Complete |
+| BPUB-02 | Phase 263 | Complete |
+| BPUB-03 | Phase 263 | Complete |
+| BPUB-04 | Phase 263 | Complete |
+| BPUB-05 | Phase 263 | Complete |
+| BPUB-06 | Phase 263 | Complete |
+| BREL-01 | Phase 263 | Complete |
+| BREL-02 | Phase 263 | Complete |
 
 **Coverage:** 53/53 v1 requirements mapped (259: 14, 260: 8, 261: 8, 262: 15, 263: 8).
 
