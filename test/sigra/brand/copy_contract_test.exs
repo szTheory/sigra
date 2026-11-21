@@ -685,6 +685,9 @@ defmodule Sigra.Brand.CopyContractTest do
         ~s'<input value="Please log in with static text" type={"text"} />',
         ~s'<input value="Please log in with static email" type={"email"} />',
         ~s'<input value="Please log in with static submit" type={"submit"} />',
+        ~s'<input type="unknown" value="Please log in with unknown type" />',
+        ~s'<input value="Please log in with future type" type={"future-browser-type"} />',
+        ~s'<input value="Please log in with legacy invalid type" type="datetime" />',
         ~s'"""'
       ]
 
@@ -701,7 +704,10 @@ defmodule Sigra.Brand.CopyContractTest do
                  "Please log in with reset",
                  "Please log in with static text",
                  "Please log in with static email",
-                 "Please log in with static submit"
+                 "Please log in with static submit",
+                 "Please log in with unknown type",
+                 "Please log in with future type",
+                 "Please log in with legacy invalid type"
                ]
                |> Enum.sort()
     end
@@ -720,7 +726,7 @@ defmodule Sigra.Brand.CopyContractTest do
 
     test "non-readable input types do not expose their value as copy" do
       for type <-
-            ~w(hidden password checkbox radio file image color range date datetime datetime-local month week time number unknown) do
+            ~w(hidden password checkbox radio file image color range date datetime-local month week time number) do
         lines = [
           ~s'~H"""',
           "<input type=\"#{type}\" value=\"Please log in from #{type}\" />",

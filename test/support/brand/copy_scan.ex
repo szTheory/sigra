@@ -83,10 +83,9 @@ defmodule Sigra.Test.Brand.CopyScan do
     aria-label aria-description title placeholder label alt action data-confirm phx-disable-with
   )
 
-  # `input.value` is visible text only for these HTML input states. A missing
-  # type defaults to text; all other types carry a control token or a non-text
-  # representation and stay outside the copy scan.
-  @readable_input_types ~w(text search email tel url button submit reset)
+  # Known non-text input states render values as controls or data instead of
+  # readable text. Missing and invalid type values use HTML's text default.
+  @non_readable_input_types ~w(hidden password checkbox radio file image color range date datetime-local month week time number)
 
   # The admin chrome shows a replica of the host's sign-in screen. Its copy is
   # the host's, so the glossary guard exempts it and so does this scanner.
@@ -1241,7 +1240,8 @@ defmodule Sigra.Test.Brand.CopyScan do
 
   defp readable_input_type?(_type), do: false
 
-  defp readable_input_type_string?(type), do: String.downcase(type) in @readable_input_types
+  defp readable_input_type_string?(type),
+    do: String.downcase(type) not in @non_readable_input_types
 
   defp attr_value(rest, copy?, ctx, acc) do
     {value, rest} = take_attribute_value(rest)
