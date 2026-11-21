@@ -59,7 +59,7 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
 - [x] **Phase 260: Deterministic Output, Before Catalog and PNG Park** - Make generated output byte-stable, repair latent CSS defects, capture the "before" catalog, and park the PNG-compare lanes (completed 2026-11-15)
 - [x] **Phase 261: Tokens, Type, Logo, Favicon and Contrast** - Change visual values once, from one reviewed table, with names frozen and contrast proven in the real DOM (completed 2026-11-16)
 - [x] **Phase 262: Words and Layout** - Operator job first, then every admin screen, then generated auth pages and email, delivered in owner-approved consolidated PR #383 (completed 2026-11-17)
-- [x] **Phase 263: Public Surfaces and Release Narrative** - README, HexDocs, Hex package assets, upgrade guide, and an announcement draft written last (completed 2026-11-18)
+- [ ] **Phase 263: Public Surfaces and Release Narrative** - README, HexDocs, Hex package assets, upgrade guide, and an announcement draft written last; claims-authority gap closure in progress
 - [x] **Phase 264: Admin Accessibility and Fixture Tool Safety** (completed 2026-11-20)
 - [x] **Phase 265: Equalize Locked-Account Sign-In Verification Work** (completed 2026-11-20; audit closure)
 - [x] **Phase 266: Queued Recovery Requests and Delivery** (verified 2026-11-20)
@@ -194,7 +194,7 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
   3. `mix hex.build --unpack` shows `files:` unchanged, no `brand/` and no TTFs; brand assets and refreshed screenshots ship through ExDoc `assets:`; the social card is referenced (GitHub social preview recorded as a manual operator step); `brandbook/` is retired last with `axe-brandbook.mjs` retargeted.
   4. An adopter can read the upgrade guide (lane table, msgid rename table, token value table) and the primary-path guides use the new vocabulary; no `!`/BREAKING footer is used and nothing is hand-added under CHANGELOG "Unreleased".
   5. The announcement exists as a draft only, written last, using approved descriptions, passing the lexicon lint, with no trademark symbol and no claim missing from the claims register; nothing is pushed, merged, released, tagged or published without explicit owner approval; the privacy grep and process budget hold.
-**Plans:** 10/10 plans complete
+**Plans:** 11 plans
 **Wave 1**
 - [x] 263-01-PLAN.md — ExDoc CSS and favicon tracer plus docs typography
 - [x] 263-03-PLAN.md — README identity, Sigra pins, and remote resolver proof
@@ -214,6 +214,10 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
 - [x] 263-08-PLAN.md — BPUB-05 isolated resolver PR CI evidence
 **Wave 6** *(privacy-gate closure after the exact PR diff was rechecked)*
 - [x] 263-09-PLAN.md — Complete-diff privacy gap closure
+**Wave 7** *(policy-header exception after the exact PR diff was rechecked)*
+- [x] 263-10-PLAN.md — Exact policy-header exception for the complete-diff privacy guard
+**Wave 8** *(claims-authority reconciliation after later parity fixes)*
+- [ ] 263-11-PLAN.md — Reconcile five bounded parity claims and pin the promoted-row cohort
 **Research at planning**: Moderate (hex.pm `<picture>`/external image rendering is a post-publish check, not a gate; ExDoc head hook; Hex build contents).
 **Owner decisions needed**: #11 pin bump; #14 name/claims gate before any public text; #18 announcement and Hex currency (publishing requires explicit approval and either retiring stray 1.20.0, which needs interactive auth, or accepting that the hex.pm landing page will not show the brand).
 
@@ -279,8 +283,8 @@ These are cross-cutting criteria. Each phase lists the ones that apply to it ins
 | 259. Compatibility Policy, Pinned Source and Copy Contract | 18/18 | Complete    | 2026-11-15 |
 | 260. Deterministic Output, Before Catalog and PNG Park | 11/11 | Complete    | 2026-11-15 |
 | 261. Tokens, Type, Logo, Favicon and Contrast | 12/12 | Complete    | 2026-11-16 |
-| 262. Words and Layout | 15/15 | In Progress |  |
-| 263. Public Surfaces and Release Narrative | 10/10 | Complete    | 2026-11-20 |
+| 262. Words and Layout | 15/15 | Complete    | 2026-11-21 |
+| 263. Public Surfaces and Release Narrative | 10/11 | In Progress | — |
 | 264. Admin Accessibility and Fixture Tool Safety | 6/6 | Complete    | 2026-11-20 |
 | 265. Equalize Locked-Account Sign-In Verification Work | 1/1 | Complete | 2026-11-20 |
 | 266. Queued Recovery Requests and Delivery | 4/4 | Complete | 2026-11-20 |
