@@ -17,15 +17,15 @@ Source for locked scope decisions is the [owner-approved v1.52 brief](../../rese
 
 ### Runtime and dependency
 
-- D-01: Use the existing `test/example` host and opt in on a loopback development launch with synthetic records. Start with an example-only `:dev` dependency. Document any narrowly justified `:test` exposure for proof.
-- D-02: Assess Phoenix Storybook 1.5.0 against the actual example lock and supported local/CI targets. Lock the compatible resolution only after checking the native dependency, advisory and asset footprint. Keep the library, published package, generated installer and deployed example independent of Storybook.
-- D-03: Preserve the example global-admin access boundary at HTTP and connected LiveView. Test the disabled and non-loopback Docker launch boundaries. Stop before catalog expansion if small example-owned integration cannot preserve them.
+- **D-01:** Use the existing `test/example` host and opt in on a loopback development launch with synthetic records. Start with an example-only `:dev` dependency. Document any narrowly justified `:test` exposure for proof.
+- **D-02:** Assess Phoenix Storybook 1.5.0 against the actual example lock and supported local/CI targets. Lock the compatible resolution only after checking the native dependency, advisory and asset footprint. Keep the library, published package, generated installer and deployed example independent of Storybook.
+- **D-03:** Preserve the example global-admin access boundary at HTTP and connected LiveView. Test the disabled and non-loopback Docker launch boundaries. Stop before catalog expansion if small example-owned integration cannot preserve them.
 
 ### Preview and evidence
 
-- D-04: Use the production component and Users renderer, real CSS and Kiln assets, public `--sg-*` names, and the native Storybook shell. Use the minimum documented preview isolation that preserves theme, reflow and keyboard focus. No duplicate production template.
-- D-05: Use a small deterministic Tasklane fixture through the existing render seam, and a link into the real mounted app for routing and authentication. Full product task authoring belongs to Phase 270.
-- D-06: Run fast source and fixture checks before build and browser verification. Record exact resolution and observed cold/warm cost. Prove both the valid enabled runtime and its absence from the other environments. Apply the roadmap's cut line if fidelity, auth, or compatibility would require broader product work.
+- **D-04:** Use the production component and Users renderer, real CSS and Kiln assets, public `--sg-*` names, and the native Storybook shell. Use the minimum documented preview isolation that preserves theme, reflow and keyboard focus. No duplicate production template.
+- **D-05:** Use a small deterministic Tasklane fixture through the existing render seam, and a link into the real mounted app for routing and authentication. Full product task authoring belongs to Phase 270.
+- **D-06:** Run fast source and fixture checks before build and browser verification. Record exact resolution and observed cold/warm cost. Prove both the valid enabled runtime and its absence from the other environments. Apply the roadmap's cut line if fidelity, auth, or compatibility would require broader product work.
 
 ### The agent's Discretion
 

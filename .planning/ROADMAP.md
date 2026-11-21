@@ -78,8 +78,11 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 3. The example's admin access boundary applies to both HTTP and connected preview. With review disabled, including the Docker bind mode, catalog routes, assets and live connection are unavailable. The production example, library package and a fresh generated host work with the Storybook dependency absent.
 4. In a browser, the full Users specimen loads the shipped `sg-*` admin CSS, public `--sg-*` tokens, and Kiln fonts and marks. Light, Dark and System behave as in the product, keyboard focus is visible, and the screen reflows at narrow widths. The Storybook shell uses its native styling.
 
-**Plans**: TBD
+**Plans**: 2
 **UI hint**: yes
+
+- [ ] 269-01-PLAN.md — Prove the dependency, guarded route, production Users renderer and mounted link.
+- [ ] 269-02-PLAN.md — Verify brand fidelity, enabled and disabled access, and adopter isolation.
 
 **Cut line**: Stop before Phase 270 and record the concrete restriction for review if dependency compatibility, route isolation, or preview fidelity would require changing Sigra's public support contract or duplicating a screen. Stop at the same point if small example-owned wiring cannot preserve the HTTP and connected admin boundary, or if the spike cannot show a full production Users screen with usable mounted links.
 
@@ -115,6 +118,6 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 269. Review Runtime and Feasibility | 0/TBD | Not started | - |
+| 269. Review Runtime and Feasibility | 0/2 | Ready to execute | - |
 | 270. Tasklane Support Investigation | 0/TBD | Not started | - |
 | 271. Focused Verification and Owner Review | 0/TBD | Not started | - |

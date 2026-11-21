@@ -1,12 +1,28 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.52",
-  "phases": [],
+  "milestone": "v1.52 — Operator Storybook",
+  "phases": [
+    {
+      "number": "269",
+      "name": "Review Runtime and Feasibility",
+      "status": "pending"
+    },
+    {
+      "number": "270",
+      "name": "Tasklane Support Investigation",
+      "status": "pending"
+    },
+    {
+      "number": "271",
+      "name": "Focused Verification and Owner Review",
+      "status": "pending"
+    }
+  ],
   "next": {
-    "command": "$gsd-discuss-phase",
-    "label": "Discuss the first phase",
-    "reason": "Project initialized — plan your first phase"
+    "command": "$gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 1 of 3 · 0% · executing"
   },
-  "updated_at": "2026-11-21T19:03:39.566Z"
+  "updated_at": "2026-11-21T19:57:41.255Z"
 }
