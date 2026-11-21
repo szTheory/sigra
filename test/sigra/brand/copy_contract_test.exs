@@ -624,6 +624,26 @@ defmodule Sigra.Brand.CopyContractTest do
   end
 
   describe "scanner blind spots stay closed (planted sources)" do
+    test "word-separator entities normalize before banned phrase matching" do
+      for entity <- ["&nbsp;", "&#160;", "&#xA0;", "&#xa0;"] do
+        assert [%{kind: "banned_term", line: "Please log in now"}] =
+                 generated([~s'copy = "Please log#{entity}in now"'])
+
+        assert [%{kind: "banned_term", line: "Please log in now"}] =
+                 generated([~s'~H"""', "<p>Please log#{entity}in now</p>", ~s'"""'])
+
+        assert [%{kind: "banned_term", line: "Please log in now"}] =
+                 generated([
+                   ~s'~H"""',
+                   "<button title=\"Please log#{entity}in now\">Continue</button>",
+                   ~s'"""'
+                 ])
+      end
+
+      assert generated([~s'copy = "Please log&copy;in now"']) == []
+      assert generated([~s'~H"""', "<p>Please log&copy;in now</p>", ~s'"""']) == []
+    end
+
     test "a keyword that merely ends in doc is copy, a doc: option is not, on one line or the next" do
       assert [%{line: "Please log in now"}] =
                generated([~s'opts = [my_doc: "Please log in now"]'])
