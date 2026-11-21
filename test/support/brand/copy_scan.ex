@@ -145,6 +145,7 @@ defmodule Sigra.Test.Brand.CopyScan do
   @code_scopes [:admin, :generated]
   @doc_attr ~r/\A(?:moduledoc|doc|typedoc)[ \t]+/
   @eex_installer_tag ~r/<%(?!%).*?%>/s
+  @word_separator_entity ~r/&(?:nbsp|#0*160|#x0*a0);/i
 
   @markdown_globs ["README.md", "guides/introduction/*.md", "guides/flows/*.md"]
 
@@ -345,7 +346,12 @@ defmodule Sigra.Test.Brand.CopyScan do
   collapsed to one space. No line number is ever part of it.
   """
   @spec normalize(String.t()) :: String.t()
-  def normalize(text), do: text |> String.replace(~r/\s+/u, " ") |> String.trim()
+  def normalize(text) do
+    text
+    |> String.replace(@word_separator_entity, " ")
+    |> String.replace(~r/\s+/u, " ")
+    |> String.trim()
+  end
 
   @doc """
   Reads the committed baseline. A missing file is an empty, uninitialized
