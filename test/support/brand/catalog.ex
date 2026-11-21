@@ -89,7 +89,7 @@ defmodule Sigra.Test.Brand.Catalog do
   @confirmed_at ~U[2026-03-02 10:05:00Z]
   @last_active_at ~U[2026-05-14 08:12:00Z]
   @older_active_at ~U[2026-05-12 16:40:00Z]
-  @locked_at ~U[2026-05-13 17:45:00Z]
+  @locked_at ~U[2026-05-15 11:50:00Z]
   @deleted_at ~U[2026-05-10 09:00:00Z]
   @invite_expires_at ~U[2026-05-15 00:00:00Z]
   @invite_expired_at ~U[2026-05-01 00:00:00Z]
@@ -371,7 +371,11 @@ defmodule Sigra.Test.Brand.Catalog do
         last_active_at: @last_active_at
       ),
       index_row(:unconfirmed, confirmed_at: nil),
-      index_row(:locked, locked_at: @locked_at, last_active_at: @older_active_at),
+      index_row(:locked,
+        locked_at: @locked_at,
+        failed_login_attempts: 5,
+        last_active_at: @older_active_at
+      ),
       index_row(:scheduled_deletion, deleted_at: @deleted_at)
     ]
 
@@ -637,7 +641,7 @@ defmodule Sigra.Test.Brand.Catalog do
   end
 
   defp user_show_detail(:locked) do
-    detail(user(:locked, locked_at: @locked_at),
+    detail(user(:locked, locked_at: @locked_at, failed_login_attempts: 5),
       sessions: [session(:standard, "203.0.113.24", @last_active_at, <<1, 2, 3, 4>>)],
       recent_audit: audit_rows([{"auth.lockout.locked", "failure", :locked, :locked, @locked_at}])
     )
@@ -657,7 +661,11 @@ defmodule Sigra.Test.Brand.Catalog do
     orgs = Keyword.get(opts, :orgs, [])
 
     %{
-      user: user(key, Keyword.take(opts, [:confirmed_at, :locked_at, :deleted_at])),
+      user:
+        user(
+          key,
+          Keyword.take(opts, [:confirmed_at, :locked_at, :deleted_at, :failed_login_attempts])
+        ),
       display_name: nil,
       last_active_at: Keyword.get(opts, :last_active_at),
       has_mfa: Keyword.get(opts, :mfa?, false),

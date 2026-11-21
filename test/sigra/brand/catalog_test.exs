@@ -818,6 +818,21 @@ defmodule Sigra.Brand.CatalogTest do
       {{BrandingLive, :explicit_profile}, "Admin profile"}
     ]
 
+    test "locked user detail and list render the canonical status mark deterministically" do
+      locked_detail_entry = {UserShowLive, :locked}
+      users_index_entry = {UsersIndexLive, :populated}
+      locked_detail = Catalog.tier1_html(locked_detail_entry)
+      users_index = Catalog.tier1_html(users_index_entry)
+      locked_status_mark = ~r/<span[^>]*data-status="locked"[^>]*>(?s:.*?)Locked(?s:.*?)<\/span>/
+
+      assert Regex.match?(locked_status_mark, locked_detail)
+      assert Regex.match?(locked_status_mark, users_index)
+      assert locked_detail != ""
+      assert users_index != ""
+      assert locked_detail == Catalog.tier1_html(locked_detail_entry)
+      assert users_index == Catalog.tier1_html(users_index_entry)
+    end
+
     test "populated and empty user sessions show their status deterministically" do
       populated_entry = {UserSessionsLive, :populated}
       empty_entry = {UserSessionsLive, :empty}
