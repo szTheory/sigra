@@ -4,18 +4,18 @@ milestone: v1.51
 milestone_name: BRAND-IDENTITY-ADOPTION
 current_phase: 268
 current_phase_name: Close stale brand references and copy scanner gaps
-current_plan: Not started
+current_plan: 2
 status: completed
-stopped_at: Phase 268 context gathered (assumptions mode)
-last_updated: "2026-11-21T02:57:34.236Z"
+stopped_at: Completed 268-01-PLAN.md
+last_updated: "2026-11-21T03:20:38.480Z"
 last_activity: 2026-11-20
 last_activity_desc: Phase 263 complete
-state_head: 9f6c5e6fd81098493bbd505cfd4ae138e243d422
+state_head: ad01dfcc7639b0c8435a9660998e865bd092eefe
 progress:
   total_phases: 10
   completed_phases: 9
   total_plans: 82
-  completed_plans: 80
+  completed_plans: 81
   percent: 90
 verification_status: pending
 next_command: $gsd-verify-work 267
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-16)
 ## Current Position
 
 Phase: 268 (Close stale brand references and copy scanner gaps) — READY TO EXECUTE
-Current Plan: Not started
+Current Plan: 2
 Total Plans in Phase: 2
 Status: All phases complete
 Last activity: 2026-11-20 — Phase 263 complete
@@ -113,9 +113,9 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-21T02:09:54.739Z
-Stopped at: Phase 268 context gathered (assumptions mode)
-Resume file: .planning/phases/268-close-stale-brand-references-and-copy-scanner-gaps/268-CONTEXT.md
+Last session: 2026-11-21T03:19:36.742Z
+Stopped at: Completed 268-01-PLAN.md
+Resume file: None
 
 ## Accumulated Context
 
@@ -189,6 +189,7 @@ Resume file: .planning/phases/268-close-stale-brand-references-and-copy-scanner-
 | Phase 267 P01 | 6min | 2 tasks | 5 files |
 | Phase 267 P03 | 9min | 2 tasks | 3 files |
 | Phase 267 P04 | about 41m | 3 tasks | 15 files |
+| Phase 268 P01 | 10min | 2 tasks | 4 files |
 
 ## Decisions
 
@@ -308,3 +309,5 @@ Resume file: .planning/phases/268-close-stale-brand-references-and-copy-scanner-
 - [Phase 267]: Use exact hosted CI for workflow and routing evidence; act would duplicate local checks.
 - [Phase 267]: Do not claim hosted savings because the measured wall-time and runner-time deltas are within noise.
 - [Phase 267]: Retain all 192 admin-eval cases and zero retries while reducing setup registrations from 192 to 3.
+- [Phase 268]: Normalize only the fixed non-breaking-space entity spellings before whitespace collapse.
+- [Phase 268]: Admit lowercase single-word literals only in direct put_flash message and dgettext msgid positions.
