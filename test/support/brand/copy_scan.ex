@@ -32,10 +32,11 @@ defmodule Sigra.Test.Brand.CopyScan do
 
     * `:lexicon` - `README.md`, `guides/introduction/*.md`, `guides/flows/*.md`.
       Lexicon only, over Markdown prose.
-    * `:admin` - the nine admin chrome files the glossary guard watches plus the
-      shipped admin templates. The glossary terms, the brand book's phrase-level
-      avoid-words and the phrase "admin (operator)" are banned, and so is the
-      lexicon.
+    * `:admin` - every Elixir source under `lib/sigra/admin/` plus the shipped
+      admin templates. Raw `lib/sigra/error.ex` stays outside this scope because
+      its inventory boundary is limited to `safe_message/1`. The glossary terms,
+      the brand book's phrase-level avoid-words and the phrase "admin (operator)"
+      are banned, and so is the lexicon.
     * `:generated` - `priv/templates/sigra.install/**` and
       `priv/templates/sigra.gen.oauth/**` (`.ex`, `.eex`, `.heex`). Upgrade
       migrations are outside the lane: they contain migration code, not screens,
@@ -73,17 +74,6 @@ defmodule Sigra.Test.Brand.CopyScan do
 
   @scopes [:lexicon, :admin, :generated]
 
-  @admin_files [
-    "lib/sigra/admin/live/index_live.ex",
-    "lib/sigra/admin/live/organization_live.ex",
-    "lib/sigra/admin/live/users_index_live.ex",
-    "lib/sigra/admin/live/user_show_live.ex",
-    "lib/sigra/admin/live/user_sessions_live.ex",
-    "lib/sigra/admin/live/branding_live.ex",
-    "lib/sigra/admin/live/audit_index_live.ex",
-    "lib/sigra/admin/live/audit_user_live.ex",
-    "lib/sigra/admin/components.ex"
-  ]
   @templates_dir "priv/templates/sigra.install"
   @oauth_templates_dir "priv/templates/sigra.gen.oauth"
   @code_exts "{ex,eex,heex}"
@@ -217,9 +207,11 @@ defmodule Sigra.Test.Brand.CopyScan do
   Repo-relative files a scope scans, sorted.
 
   `:lexicon` is `README.md`, `guides/introduction/*.md` and `guides/flows/*.md`.
-  `:admin` is the nine admin chrome files plus the shipped admin templates under
-  `priv/templates/sigra.install/admin/`. `:generated` is every `.ex`, `.eex` and
-  `.heex` file under `priv/templates/sigra.install/` and
+  `:admin` is every Elixir source under `lib/sigra/admin/` plus the shipped admin
+  templates under `priv/templates/sigra.install/admin/`. Raw `lib/sigra/error.ex`
+  remains excluded because the inventory scopes that file to `safe_message/1`,
+  and this scanner cannot preserve that AST boundary. `:generated` is every
+  `.ex`, `.eex` and `.heex` file under `priv/templates/sigra.install/` and
   `priv/templates/sigra.gen.oauth/`. Upgrade migrations are excluded because
   their generated files are database migration code and contain no user-facing
   screens, messages or other copy.
@@ -234,8 +226,10 @@ defmodule Sigra.Test.Brand.CopyScan do
   end
 
   def files_for(:admin) do
+    library = wildcard("lib/sigra/admin/**/*.ex")
     templates = wildcard("#{@templates_dir}/admin/**/*.#{@code_exts}")
-    Enum.sort(@admin_files ++ templates)
+
+    Enum.sort(library ++ templates)
   end
 
   def files_for(:generated) do

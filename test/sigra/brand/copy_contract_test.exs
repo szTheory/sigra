@@ -10,9 +10,10 @@ defmodule Sigra.Brand.CopyContractTest do
     * `lexicon` - `README.md`, `guides/introduction/*.md`, `guides/flows/*.md`.
       Lexicon only: the book's "Do not say" words, read from the pinned
       `brand/brand.json`.
-    * `admin` - the nine admin chrome files the glossary guard watches plus the
-      shipped admin templates. Banned terms (the glossary terms, the book's
-      phrase-level avoid-words, "admin (operator)") and the lexicon.
+    * `admin` - every Elixir source under `lib/sigra/admin/` plus the shipped
+      admin templates. Raw `lib/sigra/error.ex` is excluded because its inventory
+      boundary is limited to `safe_message/1`. Banned terms (the glossary terms,
+      the book's phrase-level avoid-words, "admin (operator)") and the lexicon.
     * `generated` - `priv/templates/sigra.install/**` and
       `priv/templates/sigra.gen.oauth/**`. "log in", "log out",
       "login", "logout", "signin" and "admin (operator)" are banned as COPY
