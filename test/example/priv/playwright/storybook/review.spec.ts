@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { loginDemoAdmin, waitForLiveViewReady } from '../helpers/adminFlows';
+import { loginDemoAdmin, loginDemoMorgan, loginDemoUser, waitForLiveViewReady } from '../helpers/adminFlows';
 
 type StorybookAsset = {
   path: string;
@@ -10,6 +10,30 @@ type StorybookAsset = {
   bytes: number;
   status: number;
 };
+
+function enabledStorybookAssetPaths(): string[] {
+  const value = process.env.SIGRA_STORYBOOK_ASSET_PATHS;
+  expect(value, 'SIGRA_STORYBOOK_ASSET_PATHS must contain paths captured from the enabled browser').toBeTruthy();
+
+  const paths: unknown = JSON.parse(value!);
+  expect(Array.isArray(paths), 'the enabled asset path record must be a JSON array').toBe(true);
+  expect(paths.length, 'the enabled browser must observe package asset requests').toBeGreaterThan(0);
+  expect(paths.every((path) => typeof path === 'string' && path.startsWith('/admin/storybook/assets/'))).toBe(true);
+  return paths as string[];
+}
+
+async function expectReviewRedirect(
+  request: { get: (url: string, options?: { maxRedirects?: number }) => Promise<{ status: () => number; headers: () => Record<string, string> }> },
+  url: string,
+  baseURL: string,
+  expectedPath: string,
+): Promise<void> {
+  const response = await request.get(url, { maxRedirects: 0 });
+  expect([302, 303]).toContain(response.status());
+  const location = response.headers().location;
+  expect(location).toBeTruthy();
+  expect(new URL(location!, baseURL).pathname).toBe(expectedPath);
+}
 
 test('review tracer: render the Users catalog and open the mounted route', async ({ page }) => {
   const storybookAssets: Promise<StorybookAsset>[] = [];
@@ -92,9 +116,6 @@ test('review tracer: render the Users catalog and open the mounted route', async
   expect(mountedId).toBeTruthy();
   expect(fixtureIds).not.toContain(mountedId);
   await expect(mountedRow).toContainText('Active');
-  console.info(
-    `Mounted Morgan LiveView row status snapshot: ${(await mountedRow.innerText()).replace(/\s+/g, ' ').trim()}`,
-  );
 
   const assets = await Promise.all(storybookAssets);
   expect(assets.length).toBeGreaterThan(0);
@@ -335,4 +356,121 @@ test('review fidelity: preserve native shell and prove the production Users ifra
       expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
     }
   }
+});
+
+test('review access: real roles, protected assets, and a revoked LiveView session', async ({ browser }) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL ?? 'http://127.0.0.1:4389';
+  const assetPaths = enabledStorybookAssetPaths();
+  const reviewPaths = [
+    '/admin/storybook',
+    '/admin/storybook/users',
+    '/admin/storybook/iframe/users',
+  ];
+  const protectedPaths = [...reviewPaths, ...assetPaths];
+  const adminContext = await browser.newContext({ baseURL });
+  const adminPage = await adminContext.newPage();
+
+  await loginDemoAdmin(adminPage);
+  for (const path of reviewPaths) {
+    await adminPage.goto(path);
+    await waitForLiveViewReady(adminPage);
+  }
+  for (const path of assetPaths) {
+    const response = await adminContext.request.get(path);
+    expect(response.status(), `platform admin can load ${path}`).toBe(200);
+    expect((await response.body()).byteLength).toBeGreaterThan(0);
+  }
+
+  await adminPage.goto('/admin/users');
+  await waitForLiveViewReady(adminPage);
+  await expect(adminPage.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+
+  const actors = [
+    {
+      name: 'guest',
+      expectedPath: '/users/log_in',
+      login: undefined as ((page: import('@playwright/test').Page) => Promise<void>) | undefined,
+    },
+    {
+      name: 'organization admin',
+      expectedPath: '/app',
+      login: loginDemoMorgan,
+    },
+    {
+      name: 'ordinary user',
+      expectedPath: '/app',
+      login: (page: import('@playwright/test').Page) => loginDemoUser(page, 'alice@demo.tasklane.test', 'AliceDemoPass1!'),
+    },
+  ];
+
+  for (const actor of actors) {
+    const context = await browser.newContext({ baseURL });
+    const page = await context.newPage();
+    if (actor.login) await actor.login(page);
+
+    for (const path of protectedPaths) {
+      await expectReviewRedirect(context.request, path, baseURL, actor.expectedPath);
+    }
+
+    await page.goto('/admin/storybook/users');
+    await expect.poll(() => new URL(page.url()).pathname).toBe(actor.expectedPath);
+    await expect(page.getByTitle('Tasklane Users preview', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('PHOENIX STORYBOOK', { exact: true })).toHaveCount(0);
+    await context.close();
+  }
+
+  let logoutDisconnectedLiveView = false;
+  adminPage.on('websocket', (socket) => {
+    if (new URL(socket.url()).pathname === '/live/websocket') {
+      socket.on('close', () => {
+        logoutDisconnectedLiveView = true;
+      });
+    }
+  });
+  await adminPage.goto('/admin/storybook/users');
+  await waitForLiveViewReady(adminPage);
+  expect(await adminPage.locator('[data-phx-session].phx-connected').count()).toBeGreaterThan(0);
+
+  const logoutPage = await adminContext.newPage();
+  await logoutPage.goto('/');
+  await logoutPage.getByTestId('home-log-out').click();
+  await expect(logoutPage).toHaveURL(/\/$/);
+  await expect(logoutPage.getByText('Logged out successfully.', { exact: true })).toBeVisible();
+
+  await expect.poll(() => logoutDisconnectedLiveView).toBe(true);
+  await expect(adminPage.locator('[data-phx-session].phx-connected')).toHaveCount(0);
+  await adminPage.goto('/admin/storybook/iframe/users');
+  await expect.poll(() => new URL(adminPage.url()).pathname).toBe('/users/log_in');
+  await expect(adminPage.locator('[data-phx-session].phx-connected')).toHaveCount(0);
+  await adminContext.close();
+});
+
+test('review disabled: no review routes or assets, product LiveView still connects', async ({ page }) => {
+  const assetPaths = enabledStorybookAssetPaths();
+  const socketPaths: string[] = [];
+  page.on('websocket', (socket) => socketPaths.push(new URL(socket.url()).pathname));
+  const reviewPaths = [
+    '/admin/storybook',
+    '/admin/storybook/users',
+    '/admin/storybook/iframe/users',
+    ...assetPaths,
+  ];
+
+  await loginDemoAdmin(page);
+  for (const path of reviewPaths) {
+    const response = await page.request.get(path);
+    expect(response.status(), `disabled launch does not serve ${path}`).toBe(404);
+  }
+
+  await page.goto('/admin/users');
+  await waitForLiveViewReady(page);
+  await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+  await expect(page.getByTitle('Tasklane Users preview', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('PHOENIX STORYBOOK', { exact: true })).toHaveCount(0);
+  expect(socketPaths).toContain('/live/websocket');
+
+  const liveViewNames = await page.locator('[data-phx-view]').evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('data-phx-view') ?? ''),
+  );
+  expect(liveViewNames.every((name) => !/storybook/i.test(name))).toBe(true);
 });
