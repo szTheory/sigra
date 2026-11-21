@@ -30,12 +30,26 @@ dev_bind_ip =
   end
 
 dev_endpoint_port = String.to_integer(System.get_env("PORT", "4000"))
+storybook_review = System.get_env("SIGRA_STORYBOOK") == "1"
+
+if storybook_review and dev_bind_ip != {127, 0, 0, 1} do
+  raise "Storybook review requires SIGRA_EXAMPLE_BIND=127.0.0.1"
+end
+
+dev_check_origin =
+  if storybook_review do
+    ["http://127.0.0.1:#{dev_endpoint_port}"]
+  else
+    false
+  end
+
+config :example, :storybook_review, storybook_review
 
 config :example, ExampleWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   http: [ip: dev_bind_ip, port: dev_endpoint_port],
-  check_origin: false,
+  check_origin: dev_check_origin,
   code_reloader: true,
   reloadable_apps: [:example, :sigra],
   debug_errors: true,

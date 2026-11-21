@@ -66,6 +66,12 @@ defmodule ExampleWeb.Router do
       mode: :global
   end
 
+  require ExampleWeb.Storybook.ReviewRoutes
+
+  if Application.compile_env(:example, :storybook_review, false) do
+    ExampleWeb.Storybook.ReviewRoutes.routes()
+  end
+
   pipeline :admin_organization do
     plug Sigra.Plug.RequireAdminAccess,
       error_handler: ExampleWeb.AuthErrorHandler,
