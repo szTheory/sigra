@@ -673,6 +673,8 @@ defmodule Sigra.Brand.CopyContractTest do
             [~s'handler = &dgettext("sigra", "login", &1)'],
             [~s'handler = &Phoenix.LiveView.put_flash(&1, :error, "login")'],
             [~s'handler = &Phoenix.LiveView.dgettext("sigra", "login", &1)'],
+            [~s'handler = &client.put_flash(&1, :error, "login")'],
+            [~s'handler = &client.dgettext("sigra", "login", &1)'],
             [~s'handler = &(put_flash(&1, :error, "login"))'],
             [~s'handler = &(dgettext("sigra", "login", &1))'],
             [~s'put_flash(conn, :error, message)'],
