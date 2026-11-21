@@ -695,6 +695,19 @@ defmodule Sigra.Test.Brand.CopyScan do
 
   defp code(<<"#", rest::binary>>, ctx, acc), do: code(skip_line(rest), ctx, acc)
 
+  # A logical AND expression is not a function capture; consume the pair before
+  # checking whether a single `&` precedes a captured message function.
+  defp code(<<"&&", rest::binary>>, ctx, acc), do: code(rest, ctx, acc)
+
+  defp code(<<"&", rest::binary>>, ctx, acc) do
+    candidate = String.trim_leading(rest)
+
+    case Regex.run(~r/\A(?:put_flash|dgettext)[ \t\r\n]*\(/, candidate) do
+      [head] -> code(drop(candidate, head), ctx, acc)
+      nil -> code(rest, ctx, acc)
+    end
+  end
+
   defp code(<<"@", rest::binary>>, ctx, acc) do
     case Regex.run(@doc_attr, rest) do
       [head] -> code(skip_doc_value(drop(rest, head)), ctx, acc)

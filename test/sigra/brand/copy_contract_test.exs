@@ -662,6 +662,8 @@ defmodule Sigra.Brand.CopyContractTest do
             [~s'other("login")'],
             [~s'def put_flash(:error, "login") do :ok end'],
             [~s'defp dgettext("sigra", "login"), do: :ok'],
+            [~s'handler = &put_flash(&1, :error, "login")'],
+            [~s'handler = &dgettext("sigra", "login", &1)'],
             [~s'path = ~p"/login"'],
             [~s'~H"""', ~s'<a class="login">Open</a>', ~s'"""']
           ] do
