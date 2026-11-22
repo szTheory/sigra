@@ -1,0 +1,185 @@
+{
+  "phase": "271-focused-verification-and-owner-review",
+  "plan": "01",
+  "task": 1,
+  "status": "passed",
+  "recorded_at": "2026-11-22T04:41:12Z",
+  "branch": "milestone/v1.52-operator-storybook",
+  "candidate": {
+    "branch_head": "857defe50164d99ab3a4878635a336ca70c4dbf1",
+    "product_source_revision": "a00ad6527d3fd3d26d3848600c13b6ac37b9145a",
+    "metadata_only_commits_after_product_source": [
+      "bb4dd4db3",
+      "857defe50"
+    ],
+    "product_version": "1.7.2",
+    "checkout_source_drift": "None in lib/, test/, manifests, locks, or static assets. The current checkout contains parent-owned planning/config changes only.",
+    "changed_source_and_test_paths_since_phase_269": [
+      "lib/sigra/admin/live/users_index_live.ex",
+      "test/example/lib/example/demo/seeds.ex",
+      "test/example/lib/example_web/storybook/dave_locked.story.exs",
+      "test/example/lib/example_web/storybook/frank_scheduled.story.exs",
+      "test/example/lib/example_web/storybook/no_matches.story.exs",
+      "test/example/lib/example_web/storybook/support_controls.story.exs",
+      "test/example/lib/example_web/storybook/support_investigation.story.exs",
+      "test/example/lib/example_web/storybook/tasklane.ex",
+      "test/example/lib/example_web/storybook/user_audit.story.exs",
+      "test/example/lib/example_web/storybook/user_detail.story.exs",
+      "test/example/lib/example_web/storybook/users.story.exs",
+      "test/example/lib/example_web/storybook/zoe_empty.story.exs",
+      "test/example/priv/playwright/storybook/review.spec.ts",
+      "test/example/priv/playwright/tests/admin-flow-org-admin.spec.ts",
+      "test/example/priv/playwright/tests/admin-flow-support-investigator.spec.ts",
+      "test/example/test/example/demo/seeds_test.exs",
+      "test/example/test/example_web/live/admin_user_filters_live_test.exs",
+      "test/example/test/example_web/live/admin_user_index_live_test.exs",
+      "test/example/test/storybook_route_contract.exs",
+      "test/example/test/storybook_tasklane_contract.exs"
+    ],
+    "delta_after_reused_exact_package_candidate": [
+      "test/example/lib/example_web/storybook/support_controls.story.exs",
+      "test/example/priv/playwright/storybook/review.spec.ts"
+    ],
+    "static_asset_changes_since_phase_269": []
+  },
+  "locks": {
+    "root_mix_lock_sha256": "d5e1ffd653afde7a70fb13fc9756156a10d4a3b0a726d9b79becd4c50afd2b6a",
+    "example_mix_lock_sha256": "5d10c2e3e87afd197b89631fd22316c54f59346a02f07d21359dd8b7d536042c",
+    "unchanged_from_phase_269_source": true,
+    "dependencies_added": false
+  },
+  "environment": {
+    "platform": "macOS Darwin arm64",
+    "elixir": "1.19.5",
+    "otp": "28.5",
+    "node": "v26.10.0",
+    "npm": "11.19.1",
+    "hosted_ci": "Not run; no hosted result is claimed."
+  },
+  "current_checks": {
+    "preflight": [
+      {
+        "command": "git diff --check HEAD",
+        "result": "passed"
+      },
+      {
+        "command": "MIX_ENV=test mix test test/sigra/install/design_gallery_isolation_test.exs test/sigra/planning/phase_234_playwright_inventory_contract_test.exs",
+        "result": "7 tests, 0 failures"
+      },
+      {
+        "command": "MIX_ENV=dev SIGRA_STORYBOOK=1 mix format --check-formatted [Plan 270 Elixir story and contract files]",
+        "result": "passed"
+      },
+      {
+        "command": "npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --list --grep 'review tracer|review fidelity|review tasklane|review access'",
+        "result": "5 tests discovered: tracer, fidelity, journey levels, named cases, and access"
+      }
+    ],
+    "enabled_route_contract": {
+      "command": "MIX_ENV=dev SIGRA_STORYBOOK=1 mix run --no-start test/storybook_route_contract.exs",
+      "result": "passed against the current enabled dev build"
+    },
+    "fixture_contract": {
+      "command": "MIX_ENV=dev SIGRA_STORYBOOK=1 mix run --no-start test/storybook_tasklane_contract.exs",
+      "result": "6 TAP assertions passed, including fixed exact fixture rows and detail projections"
+    },
+    "default_off_route_contract": {
+      "command": "MIX_ENV=test SIGRA_STORYBOOK=0 SIGRA_STORYBOOK_EXPECT_ENABLED=0 mix run --no-start test/storybook_route_contract.exs",
+      "build_path": "/Users/jon/projects/sigra/test/example/_build/test",
+      "result": "passed in a separate test build; routes are absent and Tasklane is not compiled when the Storybook flag is off"
+    },
+    "current_enabled_browser_suite": {
+      "browser": "headless Chromium; each Playwright test uses a fresh context",
+      "command": "SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 SIGRA_STORYBOOK_ASSET_RECORD=/private/tmp/sigra-storybook-271-proof.cKCV8m/current-enabled-assets.json npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review tracer|review fidelity|review tasklane'",
+      "result": "4 passed in 1.1m",
+      "cases": [
+        "review tracer: render the Users catalog and open the mounted route",
+        "review fidelity: preserve native shell and prove the production Users iframe",
+        "review tasklane journey levels: production controls, detail, audit and return",
+        "review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct"
+      ],
+      "storybook_assets": {
+        "css_response_bytes": 69649,
+        "javascript_response_bytes": 615266,
+        "observed_paths_file": "/private/tmp/sigra-storybook-271-proof.cKCV8m/current-enabled-assets.json",
+        "paths": [
+          "/admin/storybook/assets/css/phoenix_storybook.css",
+          "/admin/storybook/assets/css/phoenix_storybook_fonts.css",
+          "/admin/storybook/assets/fonts/fa-brands-400.woff2",
+          "/admin/storybook/assets/fonts/fa-solid-900.woff2",
+          "/admin/storybook/assets/js-da334d508fbebf45a7e8d00193854881"
+        ],
+        "result": "Observed package assets returned 200 with non-empty CSS and JavaScript bodies. Fidelity and journey cases passed keyboard, responsive and axe assertions."
+      }
+    },
+    "current_access_browser": {
+      "command": "SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 SIGRA_STORYBOOK_ASSET_PATHS=<JSON loaded from current-enabled-assets.json> npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review access'",
+      "result": "1 passed in 33.9s using the exact current tracer asset paths",
+      "revocation_observation": "STORYBOOK_DELAYED_START_OUTCOME=login_redirect websocket_attempts=1 protected_connected=0",
+      "meaning": "The logged-out stock client attempted one ordinary websocket connection, was redirected to login, and never connected a protected LiveView. Guest and non-global-admin route/asset denials also passed."
+    },
+    "isolated_example_precommit": {
+      "candidate_mirror": "/private/tmp/sigra-storybook-271-proof.cKCV8m/final-mirror",
+      "build_path": "/private/tmp/sigra-storybook-271-proof.cKCV8m/final-example-build",
+      "command": "ERL_FLAGS='+S 2:2' MIX_ENV=test MIX_TEST_PARTITION=_271 MIX_DEPS_PATH=/Users/jon/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-271-proof.cKCV8m/final-example-build mix precommit",
+      "result": "276 tests, 0 failures (198 excluded); completed in 5 seconds",
+      "mirror_integrity": "Before execution, all 1,022 tracked lib/test/manifest/lock paths matched current Git bytes. The alias reformatted ten pre-existing example files and left the lock digest unchanged; those ten paths were restored from current Git bytes. A full tracked-path comparison after restoration found zero differences.",
+      "expected_discovery_note": "The standalone Storybook route/fixture scripts are outside ExUnit test discovery filters; both were invoked explicitly and passed above."
+    },
+    "package_source_reuse": {
+      "prior_exact_source_candidate": "fff4d3fe3c870878b4cade41b2bcd7ec29abb4c2",
+      "package_evidence_directory": "/private/tmp/sigra-storybook-271-proof.cKCV8m/hex",
+      "package_build_log": "/private/tmp/sigra-storybook-271-proof.cKCV8m/hex-build.log",
+      "reused_result": "The prior local Hex build unpacked Sigra 1.7.2 (2,884,898 bytes) and found no Storybook/MDEx dependency, installer, or source boundary. Current candidate changes after fff are only the dev-only Controls story and browser spec; git diff confirms lib/, mix.exs and mix.lock are unchanged.",
+      "production_users_source_sha256": "23852da93cd529770e3728ab088c9c96b12148a5e0e9e3ea5f36fe52fe031794",
+      "unpacked_users_source_matches_current": true
+    }
+  },
+  "reused_phase_269_proofs": {
+    "evidence_source_revision": "41f7ceca3a09576a1a011abe27be6bac65cf1146",
+    "native_archive_and_dependency_measurements": "Reused from 269-EVIDENCE.json; dependency lock is unchanged.",
+    "disabled_docker": "Reused from 269-EVIDENCE.json; Dockerfile, auth/router boundary, and dependency lock did not change. Current disabled compiled-route contract was run separately.",
+    "production_dependency_tree": "Reused from 269-EVIDENCE.json; root and example manifests/locks are unchanged and the current packaged production Users source matches the unpacked artifact.",
+    "generated_host_install": "Reused from 269-EVIDENCE.json; installer/generator source, package manifests, and dependency locks are unchanged.",
+    "hosted_ci": "No hosted workflow dispatched and no GitHub result claimed."
+  },
+  "browser_verified_story_links": {
+    "origin": "http://127.0.0.1:4389",
+    "ordinary_investigation": "/admin/storybook/support_investigation",
+    "alice_users_preview": "/admin/storybook/users",
+    "alice_detail_preview": "/admin/storybook/user_detail",
+    "alice_audit_preview": "/admin/storybook/user_audit",
+    "dense_and_long_identity": "/admin/storybook/support_controls#tasklane-long-identity",
+    "dave_locked": "/admin/storybook/dave_locked",
+    "frank_scheduled": "/admin/storybook/frank_scheduled",
+    "zoe_sparse_activity": "/admin/storybook/zoe_empty",
+    "no_matches": "/admin/storybook/no_matches",
+    "mounted_alice_search": "/admin/users?q=alice%40demo.tasklane.test",
+    "mounted_alice_detail_and_audit": "The browser followed production links for the exact Alice UUID with encoded return_to and returned to the same search.",
+    "mounted_no_match_search": "/admin/users?q=no-such-user%40demo.tasklane.test",
+    "named_case_outcomes": "Dave’s fixed preview snapshot was Locked and Unconfirmed; the mounted account reflects the existing live expiry as Unconfirmed without an active Locked pill. Frank remains deletion-scheduled. Zoe’s actual detail has empty sessions, identities, organizations and audit panels. The no-match mounted search is empty."
+  },
+  "runtime_handoff": {
+    "journey_url": "http://127.0.0.1:4389/admin/storybook/support_investigation",
+    "anonymous_http_status": 302,
+    "dev_server_pid": 4483,
+    "process": "beam.smp, working directory /Users/jon/projects/sigra/test/example, listening on 127.0.0.1:4389",
+    "persistent_launcher_session": 25705,
+    "launch_command": "MIX_ENV=dev PGDATABASE=storybook_tasklane_27001 PORT=4389 SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 MIX_DEPS_PATH=/Users/jon/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix phx.server",
+    "dev_database": "storybook_tasklane_27001",
+    "test_database": "example_test_27001",
+    "precommit_test_partition": "example_test_271",
+    "build_path": "/private/tmp/sigra-storybook-270-01/build",
+    "dependency_path": "/Users/jon/projects/sigra/test/example/deps",
+    "server_log": "/private/tmp/sigra-storybook-270-01/server.log",
+    "asset_paths": "/private/tmp/sigra-storybook-271-proof.cKCV8m/current-enabled-assets.json",
+    "controls_source_mtime": "2026-11-21 23:19:17 -0500",
+    "controls_beam_mtime": "2026-11-21 23:20:08 -0500",
+    "server_retained": true
+  },
+  "phase_boundary": {
+    "task_1": "Complete: exact candidate and current local evidence are recorded.",
+    "task_2": "Not run: parent owns Phase 269 verifier refresh, visible browser opening, and owner feedback handoff.",
+    "owner_browser_handoff_complete": false
+  }
+}
