@@ -1,8 +1,8 @@
 ---
 phase: "270"
 slug: tasklane-support-investigation
-status: draft
-nyquist_compliant: false
+status: validated
+nyquist_compliant: true
 wave_0_complete: true
 created: 2026-11-21
 ---
@@ -24,12 +24,12 @@ Use the established Phase 269 background example launch on `127.0.0.1:4389`, wit
 
 | Task | Requirement | Threat | Automated evidence | Status |
 |---|---|---|---|---|
-| 270-01 Task 1 | TASK-02, TASK-03 | T-270-02 | Example seed regression for occurrence timestamps and actor/subject/org. Separately check the exact seeded stop → start → login subset in persisted ingestion DESC order and on the mounted default feed. Verify the live, read-only breadcrumb and exact normalized return. | Planned |
-| 270-01 Task 2 | TASK-02 | T-270-02 | Existing renderer ExUnit spec checks row-scoped positive and negative pills in both HTML layouts; first prove the original failure. | Planned |
-| 270-01 Task 3 | TASK-03 | T-270-01 | Existing Chromium org-admin permit and deny cases. The target UUID comes from a real allowed org action and the global request withholds restricted details. | Planned |
-| 270-02 Task 1 | TASK-01, TASK-02 | T-270-03, T-270-04 | Compiled route and pure fixture contracts, including fixed occurred_at values and exact Presenter action order from the fixture’s descending inserted_at. Reuse review tracer and fidelity for seeded preview, live result, assets, theme, keyboard and layout. | Planned |
-| 270-02 Task 2 | TASK-01, TASK-02 | T-270-03 | Follow actual story links and assert the same exact seeded stop → start → login order in the rendered Storybook audit and the connected mounted audit. Check the story return and mounted breadcrumb independently. | Planned |
-| 270-02 Task 3 | TASK-01, TASK-02 | T-270-03, T-270-04 | Dedicated browser case check exercises each named link, real Zoe detail, real no-match search and narrow/long variation. Focused root checks preserve isolation and spec ownership. | Planned |
+| 270-01 Task 1 | TASK-02, TASK-03 | T-270-02 | Example seed regression for occurrence timestamps and actor/subject/org. Separately check the exact seeded stop → start → login subset in persisted ingestion DESC order and on the mounted default feed. Verify the live, read-only breadcrumb and exact normalized return. | Covered |
+| 270-01 Task 2 | TASK-02 | T-270-02 | Existing renderer ExUnit spec checks row-scoped positive and negative pills in both HTML layouts; first prove the original failure. | Covered |
+| 270-01 Task 3 | TASK-03 | T-270-01 | Existing Chromium org-admin permit and deny cases. The target UUID comes from a real allowed org action and the global request withholds restricted details. | Covered |
+| 270-02 Task 1 | TASK-01, TASK-02 | T-270-03, T-270-04 | Compiled route and pure fixture contracts, including fixed occurred_at values and exact Presenter action order from the fixture’s descending inserted_at. Reuse review tracer and fidelity for seeded preview, live result, assets, theme, keyboard and layout. | Covered |
+| 270-02 Task 2 | TASK-01, TASK-02 | T-270-03 | Follow actual story links and assert the same exact seeded stop → start → login order in the rendered Storybook audit and the connected mounted audit. Check the story return and mounted breadcrumb independently. | Covered |
+| 270-02 Task 3 | TASK-01, TASK-02 | T-270-03, T-270-04 | Dedicated browser case check exercises each named link, real Zoe detail, real no-match search and narrow/long variation. Focused root checks preserve isolation and spec ownership. | Covered |
 
 ## Sampling and ownership
 
@@ -56,7 +56,17 @@ Use the established Phase 269 background example launch on `127.0.0.1:4389`, wit
 
 ## Validation sign-off
 
-- [ ] Focused source, fixture, renderer and test discovery checks pass.
-- [ ] Mounted browser evidence covers read-only filter restoration, actual scope and withheld fields.
-- [ ] Storybook proof covers the ordinary investigation, named cases, intended production renderers and working mounted links.
-- [ ] Existing dependency, package and runtime boundary evidence is reconciled with this phase’s changed paths.
+- [x] Focused source, fixture, renderer and test discovery checks pass.
+- [x] Mounted browser evidence covers read-only filter restoration, actual scope and withheld fields.
+- [x] Storybook proof covers the ordinary investigation, named cases, intended production renderers and working mounted links.
+- [x] Existing dependency, package and runtime boundary evidence is reconciled with this phase’s changed paths.
+
+The final package/inventory checks passed (7 tests). Isolated example precommit passed (276 tests) after updating the summary-metric fixture to represent actual locked and scheduled accounts. The catalog addendum and security review record the fixed projection and compile guard.
+
+## Validation Audit 2026-11-22
+
+| Metric | Count |
+|---|---|
+| Gaps found | 2 |
+| Resolved | 2 |
+| Escalated | 0 |
