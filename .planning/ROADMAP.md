@@ -60,7 +60,7 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 
 ## Phases
 
-- [ ] **Phase 269: Review Runtime and Feasibility** - Prove the isolated review launch and a full branded Users preview.
+- [x] **Phase 269: Review Runtime and Feasibility** - Prove the isolated review launch and a full branded Users preview. (completed 2026-11-21)
 - [ ] **Phase 270: Tasklane Support Investigation** - Connect the production specimens and named cases to the mounted investigation.
 - [ ] **Phase 271: Focused Verification and Owner Review** - Verify the integrated candidate and open the seeded review at milestone closeout.
 
@@ -81,8 +81,8 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 **Plans**: 2
 **UI hint**: yes
 
-- [ ] 269-01-PLAN.md — Prove the dependency, guarded route, production Users renderer and mounted link.
-- [ ] 269-02-PLAN.md — Verify brand fidelity, enabled and disabled access, and adopter isolation.
+- [x] 269-01-PLAN.md — Prove the dependency, guarded route, production Users renderer and mounted link.
+- [x] 269-02-PLAN.md — Verify brand fidelity, enabled and disabled access, and adopter isolation.
 
 **Cut line**: Stop before Phase 270 and record the concrete restriction for review if dependency compatibility, route isolation, or preview fidelity would require changing Sigra's public support contract or duplicating a screen. Stop at the same point if small example-owned wiring cannot preserve the HTTP and connected admin boundary, or if the spike cannot show a full production Users screen with usable mounted links.
 
@@ -118,6 +118,6 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 269. Review Runtime and Feasibility | 0/2 | Ready to execute | - |
+| 269. Review Runtime and Feasibility | 2/2 | Complete    | 2026-11-21 |
 | 270. Tasklane Support Investigation | 0/TBD | Not started | - |
 | 271. Focused Verification and Owner Review | 0/TBD | Not started | - |

@@ -144,7 +144,7 @@ Wave 1 observed false status pills because the shared production renderer's `may
 
 ## Issues Encountered
 
-- The full example formatter check reports pre-existing drift in untouched files, including `admin/design_gallery_live.ex` and `components/demo_bar.ex`. Plan-owned files pass; unrelated files were left unchanged.
+- The full example formatter check reports pre-existing drift, including `test/example/lib/example_web/live/admin/design_gallery_live.ex` and `test/example/lib/example_web/components/demo_bar.ex`. The phase’s files pass the focused formatter check.
 - The route contract file is outside the normal ExUnit discovery filter, so it was invoked explicitly in enabled, disabled, and production modes.
 - Buildx's shared default config was not writable in the sandbox; the scoped build passed with a task-owned `BUILDX_CONFIG`. The generated-host smoke was rerun once using its documented PostgreSQL port after the first attempt used a mismatched port; the corrected run passed.
 

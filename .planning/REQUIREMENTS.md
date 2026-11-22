@@ -10,9 +10,9 @@
 
 ### Review runtime
 
-- [ ] **STORY-01**: An example-only Phoenix Storybook starts on an opt-in, loopback development endpoint. It shows a production primitive, a full production Users screen, and a working link into the mounted product. The resolved dependency, native compilation and asset cost are recorded from the actual build.
-- [ ] **STORY-02**: The HTTP and connected preview preserve the example admin access boundary. A disabled review launch, including the Docker bind mode, exposes no catalog route, assets or live connection. The library package, production example and fresh generated host work without Storybook.
-- [ ] **STORY-03**: The preview loads the shipped admin CSS, Kiln fonts and marks, and preserves public `--sg-*` names. A real browser verifies Light, Dark and System behavior plus focus and reflow on the full Users preview. The Storybook shell retains its native styling.
+- [x] **STORY-01**: An example-only Phoenix Storybook starts on an opt-in, loopback development endpoint. It shows a production primitive, a full production Users screen, and a working link into the mounted product. The resolved dependency, native compilation and asset cost are recorded from the actual build.
+- [x] **STORY-02**: The HTTP and connected preview preserve the example admin access boundary. A disabled review launch, including the Docker bind mode, exposes no catalog route, assets or live connection. The library package, production example and fresh generated host work without Storybook.
+- [x] **STORY-03**: The preview loads the shipped admin CSS, Kiln fonts and marks, and preserves public `--sg-*` names. A real browser verifies Light, Dark and System behavior plus focus and reflow on the full Users preview. The Storybook shell retains its native styling.
 
 ### Tasklane support investigation
 
@@ -43,9 +43,9 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| STORY-01 | Phase 269 | Pending |
-| STORY-02 | Phase 269 | Pending |
-| STORY-03 | Phase 269 | Pending |
+| STORY-01 | Phase 269 | Complete |
+| STORY-02 | Phase 269 | Complete |
+| STORY-03 | Phase 269 | Complete |
 | TASK-01 | Phase 270 | Pending |
 | TASK-02 | Phase 270 | Pending |
 | TASK-03 | Phase 270 | Pending |
