@@ -1,9 +1,9 @@
 ---
 phase: "269"
 slug: review-runtime-and-feasibility
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-21
 ---
 
@@ -37,11 +37,11 @@ The review launcher is default-off. The positive control uses the same approved 
 
 | Task ID | Wave | Requirement | Threat Ref | Behavior and evidence | Automated check | File exists | Status |
 |---|---:|---|---|---|---|---|---|
-| 269-01-01 | 1 | STORY-01, STORY-02 | T-269-01, T-269-02, T-269-03, T-269-SC | Exact local and CI-target candidate resolves, advisory/asset/native checks complete, loopback opt-in reaches existing login, non-loopback opt-in fails and ordinary launch registers no route | Focused format/diff, `mix phx.routes ExampleWeb.Router`, HTTP response and measured candidate build per 269-01 | Existing Mix/router/HTTP tooling | Pending |
-| 269-01-02 | 1 | STORY-01, STORY-02 | T-269-02, T-269-03 | Real seeded admin connects and follows mounted link; package metadata/hook, denial and synthetic fixture checks | Dev `mix run --no-start test/storybook_route_contract.exs`, exact `--list` and `--grep 'review tracer'` | Existing ExUnit/Playwright infrastructure, planned checks | Pending |
-| 269-02-01 | 2 | STORY-01, STORY-03 | T-269-04, T-269-06 | Native shell and guarded Users iframe, mounted link, status mark, actual CSS/fonts/marks, theme, keyboard and axe, full-width breakpoints and long-text reflow | `--list --grep 'review fidelity'` then run the tracer and fidelity cases | Wave 1 config/spec and existing axe/helpers | Pending |
-| 269-02-02 | 2 | STORY-02 | T-269-04, T-269-05 | Route inventory matches the boundary; authorized HTTP/mount pass, lower-scope HTTP and revoked connection denied, enabled asset URLs absent across disabled loopback and Docker modes | Dev contract plus `--grep 'review access'` and separate `--grep 'review disabled'` runs, each with an ordinary positive product mount | Wave 1 config/spec and existing UAT Docker files | Pending |
-| 269-02-03 | 2 | STORY-01, STORY-02, STORY-03 | T-269-06, T-269-07, T-269-SC | Package, production compile and generated host stay independent; existing CI ownership holds; exact measurements and cut-line outcome are recorded | Root focused tests, `MIX_ENV=prod mix compile --warnings-as-errors`, route and dependency graph inspection, local Hex unpack, `scripts/ci/install-smoke.sh`, `jq -e` | Existing commands and files, planned evidence | Pending |
+| 269-01-01 | 1 | STORY-01, STORY-02 | T-269-01, T-269-02, T-269-03, T-269-SC | Exact local and CI-target candidate resolves, advisory/asset/native checks complete, loopback opt-in reaches existing login, non-loopback opt-in fails and ordinary launch registers no route | Focused format/diff, `mix phx.routes ExampleWeb.Router`, HTTP response and measured candidate build per 269-01 | Existing Mix/router/HTTP tooling | Covered |
+| 269-01-02 | 1 | STORY-01, STORY-02 | T-269-02, T-269-03 | Real seeded admin connects and follows mounted link; package metadata/hook, denial and synthetic fixture checks | Dev `mix run --no-start test/storybook_route_contract.exs`, exact `--list` and `--grep 'review tracer'` | Existing ExUnit/Playwright infrastructure, planned checks | Covered |
+| 269-02-01 | 2 | STORY-01, STORY-03 | T-269-04, T-269-06 | Native shell and guarded Users iframe, mounted link, status mark, actual CSS/fonts/marks, theme, keyboard and axe, full-width breakpoints and long-text reflow | `--list --grep 'review fidelity'` then run the tracer and fidelity cases | Wave 1 config/spec and existing axe/helpers | Covered |
+| 269-02-02 | 2 | STORY-02 | T-269-04, T-269-05 | Route inventory matches the boundary; authorized HTTP/mount pass, lower-scope HTTP and revoked connection denied, enabled asset URLs absent across disabled loopback and Docker modes | Dev contract plus `--grep 'review access'` and separate `--grep 'review disabled'` runs, each with an ordinary positive product mount | Wave 1 config/spec and existing UAT Docker files | Covered |
+| 269-02-03 | 2 | STORY-01, STORY-02, STORY-03 | T-269-06, T-269-07, T-269-SC | Package, production compile and generated host stay independent; existing CI ownership holds; exact measurements and cut-line outcome are recorded | Root focused tests, `MIX_ENV=prod mix compile --warnings-as-errors`, route and dependency graph inspection, local Hex unpack, `scripts/ci/install-smoke.sh`, `jq -e` | Existing commands and files, planned evidence | Covered |
 
 ## Wave 0 Requirements
 
@@ -74,9 +74,33 @@ All Phase 269 acceptance behavior has automated evidence. Owner feedback and ope
 
 ## Validation Sign-Off
 
-- [ ] Each task's automated checks ran against the recorded candidate.
-- [ ] Both positive and negative controls passed.
-- [ ] Native compile and asset observations include the actual platform and timing.
-- [ ] Route, package, production and installer evidence supports the recorded cut-line decision.
+- [x] Each task's automated checks ran against the recorded candidate.
+- [x] Both positive and negative controls passed.
+- [x] Native compile and asset observations include the actual platform and timing.
+- [x] Route, package, production and installer evidence supports the recorded cut-line decision.
 
-Approval pending execution.
+Audited against the two plan summaries and [the scoped evidence](269-EVIDENCE.json). The app source and lock match the measured candidate. The focused follow-up closed both [compiled-route and delayed-start authorization gaps](269-SECURITY.md). The false status pills remain an open product finding for the Tasklane phase.
+
+## Validation Audit 2026-11-21
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
+
+## Validation Audit 2026-11-22
+
+| Metric | Count |
+|---|---|
+| Gaps found | 2 |
+| Resolved | 0 |
+| Escalated | 0 |
+
+## Validation Audit 2026-11-22
+
+| Metric | Count |
+|---|---|
+| Gaps found | 2 |
+| Resolved | 2 |
+| Escalated | 0 |
