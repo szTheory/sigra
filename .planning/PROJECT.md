@@ -16,7 +16,18 @@ Shift verification left: automate phase acceptance criteria with deterministic t
 
 Completed and audited locally on 2026-11-21. The example-only Phoenix Storybook uses Sigra’s production renderers and brand. Its Tasklane investigation covers the Users search, account detail, audit history, and return to the same search, with separate error and boundary cases. Mounted checks exercise the operator’s access and the denied result.
 
-The signed-in review was opened in Chrome at closeout. Feedback can inform the next catalog expansion. Generated Auth Proof is the next proposed milestone. [Storybook](http://127.0.0.1:4389/admin/storybook/support_investigation) · [Approved scope](research/2026-11-21-v1.52-operator-storybook-proposal.md) · [Requirements](milestones/v1.52-REQUIREMENTS.md) · [Roadmap archive](milestones/v1.52-ROADMAP.md) · [Audit](milestones/v1.52-MILESTONE-AUDIT.md)
+After closeout, the owner requested a standalone catalog. The local fixture review now opens without sign-in. Feedback can inform the next catalog expansion. Generated Auth Proof is the next proposed milestone. [Storybook](http://127.0.0.1:4389/storybook/user_flows/support_investigation) · [Approved scope](research/2026-11-21-v1.52-operator-storybook-proposal.md) · [Requirements](milestones/v1.52-REQUIREMENTS.md) · [Roadmap archive](milestones/v1.52-ROADMAP.md) · [Audit](milestones/v1.52-MILESTONE-AUDIT.md)
+
+## Current Milestone: v1.53 Generated Auth Proof
+
+**Goal:** Bring generated Phoenix authentication flows to adopter-grade browser proof by inventorying current output and covering high-risk behavior, recovery, and accessibility in a freshly installed host.
+
+**Target features:**
+- Reconcile generated auth templates and routes with current browser-suite ownership, retaining the existing login and confirmation evidence.
+- Add deterministic generated-host browser proof for unproven high-risk screens and branches across passkey-primary, token-gated, and authenticated flows; validate recovery, accessible labels, and unique IDs.
+- Repair only defects reproduced in covered generated-host flows; add Storybook cases when they make review clearer.
+
+**Current proof baseline:** The generated-host smoke already exercises login presentation, keyboard disclosure, theme/reflow, and axe; its confirmation journey covers registration, code paste, retry/success feedback, and axe. The install disables passkeys. Historical confirmation-route, flash, and spaced-code findings are now covered; broad auth restyling, localization, and unrelated email-client rendering remain outside this milestone.
 
 ## Historical Milestone: v1.51 BRAND-IDENTITY-ADOPTION
 
@@ -771,6 +782,13 @@ Sigra is a Phoenix 1.8+ authentication platform spanning the v1.0 auth stack, v1
 
 ## Requirements
 
+### Active — v1.53 Generated Auth Proof
+
+- [ ] Generated auth screens, routes, configuration branches, and current browser-test ownership are inventoried against a freshly installed host.
+- [ ] High-risk generated auth flows without equivalent browser proof are exercised across passkey, token, and authenticated states, including recovery paths.
+- [ ] Browser evidence checks post-interaction accessibility, meaningful feedback, and unique label/ID associations on the covered generated output.
+- [ ] Only defects reproduced by the new generated-host proof are repaired, with generated-output parity maintained.
+
 ### Validated — v1.51 BRAND-IDENTITY-ADOPTION
 
 - ✓ **BPOL-01..BPOL-07, BCOPY-01..BCOPY-07:** Compatibility rules, brand-source pin, copy inventories/contracts, bounded enumeration claims, and migration documentation verified.
@@ -1432,4 +1450,4 @@ This document evolves at phase transitions and milestone boundaries.
 *Last updated: 2026-11-16 after Phase 261 — verified on the corrected PR #382 head; awaiting owner approval to merge before Phase 262 execution.*
 
 ---
-*Last updated after the local v1.52 Operator Storybook closeout.*
+*Last updated 2026-11-22 at the start of v1.53 Generated Auth Proof.*

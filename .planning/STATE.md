@@ -1,36 +1,34 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.52
-milestone_name: Operator Storybook
-status: Awaiting next milestone
-stopped_at: Phase 271 complete — all phases complete
-last_updated: "2026-11-22T04:57:50.082Z"
-last_activity: 2026-11-21
-last_activity_desc: Milestone v1.52 completed and archived
-state_head: a02f7750b29aa32ea17899ec3dd35e08a0b9fb60
+milestone: v1.53
+milestone_name: Generated Auth Proof
+status: planning
+last_updated: "2026-11-22T18:11:03.518Z"
+last_activity: 2026-11-22
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 5
-  completed_plans: 5
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-21)
+See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
 **Current focus:** v1.52 completed locally and the signed-in Tasklane review was opened
 
 ## Current Position
 
-Phase: Milestone v1.52 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-21 — Milestone v1.52 completed and archived
+Status: Defining requirements
+Last activity: 2026-11-22 — Milestone v1.53 started
+
 
 ## Deferred Requirements
 
@@ -318,4 +316,6 @@ Resume file: None
 
 ## Operator Review
 
-The review was opened at v1.52 closeout. [Tasklane support investigation](http://127.0.0.1:4389/admin/storybook/support_investigation) · [Milestone audit](milestones/v1.52-MILESTONE-AUDIT.md) · [Rolling roadmap](MILESTONE-ARC.md#rolling-roadmap)
+The dev-only Tasklane review opens without sign-in. [Tasklane support investigation](http://127.0.0.1:4389/storybook/user_flows/support_investigation) · [Milestone audit](milestones/v1.52-MILESTONE-AUDIT.md) · [Rolling roadmap](MILESTONE-ARC.md#rolling-roadmap)
+
+On November 22 the owner approved the latest Storybook follow-up in conversation and asked that we apply the lessons before future UI reviews. The follow-up is local. The roadmap proposes v1.53 Generated Auth Proof next. [UI review lessons](notes/2026-11-22-ui-review-lessons.md) · [Storybook follow-up record](notes/2026-11-22-storybook-area-scenario-review.md)
