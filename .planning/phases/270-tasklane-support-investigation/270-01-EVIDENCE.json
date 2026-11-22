@@ -1,0 +1,99 @@
+{
+  "phase": "270-tasklane-support-investigation",
+  "plan": "01",
+  "status": "complete",
+  "branch": "milestone/v1.52-operator-storybook",
+  "plan_head_before": "a8564267744999eb8c00c58e34d581e21ead08fc",
+  "plan_head_after_tasks": "c89bc55110d0ea1603933110371314e60a73a6c4",
+  "measured_task_commits": 5,
+  "requirements": ["TASK-02", "TASK-03"],
+  "task_commits": [
+    {
+      "hash": "8f46de5d4",
+      "message": "fix(270-01): correct Alice support audit evidence"
+    },
+    {
+      "hash": "cba7c2fcc",
+      "message": "test(270-01): add failing status pill regression"
+    },
+    {
+      "hash": "30f60beb4",
+      "message": "fix(270-01): ignore false status pill conditions"
+    },
+    {
+      "hash": "61586a5f9",
+      "message": "test(270-01): parse status marks through LiveView DOM"
+    },
+    {
+      "hash": "c89bc5511",
+      "message": "test(270-01): verify Morgan cannot reach global Alice"
+    }
+  ],
+  "dependency_boundary": {
+    "lock_sha256": "5d10c2e3e87afd197b89631fd22316c54f59346a02f07d21359dd8b7d536042c",
+    "dev_and_test_deps_get_check_locked": "passed",
+    "lock_changed": false
+  },
+  "verification": {
+    "cheap_checks": [
+      {
+        "command": "git diff --check",
+        "result": "passed"
+      },
+      {
+        "command": "MIX_ENV=test mix format --check-formatted lib/sigra/admin/live/users_index_live.ex test/example/test/example_web/live/admin_user_index_live_test.exs",
+        "result": "passed"
+      },
+      {
+        "command": "Playwright --list for admin-flow-org-admin.spec.ts with --grep 'org admin reaches Acme Corp|generic denial'",
+        "result": "2 targeted tests discovered"
+      }
+    ],
+    "task_1": {
+      "seed_test": {
+        "command": "(cd test/example && MIX_ENV=test mix test test/example/demo/seeds_test.exs)",
+        "result": "23 tests, 0 failures"
+      },
+      "support_audit_browser": {
+        "discovery": "1 targeted test discovered",
+        "command": "SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 npm --prefix test/example/priv/playwright test -- --project=chromium admin-flow-support-investigator.spec.ts --grep 'read-only Alice audit'",
+        "result": "1 passed"
+      }
+    },
+    "task_2": {
+      "red_evidence_file": ".planning/phases/270-tasklane-support-investigation/270-01-task-2-red-evidence.json",
+      "red_verdict": "RED_EVIDENCE_OK; secured active desktop row originally rendered Unconfirmed, No MFA, and Locked",
+      "target_green": "1 test, 0 failures",
+      "focused_file": "ERL_FLAGS='+S 2:2' MIX_ENV=test MIX_TEST_PARTITION=_27001 mix test test/example_web/live/admin_user_index_live_test.exs --seed 0 --max-cases 1",
+      "focused_file_result": "7 tests, 0 failures"
+    },
+    "task_3": {
+      "command": "SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 npm --prefix test/example/priv/playwright test -- --project=chromium admin-flow-org-admin.spec.ts --grep 'org admin reaches Acme Corp|generic denial'",
+      "discovery": "2 targeted tests discovered",
+      "result": "2 passed",
+      "browser_mode": "headless Chromium"
+    },
+    "runtime_readiness": {
+      "command": "curl --silent --show-error --output /dev/null --write-out 'http_status=%{http_code}\\n' http://127.0.0.1:4389/admin/storybook",
+      "result": "HTTP 302; example server responded"
+    }
+  },
+  "deviation": {
+    "description": "The pre-existing status-mark test used an attribute-order-sensitive regex that missed LiveView's data-phx-loc attribute. Replaced it with the existing LazyHTML DOM query while preserving both result-layout assertions, status labels and the Suspended absence check.",
+    "commit": "61586a5f9",
+    "verification": "The complete admin user index test file passes with 7 tests and 0 failures."
+  },
+  "runtime_handoff": {
+    "dev_server_pid": 82675,
+    "bind": "127.0.0.1:4389",
+    "dev_database": "storybook_tasklane_27001",
+    "test_database": "example_test_27001",
+    "working_directory": "/Users/jon/projects/sigra/test/example",
+    "launch_command": "MIX_ENV=dev PGDATABASE=storybook_tasklane_27001 PORT=4389 SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 MIX_DEPS_PATH=/Users/jon/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix phx.server",
+    "owned_build_path": "/private/tmp/sigra-storybook-270-01/build",
+    "locked_dependencies_path": "/Users/jon/projects/sigra/test/example/deps",
+    "cleanup_owner": "Parent executor retains the server and both task-scoped databases for Wave 2, then owns their cleanup after Wave 2."
+  },
+  "security_surface": "No new network route, authentication path, file-access pattern, or schema boundary was added.",
+  "stubs": []
+}
