@@ -4,6 +4,7 @@ import { captureAdminCheckpoint } from "../helpers/adminArtifacts";
 import { adminUsersEmailLocator } from "../helpers/adminUsersIndex";
 import { hexToRgbString, tokenValue } from "../helpers/brandSource";
 import { TEST_PASSWORD } from "../helpers/fixtures";
+import { assertGeneratedSignInFields } from "../helpers/generatedAuthSignIn";
 
 // Generated-host admin and adopter-experience parity smoke.
 //
@@ -351,28 +352,91 @@ test("generated auth shell communicates hierarchy and survives theme and reflow 
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.goto("/users/log_in");
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/\b(?:Sigra|Kiln)\b/i);
+  const primaryEmail = page.getByLabel("Email for sign-in link", { exact: true });
+  const primaryAction = page.getByRole("button", {
+    name: "Email me a sign-in link",
+    exact: true,
+  });
+  await expect(primaryEmail).toBeVisible();
+  await expect(primaryEmail).toHaveValue("");
+  await expect(primaryAction).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Email me a sign-in link" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Continue with a passkey", exact: true }),
+  ).toHaveCount(0);
 
   const alternatives = page.locator("details.sigra-auth-disclosure");
   await expect(alternatives).not.toHaveAttribute("open", "");
-  const alternativesSummary = alternatives.locator("summary");
-  for (let index = 0; index < 4; index += 1) {
+  const alternativesSummary = alternatives.locator(":scope > summary");
+  await expect(alternativesSummary).toHaveText("Other ways to sign in");
+  const primaryFields = [
+    { form: "#magic_link_form", label: "Email for sign-in link", id: "magic_link_email" },
+  ];
+  await assertGeneratedSignInFields(page, primaryFields);
+  await expect(page.locator("#login_form")).toBeHidden();
+  await expect(page.locator("#enterprise_login_form")).toBeHidden();
+
+  const firstTimeTabOrder = [
+    page.getByRole("link", { name: "Create an account", exact: true }),
+    primaryEmail,
+    primaryAction,
+    alternativesSummary,
+  ];
+  for (const control of firstTimeTabOrder) {
     await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
   }
   await expect(alternativesSummary).toBeFocused();
   await expect(alternativesSummary).not.toHaveCSS("box-shadow", "none");
   await page.keyboard.press("Enter");
   await expect(alternatives).toHaveAttribute("open", "");
+  await expect(alternativesSummary).toBeFocused();
+
+  const alternateFields = [
+    ...primaryFields,
+    { form: "#login_form", label: "Email", id: "login_email" },
+    { form: "#login_form", label: "Password", id: "login_form_password" },
+    { form: "#login_form", label: "Keep me signed in" },
+    { form: "#enterprise_login_form", label: "Work email", id: "enterprise_login_email" },
+  ];
+  await assertGeneratedSignInFields(page, alternateFields);
   await expect(
     page.getByRole("button", { name: "Sign in with password" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Work sign-in" }),
   ).toBeVisible();
+
+  const disclosedTabOrder = [
+    page.getByLabel("Email", { exact: true }),
+    page.getByLabel("Password", { exact: true }),
+    page.getByRole("checkbox", { name: "Keep me signed in", exact: true }),
+    page.getByRole("button", { name: "Sign in with password", exact: true }),
+    page.getByLabel("Work email", { exact: true }),
+    page.getByRole("button", { name: "Continue with work sign-in", exact: true }),
+  ];
+  for (const control of disclosedTabOrder) {
+    await page.keyboard.press("Tab");
+    await expect(alternatives).toHaveAttribute("open", "");
+    await expect(control).toBeFocused();
+  }
+  for (const control of disclosedTabOrder.slice(0, -1).reverse()) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(control).toBeFocused();
+  }
+  await page.keyboard.press("Shift+Tab");
+  await expect(alternativesSummary).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(alternatives).not.toHaveAttribute("open", "");
+  await assertGeneratedSignInFields(page, primaryFields);
+  await expect(page.getByLabel("Email", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("Password", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("Work email", { exact: true })).toBeHidden();
+
+  // Reopen for the retained theme, reflow, screenshot, and post-disclosure axe checks.
+  await page.keyboard.press("Enter");
+  await expect(alternatives).toHaveAttribute("open", "");
 
   const authAssetBudget = await page.evaluate(() => {
     const entries = performance
