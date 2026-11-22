@@ -487,6 +487,14 @@ test('review access: real roles, protected assets, and a revoked LiveView sessio
     expect(catalogJsStatus, 'the regular catalog bundle must be fetched before logout').toBe(200);
     expect(catalogJsBytes, 'the held bundle must contain the real stock client').toBeGreaterThan(0);
 
+    adminPage.on('websocket', (socket) => {
+      if (new URL(socket.url()).pathname !== '/live/websocket') return;
+      liveSocketAttempts += 1;
+      socket.on('close', () => {
+        liveSocketCloses += 1;
+      });
+    });
+
     const staticDocument = await staticResponse!.text();
     expect(staticDocument).toContain('data-phx-session');
     await expect(adminPage.locator('[data-phx-session].phx-connected')).toHaveCount(0);
@@ -504,14 +512,6 @@ test('review access: real roles, protected assets, and a revoked LiveView sessio
       '/users/log_in',
     );
 
-    adminPage.on('websocket', (socket) => {
-      if (new URL(socket.url()).pathname !== '/live/websocket') return;
-      liveSocketAttempts += 1;
-      socket.on('close', () => {
-        liveSocketCloses += 1;
-      });
-    });
-
     releaseCatalogJs();
     await catalogJsFulfilled;
     await adminPage.waitForLoadState('load');
@@ -525,6 +525,11 @@ test('review access: real roles, protected assets, and a revoked LiveView sessio
     const redirectedAfterJoin = new URL(adminPage.url()).pathname === '/users/log_in';
     const rejectedSocketClosed = liveSocketCloses > 0;
     const denialOutcome = redirectedAfterJoin ? 'login_redirect' : 'socket_closed';
+    expect(
+      redirectedAfterJoin || rejectedSocketClosed,
+      'the delayed ordinary client must observe the revoked session, not remain ambiguously pending',
+    ).toBe(true);
+    await expect(adminPage.locator('[data-phx-session].phx-connected')).toHaveCount(0);
     console.log(
       'STORYBOOK_DELAYED_START_OUTCOME=' +
         denialOutcome +
@@ -532,11 +537,6 @@ test('review access: real roles, protected assets, and a revoked LiveView sessio
         liveSocketAttempts +
         ' protected_connected=0',
     );
-    expect(
-      redirectedAfterJoin || rejectedSocketClosed,
-      'the delayed ordinary client must observe the revoked session, not remain ambiguously pending',
-    ).toBe(true);
-    await expect(adminPage.locator('[data-phx-session].phx-connected')).toHaveCount(0);
   } finally {
     releaseCatalogJs();
     if (catalogJsRouteStarted) await catalogJsFulfilled;
