@@ -1,10 +1,11 @@
 ---
 phase: "272"
 slug: "generated-auth-inventory-and-sign-in"
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-11-22"
+reviewed_at: "2026-11-22"
 ---
 
 # Phase 272 — UI Design Contract
@@ -140,12 +141,12 @@ Source basis: `272-CONTEXT.md` and Phase 272 success criteria; `priv/templates/s
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: FLAG — visual hierarchy (non-blocking)
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: FLAG — component inventory provenance (non-blocking)
 
-**Approval:** pending
+**Approval:** approved 2026-11-22
