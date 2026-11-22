@@ -6,7 +6,12 @@ defmodule StorybookTasklaneContract do
     dave: "00000000-0000-4000-8000-000000000003",
     frank: "00000000-0000-4000-8000-000000000004",
     morgan: "00000000-0000-4000-8000-000000000005",
-    zoe: "00000000-0000-4000-8000-000000000006"
+    zoe: "00000000-0000-4000-8000-000000000006",
+    bob: "00000000-0000-4000-8000-000000000007",
+    carol: "00000000-0000-4000-8000-000000000008",
+    grace: "00000000-0000-4000-8000-000000000009",
+    pat: "00000000-0000-4000-8000-000000000010",
+    ambient_account: "00000000-0000-4000-8000-000000000011"
   }
 
   def run! do
@@ -18,7 +23,9 @@ defmodule StorybookTasklaneContract do
       {"Alice audit order follows fixed ingestion times and preserves occurrence facts",
        &audit_projection/0},
       {"Alice mounted links retain the same encoded search and seeded subject", &return_paths/0},
-      {"named personas and filtered-empty search have distinct outcomes", &named_cases/0}
+      {"named personas and filtered-empty search have distinct outcomes", &named_cases/0},
+      {"Users previews use only exact fixture rows and cohort statistics", &user_previews/0},
+      {"detail previews use fixed allowlisted facts", &detail_previews/0}
     ]
 
     IO.puts("1..#{length(tests)}")
@@ -153,6 +160,113 @@ defmodule StorybookTasklaneContract do
       "the scoped Morgan link uses her supplied seed UUID"
     )
   end
+
+  defp user_previews do
+    ids = Map.put(@ids, :ambient_account, @ids.ambient_account)
+    {:ok, alice} = apply(@tasklane, :preview_users_from_ids, [:alice, ids])
+    {:ok, no_matches} = apply(@tasklane, :preview_users_from_ids, [:no_matches, ids])
+    {:ok, dense} = apply(@tasklane, :preview_users_from_ids, [:dense, ids])
+
+    expected_alice = [{@ids.alice, "alice@demo.tasklane.test"}]
+
+    assert_equal(
+      expected_alice,
+      row_identities(alice.users_assigns.rows),
+      "Alice preview contains exactly the allowlisted seeded identity"
+    )
+
+    assert_equal([], no_matches.users_assigns.rows, "the no-match case remains fixed empty")
+
+    assert_equal(
+      "no-such-user@demo.tasklane.test",
+      no_matches.users_assigns.current_params["q"],
+      "the empty search uses its fixed query"
+    )
+
+    expected_dense =
+      for key <- [:alice, :bob, :carol, :dave, :frank, :morgan, :pat, :grace, :zoe] do
+        {Map.fetch!(ids, key), "#{key}@demo.tasklane.test"}
+      end
+
+    assert_equal(
+      Enum.sort(expected_dense),
+      row_identities(dense.users_assigns.rows) |> Enum.sort(),
+      "dense rows contain only their exact allowlisted UUID and email pairs"
+    )
+
+    assert_equal(9, dense.users_assigns.meta.total_count, "dense metadata matches rendered rows")
+
+    assert_equal(
+      false,
+      @ids.ambient_account in Enum.map(dense.users_assigns.rows, & &1.user.id),
+      "ambient identities are excluded"
+    )
+
+    expected_posture = %{
+      total: 10,
+      confirmed: 9,
+      mfa_enabled: 2,
+      passkey_users: 2,
+      locked_out: 1,
+      deletion_scheduled: 2
+    }
+
+    assert_equal(
+      expected_posture,
+      alice.users_assigns.summary_stats.posture,
+      "health counts are derived from the fixed ten-person fixture cohort"
+    )
+
+    assert_equal(
+      expected_posture,
+      no_matches.users_assigns.summary_stats.posture,
+      "ambient database rows cannot change no-match health counts"
+    )
+  end
+
+  defp detail_previews do
+    {:ok, alice} = apply(@tasklane, :preview_case_from_ids, [:alice, @ids])
+    alice_detail = alice.detail
+
+    assert_equal(
+      ["Acme Corp"],
+      Enum.map(alice_detail.organizations, & &1.organization_name),
+      "Alice's detail includes only the expected fixed Acme membership"
+    )
+
+    assert_equal([], alice_detail.sessions, "Alice preview does not read live sessions")
+    assert_equal([], alice_detail.identities, "Alice preview does not read live identities")
+
+    assert_equal(
+      ["admin.impersonation.stop", "admin.impersonation.start", "auth.login.success"],
+      Enum.map(alice_detail.recent_audit, & &1.action),
+      "Alice detail reuses only the fixed seeded audit rows"
+    )
+
+    assert_equal(
+      ["Admin (operator) acting as Alice", "Alice"],
+      alice_detail.recent_audit |> Enum.map(& &1.actor_summary) |> Enum.uniq(),
+      "audit actors are limited to the fixed Alice investigation facts"
+    )
+
+    for {key, email} <- [
+          {:dave, "dave@demo.tasklane.test"},
+          {:frank, "frank@demo.tasklane.test"},
+          {:zoe, "zoe@demo.tasklane.test"}
+        ] do
+      {:ok, preview} = apply(@tasklane, :preview_case_from_ids, [key, @ids])
+      detail = preview.detail
+
+      assert_equal(Map.fetch!(@ids, key), detail.user.id, "#{key} keeps its exact mounted UUID")
+      assert_equal(email, detail.user.email, "#{key} keeps its exact seeded email")
+      assert_equal([], detail.sessions, "#{key} has the fixed empty session list")
+      assert_equal([], detail.identities, "#{key} has the fixed empty identity list")
+      assert_equal([], detail.organizations, "#{key} has the fixed empty organization list")
+      assert_equal([], detail.recent_audit, "#{key} has the fixed empty audit list")
+    end
+  end
+
+  defp row_identities(rows), do: Enum.map(rows, &{&1.user.id, &1.user.email})
 
   defp report_test(index, name, test) do
     try do

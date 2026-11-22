@@ -47,6 +47,11 @@ defmodule StorybookRouteContract do
     assert_global_admin_mount!()
     assert_unauthenticated_redirect!()
     assert_organization_admin_redirect!()
+
+    assert!(
+      Code.ensure_loaded?(ExampleWeb.Storybook.Tasklane),
+      "enabled build did not compile the guarded Tasklane fixture module"
+    )
   end
 
   defp assert_disabled! do
@@ -65,6 +70,11 @@ defmodule StorybookRouteContract do
     assert!(
       !Code.ensure_loaded?(ExampleWeb.Storybook.Review),
       "disabled build loaded Storybook review hooks"
+    )
+
+    assert!(
+      !Code.ensure_loaded?(ExampleWeb.Storybook.Tasklane),
+      "disabled build compiled the guarded Tasklane fixture module"
     )
 
     product_users_route =
