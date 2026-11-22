@@ -111,6 +111,36 @@
         "other_cases": "Frank's scheduled deletion, Zoe's actual empty detail, and the exact mounted no-match search passed. Preview and mounted audit rows retained the expected ingestion order."
       }
     },
+    "catalog_link_addendum": {
+      "case": "review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct",
+      "discovery": "1 targeted browser test selected",
+      "result": "1 passed (26.4s), headless Chromium",
+      "sandbox_retry": "The initial default-sandbox launch was blocked at Chromium startup by macOS Mach port permission. The same single case passed with scoped browser-process permission.",
+      "links": [
+        {
+          "accessible_name": "Long identity",
+          "source": "/admin/storybook/support_controls",
+          "href": "#tasklane-long-identity",
+          "verified_destination": "/admin/storybook/support_controls#tasklane-long-identity",
+          "asserted_content": "Visible Long identity heading beside Dense results"
+        },
+        {
+          "accessible_name": "Sparse activity",
+          "source": "/admin/storybook/support_controls",
+          "href": "/admin/storybook/zoe_empty",
+          "verified_destination": "/admin/storybook/zoe_empty",
+          "asserted_content": "Zoe: empty detail production story"
+        }
+      ],
+      "runtime": {
+        "journey_url": "http://127.0.0.1:4389/admin/storybook/support_investigation",
+        "dev_server_pid": 4483,
+        "dev_database": "storybook_tasklane_27001",
+        "build_path": "/private/tmp/sigra-storybook-270-01/build",
+        "support_controls_source_mtime_local": "2026-11-21 23:19:17 -0500",
+        "support_controls_beam_mtime_local": "2026-11-21 23:20:08 -0500"
+      }
+    },
     "runtime_readiness": {
       "command": "curl --silent --show-error --output /dev/null --write-out 'http_status=%{http_code}\\n' http://127.0.0.1:4389/admin/storybook",
       "result": "HTTP 302; the guarded route is responding and redirects an unauthenticated request. The browser tracer logged in as the seeded platform admin."

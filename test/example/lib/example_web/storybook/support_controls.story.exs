@@ -47,8 +47,16 @@ defmodule ExampleWeb.Storybook.SupportControls do
           <nav class="sg-cluster sg-cluster--2" aria-label="Support control specimens">
             <a href={Tasklane.story_path(:status)}>Review the production status mark</a>
             <a href={Tasklane.story_path(:users)}>Return to Alice's filtered Users preview</a>
+            <a href="#tasklane-dense-results">Dense results</a>
+            <a href="#tasklane-long-identity">Long identity</a>
+            <a href={Tasklane.story_path(:zoe)} target="_top">Sparse activity</a>
           </nav>
           <section id="tasklane-dense-results" data-testid="tasklane-dense-results">
+            <h2>Dense results</h2>
+            <h3 id="tasklane-long-identity">Long identity</h3>
+            <p>
+              Alice's display name is lengthened only here to check wrapping; her stored identity and mounted route stay unchanged.
+            </p>
             {@users_rendered}
           </section>
         </main>

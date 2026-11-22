@@ -497,6 +497,24 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
   await page.goto('/admin/storybook/support_investigation');
   await waitForLiveViewReady(page);
 
+  await page.getByTestId('tasklane-level-control').click();
+  await waitForLiveViewReady(page);
+  const longIdentityLink = page.getByRole('link', { name: 'Long identity', exact: true });
+  await expect(longIdentityLink).toHaveAttribute('href', '#tasklane-long-identity');
+  await longIdentityLink.click();
+  await expect(page).toHaveURL(/\/admin\/storybook\/support_controls#tasklane-long-identity$/);
+  await expect(page.getByRole('heading', { name: 'Long identity', exact: true })).toBeVisible();
+
+  const sparseActivityLink = page.getByRole('link', { name: 'Sparse activity', exact: true });
+  await expect(sparseActivityLink).toHaveAttribute('href', '/admin/storybook/zoe_empty');
+  await sparseActivityLink.click();
+  await waitForLiveViewReady(page);
+  await expect(page).toHaveURL(/\/admin\/storybook\/zoe_empty$/);
+  await expect(page.getByRole('heading', { name: 'Zoe: empty detail', exact: true })).toBeVisible();
+
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+
   await page.getByTestId('tasklane-case-dave').click();
   await waitForLiveViewReady(page);
   await expect(page.getByRole('heading', { name: 'Dave: locked and unconfirmed', exact: true })).toBeVisible();
