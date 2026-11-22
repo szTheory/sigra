@@ -5,16 +5,16 @@ milestone_name: Generated Auth Proof
 current_phase: 272
 current_phase_name: Generated Auth Inventory and Sign-In
 status: executing
-stopped_at: Phase 272 UI-SPEC approved
-last_updated: "2026-11-22T19:50:28.725Z"
+stopped_at: Completed 272-01-PLAN.md
+last_updated: "2026-11-22T21:12:44.274Z"
 last_activity: 2026-11-22
-last_activity_desc: v1.53 roadmap prepared for review
-state_head: 42e4359148293be6cf76d9b4cc10824ad450c33d
+last_activity_desc: Phase 272 execution started
+state_head: 7c053149d1646edd4b93d9166d10e81e7cebcf1f
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 3
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** v1.53 Generated Auth Proof, starting with the generated-auth inventory and sign-in.
+**Current focus:** Phase 272 — Generated Auth Inventory and Sign-In
 
 ## Current Position
 
-Phase: 272 (Generated Auth Inventory and Sign-In) — READY TO EXECUTE
-Plan: No plans yet
-Status: Ready to execute
-Last activity: 2026-11-22 — v1.53 roadmap prepared for review
+Phase: 272 (Generated Auth Inventory and Sign-In) — EXECUTING
+Plan: 2 of 3
+Status: Executing Phase 272
+Last activity: 2026-11-22 — Phase 272 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -120,9 +120,9 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-22T18:57:17.623Z
-Stopped at: Phase 272 UI-SPEC approved
-Resume file: .planning/phases/272-generated-auth-inventory-and-sign-in/272-UI-SPEC.md
+Last session: 2026-11-22T21:10:48.680Z
+Stopped at: Completed 272-01-PLAN.md
+Resume file: None
 
 ## Accumulated Context
 
@@ -201,6 +201,7 @@ Resume file: .planning/phases/272-generated-auth-inventory-and-sign-in/272-UI-SP
 | Phase 263 P11 | 0 | 2 tasks | 2 files |
 | Phase 262 P16 | 17min | 2 tasks | 2 files |
 | Phase 262 P17 | 14min | 2 tasks | 2 files |
+| Phase 272 P01 | ~2h | 2 tasks | 10 files |
 
 ## Decisions
 
@@ -327,6 +328,9 @@ Resume file: .planning/phases/272-generated-auth-inventory-and-sign-in/272-UI-SP
 - [Phase 262]: Users-index catalog fixtures receive lockout options because that renderer requires the same policy assign.
 - [Phase 262]: Locked catalog personas provide five failed attempts and a lock timestamp 600 seconds before the pinned policy time.
 - [Phase 262]: Locked status regression checks bind the mark to the persona's desktop row and mobile card.
+- [Phase 272]: Prefer conn.secret_key_base for passkey challenge signing and verification, with config fallback.
+- [Phase 272]: Let browser fetch negotiate Accept while preserving JSON request and response semantics.
+- [Phase 272]: Route the existing acceptance command through passkeys-off and passkeys-on generated-host slices while retaining admin and confirmation checks.
 
 ## Operator Review
 

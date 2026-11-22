@@ -49,7 +49,10 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 3. On a passkey-enabled install, a visitor can identify and try the primary action before entering credentials and reach the configured alternate sign-in methods from the untouched screen with pointer or keyboard. A cancelled or unavailable passkey attempt leaves a usable sign-in choice.
 4. In both compositions, visible sign-in labels identify the right controls, and the IDs stay unique when alternate methods are revealed or dismissed.
 
-**Plans**: TBD
+**Plans**: 1/3 plans executed
+- [x] 272-01-PLAN.md
+- [ ] 272-02-PLAN.md
+- [ ] 272-03-PLAN.md
 **UI hint**: yes
 
 ### Phase 273: Registration, Reactivation, and Reset Requests
@@ -107,7 +110,7 @@ Out of scope are broad auth restyling, localization, unrelated email-client rend
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 272. Generated Auth Inventory and Sign-In | 0/TBD | Not started | - |
+| 272. Generated Auth Inventory and Sign-In | 1/3 | In Progress | - |
 | 273. Registration, Reactivation, and Reset Requests | 0/TBD | Not started | - |
 | 274. Confirmation, Reset Completion, and Invitations | 0/TBD | Not started | - |
 | 275. Signed-In Security and Browser Evidence | 0/TBD | Not started | - |

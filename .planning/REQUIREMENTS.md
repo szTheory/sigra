@@ -14,7 +14,7 @@
 
 ### Public Authentication
 
-- [ ] **AUTHUI-05**: In a freshly installed host, browser evidence covers the no-passkeys and passkey-enabled login compositions, including the passkey-primary branch and its alternate sign-in methods, with distinct and correctly associated labels and DOM IDs.
+- [x] **AUTHUI-05**: In a freshly installed host, browser evidence covers the no-passkeys and passkey-enabled login compositions, including the passkey-primary branch and its alternate sign-in methods, with distinct and correctly associated labels and DOM IDs.
 - [ ] **AUTHUI-06**: A visitor can use generated registration, reactivation, and password-reset request screens, and each submitted action gives clear success, rejection, and recovery feedback where applicable.
 
 ### Token and Authenticated Flows
@@ -53,7 +53,7 @@ Each v1 requirement has one delivery phase. [Roadmap](ROADMAP.md#phase-details)
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | AUTHUI-01 | Phase 272 | Pending |
-| AUTHUI-05 | Phase 272 | Pending |
+| AUTHUI-05 | Phase 272 | Complete |
 | AUTHUI-06 | Phase 273 | Pending |
 | AUTHUI-07 | Phase 274 | Pending |
 | AUTHUI-08 | Phase 275 | Pending |
