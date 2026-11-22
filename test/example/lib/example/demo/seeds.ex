@@ -671,14 +671,21 @@ defmodule Example.Demo.Seeds do
     {"admin.impersonation.stop", "success", 42}
   ]
 
-  defp persona_audit_events do
+  @doc """
+  Fixed audit facts for the read-only Alice support investigation.
+
+  This example-only projection exposes the seeded identities, action, scope and
+  occurrence time to review fixtures without changing the audit feed's insertion
+  order or displayed timestamp.
+  """
+  def support_investigation_audit_events do
     [
       %{
         email: demo_email("alice"),
         actor: demo_email("alice"),
         action: "auth.login.success",
         outcome: "success",
-        offset: 18,
+        offset: 20,
         org: :acme
       },
       %{
@@ -694,115 +701,129 @@ defmodule Example.Demo.Seeds do
         actor: demo_email("admin"),
         action: "admin.impersonation.stop",
         outcome: "success",
-        offset: 20,
-        org: :acme
-      },
-      %{
-        email: demo_email("bob"),
-        actor: demo_email("bob"),
-        action: "mfa.enroll.success",
-        outcome: "success",
-        offset: 21,
-        org: :beta
-      },
-      %{
-        email: demo_email("bob"),
-        actor: demo_email("bob"),
-        action: "auth.login.success",
-        outcome: "success",
-        offset: 22,
-        org: :beta
-      },
-      %{
-        email: demo_email("carol"),
-        actor: demo_email("carol"),
-        action: "auth.oauth.link",
-        outcome: "success",
-        offset: 23,
-        org: :acme
-      },
-      %{
-        email: demo_email("carol"),
-        actor: demo_email("carol"),
-        action: "auth.login.success",
-        outcome: "success",
-        offset: 24,
-        org: :acme
-      },
-      %{
-        email: demo_email("dave"),
-        actor: demo_email("dave"),
-        action: "auth.login.failure",
-        outcome: "failure",
-        offset: 25,
-        org: :acme
-      },
-      %{
-        email: demo_email("dave"),
-        actor: demo_email("dave"),
-        action: "auth.lockout.start",
-        outcome: "failure",
-        offset: 26,
-        org: :acme
-      },
-      %{
-        email: demo_email("frank"),
-        actor: demo_email("frank"),
-        action: "account.deletion.schedule",
-        outcome: "success",
-        offset: 27,
-        org: nil
-      },
-      %{
-        email: demo_email("admin"),
-        actor: demo_email("admin"),
-        action: "session.create",
-        outcome: "success",
-        offset: 28,
-        org: :acme
-      },
-      %{
-        email: demo_email("admin"),
-        actor: demo_email("admin"),
-        action: "session.create",
-        outcome: "success",
-        offset: 29,
-        org: :beta
-      },
-      # FIXT-04: richer audit variety — pat (passkey-only) and grace (in-roster deletion)
-      %{
-        email: demo_email("pat"),
-        actor: demo_email("pat"),
-        action: "auth.password.change",
-        outcome: "success",
-        offset: 30,
-        org: nil
-      },
-      %{
-        email: demo_email("pat"),
-        actor: demo_email("pat"),
-        action: "auth.magic_link.sent",
-        outcome: "success",
-        offset: 31,
-        org: nil
-      },
-      %{
-        email: demo_email("grace"),
-        actor: demo_email("grace"),
-        action: "api.token.create",
-        outcome: "success",
-        offset: 32,
-        org: :acme
-      },
-      %{
-        email: demo_email("carol"),
-        actor: demo_email("carol"),
-        action: "auth.oauth.link",
-        outcome: "success",
-        offset: 33,
+        offset: 18,
         org: :acme
       }
     ]
+    |> Enum.map(fn event ->
+      event
+      |> Map.delete(:offset)
+      |> Map.put(
+        :occurred_at,
+        DateTime.add(@seed_reference_ts, -event.offset * @seconds_per_day, :second)
+      )
+    end)
+  end
+
+  defp persona_audit_events do
+    support_investigation_audit_events() ++
+      [
+        %{
+          email: demo_email("bob"),
+          actor: demo_email("bob"),
+          action: "mfa.enroll.success",
+          outcome: "success",
+          offset: 21,
+          org: :beta
+        },
+        %{
+          email: demo_email("bob"),
+          actor: demo_email("bob"),
+          action: "auth.login.success",
+          outcome: "success",
+          offset: 22,
+          org: :beta
+        },
+        %{
+          email: demo_email("carol"),
+          actor: demo_email("carol"),
+          action: "auth.oauth.link",
+          outcome: "success",
+          offset: 23,
+          org: :acme
+        },
+        %{
+          email: demo_email("carol"),
+          actor: demo_email("carol"),
+          action: "auth.login.success",
+          outcome: "success",
+          offset: 24,
+          org: :acme
+        },
+        %{
+          email: demo_email("dave"),
+          actor: demo_email("dave"),
+          action: "auth.login.failure",
+          outcome: "failure",
+          offset: 25,
+          org: :acme
+        },
+        %{
+          email: demo_email("dave"),
+          actor: demo_email("dave"),
+          action: "auth.lockout.start",
+          outcome: "failure",
+          offset: 26,
+          org: :acme
+        },
+        %{
+          email: demo_email("frank"),
+          actor: demo_email("frank"),
+          action: "account.deletion.schedule",
+          outcome: "success",
+          offset: 27,
+          org: nil
+        },
+        %{
+          email: demo_email("admin"),
+          actor: demo_email("admin"),
+          action: "session.create",
+          outcome: "success",
+          offset: 28,
+          org: :acme
+        },
+        %{
+          email: demo_email("admin"),
+          actor: demo_email("admin"),
+          action: "session.create",
+          outcome: "success",
+          offset: 29,
+          org: :beta
+        },
+        # FIXT-04: richer audit variety — pat (passkey-only) and grace (in-roster deletion)
+        %{
+          email: demo_email("pat"),
+          actor: demo_email("pat"),
+          action: "auth.password.change",
+          outcome: "success",
+          offset: 30,
+          org: nil
+        },
+        %{
+          email: demo_email("pat"),
+          actor: demo_email("pat"),
+          action: "auth.magic_link.sent",
+          outcome: "success",
+          offset: 31,
+          org: nil
+        },
+        %{
+          email: demo_email("grace"),
+          actor: demo_email("grace"),
+          action: "api.token.create",
+          outcome: "success",
+          offset: 32,
+          org: :acme
+        },
+        %{
+          email: demo_email("carol"),
+          actor: demo_email("carol"),
+          action: "auth.oauth.link",
+          outcome: "success",
+          offset: 33,
+          org: :acme
+        }
+      ]
   end
 
   defp seed_audit_events(users, organizations) do
@@ -867,8 +888,7 @@ defmodule Example.Demo.Seeds do
           actor = Map.fetch!(users, event.actor)
           organization_id = event.org && Map.fetch!(organizations, event.org).id
 
-          occurred_at =
-            DateTime.add(@seed_reference_ts, -event.offset * @seconds_per_day, :second)
+          occurred_at = event_occurred_at(event)
 
           %AuditEvent{}
           |> AuditEvent.changeset(
@@ -894,4 +914,9 @@ defmodule Example.Demo.Seeds do
       {:error, reason} -> raise "insert_audit_batch/3 failed: #{inspect(reason)}"
     end
   end
+
+  defp event_occurred_at(%{occurred_at: %DateTime{} = occurred_at}), do: occurred_at
+
+  defp event_occurred_at(%{offset: offset}),
+    do: DateTime.add(@seed_reference_ts, -offset * @seconds_per_day, :second)
 end

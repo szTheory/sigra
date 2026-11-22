@@ -406,6 +406,88 @@ defmodule Example.Demo.SeedsTest do
       assert dave_lockout,
              "expected Acme-scoped lockout evidence so org admin screens show risk state"
     end
+
+    test "Alice support audit facts retain fixed chronology and insertion order across reruns" do
+      alice = demo_user!("alice@demo.tasklane.test")
+      admin = demo_user!("admin@demo.tasklane.test")
+      acme = Repo.get_by!(Organization, slug: "acme-corp")
+
+      facts = Seeds.support_investigation_audit_events()
+
+      assert facts == [
+               %{
+                 email: alice.email,
+                 actor: alice.email,
+                 action: "auth.login.success",
+                 outcome: "success",
+                 org: :acme,
+                 occurred_at: ~U[2026-04-25 12:00:00Z]
+               },
+               %{
+                 email: alice.email,
+                 actor: admin.email,
+                 action: "admin.impersonation.start",
+                 outcome: "success",
+                 org: :acme,
+                 occurred_at: ~U[2026-04-26 12:00:00Z]
+               },
+               %{
+                 email: alice.email,
+                 actor: admin.email,
+                 action: "admin.impersonation.stop",
+                 outcome: "success",
+                 org: :acme,
+                 occurred_at: ~U[2026-04-27 12:00:00Z]
+               }
+             ]
+
+      for event <- facts do
+        persisted =
+          Repo.one!(
+            from(a in AuditEvent,
+              where: a.effective_user_id == ^alice.id and a.action == ^event.action
+            )
+          )
+
+        expected_actor = if event.actor == alice.email, do: alice, else: admin
+
+        assert DateTime.compare(persisted.occurred_at, event.occurred_at) == :eq
+        assert persisted.actor_id == expected_actor.id
+        assert persisted.effective_user_id == alice.id
+        assert persisted.target_id == alice.id
+        assert persisted.target_type == "user"
+        assert persisted.organization_id == acme.id
+      end
+
+      actions = Enum.map(facts, & &1.action)
+
+      inserted_descending =
+        Repo.all(
+          from(a in AuditEvent,
+            where: a.effective_user_id == ^alice.id and a.action in ^actions,
+            order_by: [desc: a.inserted_at]
+          )
+        )
+
+      assert Enum.map(inserted_descending, & &1.action) == [
+               "admin.impersonation.stop",
+               "admin.impersonation.start",
+               "auth.login.success"
+             ]
+
+      assert :ok = Seeds.run()
+
+      rerun_events =
+        Repo.all(
+          from(a in AuditEvent,
+            where: a.effective_user_id == ^alice.id and a.action in ^actions,
+            order_by: [desc: a.inserted_at]
+          )
+        )
+
+      assert length(rerun_events) == 3
+      assert Enum.map(rerun_events, & &1.action) == Enum.map(inserted_descending, & &1.action)
+    end
   end
 
   describe "security posture (SEED-06)" do
