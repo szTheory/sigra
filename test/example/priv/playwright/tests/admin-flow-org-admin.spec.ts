@@ -8,7 +8,7 @@
  *
  * Coverage:
  *   FLOW-01: tenant-bounded access — /admin/organizations/acme-corp (200 + scope chrome)
- *   FLOW-01: permission denied — /admin (redirect to /app, generic denial flash, anti-enumeration)
+ *   FLOW-01: permission denied — global /admin and Alice detail requests return to /app with generic denial
  *   FLOW-01: empty audit boundary — morgan has 0 audit events; sg-empty-state renders
  *   FLOW-02: keyboard operability — Tab navigation in org-scoped admin view
  *   FLOW-02: reduced-motion — assertReducedMotionEffect() confirms CSS collapsed effect
@@ -45,6 +45,7 @@ import { adminUsersEmailLocator } from '../helpers/adminUsersIndex';
 
 const ACME_ORG_SLUG = 'acme-corp';
 const ACME_ORG_NAME = 'Acme Corp';
+const ALICE_EMAIL = 'alice@demo.tasklane.test';
 
 // Org-scoped admin routes for morgan.
 const ORG_ADMIN_ROOT = `/admin/organizations/${ACME_ORG_SLUG}`;
@@ -119,9 +120,7 @@ test.describe('Phase 190 org admin flow (FLOW-01..03, DATA-01)', () => {
         await assertScopeChrome(page, ACME_ORG_NAME);
 
         // Step 3: Alice is an Acme member (seeded) — visible in the org-scoped list.
-        await expect(
-          adminUsersEmailLocator(page, 'alice@demo.tasklane.test'),
-        ).toBeVisible();
+        await expect(adminUsersEmailLocator(page, ALICE_EMAIL)).toBeVisible();
 
         // Step 4: Reduced-motion CSS effect — assertReducedMotionEffect checks that
         // @media (prefers-reduced-motion: reduce) collapses the loading bar animation.
@@ -129,13 +128,13 @@ test.describe('Phase 190 org admin flow (FLOW-01..03, DATA-01)', () => {
         await assertReducedMotionEffect(page);
 
         // Step 5: Navigate to alice's user detail within the org scope.
-        await openOrgUserDetail(page, 'alice@demo.tasklane.test');
+        await openOrgUserDetail(page, ALICE_EMAIL);
 
         // Step 6: Scope chrome still shows Acme Corp on the user detail page.
         await assertScopeChrome(page, ACME_ORG_NAME);
 
         // Step 7: User detail renders alice's email (confirms we're on the right page).
-        await expect(page.locator('main')).toContainText('alice@demo.tasklane.test');
+        await expect(page.locator('main')).toContainText(ALICE_EMAIL);
       },
     );
   });
@@ -161,7 +160,7 @@ test.describe('Phase 190 org admin flow (FLOW-01..03, DATA-01)', () => {
      * guard is scoped to the denial flash, not the landing hub.
      */
     test(
-      'morgan hitting /admin is redirected home (blocked) — generic denial, no org/target disclosure',
+      'morgan hitting global /admin and Alice detail gets a generic denial without target disclosure',
       async ({ browser }) => {
         const context = await browser.newContext();
         const page = await context.newPage();
@@ -169,6 +168,28 @@ test.describe('Phase 190 org admin flow (FLOW-01..03, DATA-01)', () => {
         try {
           // Log in as morgan in the fresh context.
           await loginDemoMorgan(page);
+
+          // Resolve Alice from Morgan's real Acme-scoped detail page before
+          // constructing the matching global route. This preserves a positive
+          // organization-scope control inside the same authenticated session.
+          await openOrgUserDetail(page, ALICE_EMAIL);
+          await assertScopeChrome(page, ACME_ORG_NAME);
+          await expect(page.locator('main')).toContainText(ALICE_EMAIL);
+
+          const scopedDetailPath = new URL(page.url()).pathname;
+          const scopedDetailMatch = scopedDetailPath.match(
+            new RegExp(
+              '^/admin/organizations/' + ACME_ORG_SLUG + '/users/([a-f0-9-]+)$',
+            ),
+          );
+          expect(
+            scopedDetailMatch,
+            'the permitted detail URL supplies Alice’s user id',
+          ).not.toBeNull();
+          const aliceUserId = scopedDetailMatch?.[1];
+          if (!aliceUserId) {
+            throw new Error('Could not resolve Alice’s user id from ' + scopedDetailPath);
+          }
 
           // Attempt to access global /admin — morgan is org-scoped only.
           await page.goto('/admin');
@@ -186,10 +207,53 @@ test.describe('Phase 190 org admin flow (FLOW-01..03, DATA-01)', () => {
           await expect(denial).toBeVisible();
 
           // Anti-enumeration (T-190-10): the DENIAL must not echo the org identity
-          // morgan was blocked from, nor a probed target's address. Scoped to the flash
-          // (morgan's own hub legitimately shows morgan's own account — not enumeration).
+          // morgan was blocked from. The alert is scoped because the /app hub
+          // legitimately shows Morgan's Acme membership.
           await expect(denial).not.toContainText(ACME_ORG_NAME);
           await expect(denial).not.toContainText(DEMO_MORGAN_EMAIL);
+          await expect(denial).not.toContainText(ALICE_EMAIL);
+          await expect(denial).not.toContainText(aliceUserId);
+
+          // The global Alice detail route must use the same generic denial. Keep
+          // target PII checks on both the flash and the denied destination while
+          // allowing the account hub's separate Acme membership panel.
+          await page.goto('/admin/users/' + encodeURIComponent(aliceUserId));
+          await expect(page).toHaveURL(/\/app\/?$/);
+
+          const detailDenial = page
+            .getByRole('alert')
+            .filter({ hasText: "You don't have access to that admin area." });
+          await expect(detailDenial).toBeVisible();
+          await expect(detailDenial).not.toContainText(ALICE_EMAIL);
+          await expect(detailDenial).not.toContainText(aliceUserId);
+          await expect(detailDenial).not.toContainText(ACME_ORG_NAME);
+
+          const accountHome = page.locator('[data-testid="app-account-home"]');
+          await expect(accountHome).toContainText(DEMO_MORGAN_EMAIL);
+          await expect(accountHome).not.toContainText(ALICE_EMAIL);
+          await expect(accountHome).not.toContainText(aliceUserId);
+          await expect(page.locator('[data-testid="app-org-acme-corp"]')).toContainText(
+            ACME_ORG_NAME,
+          );
+
+          // Neither the global shell nor any protected User detail sections may
+          // leak into the denied destination.
+          await expect(page.locator('.sg-admin-shell')).toHaveCount(0);
+          await expect(
+            page.getByRole('navigation', { name: 'Admin navigation' }),
+          ).toHaveCount(0);
+          await expect(page.locator('aside.sg-admin-sidebar')).toHaveCount(0);
+          for (const heading of [
+            'User detail',
+            'Sessions',
+            'Security',
+            'Identities',
+            'Recent audit',
+            'Organizations',
+            'Danger zone',
+          ]) {
+            await expect(page.getByRole('heading', { name: heading, exact: true })).toHaveCount(0);
+          }
         } finally {
           await context.close();
         }
