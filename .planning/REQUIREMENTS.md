@@ -16,9 +16,9 @@
 
 ### Tasklane support investigation
 
-- [ ] **TASK-01**: A reviewer can follow one platform-admin investigation from filtered Users through detail and per-user audit to the same search, with stable links to the underlying primitives, control groups, screen areas, screens and named cases. Each specimen renders a production component or screen excerpt, with direct links into mounted screens for routing and actions.
-- [ ] **TASK-02**: Alice's ordinary investigation uses consistent identities, role, organization and ordered audit facts throughout. Named variations show Dave locked and unconfirmed, Frank scheduled for deletion, Zoe's empty detail, and a separate no-match search. Fixed story timestamps and targeted layout stress cases make the states repeatable.
-- [ ] **TASK-03**: Mounted verification follows the audit breadcrumb back to the same filter without impersonation and establishes that Morgan can access the permitted organization and receives a generic denial without restricted fields on the global route.
+- [x] **TASK-01**: A reviewer can follow one platform-admin investigation from filtered Users through detail and per-user audit to the same search, with stable links to the underlying primitives, control groups, screen areas, screens and named cases. Each specimen renders a production component or screen excerpt, with direct links into mounted screens for routing and actions.
+- [x] **TASK-02**: Alice's ordinary investigation uses consistent identities, role, organization and ordered audit facts throughout. Named variations show Dave locked and unconfirmed, Frank scheduled for deletion, Zoe's empty detail, and a separate no-match search. Fixed story timestamps and targeted layout stress cases make the states repeatable.
+- [x] **TASK-03**: Mounted verification follows the audit breadcrumb back to the same filter without impersonation and establishes that Morgan can access the permitted organization and receives a generic denial without restricted fields on the global route.
 
 ### Verification and review
 
@@ -46,9 +46,9 @@
 | STORY-01 | Phase 269 | Complete |
 | STORY-02 | Phase 269 | Complete |
 | STORY-03 | Phase 269 | Complete |
-| TASK-01 | Phase 270 | Pending |
-| TASK-02 | Phase 270 | Pending |
-| TASK-03 | Phase 270 | Pending |
+| TASK-01 | Phase 270 | Complete |
+| TASK-02 | Phase 270 | Complete |
+| TASK-03 | Phase 270 | Complete |
 | REVIEW-01 | Phase 271 | Pending |
 | REVIEW-02 | Phase 271 | Pending |
 

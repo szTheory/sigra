@@ -61,7 +61,7 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 ## Phases
 
 - [x] **Phase 269: Review Runtime and Feasibility** - Prove the isolated review launch and a full branded Users preview. (completed 2026-11-21)
-- [ ] **Phase 270: Tasklane Support Investigation** - Connect the production specimens and named cases to the mounted investigation.
+- [x] **Phase 270: Tasklane Support Investigation** - Connect the production specimens and named cases to the mounted investigation. (completed 2026-11-21)
 - [ ] **Phase 271: Focused Verification and Owner Review** - Verify the integrated candidate and open the seeded review at milestone closeout.
 
 ## Phase Details
@@ -100,8 +100,8 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 **Plans**: 2
 **UI hint**: yes
 
-- [ ] 270-01-PLAN.md — Verify mounted audit return, accurate status pills, and Morgan’s scope.
-- [ ] 270-02-PLAN.md — Connect the production Storybook journey and named cases.
+- [x] 270-01-PLAN.md — Verify mounted audit return, accurate status pills, and Morgan’s scope.
+- [x] 270-02-PLAN.md — Connect the production Storybook journey and named cases.
 
 ### Phase 271: Focused Verification and Owner Review
 
@@ -114,13 +114,15 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 2. The closeout names the exact integrated candidate and reports local verification and any hosted verification against their respective source revisions.
 3. A repeatable background launcher leaves the verified seeded catalog running on loopback. At milestone closeout the ordinary investigation is open in the owner's browser, with verified direct links to the journey and key alternatives. Subsequent feedback is recorded by story, case, viewport, theme and source. [Milestone-end product review](METHODOLOGY.md#milestone-end-product-review)
 
-**Plans**: TBD
+**Plans**: 1
 **UI hint**: yes
+
+- [ ] 271-01-PLAN.md — Verify the integrated candidate and open the seeded owner review.
 
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 269. Review Runtime and Feasibility | 2/2 | Complete    | 2026-11-21 |
-| 270. Tasklane Support Investigation | 0/2 | Ready to execute | - |
-| 271. Focused Verification and Owner Review | 0/TBD | Not started | - |
+| 270. Tasklane Support Investigation | 2/2 | Complete    | 2026-11-21 |
+| 271. Focused Verification and Owner Review | 0/1 | Ready to execute | - |
