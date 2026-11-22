@@ -256,6 +256,13 @@ run_smoke() {
   MIX_ENV=dev mix ecto.create
   MIX_ENV=dev mix ecto.migrate
 
+  if [[ "${BROWSER_MODE}" == "true" ]]; then
+    echo "==> passkeys-default: seeding the disposable confirmed auth fixture"
+    SIGRA_GENERATED_AUTH_EMAIL="generated-passkey-${RUN_ID}@example.test" \
+    SIGRA_GENERATED_AUTH_PASSWORD="CorrectHorseBatteryStaple123!" \
+    MIX_ENV=dev mix run "${SIGRA_REPO}/scripts/ci/generated-auth-passkey-seed.exs"
+  fi
+
   echo "==> passkeys-default: booting app and checking root responds"
   if [[ "${BROWSER_MODE}" == "true" ]]; then
     PHX_SERVER=true MIX_ENV=dev PORT="${PORT}" mix phx.server > "${SERVER_LOG}" 2>&1 &

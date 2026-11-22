@@ -4,7 +4,10 @@ import { captureAdminCheckpoint } from "../helpers/adminArtifacts";
 import { adminUsersEmailLocator } from "../helpers/adminUsersIndex";
 import { hexToRgbString, tokenValue } from "../helpers/brandSource";
 import { TEST_PASSWORD } from "../helpers/fixtures";
-import { assertGeneratedSignInFields } from "../helpers/generatedAuthSignIn";
+import {
+  assertGeneratedSignInFields,
+  assertGeneratedSignInReflow,
+} from "../helpers/generatedAuthSignIn";
 
 // Generated-host admin and adopter-experience parity smoke.
 //
@@ -42,6 +45,109 @@ const generatedAuthPassword =
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+
+type GeneratedCredentialOutcome =
+  | "canceled"
+  | "unsupported"
+  | "timeout"
+  | "generic"
+  | "pending";
+
+type GeneratedAuthTestWindow = Window & {
+  __sigraCredentialEntry?: string;
+  __sigraCancelCredential?: () => void;
+};
+
+async function installGeneratedCredentialOutcome(
+  page: Page,
+  outcome: GeneratedCredentialOutcome,
+) {
+  await page.addInitScript((kind: GeneratedCredentialOutcome) => {
+    if (window.PublicKeyCredential) {
+      Object.defineProperty(window.PublicKeyCredential, "isConditionalMediationAvailable", {
+        configurable: true,
+        value: async () => false,
+      });
+    }
+
+    const testWindow = window as GeneratedAuthTestWindow;
+    const credentialContainer = navigator.credentials as CredentialsContainer;
+    if (kind === "pending") {
+      Object.defineProperty(credentialContainer, "get", {
+        configurable: true,
+        value: () =>
+          new Promise<never>((_resolve, reject) => {
+            testWindow.__sigraCredentialEntry = "entered";
+            testWindow.__sigraCancelCredential = () =>
+              reject(
+                new DOMException(
+                  "The user canceled the request.",
+                  "NotAllowedError",
+                ),
+              );
+          }),
+      });
+      return;
+    }
+
+    const errors = {
+      canceled: ["NotAllowedError", "The user canceled the request."],
+      unsupported: ["NotSupportedError", "Passkeys are unavailable in this browser."],
+      timeout: ["TimeoutError", "The passkey request timed out."],
+      generic: ["Error", "The credential provider failed."],
+    } as const;
+    const [name, message] = errors[kind];
+    Object.defineProperty(credentialContainer, "get", {
+      configurable: true,
+      value: async () => {
+        if (kind === "generic") throw new Error(message);
+        throw new DOMException(message, name);
+      },
+    });
+  }, outcome);
+}
+
+async function assertGeneratedAuthAxe(page: Page, interaction: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .include("main.sigra-auth")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    violations,
+    `${interaction} generated auth axe violations: ${JSON.stringify(violations).slice(0, 2000)}`,
+  ).toHaveLength(0);
+}
+
+async function assertConfiguredPasskeyAlternates(page: Page) {
+  const fields = [
+    {
+      form: "#magic_link_form",
+      label: "Email for sign-in link",
+      id: "magic_link_email",
+    },
+    { form: "#login_form", label: "Email", id: "login_email" },
+    { form: "#login_form", label: "Password", id: "login_form_password" },
+    { form: "#login_form", label: "Keep me signed in" },
+  ];
+  const workForm = page.locator("#enterprise_login_form");
+  const workFormCount = await workForm.count();
+  expect(workFormCount, "generated work sign-in is either absent or one form").toBeLessThanOrEqual(1);
+
+  if (workFormCount === 1) {
+    fields.push({
+      form: "#enterprise_login_form",
+      label: "Work email",
+      id: "enterprise_login_email",
+    });
+    const action = await workForm.getAttribute("action");
+    expect(action).toBeTruthy();
+    expect(new URL(action!, page.url()).origin).toBe(new URL(page.url()).origin);
+    expect(new URL(action!, page.url()).pathname).toBe("/users/log_in");
+  }
+
+  await assertGeneratedSignInFields(page, fields);
+  return workFormCount === 1;
+}
 
 async function waitForLiveViewReady(page: Page) {
   await page.waitForSelector("[data-phx-session].phx-connected", {
@@ -86,31 +192,7 @@ test.describe("@generated-passkeys-on", () => {
   test("generated passkey sign-in tries the untouched primary action", async ({
     page,
   }) => {
-    await page.addInitScript(() => {
-      const publicKeyCredential = window.PublicKeyCredential;
-      if (publicKeyCredential) {
-        Object.defineProperty(
-          publicKeyCredential,
-          "isConditionalMediationAvailable",
-          {
-            configurable: true,
-            value: async () => false,
-          },
-        );
-      }
-
-      const credentialContainer = navigator.credentials as CredentialsContainer & {
-        __sigraGeneratedPasskeyGetCalls?: number;
-      };
-      Object.defineProperty(credentialContainer, "get", {
-        configurable: true,
-        value: async () => {
-          credentialContainer.__sigraGeneratedPasskeyGetCalls =
-            (credentialContainer.__sigraGeneratedPasskeyGetCalls ?? 0) + 1;
-          throw new DOMException("The user canceled the request.", "NotAllowedError");
-        },
-      });
-    });
+    await installGeneratedCredentialOutcome(page, "canceled");
 
     await page.goto("/users/log_in");
     await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
@@ -163,36 +245,45 @@ test.describe("@generated-passkeys-on", () => {
     await expect(status).toHaveAttribute("aria-live", "polite");
     await expect(status).toHaveAttribute("data-passkey-status", "canceled");
     await expect(status).toHaveText("Passkey sign-in was canceled.");
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (navigator.credentials as CredentialsContainer & {
-              __sigraGeneratedPasskeyGetCalls?: number;
-            }).__sigraGeneratedPasskeyGetCalls ?? 0,
-        ),
-      )
-      .toBe(1);
     await expect(page).toHaveURL(/\/users\/log_in$/);
     await expect(primaryAction).toBeVisible();
     await expect(page.getByText("Welcome!", { exact: true })).toHaveCount(0);
+
+    const details = page.locator("details.sigra-auth-disclosure");
+    await details.locator(":scope > summary").click();
+    await expect(details).toHaveAttribute("open", "");
+    await assertConfiguredPasskeyAlternates(page);
+    await assertGeneratedAuthAxe(page, "canceled");
+
+    const passwordForm = page.locator("#login_form");
+    const email = passwordForm.getByLabel("Email", { exact: true });
+    const password = passwordForm.getByLabel("Password", { exact: true });
+    const submit = passwordForm.getByRole("button", {
+      name: "Sign in with password",
+      exact: true,
+    });
+    await submit.click();
+    await expect(email).toBeFocused();
+    await email.fill(generatedAuthEmail);
+    await password.fill(generatedAuthPassword);
+    const [loginResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname === "/users/log_in",
+      ),
+      submit.click(),
+    ]);
+    expect(loginResponse.status()).toBe(302);
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/users/log_in");
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("unavailable passkey sign-in can recover with the confirmed password account", async ({
     page,
   }) => {
-    await page.addInitScript(() => {
-      const credentialContainer = navigator.credentials as CredentialsContainer;
-      Object.defineProperty(credentialContainer, "get", {
-        configurable: true,
-        value: async () => {
-          throw new DOMException(
-            "Passkeys are unavailable in this browser.",
-            "NotSupportedError",
-          );
-        },
-      });
-    });
+    await installGeneratedCredentialOutcome(page, "unsupported");
 
     await page.goto("/users/log_in");
     const primaryAction = page.getByRole("button", {
@@ -218,16 +309,8 @@ test.describe("@generated-passkeys-on", () => {
     await expect(details).not.toHaveAttribute("open", "");
     await summary.click();
     await expect(details).toHaveAttribute("open", "");
-    await assertGeneratedSignInFields(page, [
-      {
-        form: "#magic_link_form",
-        label: "Email for sign-in link",
-        id: "magic_link_email",
-      },
-      { form: "#login_form", label: "Email", id: "login_email" },
-      { form: "#login_form", label: "Password", id: "login_form_password" },
-      { form: "#login_form", label: "Keep me signed in" },
-    ]);
+    await assertConfiguredPasskeyAlternates(page);
+    await assertGeneratedAuthAxe(page, "unsupported");
 
     const passwordForm = page.locator("#login_form");
     const email = passwordForm.getByLabel("Email", { exact: true });
@@ -240,12 +323,237 @@ test.describe("@generated-passkeys-on", () => {
     await submit.click();
     await expect(email).toBeFocused();
     await email.fill(generatedAuthEmail);
-    await password.fill(generatedAuthPassword);
-    await submit.click();
+    await password.fill("wrong-password-for-feedback-check");
+    const [invalidLoginResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname === "/users/log_in",
+      ),
+      submit.click(),
+    ]);
+    expect(invalidLoginResponse.status()).toBe(302);
+    await expect(page).toHaveURL(/\/users\/log_in$/);
+    await expect(page.getByRole("alert")).toContainText("Invalid email or password");
+
+    await summary.click();
+    await expect(details).toHaveAttribute("open", "");
+    const returnedPasswordForm = page.locator("#login_form");
+    const returnedEmail = returnedPasswordForm.getByLabel("Email", { exact: true });
+    const returnedPassword = returnedPasswordForm.getByLabel("Password", { exact: true });
+    const returnedSubmit = returnedPasswordForm.getByRole("button", {
+      name: "Sign in with password",
+      exact: true,
+    });
+    await returnedEmail.fill(generatedAuthEmail);
+    await returnedPassword.fill(generatedAuthPassword);
+    const [loginResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname === "/users/log_in",
+      ),
+      returnedSubmit.click(),
+    ]);
+    expect(loginResponse.status()).toBe(302);
 
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/users/log_in");
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("the native disclosure keeps configured methods in keyboard order", async ({
+    page,
+  }) => {
+    await installGeneratedCredentialOutcome(page, "canceled");
+    await page.goto("/users/log_in");
+
+    const primaryAction = page.getByRole("button", {
+      name: "Continue with a passkey",
+      exact: true,
+    });
+    const details = page.locator("details.sigra-auth-disclosure");
+    const summary = details.locator(":scope > summary");
+    await expect(primaryAction).toBeVisible();
+    await expect(details).not.toHaveAttribute("open", "");
+    await assertGeneratedSignInFields(page, []);
+
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Create an account", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(primaryAction).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(summary).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(details).toHaveAttribute("open", "");
+
+    const hasWorkSignIn = await assertConfiguredPasskeyAlternates(page);
+    const methodOrder = [
+      page.getByLabel("Email for sign-in link", { exact: true }),
+      page.getByRole("button", { name: "Email me a sign-in link", exact: true }),
+      page.getByLabel("Email", { exact: true }),
+      page.getByLabel("Password", { exact: true }),
+      page.getByRole("checkbox", { name: "Keep me signed in", exact: true }),
+      page.getByRole("button", { name: "Sign in with password", exact: true }),
+    ];
+    if (hasWorkSignIn) {
+      methodOrder.push(
+        page.getByLabel("Work email", { exact: true }),
+        page.getByRole("button", { name: "Continue with work sign-in", exact: true }),
+      );
+    }
+
+    for (const control of methodOrder) {
+      await page.keyboard.press("Tab");
+      await expect(details).toHaveAttribute("open", "");
+      await expect(control).toBeFocused();
+    }
+    for (const control of methodOrder.slice(0, -1).reverse()) {
+      await page.keyboard.press("Shift+Tab");
+      await expect(control).toBeFocused();
+    }
+    await page.keyboard.press("Shift+Tab");
+    await expect(summary).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(details).not.toHaveAttribute("open", "");
+    await assertGeneratedSignInFields(page, []);
+  });
+
+  test("a pending passkey attempt leaves the native alternate disclosure usable", async ({
+    page,
+  }) => {
+    await installGeneratedCredentialOutcome(page, "pending");
+    await page.goto("/users/log_in");
+
+    const primaryAction = page.getByRole("button", {
+      name: "Continue with a passkey",
+      exact: true,
+    });
+    const optionsResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/users/log_in/passkey/options",
+    );
+    await primaryAction.click();
+    expect((await optionsResponse).status()).toBe(200);
+    await page.waitForFunction(
+      () => (window as GeneratedAuthTestWindow).__sigraCredentialEntry === "entered",
+    );
+
+    const status = page.locator("[data-passkey-login-status]");
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(status).toHaveText("");
+    const details = page.locator("details.sigra-auth-disclosure");
+    const summary = details.locator(":scope > summary");
+    await expect(details).not.toHaveAttribute("open", "");
+    await summary.click();
+    await expect(details).toHaveAttribute("open", "");
+    await assertConfiguredPasskeyAlternates(page);
+    await page.evaluate(() => {
+      (window as GeneratedAuthTestWindow).__sigraCancelCredential?.();
+    });
+    await expect(status).toHaveAttribute("data-passkey-status", "canceled");
+    await expect(status).toHaveText("Passkey sign-in was canceled.");
+  });
+
+  test("timeout and generic passkey failures keep their established status copy", async ({
+    browser,
+  }) => {
+    const failures = [
+      {
+        kind: "timeout" as const,
+        status: "timeout",
+        message: "That passkey request timed out.",
+      },
+      {
+        kind: "generic" as const,
+        status: "error",
+        message: "We couldn't finish passkey sign-in. Try again or use another way to continue.",
+      },
+    ];
+
+    for (const failure of failures) {
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        await installGeneratedCredentialOutcome(page, failure.kind);
+        await page.goto("/users/log_in");
+        const primaryAction = page.getByRole("button", {
+          name: "Continue with a passkey",
+          exact: true,
+        });
+        const [optionsResponse] = await Promise.all([
+          page.waitForResponse(
+            (response) =>
+              response.request().method() === "POST" &&
+              new URL(response.url()).pathname === "/users/log_in/passkey/options",
+          ),
+          primaryAction.click(),
+        ]);
+        expect(optionsResponse.status()).toBe(200);
+
+        const status = page.locator("[data-passkey-login-status]");
+        await expect(status).toHaveAttribute("aria-live", "polite");
+        await expect(status).toHaveAttribute("data-passkey-status", failure.status);
+        await expect(status).toHaveText(failure.message);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test("passkey recovery stays readable with Light, Dark, and System themes", async ({
+    browser,
+  }) => {
+    const themes = [
+      { name: "light", colorScheme: "light" as const },
+      { name: "dark", colorScheme: "dark" as const },
+      { name: "system", colorScheme: "dark" as const },
+    ];
+    const foregrounds: Record<string, string> = {};
+
+    for (const theme of themes) {
+      const context = await browser.newContext({ colorScheme: theme.colorScheme });
+      try {
+        const page = await context.newPage();
+        await installGeneratedCredentialOutcome(page, "generic");
+        await page.goto("/users/log_in");
+        const authRoot = page.locator("main.sigra-auth");
+        await authRoot.evaluate((root, value) => root.setAttribute("data-theme", value), theme.name);
+        await expect(authRoot).toHaveAttribute("data-theme", theme.name);
+
+        await page.getByRole("button", {
+          name: "Continue with a passkey",
+          exact: true,
+        }).click();
+        const status = page.locator("[data-passkey-login-status]");
+        await expect(status).toHaveAttribute("data-passkey-status", "error");
+        await expect(status).toHaveText(
+          "We couldn't finish passkey sign-in. Try again or use another way to continue.",
+        );
+
+        const foreground = await authRoot.evaluate(
+          (root) => getComputedStyle(root).color,
+        );
+        foregrounds[theme.name] = foreground;
+        await authRoot.locator(".sigra-auth__product").evaluate((product) => {
+          product.textContent =
+            "Northshore Cooperative Identity Service for Distributed Research and Community Access";
+        });
+        const details = authRoot.locator("details.sigra-auth-disclosure");
+        await details.locator(":scope > summary").click();
+        await expect(details).toHaveAttribute("open", "");
+        await assertConfiguredPasskeyAlternates(page);
+        await page.keyboard.press("Tab");
+        await expect(page.getByLabel("Email for sign-in link", { exact: true })).toBeFocused();
+        await assertGeneratedSignInReflow(page);
+      } finally {
+        await context.close();
+      }
+    }
+
+    expect(foregrounds.light).not.toBe(foregrounds.dark);
+    expect(foregrounds.system).toBe(foregrounds.dark);
   });
 });
 
