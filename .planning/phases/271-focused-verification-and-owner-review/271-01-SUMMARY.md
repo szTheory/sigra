@@ -10,7 +10,8 @@ requires:
     provides: Verified Tasklane fixture, production journeys and named cases
 provides:
   - Current exact-candidate local route, fixture, browser, access and isolation evidence
-  - Warm Tasklane endpoint and browser asset-path receipt for parent closeout
+  - Verified Tasklane endpoint, browser asset-path receipt and open owner review
+requirements_completed: [REVIEW-01, REVIEW-02]
 affects: [milestone-review, admin-users, support-audit]
 tech-stack:
   added: []
@@ -20,20 +21,21 @@ key-files:
   created:
     - .planning/phases/271-focused-verification-and-owner-review/271-01-EVIDENCE.json
     - .planning/phases/271-focused-verification-and-owner-review/271-01-SUMMARY.md
+    - .planning/phases/271-focused-verification-and-owner-review/271-OWNER-REVIEW.json
   modified: []
 actuals:
   tokens: 4687
-  tasks: 1
+  tasks: 2
   commits: 1
 metrics:
   duration: "At least 15 minutes observed; dispatch start time was not captured"
   completed: 2026-11-21
-status: in_progress
+status: complete
 ---
 
-# Phase 271 Plan 01: Exact Candidate Verification — Task 1 Summary
+# Phase 271 Plan 01: Exact Candidate Verification and Owner Review
 
-**The current v1.52 Tasklane candidate passed its focused catalog, mounted-route, guard, and isolated example checks; the warm endpoint remains available for the parent’s owner-browser handoff.**
+The local v1.52 candidate passed catalog, mounted route, access and isolation checks. The signed-in ordinary journey is open in a dedicated Chrome review window.
 
 ## Candidate and Scope
 
@@ -58,6 +60,8 @@ status: in_progress
 
 The isolated precommit mirror initially matched all 1,022 tracked code, test, manifest, and lock paths. The alias reformatted ten known example files and left the example lock unchanged; those formatter-only differences were restored from the current Git bytes. A full comparison then showed zero remaining candidate differences. The standalone route and fixture contract scripts are outside ExUnit discovery filters and were run explicitly above.
 
+An independent warm rerun verified 1,218 tracked code, test, asset, manifest and lock paths against the current candidate before precommit, then recorded 276 passing tests and restored the same ten scratch-only formatter changes. [Current candidate precommit log](/private/tmp/sigra-storybook-271-proof.cKCV8m/a00ad6527-precommit.log)
+
 The current local Hex package build was reused from `fff4d3fe3`: there have been no `lib/`, manifest, or lock changes since that package candidate. The unpacked production `UsersIndexLive` source hash matches the current checkout. The source-pinned Phase 269 native, disabled-Docker, production dependency, and generated-host results remain applicable because their locks, Dockerfile, route/auth configuration, and installer sources are unchanged. These are local runner results; hosted CI was not run.
 
 ## Verified Journey Links and Runtime
@@ -66,14 +70,20 @@ The current local Hex package build was reused from `fff4d3fe3`: there have been
 - Browser-verified story routes: `/admin/storybook/users`, `/admin/storybook/user_detail`, `/admin/storybook/user_audit`, `/admin/storybook/support_controls#tasklane-long-identity`, `/admin/storybook/dave_locked`, `/admin/storybook/frank_scheduled`, `/admin/storybook/zoe_empty`, and `/admin/storybook/no_matches`.
 - The mounted Alice flow opens the exact seeded user through filtered Users, detail, and audit, then returns to `/admin/users?q=alice%40demo.tasklane.test`. The named cases reach Dave’s current expired-lock state, Frank’s scheduled deletion, Zoe’s true empty detail, and `/admin/users?q=no-such-user%40demo.tasklane.test` for no matches.
 - The enabled tracer recorded current package assets at [the asset-path receipt](/private/tmp/sigra-storybook-271-proof.cKCV8m/current-enabled-assets.json): CSS 69,649 bytes and JavaScript 615,266 bytes. The access case used those exact paths.
-- The guarded loopback server remains live at PID `4483`, working directory `/Users/jon/projects/sigra/test/example`, database `storybook_tasklane_27001`, and build `/private/tmp/sigra-storybook-270-01/build`. Its log is `/private/tmp/sigra-storybook-270-01/server.log`; an anonymous request returns the expected guarded 302. The browser suite authenticated as the seeded platform administrator.
+- The browser suite ran against the seeded loopback server at PID `4483` and authenticated as the seeded platform administrator. The retained parent-owned process is identified in the owner review below.
 
-## Owner Handoff Boundary
+## Owner Review
 
-Task 1 is complete. Task 2 remains parent-owned: refresh the Phase 269 verifier report and open the ordinary journey in the owner’s visible browser. This task did not open a user-facing browser or claim that owner feedback handoff is complete. The review server and its database remain running for closeout.
+Phase 269 verification was refreshed using the exact current evidence and retained the original source attribution for inherited feasibility results. The ordinary journey is open in a signed-in Google Chrome window using the seeded platform admin. The visible page reported the title “Phoenix Storybook - Support Investigation,” the heading “Tasklane support investigation,” and “Ordinary case: Alice in Acme” in a 1200 × 696 viewport. The browser and loopback server remain available for feedback.
+
+The review starts at [Tasklane support investigation](http://127.0.0.1:4389/admin/storybook/support_investigation). Direct alternatives include [Dave’s lock](http://127.0.0.1:4389/admin/storybook/dave_locked), [Frank’s scheduled deletion](http://127.0.0.1:4389/admin/storybook/frank_scheduled), [Zoe’s empty detail](http://127.0.0.1:4389/admin/storybook/zoe_empty), and [the no-match search](http://127.0.0.1:4389/admin/storybook/no_matches).
+
+The executor-owned server exited during closeout. The owner review uses detached PID `96983`, the same `storybook_tasklane_27001` database and `/private/tmp/sigra-storybook-270-01/build` from the tested source. The listener returned the guarded 302 to a fresh anonymous request and recorded a connected journey mount after restart. The already-open Chrome session stayed alive. [Current owner review receipt](271-OWNER-REVIEW.json)
+
+Record feedback as it arrives with the story, case, theme, viewport and source, following `.planning/METHODOLOGY.md`.
 
 ## Self-Check: PASSED
 
 - Task 1 evidence is machine-readable and its tested candidate matches the stated branch/product refs.
 - The endpoint is listening and the current anonymous request still reaches the existing auth guard.
-- The parent-owned Task 2 and visible-browser handoff remain explicitly pending.
+- The refreshed feasibility report is current and the visible Chrome journey loaded with the expected ordinary case.

@@ -1,6 +1,6 @@
 ---
 phase: 269-review-runtime-and-feasibility
-verified: 2026-11-22T00:44:05Z
+verified: 2026-11-22T04:45:56Z
 status: passed
 score: 6/6 must-haves verified
 covered_files:
@@ -13,21 +13,34 @@ covered_files:
   - .planning/phases/269-review-runtime-and-feasibility/269-SECURITY.md
   - .planning/phases/269-review-runtime-and-feasibility/269-UI-REVIEW.md
   - .planning/phases/269-review-runtime-and-feasibility/269-VALIDATION.md
+  - .planning/phases/271-focused-verification-and-owner-review/271-01-EVIDENCE.json
   - lib/sigra/admin/components.ex
   - lib/sigra/admin/live/users_index_live.ex
   - test/example/README.md
   - test/example/config/dev.exs
+  - test/example/lib/example/demo/seeds.ex
   - test/example/lib/example_web/components/admin_shell.ex
   - test/example/lib/example_web/components/layouts.ex
   - test/example/lib/example_web/components/layouts/root.html.heex
   - test/example/lib/example_web/router.ex
+  - test/example/lib/example_web/storybook/dave_locked.story.exs
+  - test/example/lib/example_web/storybook/frank_scheduled.story.exs
+  - test/example/lib/example_web/storybook/no_matches.story.exs
   - test/example/lib/example_web/storybook/review.ex
   - test/example/lib/example_web/storybook/status_mark.story.exs
+  - test/example/lib/example_web/storybook/support_controls.story.exs
+  - test/example/lib/example_web/storybook/support_investigation.story.exs
+  - test/example/lib/example_web/storybook/tasklane.ex
+  - test/example/lib/example_web/storybook/user_audit.story.exs
+  - test/example/lib/example_web/storybook/user_detail.story.exs
   - test/example/lib/example_web/storybook/users.story.exs
+  - test/example/lib/example_web/storybook/zoe_empty.story.exs
   - test/example/mix.exs
   - test/example/mix.lock
   - test/example/priv/playwright/storybook/playwright.config.ts
   - test/example/priv/playwright/storybook/review.spec.ts
+  - test/example/priv/playwright/tests/admin-flow-org-admin.spec.ts
+  - test/example/priv/playwright/tests/admin-flow-support-investigator.spec.ts
   - test/example/priv/static/assets/css/app.css
   - test/example/priv/static/assets/css/sigra_admin_brand.css
   - test/example/priv/static/assets/default.css
@@ -37,8 +50,12 @@ covered_files:
   - test/example/priv/static/assets/sigra_admin.css
   - test/example/priv/static/images/sigra-logo-primary-dark.svg
   - test/example/priv/static/images/sigra-logo-primary.svg
+  - test/example/test/example/demo/seeds_test.exs
+  - test/example/test/example_web/live/admin_user_filters_live_test.exs
+  - test/example/test/example_web/live/admin_user_index_live_test.exs
   - test/example/test/storybook_route_contract.exs
-covered_digest: "v4:sha256:060b08fbcfabd268160a1f67ad404fb35a0db35784729daa2b1747ed041f664b"
+  - test/example/test/storybook_tasklane_contract.exs
+covered_digest: "v4:sha256:55a7175262749d24e2cc9e138fa41d71f1a2b42173e5b3b96d3f90e62ff57bcc"
 behavior_unverified: 0
 overrides_applied: 0
 decision_coverage:
@@ -54,9 +71,10 @@ deferred:
 # Phase 269: Review Runtime and Feasibility Verification Report
 
 **Phase Goal:** An example reviewer can opt into a local Storybook, see a faithful, branded Users screen and follow a working link into the mounted task.
-**Verified:** 2026-11-22T00:44:05Z
+**Verified:** 2026-11-22T04:45:56Z
 **Status:** passed
-**Re-verification:** No — initial verification
+**Verification refresh:** Current affected source was rechecked against Phase 271’s exact candidate. Phase 269’s native, Docker, production, and generated-host receipts remain identified by their original source revisions.
+**Current candidate:** Product source `a00ad6527d3fd3d26d3848600c13b6ac37b9145a`; branch head `857defe50164d99ab3a4878635a336ca70c4dbf1` contains metadata-only commits after that source.
 
 ## Goal Achievement
 
@@ -72,6 +90,24 @@ deferred:
 | 6 | The browser preview loads shipped admin styles, public tokens, Kiln fonts and marks; Light, Dark, and System work with visible focus and responsive reflow while catalog chrome stays native. | ✓ VERIFIED | `users.story.exs:28-30, 60-76` hosts the production composition in an iframe; the root layout loads the shipped stylesheet order and `AdminShell` owns the theme control. The recorded fidelity browser check asserts actual stylesheet URLs, font and mark health, public theme tokens, all three theme modes, keyboard focus, accessibility basics, the 1024px breakpoint, 390px overflow, and unchanged native catalog chrome. |
 
 **Score:** 6/6 truths verified (0 present, behavior-unverified)
+
+## Current Candidate Refresh (Phase 271)
+
+The current checks re-confirm the Phase 269 inputs changed or extended in Phase 270: the production Users renderer, the Users story, the dedicated Storybook browser spec, and the current fixed Tasklane fixture. Phase 271 pins current product source to `a00ad6527`; its evidence records no checkout drift in `lib/`, `test/`, manifests, locks, or static assets.
+
+| Check | Current result | What it establishes |
+|---|---|---|
+| Enabled route contract and Tasklane fixture contract | Passed; 6 fixture assertions | Current routes load under the opt-in and the fixed fixture feeds the production renderers. |
+| Default-off route contract | Passed in a separate test build | Routes are absent and Tasklane is not compiled with the Storybook flag off. |
+| Storybook browser tracer, fidelity, journey, and named cases | 4 passed against the current source | Production Users renderer, mounted route, assets, theme, keyboard, responsive layout, Alice journey, and named outcomes work. |
+| Browser authorization and revoked connection | 1 passed | Guest/non-global-admin denials hold; after logout the stock client redirects to login after one websocket attempt and establishes zero protected LiveView connections. |
+| Root isolation and Playwright inventory | 7 tests, 0 failures | Current repository isolation and inventory contracts pass. |
+| Isolated example precommit | 276 tests, 0 failures (198 excluded) | Current mirrored example source passes; tracked-path integrity and lock digest were checked before and after. |
+| Current browser assets | CSS and JavaScript returned HTTP 200 with non-empty bodies | Browser loaded the current package assets; fidelity and journey checks also covered focus, axe, and reflow. |
+
+The current production `UsersIndexLive` source SHA-256 matches the unpacked Sigra 1.7.2 package source. The lockfiles are unchanged from Phase 269, and no dependencies or static assets changed. The only current-source delta after the reused exact package candidate `fff4d3fe3` is the dev-only Controls story and browser spec; the dedicated named-case check passed after that delta.
+
+Phase 269’s native compilation/cold-warm setup and asset-cost measurements remain historical evidence from their recorded source revision. Disabled Docker behavior and the generated-host installation result also remain historical evidence from the security follow-up revision; their Docker, route/auth, installer, manifest, and lock inputs are unchanged. The current default-off route contract and package-source comparison add current checks without claiming those long-running historical operations were repeated. Hosted CI was not run and no hosted result is claimed.
 
 ## Deferred Items
 
@@ -119,7 +155,7 @@ deferred:
 | Delayed connection after logout | `review access` Playwright run recorded in `/private/tmp/sigra-storybook-269-02/security-browser-final.log` | 1 passed; `login_redirect`, one websocket attempt, 0 protected connected mounts | ✓ PASS |
 | Disabled loopback and Docker behavior | Phase evidence `checks.disabled_loopback` and `checks.disabled_docker` | Recorded 404 route/asset results, no review mount, ordinary product LiveView connected | ✓ PASS (recorded evidence) |
 
-The full native, production, package, installer, and browser suites were not repeated. The recorded local evidence is source-pinned to the phase candidate; independent checks here were limited to the current compiled route contract, test discovery, the MDEx render, and source/lock identity.
+The historical native, disabled-Docker, production, and generated-host suites were not repeated. Their source revisions and unchanged boundaries are retained below; the current route, fixture, browser, package-source, and isolated-precommit evidence is separately identified in the Phase 271 refresh above.
 
 ## Probe Execution
 
@@ -163,9 +199,11 @@ None. The phase acceptance behavior is covered by deterministic route and browse
 
 ## Evidence Provenance
 
-The initial feasibility record uses source revision `5a9ba378a919535b9e91e5470a9b7acb84c42ce0`; its security follow-up uses `41f7ceca3a09576a1a011abe27be6bac65cf1146`. The current milestone head is `f11d05edb9cb7a4c3d76d31c7e32a59a84c8c631`. The follow-up source is an ancestor of HEAD, and `git diff 41f7ceca3a09576a1a011abe27be6bac65cf1146..HEAD` is empty for application, dependency, route, and browser-test source. The working lock has the same SHA-256 as the follow-up evidence. The fingerprint above covers the phase implementation, tests, production renderer and assets, and phase evidence; the report itself is excluded by the fingerprint command. Local Linux amd64 evidence is runner-equivalent; hosted CI was not run and no hosted status is claimed.
+The initial feasibility measurements use source revision `5a9ba378a919535b9e91e5470a9b7acb84c42ce0`; the delayed-start security follow-up uses `41f7ceca3a09576a1a011abe27be6bac65cf1146`. Both remain cited for the historical native, Docker, production, and install results. The current Phase 271 evidence is pinned to product source `a00ad6527d3fd3d26d3848600c13b6ac37b9145a`, with branch head `857defe50164d99ab3a4878635a336ca70c4dbf1`; only parent-owned planning metadata commits follow the product source. It identifies all source/test paths changed since Phase 269 and reports no application, test, manifest, lock, or static-asset drift from that candidate.
 
-The security review records 8/8 threats closed and zero open. Validation records the app source and lock matching the measured candidate and closes both follow-up gaps. UI review found no Phase 269 runtime acceptance blocker; it explicitly leaves status-pill semantics to Phase 270.
+The root and example lock digests are `d5e1ffd653afde7a70fb13fc9756156a10d4a3b0a726d9b79becd4c50afd2b6a` and `5d10c2e3e87afd197b89631fd22316c54f59346a02f07d21359dd8b7d536042c`; both are unchanged from Phase 269. The current production `UsersIndexLive` source SHA-256 is `23852da93cd529770e3728ab088c9c96b12148a5e0e9e3ea5f36fe52fe031794`, matching the unpacked package. The Phase 271 record also confirms that packaged production source has no Storybook/MDEx dependency or review boundary. The exact current evidence is `.planning/phases/271-focused-verification-and-owner-review/271-01-EVIDENCE.json`; the prior Tasklane status-pill correction and fixture isolation are covered by the passed Phase 270 verification.
+
+The fingerprint covers the original Phase 269 implementation and asset inputs, the current production renderer and Tasklane fixture/browser changes, and the current Phase 271 evidence. Local Linux amd64 and Darwin build measurements remain source-pinned historical results. Hosted CI was not run and no hosted status is claimed. The security review records 8/8 threats closed and zero open; Phase 269 validation remains closed and Nyquist-compliant. Its UI review left status-pill semantics to Phase 270, where they were corrected and verified.
 
 ## Gaps Summary
 
@@ -173,5 +211,5 @@ No blocking gaps remain for the Phase 269 roadmap goal or STORY-01/02/03. The kn
 
 ---
 
-_Verified: 2026-11-22T00:44:05Z_
+_Verified: 2026-11-22T04:45:56Z_
 _Verifier: gsd-verifier_

@@ -1,8 +1,8 @@
 ---
 phase: "271"
 slug: focused-verification-and-owner-review
-status: draft
-nyquist_compliant: false
+status: validated
+nyquist_compliant: true
 wave_0_complete: true
 created: 2026-11-21
 ---
@@ -18,4 +18,4 @@ Use the existing Mix, ExUnit, Playwright and OpenGSD gates in [Plan 01](271-01-P
 | REVIEW-02, D-03 | Reproducible launch, retained resources and feedback tied to a case | Task 2 summary with source, command, process/database, direct links and feedback fields |
 | RESEARCH | Approved pilot and prior verified facts provide the basis: unchanged lock/native, disabled Docker, production and adopter isolation; current changed guard and review seam | Task 1 scoped delta and command results; Task 2 refreshes Phase 269 without replacing earlier receipts |
 
-Record pass, failure or reuse with provenance in the existing plan summary. Keep the established runner and test owners. Retain the warm instance and remove only disposable resources owned by this verification.
+Current checks passed with provenance in [the candidate evidence](271-01-EVIDENCE.json). The refreshed Phase 269 report records the current evidence alongside inherited results. The [plan summary](271-01-SUMMARY.md#owner-review) records the visible signed-in Chrome journey and retained review instance.
