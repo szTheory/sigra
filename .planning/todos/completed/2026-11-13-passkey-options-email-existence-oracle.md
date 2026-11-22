@@ -5,6 +5,7 @@ title: Passkey sign-in options endpoint answers differently for an existing emai
 area: security
 severity: major
 source: Phase 259 enumeration parity harness
+resolves_phase: 272
 files:
   - priv/templates/sigra.install/core/session_controller.ex
   - priv/templates/sigra.install/passkeys/router_injection.ex
@@ -49,6 +50,12 @@ A change to `priv/templates/sigra.install/core/session_controller.ex` also needs
 ## Resolution (2026-11-20)
 
 The passkey-primary flow now uses discoverable credentials and returns an empty `allowCredentials` list for both known and unknown email payloads. New enrollments require resident credentials; older non-discoverable credentials may need re-enrollment. The registry row is `parity` for its stated dimensions, `status` and `json_keys`, and no longer points to this todo. Required PR CI run [44718390324](https://github.com/szTheory/sigra/actions/runs/44718390324) passed on exact source head `6ab044bab15245d3d9e47eeb8e29976da7752fb9`, including the passkey controller contracts. This does not claim equal challenge values or timing.
+
+## Generated-host closure (2026-11-22)
+
+Phase 272's committed fresh-host receipt, [`GH-PASSKEY-OPTIONS-27201`](../../phases/272-generated-auth-inventory-and-sign-in/272-AUTH-EVIDENCE.json#GH-PASSKEY-OPTIONS-27201), records the untouched passkey-primary action making exactly one `POST /users/log_in/passkey/options` with an empty JSON object `{}`. The request carries no account identifier; the generated host returns HTTP 200 with a challenge and an empty `allowCredentials` list, then reports the existing canceled state. The receipt is tied to the disposable generated host, not the example app.
+
+The current registry row remains `parity` only for `status` and `json_keys`, with no pending TODO or blocker. Its note points to the bounded controller contract in `test/example/test/example_web/controllers/passkey_session_controller_test.exs` (`POST /users/log_in/passkey/options never returns account-specific options`); `test/sigra/brand/name_clearance_test.exs` pins the row to those two comparison dimensions. This evidence does not compare per-request challenge values or timing and does not claim a full WebAuthn enrollment ceremony.
 
 ## Shrink discipline
 

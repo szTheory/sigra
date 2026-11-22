@@ -5,6 +5,21 @@ defmodule Sigra.Planning.Phase272GeneratedAuthInventoryTest do
   @phase Path.join(@root, ".planning/phases/272-generated-auth-inventory-and-sign-in")
   @inventory Path.join(@phase, "272-AUTH-INVENTORY.md")
   @evidence_path Path.join(@phase, "272-AUTH-EVIDENCE.json")
+  @pending_todo Path.join(
+                  @root,
+                  ".planning/todos/pending/2026-11-13-passkey-options-email-existence-oracle.md"
+                )
+  @completed_todo Path.join(
+                    @root,
+                    ".planning/todos/completed/2026-11-13-passkey-options-email-existence-oracle.md"
+                  )
+  @public_surfaces Path.join(@root, "test/fixtures/brand/public-surfaces.json")
+  @passkey_controller_test Path.join(
+                             @root,
+                             "test/example/test/example_web/controllers/passkey_session_controller_test.exs"
+                           )
+
+  @registry_contract Path.join(@root, "test/sigra/brand/name_clearance_test.exs")
   @golden_router Path.join(
                    @root,
                    "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex"
@@ -267,6 +282,66 @@ defmodule Sigra.Planning.Phase272GeneratedAuthInventoryTest do
       |> String.replace("GH-PASSKEY-OPTIONS-27201", "GH-MISSING-RECEIPT", global: false)
 
     refute valid_evidence_references?(document, dangling_inventory)
+  end
+
+  @tag :auth_inventory_todo
+  test "the completed passkey-options TODO preserves its resolution and exact generated-host receipt" do
+    assert File.regular?(@completed_todo)
+    refute File.exists?(@pending_todo), "the stale pending duplicate must be retired"
+
+    completed = File.read!(@completed_todo)
+    assert completed =~ "resolves_phase: 272"
+    assert completed =~ "completed: 2026-11-20"
+    assert completed =~ "## Resolution (2026-11-20)"
+    assert completed =~ "older non-discoverable credentials may need re-enrollment"
+    assert completed =~ "44718390324"
+    assert completed =~ "GH-PASSKEY-OPTIONS-27201"
+
+    assert completed =~
+             "../../phases/272-generated-auth-inventory-and-sign-in/272-AUTH-EVIDENCE.json"
+
+    registry =
+      @public_surfaces
+      |> File.read!()
+      |> Jason.decode!()
+      |> Map.fetch!("surfaces")
+
+    row = Enum.find(registry, &(&1["id"] == "passkey-signin-options"))
+    assert row, "the passkey options row must remain in the surface registry"
+    assert row["state"] == "parity"
+    assert row["compare"] == ["status", "json_keys"]
+    assert row["todo"] == nil
+    assert row["blocker"] == nil
+    assert row["note"] =~ "asserted by the passkey controller test"
+
+    controller_test = File.read!(@passkey_controller_test)
+
+    assert controller_test =~
+             "POST /users/log_in/passkey/options never returns account-specific options"
+
+    assert controller_test =~ "assert options[\"allowCredentials\"] == []"
+
+    registry_contract = File.read!(@registry_contract)
+    assert registry_contract =~ "{\"passkey-signin-options\", [\"status\", \"json_keys\"]}"
+
+    receipt = evidence_for!("GH-PASSKEY-OPTIONS-27201")
+    assert qualifies_generated_host?(receipt, receipt["configuration"])
+    assert receipt["source"]["revision"] == "7c053149d1646edd4b93d9166d10e81e7cebcf1f"
+
+    scenario =
+      receipt["result"]["scenarios"]
+      |> Enum.find(
+        &(&1["name"] == "generated passkey sign-in tries the untouched primary action")
+      )
+
+    assert scenario, "the committed receipt must name the untouched-primary generated-host case"
+    assert scenario["status"] == "pass"
+    assert scenario["request_method"] == "POST"
+    assert scenario["request_path"] == "/users/log_in/passkey/options"
+    assert scenario["request_body"] == %{}
+    assert scenario["response_status"] == 200
+    assert scenario["allow_credentials"] == []
+    assert scenario["outcome"] == "canceled"
   end
 
   defp rendered_routes(opts, feature) do
