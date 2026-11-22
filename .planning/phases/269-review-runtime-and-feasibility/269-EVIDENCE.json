@@ -179,10 +179,69 @@
     "Installer first attempt used the task Postgres port against the generated host's localhost:5432 config and failed migration. One corrected run used the documented default and passed."
   ],
   "cleanup": {
-    "servers": "Task-owned loopback example servers on ports 4389 and 4390 stopped.",
+    "servers": "Task-owned loopback example servers on ports 4389 and 4390 stopped; follow-up server on 4389 stopped after proof.",
     "docker": "Task-owned disabled container/image, Postgres container, volume and network removed.",
-    "shared_state": "Pre-existing .planning/config.json, .impeccable/config.json, .planning/research/.cache/ and .planning/ui-reviews/ left untouched."
+    "shared_state": "Pre-existing .planning/config.json, .impeccable/config.json, .planning/research/.cache/ and .planning/ui-reviews/ left untouched.",
+    "review_follow_up": "Unique storybook_review_26902_dev database dropped from the explicitly targeted local PostgreSQL; task Playwright results and server/setup logs removed. Focused compile, route-contract, browser-outcome logs and the captured enabled asset path record remain under /private/tmp/sigra-storybook-269-02."
   },
   "cut_line": "clear",
-  "cut_line_rationale": "All eight required feasibility checks passed. Runtime, preview fidelity, disabled launch isolation, production/package boundaries and a fresh generated host are proven. The false-status-pill finding remains explicit and unproven."
+  "cut_line_rationale": "All eight required feasibility checks passed. Runtime, preview fidelity, disabled launch isolation, production/package boundaries and a fresh generated host are proven. The false-status-pill finding remains explicit and unproven.",
+  "security_review_addendum": {
+    "recorded_at": "2026-11-22T00:26:28Z",
+    "source_revision": "41f7ceca3a09576a1a011abe27be6bac65cf1146",
+    "scope": "Test-only follow-up for the independent Phase 269 security review; no product runtime code or dependencies changed.",
+    "lock": {
+      "path": "test/example/mix.lock",
+      "sha256": "5d10c2e3e87afd197b89631fd22316c54f59346a02f07d21359dd8b7d536042c",
+      "unchanged": true,
+      "phoenix_storybook": "1.5.0",
+      "phoenix_live_view": "1.1.34"
+    },
+    "checks": {
+      "warnings_as_errors_compile": {
+        "status": "pass",
+        "evidence_paths": [
+          "/private/tmp/sigra-storybook-269-02/security-compile.log"
+        ],
+        "result": "The enabled example compiled with the exact accepted development dependency lock and warnings treated as errors."
+      },
+      "compiled_route_metadata": {
+        "status": "pass",
+        "command": "PORT=4389 MIX_ENV=dev SIGRA_STORYBOOK=1 SIGRA_STORYBOOK_EXPECT_ENABLED=1 mix run --no-start test/storybook_route_contract.exs",
+        "evidence_paths": [
+          "test/example/test/storybook_route_contract.exs",
+          "/private/tmp/sigra-storybook-269-02/security-route-contract.log"
+        ],
+        "result": "The compiled catalog root, wildcard story, and iframe routes match their actual LiveView module/action, route plug/action, named session, root layout, stock PhoenixStorybook.Router.__session__/7 MFA (Plug.Conn plus six expected arguments, including CSRF enabled), and required router/as options. All three have the ordered real authentication, global-admin, and Phoenix Storybook mount hooks."
+      },
+      "delayed_post_logout_start": {
+        "status": "pass",
+        "command": "SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 SIGRA_STORYBOOK_ASSET_PATHS=\"$(jq -c . /private/tmp/sigra-storybook-269-02/enabled-assets.json)\" npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review access'",
+        "evidence_paths": [
+          "test/example/priv/playwright/storybook/review.spec.ts",
+          "/private/tmp/sigra-storybook-269-02/security-browser-final.log"
+        ],
+        "elapsed_seconds": 37.1,
+        "pre_logout_document": {
+          "status": 200,
+          "contains_liveview_session_marker": true,
+          "connected_before_script_release": false
+        },
+        "pre_logout_regular_storybook_js": {
+          "status": 200,
+          "body_bytes": "nonzero",
+          "fetched_through": "Playwright route.fetch while the shared browser context remained authenticated"
+        },
+        "observer_and_outcome": "The websocket observer is installed after the authorized bundle fetch and before the zero-attempt pre-release assertion. The structured outcome is logged only after the redirect/close denial and no-connected assertions pass.",
+        "logout_and_reentry": "A second page in the same context performed the ordinary logout and observed the success message; a fresh protected iframe request redirected to /users/log_in.",
+        "stock_client_after_release": {
+          "transport": "one ordinary /live/websocket attempt observed by Playwright",
+          "outcome": "login_redirect",
+          "connected_protected_liveview": false
+        },
+        "positive_control": "The same focused test first mounted the authorized catalog and product Users LiveView successfully; the held regular catalog JavaScript asset also returned HTTP 200 with a non-empty body before logout."
+      }
+    },
+    "cut_line_reconfirmed": "clear"
+  }
 }

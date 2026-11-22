@@ -15,9 +15,9 @@ provides:
 affects: [270-tasklane]
 
 actuals:
-  tokens: 11308
+  tokens: 16623
   tasks: 3
-  commits: 3
+  commits: 6
 
 tech-stack:
   added: []
@@ -82,11 +82,11 @@ coverage:
         status: pass
     human_judgment: false
 
-commits: 3
+commits: 6
 plan_head_before: ec44867dd5e4d3848985fb04331162e27727a613
-plan_head_after: 70f3bc39066b3e4ccd6c89cf7334a47bfb8df4fc
+plan_head_after: 41f7ceca3a09576a1a011abe27be6bac65cf1146
 
-duration: 112min
+duration: 143min
 completed: 2026-11-21
 status: complete
 ---
@@ -97,7 +97,7 @@ status: complete
 
 ## Performance
 
-- **Recorded window:** 1h 52m, measured from the plan base commit at 16:57 EST through the evidence commit at 18:49 EST; this is a commit window, not active coding time.
+- **Recorded window:** 2h 23m, measured from the plan base commit at 16:57 EST through the final scoped code commit at 19:20 EST; this is a commit window, not active coding time.
 - **Completed:** 2026-11-21
 - **Tasks:** 3
 - **Files changed:** 7 across the three plan commits
@@ -113,6 +113,11 @@ status: complete
 1. **Task 1: Render and exercise the production preview in the native catalog** — `746ef87a5c3e3c4402bca4018a5b24a965f1e5a4`
 2. **Task 2: Prove the enabled and disabled access boundaries** — `5a9ba378a919535b9e91e5470a9b7acb84c42ce0`
 3. **Task 3: Verify adopter isolation and record the feasibility decision** — `70f3bc39066b3e4ccd6c89cf7334a47bfb8df4fc`
+
+## Independent Security Review Follow-up Commits
+
+- `5b1e94e05eccfd384aabb47da1ff7ed5813c1e6b` — added delayed ordinary-client and actual compiled-route metadata assertions.
+- `41f7ceca3a09576a1a011abe27be6bac65cf1146` — observed the socket before the pre-release check and emitted the outcome only after denial and disconnected assertions passed.
 
 ## Files Created/Modified
 
@@ -147,10 +152,16 @@ Wave 1 observed false status pills because the shared production renderer's `may
 
 No implementation or scope deviations. These were bounded environment adjustments; full-example formatting drift is recorded separately in the evidence artifact.
 
+## Independent Security Review Addendum
+
+- The route contract now checks the compiled catalog root, wildcard story, and iframe route records themselves: LiveView module/action, router plug/action, session names, exact route options, root layouts, ordered authentication/global-admin/package hooks, and the stock `PhoenixStorybook.Router.__session__/7` MFA (the connection plus six expected arguments).
+- The focused browser case fetched the authorized regular catalog JavaScript with `route.fetch` before logout and held delivery. A second page in the same context logged out and a fresh protected request redirected to login. Releasing the original script produced the recorded result `login_redirect`, `websocket_attempts=1`, `protected_connected=0`. The test first proves the authorized catalog/product mount and prints its structured outcome only after the denial and disconnected assertions pass.
+- The warnings-as-errors compile, enabled route contract, and single focused Playwright case passed on the unchanged lock. Exact outputs are retained at `/private/tmp/sigra-storybook-269-02/security-compile.log`, `/private/tmp/sigra-storybook-269-02/security-route-contract.log`, and `/private/tmp/sigra-storybook-269-02/security-browser-final.log`. The uniquely named database, server, and generated Playwright results were removed after the run.
+
 ## Next Phase Readiness
 
 The Phase 269 cut line is clear: all eight required feasibility checks passed. Phase 270 can proceed with the false-status-pill finding explicitly unresolved.
 
 ## Self-Check: PASSED
 
-The evidence artifact and plan files exist, and all three plan commits are ancestors of the recorded evidence commit.
+The plan/evidence files exist, and all six commits counted from the recorded plan base are ancestors of the review follow-up source revision. The structured verdict records both review findings as passing.
