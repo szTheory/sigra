@@ -22,6 +22,7 @@ Inventory every auth screen, route, and supported configuration branch emitted b
 - Preserve the existing passkeys-off login presentation, keyboard disclosure, theme/reflow, and axe coverage.
 - In a freshly installed passkey-enabled host, prove the passkey-primary control and alternate sign-in methods are usable from the untouched screen by pointer and keyboard.
 - Prove that cancelled and unavailable passkey attempts leave a working alternate sign-in choice. Use deterministic browser automation and virtual or stubbed authenticator behavior; no physical authenticator ceremony is required.
+- Preserve the already-resolved discoverable sign-in contract: the passkey options request does not submit an email identifier. Add a generated-host regression assertion for that behavior; do not redesign the endpoint response without a newly reproduced failure and a separate scope decision.
 
 ### Labels, IDs, and Fix Scope
 - Check visible form labels against their controls and check ID uniqueness in both login compositions, including after alternate methods are revealed or dismissed.
@@ -44,6 +45,7 @@ Inventory every auth screen, route, and supported configuration branch emitted b
 ### Established Patterns
 - `priv/templates/sigra.install/core/login_html.ex` emits the login forms and the conditional passkey-primary composition; alternate methods are inside a native `<details>` disclosure.
 - `priv/templates/sigra.install/passkeys/passkey_browser.js` owns passkey login status and error recovery, including status text for failed attempts.
+- The pending copy of the 2026-11-13 passkey-options email-existence TODO conflicts with its completed copy dated 2026-11-20. Current generated and example controllers use discoverable credentials with empty `allowCredentials`, and existing browser proof checks that login options requests omit the account email; reconcile the stale pending record after generated-host proof confirms this remains true.
 - Browser tests use Playwright role/label locators, wait for LiveView readiness where needed, and avoid fixed sleeps.
 
 ### Integration Points
