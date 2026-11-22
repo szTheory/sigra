@@ -1,7 +1,7 @@
 ---
 created: 2026-07-28T00:00:00.000Z
 status: pending
-title: Generated auth has browser coverage on exactly one surface — login, no-passkeys
+title: Generated auth browser coverage remains narrow beyond login and confirmation
 area: auth-ui
 severity: medium
 audit_finding: W-3
@@ -17,7 +17,12 @@ source: 2026-07-28 v1.46 milestone audit (cross-phase integration check)
 audit_acknowledged:
   milestone: v1.47
   at: 2026-09-15
+resolves_phase: 275
 ---
+
+## Current status — 2026-11-22
+
+The original count is stale. The current generated-host CI lane runs `admin-generated.spec.ts` for the passkeys-off login shell and `generated-confirmation.spec.ts` for registration, code paste, retry/success feedback, and confirmation. Both specs include axe checks. The smoke still installs with `--no-passkeys`; reset, invitation, passkey-enabled, and signed-in security surfaces need inventory and additional browser evidence under v1.53. The example-app flows remain separate from generated-host proof.
 
 ## What
 

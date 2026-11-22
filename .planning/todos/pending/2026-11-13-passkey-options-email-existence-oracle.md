@@ -5,6 +5,7 @@ title: Passkey sign-in options endpoint answers differently for an existing emai
 area: security
 severity: major
 source: Phase 259 enumeration parity harness
+resolves_phase: 272
 files:
   - priv/templates/sigra.install/core/session_controller.ex
   - priv/templates/sigra.install/passkeys/router_injection.ex

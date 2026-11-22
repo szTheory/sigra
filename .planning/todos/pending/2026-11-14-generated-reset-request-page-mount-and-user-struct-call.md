@@ -5,6 +5,7 @@ title: Generated password-reset request page may crash on mount, and the generat
 area: auth
 severity: major
 source: Phase 259 verification gap closure
+resolves_phase: 273
 files:
   - lib/sigra/install/features/core.ex
   - priv/templates/sigra.install/core/reset_password_live.ex
