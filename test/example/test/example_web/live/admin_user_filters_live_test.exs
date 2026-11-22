@@ -47,10 +47,12 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       platform_admin = platform_admin_fixture()
 
       user_fixture(%{email: "locked-summary@example.com", display_name: "Locked Summary"})
-      |> update_user(%{locked_at: DateTime.utc_now() |> DateTime.truncate(:second)})
+      |> locked_user_fixture()
+
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
 
       user_fixture(%{email: "deletion-summary@example.com", display_name: "Deletion Summary"})
-      |> update_user(%{deleted_at: DateTime.utc_now() |> DateTime.truncate(:second)})
+      |> update_user(%{deleted_at: now, scheduled_deletion_at: DateTime.add(now, 86_400)})
 
       html =
         conn
@@ -79,6 +81,8 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
 
       assert html =~ ~s(data-tone="risk")
       assert html =~ ~s(data-tone="warn")
+      assert metric_number(html, "users-metric-locked") == 1
+      assert metric_number(html, "users-metric-deletion") == 1
 
       filtered_html =
         conn
