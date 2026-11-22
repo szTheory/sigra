@@ -442,6 +442,107 @@ test('review access: real roles, protected assets, and a revoked LiveView sessio
   await adminPage.goto('/admin/storybook/iframe/users');
   await expect.poll(() => new URL(adminPage.url()).pathname).toBe('/users/log_in');
   await expect(adminPage.locator('[data-phx-session].phx-connected')).toHaveCount(0);
+
+  const catalogJsPath = assetPaths.find((path) => /\/js-[^/]+$/.test(path));
+  expect(catalogJsPath, 'the positive control must include the regular catalog JavaScript bundle').toBeTruthy();
+  await loginDemoAdmin(adminPage);
+
+  let notifyCatalogJsFetched!: () => void;
+  const catalogJsFetched = new Promise<void>((resolve) => {
+    notifyCatalogJsFetched = resolve;
+  });
+  let releaseCatalogJs!: () => void;
+  const catalogJsRelease = new Promise<void>((resolve) => {
+    releaseCatalogJs = resolve;
+  });
+  let notifyCatalogJsFulfilled!: () => void;
+  const catalogJsFulfilled = new Promise<void>((resolve) => {
+    notifyCatalogJsFulfilled = resolve;
+  });
+  let catalogJsStatus = 0;
+  let catalogJsBytes = 0;
+  let liveSocketAttempts = 0;
+  let liveSocketCloses = 0;
+  let catalogJsRouteStarted = false;
+
+  const catalogJsUrl = new URL(catalogJsPath!, baseURL).toString();
+  await adminPage.route(catalogJsUrl, async (route) => {
+    catalogJsRouteStarted = true;
+    try {
+      const response = await route.fetch();
+      catalogJsStatus = response.status();
+      catalogJsBytes = (await response.body()).byteLength;
+      notifyCatalogJsFetched();
+      await catalogJsRelease;
+      await route.fulfill({ response });
+    } finally {
+      notifyCatalogJsFulfilled();
+    }
+  });
+
+  try {
+    const staticResponse = await adminPage.goto('/admin/storybook/users', { waitUntil: 'commit' });
+    expect(staticResponse?.status(), 'the pre-logout catalog document must be authorized').toBe(200);
+    await catalogJsFetched;
+    expect(catalogJsStatus, 'the regular catalog bundle must be fetched before logout').toBe(200);
+    expect(catalogJsBytes, 'the held bundle must contain the real stock client').toBeGreaterThan(0);
+
+    const staticDocument = await staticResponse!.text();
+    expect(staticDocument).toContain('data-phx-session');
+    await expect(adminPage.locator('[data-phx-session].phx-connected')).toHaveCount(0);
+    expect(liveSocketAttempts, 'the held stock client must not connect before release').toBe(0);
+
+    const delayedLogoutPage = await adminContext.newPage();
+    await delayedLogoutPage.goto('/');
+    await delayedLogoutPage.getByTestId('home-log-out').click();
+    await expect(delayedLogoutPage).toHaveURL(/\/$/);
+    await expect(delayedLogoutPage.getByText('Logged out successfully.', { exact: true })).toBeVisible();
+    await expectReviewRedirect(
+      adminContext.request,
+      '/admin/storybook/iframe/users',
+      baseURL,
+      '/users/log_in',
+    );
+
+    adminPage.on('websocket', (socket) => {
+      if (new URL(socket.url()).pathname !== '/live/websocket') return;
+      liveSocketAttempts += 1;
+      socket.on('close', () => {
+        liveSocketCloses += 1;
+      });
+    });
+
+    releaseCatalogJs();
+    await catalogJsFulfilled;
+    await adminPage.waitForLoadState('load');
+    await expect.poll(() => liveSocketAttempts).toBeGreaterThan(0);
+    await expect.poll(async () => {
+      const pathname = new URL(adminPage.url()).pathname;
+      const connected = await adminPage.locator('[data-phx-session].phx-connected').count();
+      return pathname === '/users/log_in' || liveSocketCloses > 0 || connected > 0;
+    }).toBe(true);
+
+    const redirectedAfterJoin = new URL(adminPage.url()).pathname === '/users/log_in';
+    const rejectedSocketClosed = liveSocketCloses > 0;
+    const denialOutcome = redirectedAfterJoin ? 'login_redirect' : 'socket_closed';
+    console.log(
+      'STORYBOOK_DELAYED_START_OUTCOME=' +
+        denialOutcome +
+        ' websocket_attempts=' +
+        liveSocketAttempts +
+        ' protected_connected=0',
+    );
+    expect(
+      redirectedAfterJoin || rejectedSocketClosed,
+      'the delayed ordinary client must observe the revoked session, not remain ambiguously pending',
+    ).toBe(true);
+    await expect(adminPage.locator('[data-phx-session].phx-connected')).toHaveCount(0);
+  } finally {
+    releaseCatalogJs();
+    if (catalogJsRouteStarted) await catalogJsFulfilled;
+    await adminPage.unroute(catalogJsUrl);
+  }
+
   await adminContext.close();
 });
 

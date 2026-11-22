@@ -42,7 +42,7 @@ defmodule StorybookRouteContract do
   defp assert_enabled! do
     assert_route_order!()
     assert_package_contract!()
-    assert_actual_root_layouts!()
+    assert_compiled_live_route_metadata!()
     assert_production_status_mark_story!()
     assert_global_admin_mount!()
     assert_unauthenticated_redirect!()
@@ -112,33 +112,17 @@ defmodule StorybookRouteContract do
     )
   end
 
-  defp assert_actual_root_layouts! do
-    iframe_route =
-      ExampleWeb.Router.__routes__()
-      |> Enum.find(&(&1.path == "/admin/storybook/iframe/*story"))
-      |> required_route!()
-
-    catalog_route =
-      ExampleWeb.Router.__routes__()
-      |> Enum.find(&(&1.path == "/admin/storybook"))
-      |> required_route!()
-
-    {PhoenixStorybook.Story.ComponentIframeLive, :story_iframe, _route_opts, iframe_metadata} =
-      get_in(iframe_route, [:metadata, :phoenix_live_view])
-
-    {_catalog_module, _catalog_action, _route_opts, catalog_metadata} =
-      get_in(catalog_route, [:metadata, :phoenix_live_view])
-
-    assert!(
-      get_in(iframe_metadata, [:extra, :root_layout]) == {ExampleWeb.Layouts, :root},
-      "the Users iframe must use the product root layout"
-    )
-
-    assert!(
-      get_in(catalog_metadata, [:extra, :root_layout]) ==
-        {PhoenixStorybook.LayoutView, :root},
-      "the native Storybook catalog root layout must remain unchanged"
-    )
+  defp assert_compiled_live_route_metadata! do
+    expected_session =
+      {PhoenixStorybook.Router, :__session__,
+       [
+         ExampleWeb.Storybook.Review,
+         "/live",
+         "/admin/storybook/assets",
+         "/admin/storybook",
+         nil,
+         true
+       ]}
 
     expected_mounts = [
       {ExampleWeb.UserAuth, :ensure_authenticated},
@@ -146,11 +130,79 @@ defmodule StorybookRouteContract do
       {PhoenixStorybook.Mount, :default}
     ]
 
-    actual_mounts =
-      get_in(iframe_metadata, [:extra, :on_mount])
-      |> Enum.map(& &1.id)
+    routes = [
+      {
+        "/admin/storybook",
+        PhoenixStorybook.StoryLive,
+        :root,
+        :admin_storybook,
+        {PhoenixStorybook.LayoutView, :root}
+      },
+      {
+        "/admin/storybook/*story",
+        PhoenixStorybook.StoryLive,
+        :story,
+        :admin_storybook,
+        {PhoenixStorybook.LayoutView, :root}
+      },
+      {
+        "/admin/storybook/iframe/*story",
+        PhoenixStorybook.Story.ComponentIframeLive,
+        :story_iframe,
+        :admin_storybook_iframe,
+        {ExampleWeb.Layouts, :root}
+      }
+    ]
 
-    assert!(actual_mounts == expected_mounts, "the iframe mount order changed")
+    Enum.each(routes, fn {path, expected_view, expected_action, expected_name, expected_layout} ->
+      route =
+        ExampleWeb.Router.__routes__()
+        |> Enum.find(&(&1.path == path))
+        |> required_route!()
+
+      assert!(
+        route.plug == Phoenix.LiveView.Plug and route.plug_opts == expected_action,
+        "compiled route plug/action mismatch for #{path}"
+      )
+
+      {actual_view, actual_action, route_options, live_view_metadata} =
+        get_in(route, [:metadata, :phoenix_live_view])
+
+      assert!(
+        {actual_view, actual_action} == {expected_view, expected_action},
+        "compiled LiveView module/action mismatch for #{path}"
+      )
+
+      assert!(
+        route_options ==
+          [action: expected_action, router: ExampleWeb.Router, as: :storybook],
+        "compiled LiveView route options changed for #{path}"
+      )
+
+      assert!(
+        live_view_metadata.name == expected_name,
+        "compiled LiveView session name changed for #{path}"
+      )
+
+      extra = live_view_metadata.extra
+
+      assert!(
+        extra.root_layout == expected_layout,
+        "compiled root layout changed for #{path}"
+      )
+
+      assert!(
+        extra.session == expected_session,
+        "stock signed-compatible Phoenix Storybook session MFA/options changed for #{path}"
+      )
+
+      actual_mounts = Enum.map(extra.on_mount, & &1.id)
+
+      assert!(
+        actual_mounts == expected_mounts,
+        "ordered authenticated and global-admin mount hooks changed for #{path}"
+      )
+    end)
   end
 
   defp assert_production_status_mark_story! do
