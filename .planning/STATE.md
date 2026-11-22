@@ -4,17 +4,17 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 272
 current_phase_name: Generated Auth Inventory and Sign-In
-status: executing
-stopped_at: Completed 272-02-PLAN.md
-last_updated: "2026-11-22T22:27:30.405Z"
+status: verifying
+stopped_at: Completed 272-03-PLAN.md
+last_updated: "2026-11-22T23:38:46Z"
 last_activity: 2026-11-22
-last_activity_desc: Phase 272 execution started
+last_activity_desc: Phase 272 plans complete; ready for verification
 state_head: deb05709d0e0ca653408715221e44c981fc77cd1
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 3
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 Phase: 272 (Generated Auth Inventory and Sign-In) — EXECUTING
 Plan: 3 of 3
-Status: Ready to execute
-Last activity: 2026-11-22 — Phase 272 execution started
+Status: Phase complete — ready for verification
+Last activity: 2026-11-22 — Phase 272 plans complete; ready for verification
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -120,8 +120,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-22T22:27:30.369Z
-Stopped at: Completed 272-02-PLAN.md
+Last session: 2026-11-22T23:38:46Z
+Stopped at: Completed 272-03-PLAN.md
 Resume file: None
 
 ## Accumulated Context
@@ -203,6 +203,7 @@ Resume file: None
 | Phase 262 P17 | 14min | 2 tasks | 2 files |
 | Phase 272 P01 | ~2h | 2 tasks | 10 files |
 | Phase 272 P02 | 64m | 3 tasks | 7 files |
+| Phase 272 P03 | 62min | 3 tasks | 5 files |
 
 ## Decisions
 
@@ -334,6 +335,9 @@ Resume file: None
 - [Phase 272]: Route the existing acceptance command through passkeys-off and passkeys-on generated-host slices while retaining admin and confirmation checks.
 - [Phase 272]: Use real confirmed-password form submissions after canceled and unavailable passkey outcomes; keep email delivery and endpoint response semantics unchanged.
 - [Phase 272]: Leave the three auth CSS copies unchanged when no styling defect is reproduced.
+- [Phase 272]: Treat installer route emission and runtime presentation/security gates as separate claims with separate evidence.
+- [Phase 272]: Close the stale pending TODO only against the committed fresh generated-host request receipt with the empty request body.
+- [Phase 272]: Keep the admin all-lane failures explicit and deferred; use passing, independently selected auth slices for Phase 272 sign-in claims.
 
 ## Operator Review
 

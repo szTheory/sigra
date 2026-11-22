@@ -10,7 +10,7 @@
 
 ### Coverage Inventory
 
-- [ ] **AUTHUI-01**: Carry forward and refresh the deferred v1.49 generated-auth coverage requirement: every emitted auth screen, route, and supported configuration branch is mapped to its actual generated-host browser or source/contract evidence; example-only and HTTP-only evidence are identified as such, and high-risk gaps are explicit.
+- [x] **AUTHUI-01**: Carry forward and refresh the deferred v1.49 generated-auth coverage requirement: every emitted auth screen, route, and supported configuration branch is mapped to its actual generated-host browser or source/contract evidence; example-only and HTTP-only evidence are identified as such, and high-risk gaps are explicit.
 
 ### Public Authentication
 
@@ -52,7 +52,7 @@ Each v1 requirement has one delivery phase. [Roadmap](ROADMAP.md#phase-details)
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTHUI-01 | Phase 272 | Pending |
+| AUTHUI-01 | Phase 272 | Complete |
 | AUTHUI-05 | Phase 272 | Complete |
 | AUTHUI-06 | Phase 273 | Pending |
 | AUTHUI-07 | Phase 274 | Pending |
