@@ -14,12 +14,12 @@ provides:
   - Connected seeded links for Dave, Frank, Zoe, and a real filtered-empty Users query
 affects: [admin-users, support-audit, organization-scope]
 actuals:
-  tokens: 21242.5
-  tasks: 3
-  commits: 4
+  tokens: 28382
+  tasks: 4
+  commits: 7
 plan_head_before: e7368f93116cd00c3a23a8c8526ec627d3ecdaaf
-plan_head_after: b4366e7f2a70d58e056e2e9c1d2defaf06c29367
-commits: 4
+plan_head_after: 2e1b45ffaea42ba3dfd7f47b1f55cf39ebdf679e
+commits: 7
 tech-stack:
   added: []
   patterns:
@@ -41,6 +41,7 @@ key-files:
     - test/example/lib/example_web/storybook/user_audit.story.exs
     - test/example/lib/example_web/storybook/support_controls.story.exs
     - test/example/test/storybook_tasklane_contract.exs
+    - test/example/test/storybook_route_contract.exs
     - test/example/priv/playwright/storybook/review.spec.ts
 decisions:
   - Keep the ordinary Alice and Acme flow representative and route story links to real allowlisted seeded identities.
@@ -71,13 +72,17 @@ status: complete
 2. **Task 1: Open Alice’s real filtered Users view** — 491c442bd
 3. **Task 2: Connect review controls, detail, audit, and return** — 469a8754a
 4. **Task 3: Link and verify named Tasklane outcomes** — b4366e7f2
+5. **Audit repair: Isolate fixed Tasklane fixture projections** — 2e1b45ffa
+
+The seven commits measured from the plan ledger through the audit repair include the five implementation commits, the initial evidence commit, and one concurrent parent-owned Phase 271 planning commit. The Phase 271 commit is recorded here for an accurate branch-range count; it is not part of this plan's files.
 
 ## Verification
 
-- Diff and changed-file Elixir format checks passed. The pure fixture contract passed all four TAP assertions, and the compiled Storybook route contract passed.
+- Diff and changed-file Elixir format checks passed. The focused fixed-projection contract passes all six TAP assertions, the enabled and default-off compiled route contracts pass, and the default-off build leaves `ExampleWeb.Storybook.Tasklane` absent.
 - The focused tracer and fidelity tests passed for the seeded Alice preview, matching mounted result, Storybook assets, theme, and responsive layout. The focused journey test passed for Alice/Acme, production detail and audit renderers, audit order, and return to the original search.
-- Playwright discovery selected one named-case test. Its final headless Chromium run passed Dave’s fixed-versus-live lock boundary, Frank’s scheduled deletion, Zoe’s real mounted empty detail, and the no-match iframe through the exact connected mounted search.
-- The task-owned server remains live at [the Tasklane review journey](http://127.0.0.1:4389/admin/storybook/support_investigation). Its source root is `/Users/jon/projects/sigra/test/example`, PID 82675, with build `/private/tmp/sigra-storybook-270-01/build`, dev database `storybook_tasklane_27001`, and test database `example_test_27001`. The Tasklane module beam timestamp is later than the source edit, confirming recompilation. The launcher’s stdout and stderr pipes remain attached; existing temporary compile and RED logs were retained.
+- Final focused headless Chromium run passed all four selected cases: tracer, fidelity, journey levels, and named cases. It verifies the seeded Alice preview against the same mounted UUID/email, exact return search, and preview/mounted audit order. Dave’s fixed snapshot (May 14, 2026 09:10 UTC) intentionally differs from current mounted lock state: the real account is unconfirmed and no longer locked after the product’s live 15-minute expiry. Frank’s deletion schedule, Zoe’s actual empty detail, and the exact mounted no-match query also passed.
+- The fixed preview is now independent of ambient database rows. It returns only exact allowlisted UUID/email pairs, derives summary counts from the fixed 10-person fixture set, has a fixed empty no-match projection, and renders only fixed named detail/audit facts. Alice’s preview includes only her expected Acme membership and fixed audit actors; named sparse cases have intentionally empty sessions, identities, organizations, or audit where specified. Mounted links resolve only allowlisted seeded UUIDs.
+- The task-owned server remains live at [the Tasklane review journey](http://127.0.0.1:4389/admin/storybook/support_investigation). Its source root is `/Users/jon/projects/sigra/test/example`, BEAM PID 4483, with build `/private/tmp/sigra-storybook-270-01/build`, dev database `storybook_tasklane_27001`, and test database `example_test_27001`. The source and beam both report `2026-11-21 22:50:19 -0500`, after the enabled compile emitted `Compiling 1 file (.ex)`. An unauthenticated GET returns the guarded 302; the focused browser tests authenticate as the seeded platform admin. The persistent launcher log is `/private/tmp/sigra-storybook-270-01/server.log`.
 - Full commands, pass results, runtime identity, and evidence boundaries are in [machine-readable evidence](./270-02-EVIDENCE.json). The failed first assertions exposed selector/readiness assumptions in the focused test and were corrected before the final passing run.
 
 ## Deviations from Plan
@@ -88,11 +93,16 @@ status: complete
 
 **3. Align browser readiness assertions with the actual container.** The no-match story is hosted in an iframe, and its Storybook shell has no connected LiveView marker. The test now waits for the production preview inside the iframe and checks the mounted empty state in the main content region.
 
+**4. Replace ambient preview queries with exact fixture projections and enforce the compile boundary.** The audit found that fuzzy result loading, global summary metrics, and mutable detail data could make previews depend on unrelated rows. The adapter now renders fixed allowlisted projections and performs only exact email-to-UUID resolution for actual mounted links. The Tasklane adapter uses the same compile-time Storybook flag, and enabled/default-off route contracts assert its presence or absence.
+- **Verification:** Six focused fixture assertions, enabled and default-off route contracts, plus all four focused browser cases pass.
+- **Files modified:** `test/example/lib/example_web/storybook/tasklane.ex`, `test/example/test/storybook_tasklane_contract.exs`, `test/example/test/storybook_route_contract.exs`.
+- **Commit:** 2e1b45ffa
+
 ## Self-Check: PASSED
 
-- The four task commits are ancestors of the recorded plan head.
+- The five implementation commits are ancestors of the recorded plan head; the measured seven-commit range also includes the evidence commit and one parent-owned Phase 271 planning commit.
 - The plan summary and evidence files exist at their declared paths.
-- The final named-case browser run passed, and generated Playwright result files were removed after the machine-readable evidence was recorded.
+- The final four-case browser run passed, the review server is listening on 127.0.0.1:4389, and generated Playwright result files were removed after the machine-readable evidence was recorded.
 
 ## Known Stubs
 
