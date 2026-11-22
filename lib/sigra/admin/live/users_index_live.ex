@@ -425,6 +425,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   defp no_security?(row), do: not row.has_mfa and row.passkey_count == 0
 
   defp maybe_append(pills, nil, _pill), do: pills
+  defp maybe_append(pills, false, _pill), do: pills
   defp maybe_append(pills, _present, pill), do: pills ++ [pill]
 
   defp runtime_config! do
