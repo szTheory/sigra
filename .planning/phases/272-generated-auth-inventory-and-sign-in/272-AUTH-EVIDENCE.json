@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "inventory": "272-AUTH-INVENTORY.md",
+  "installer_defaults": {
+    "live": true,
+    "api": false,
+    "jwt": false,
+    "binary_id": true,
+    "organizations": true,
+    "passkeys": true,
+    "admin": true
+  },
+  "evidence": [
+    {
+      "id": "GH-PASSKEY-OPTIONS-27201",
+      "type": "generated_host_browser",
+      "producer": "272-01",
+      "source": {
+        "revision": "7c053149d1646edd4b93d9166d10e81e7cebcf1f",
+        "provenance": ".planning/phases/272-generated-auth-inventory-and-sign-in/272-01-SUMMARY.md#Browser-Evidence"
+      },
+      "proof_location": "test/example/priv/playwright/tests/admin-generated.spec.ts#generated passkey sign-in tries the untouched primary action",
+      "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/passkeys-default-smoke.sh --browser",
+      "selection": "admin-generated / tests/admin-generated.spec.ts / --grep @generated-passkeys-on",
+      "install_invocation": "MIX_ENV=dev mix sigra.install Accounts User users --yes",
+      "configuration": {
+        "live": true,
+        "api": false,
+        "jwt": false,
+        "organizations": true,
+        "passkeys": true,
+        "admin": true
+      },
+      "fixture": {
+        "kind": "fresh_generated_host",
+        "identity": "Disposable Phoenix host created by passkeys-default-smoke.sh --browser; unique temporary directory and database, removed after the run."
+      },
+      "claim": "The untouched passkey-primary action sends one same-origin POST with an empty JSON object to the generated options route, receives HTTP 200 with a challenge and no allow-credentials, then presents canceled feedback.",
+      "result": {
+        "status": "pass",
+        "exit_code": 0,
+        "run_id": null,
+        "scenarios": [
+          {
+            "name": "generated passkey sign-in tries the untouched primary action",
+            "status": "pass",
+            "request_method": "POST",
+            "request_path": "/users/log_in/passkey/options",
+            "request_body": {},
+            "response_status": 200,
+            "allow_credentials": [],
+            "outcome": "canceled"
+          }
+        ]
+      }
+    },
+    {
+      "id": "GH-PASSKEY-RECOVERY-27202",
+      "type": "generated_host_browser",
+      "producer": "272-02",
+      "source": {
+        "revision": "deb05709d0e0ca653408715221e44c981fc77cd1",
+        "provenance": ".planning/phases/272-generated-auth-inventory-and-sign-in/272-02-SUMMARY.md#Browser-Evidence"
+      },
+      "proof_location": "test/example/priv/playwright/tests/admin-generated.spec.ts#@generated-passkeys-on",
+      "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/passkeys-default-smoke.sh --browser",
+      "selection": "admin-generated / tests/admin-generated.spec.ts / --grep @generated-passkeys-on",
+      "install_invocation": "MIX_ENV=dev mix sigra.install Accounts User users --yes",
+      "configuration": {
+        "live": true,
+        "api": false,
+        "jwt": false,
+        "organizations": true,
+        "passkeys": true,
+        "admin": true
+      },
+      "fixture": {
+        "kind": "fresh_generated_host",
+        "identity": "Disposable Phoenix host created by passkeys-default-smoke.sh --browser with a confirmed synthetic account; unique temporary directory and database, removed after the run."
+      },
+      "claim": "The passkey-primary page retains alternate sign-in and recovers through the confirmed password account after canceled and unavailable passkey outcomes; pending, timeout, generic failure, theme/reflow and scoped axe cases are separately named in the Plan 02 summary.",
+      "result": {
+        "status": "pass",
+        "exit_code": 0,
+        "run_id": null,
+        "passed_cases": 6,
+        "skipped_cases": 0,
+        "provenance_note": "The committed Plan 02 summary records all six tagged generated-host cases as passing."
+      }
+    },
+    {
+      "id": "AUTH-SOURCE-PASSKEY-OPTIONS",
+      "type": "source_contract",
+      "producer": "272-03",
+      "source": {
+        "revision": "be41dae0307c66df3cf8abbd4f5f7adc55a42752"
+      },
+      "proof_location": ".planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs#passkey options topology",
+      "command": "mix test .planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs --only auth_inventory_topology",
+      "configuration": {
+        "live": true,
+        "api": false,
+        "jwt": false,
+        "organizations": true,
+        "passkeys": true,
+        "admin": true
+      },
+      "claim": "The normalized POST route and action are present in the rendered enabled feature injection and installed host golden router, and are absent from the passkeys-off feature set.",
+      "result": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "EXAMPLE-PASSKEY-OPTIONS",
+      "type": "example_app",
+      "producer": "existing-example-suite",
+      "source": {
+        "revision": "be41dae0307c66df3cf8abbd4f5f7adc55a42752"
+      },
+      "proof_location": "test/example/priv/playwright/tests/passkey-options.spec.ts",
+      "command": "CI=true npm --prefix test/example/priv/playwright exec -- playwright test --config test/example/priv/playwright/playwright.config.ts --project=chromium tests/passkey-options.spec.ts --retries=0",
+      "configuration": {
+        "host": "example_app",
+        "passkeys": true
+      },
+      "claim": "The existing example-app passkey-options browser case is a distinct reference and must not be used as generated-host evidence.",
+      "result": {
+        "status": "not_run_in_272_01_or_272_02"
+      }
+    }
+  ]
+}
