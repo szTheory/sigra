@@ -48,23 +48,23 @@ Tracked for later milestones; not part of the v1.53 roadmap.
 
 ## Traceability
 
-The roadmapper will map each requirement to one phase after the user approves the requirements.
+Each v1 requirement has one delivery phase. [Roadmap](ROADMAP.md#phase-details)
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTHUI-01 | Pending | Pending |
-| AUTHUI-05 | Pending | Pending |
-| AUTHUI-06 | Pending | Pending |
-| AUTHUI-07 | Pending | Pending |
-| AUTHUI-08 | Pending | Pending |
-| PROOF-04 | Pending | Pending |
-| PROOF-05 | Pending | Pending |
+| AUTHUI-01 | Phase 272 | Pending |
+| AUTHUI-05 | Phase 272 | Pending |
+| AUTHUI-06 | Phase 273 | Pending |
+| AUTHUI-07 | Phase 274 | Pending |
+| AUTHUI-08 | Phase 275 | Pending |
+| PROOF-04 | Phase 275 | Pending |
+| PROOF-05 | Phase 275 | Pending |
 
 **Coverage:**
 - v1 requirements: 7 total
-- Mapped to phases: 0
-- Unmapped: 7
+- Mapped to phases: 7
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-22*
-*Last updated: 2026-11-22 at the v1.53 scope review*
+*Last updated: 2026-11-22 for roadmap review*

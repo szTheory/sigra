@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.53
 milestone_name: Generated Auth Proof
 status: planning
-last_updated: "2026-11-22T18:11:03.518Z"
+last_updated: "2026-11-22T18:22:49Z"
 last_activity: 2026-11-22
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** v1.52 completed locally and the signed-in Tasklane review was opened
+**Current focus:** v1.53 Generated Auth Proof, starting with the generated-auth inventory and sign-in.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-11-22 — Milestone v1.53 started
+Phase: 272 of 275 (Generated Auth Inventory and Sign-In)
+Plan: No plans yet
+Status: Planning
+Last activity: 2026-11-22 — v1.53 roadmap prepared for review
+
+Progress: [░░░░░░░░░░] 0%
+
+## v1.53 Planning Context
+
+- The approved scope extends generated-host proof for current auth output. The existing passkeys-off smoke already covers login keyboard disclosure, theme/reflow, and axe. The existing confirmation journey covers registration, code paste, retry/success feedback, and axe. [Roadmap](ROADMAP.md#v153--generated-auth-proof)
+- Retain existing checks and add deterministic proof for unproven high-risk branches. Fix reproduced defects in those flows and add Storybook cases when they improve review. [Requirements](REQUIREMENTS.md)
+- Milestone research was skipped because this work extends existing generated output. The v1.48 research summary is historical.
+- Roadmap review is the current handoff. Phase 272 is the first planning target after approval.
 
 
 ## Deferred Requirements
@@ -106,8 +115,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-21T19:07:55Z
-Stopped at: Phase 271 complete — all phases complete
+Last session: 2026-11-22T18:22:49Z
+Stopped at: v1.53 roadmap ready for review
 Resume file: None
 
 ## Accumulated Context
@@ -318,4 +327,4 @@ Resume file: None
 
 The dev-only Tasklane review opens without sign-in. [Tasklane support investigation](http://127.0.0.1:4389/storybook/user_flows/support_investigation) · [Milestone audit](milestones/v1.52-MILESTONE-AUDIT.md) · [Rolling roadmap](MILESTONE-ARC.md#rolling-roadmap)
 
-On November 22 the owner approved the latest Storybook follow-up in conversation and asked that we apply the lessons before future UI reviews. The follow-up is local. The roadmap proposes v1.53 Generated Auth Proof next. [UI review lessons](notes/2026-11-22-ui-review-lessons.md) · [Storybook follow-up record](notes/2026-11-22-storybook-area-scenario-review.md)
+On November 22 the owner approved the latest Storybook follow-up in conversation and asked that we apply the lessons before future UI reviews. The follow-up is local. Apply those lessons during v1.53 and before milestone-end review. [UI review lessons](notes/2026-11-22-ui-review-lessons.md) · [Storybook follow-up record](notes/2026-11-22-storybook-area-scenario-review.md)
