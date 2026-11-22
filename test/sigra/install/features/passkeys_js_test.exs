@@ -7,7 +7,13 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
   @moduletag :scaffold
 
   @passkey_import ~s(import { PasskeyHooks } from "./passkey_hooks")
+  @passkey_login_import ~s(import { attachPasskeyLogin } from "./passkey_browser")
   @passkey_hooks_line ~s(hooks: { ...colocatedHooks, ...PasskeyHooks })
+  @passkey_login_startup """
+  document.addEventListener("DOMContentLoaded", () =>
+    attachPasskeyLogin({ enableConditionalUI: true, silentConditionalErrors: true })
+  )
+  """
   @passkey_start_marker "// Sigra passkeys:start"
   @passkey_end_marker "// Sigra passkeys:end"
   @standard_app_js """
@@ -43,7 +49,9 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
       assert app_js =~ @passkey_start_marker
       assert app_js =~ @passkey_end_marker
       assert app_js =~ @passkey_import
+      assert app_js =~ @passkey_login_import
       assert app_js =~ @passkey_hooks_line
+      assert normalize_whitespace(app_js) =~ normalize_whitespace(@passkey_login_startup)
       assert String.contains?(app_js, @passkey_start_marker)
       assert browser_helper =~ "startRegistration"
       assert browser_helper =~ "startAuthentication"
@@ -60,7 +68,13 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
       assert count_occurrences(app_js, @passkey_start_marker) == 1
       assert count_occurrences(app_js, @passkey_end_marker) == 1
       assert count_occurrences(app_js, @passkey_import) == 1
+      assert count_occurrences(app_js, @passkey_login_import) == 1
       assert count_occurrences(app_js, @passkey_hooks_line) == 1
+
+      assert count_occurrences(
+               normalize_whitespace(app_js),
+               normalize_whitespace(@passkey_login_startup)
+             ) == 1
     end
 
     test "leaves non-standard app.js untouched and prints exact manual instructions" do
@@ -83,7 +97,9 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
 
       assert InstallFixture.read_asset_file(app_dir, "js/app.js") == custom_app_js
       assert stdout =~ @passkey_import
+      assert stdout =~ @passkey_login_import
       assert stdout =~ @passkey_hooks_line
+      assert normalize_whitespace(stdout) =~ normalize_whitespace(@passkey_login_startup)
     end
   end
 
@@ -464,6 +480,12 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
     |> String.split(needle)
     |> length()
     |> Kernel.-(1)
+  end
+
+  defp normalize_whitespace(contents) do
+    contents
+    |> String.replace(~r/\s+/, " ")
+    |> String.trim()
   end
 
   defp run_node_script!(node, files) do

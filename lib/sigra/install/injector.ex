@@ -122,7 +122,7 @@ defmodule Sigra.Install.Injector do
   end
 
   @doc """
-  Injects the passkey hook import and merged hook registration into
+  Injects passkey imports, login startup, and merged hook registration into
   `assets/js/app.js` when the standard Phoenix hook shape is present.
 
   Marker detection is authoritative: once `// Sigra passkeys:start` exists,
@@ -134,11 +134,12 @@ defmodule Sigra.Install.Injector do
     if String.contains?(file_contents, @passkeys_start_marker) do
       {:already_injected, file_contents}
     else
-      with {:ok, import_line, hooks_line} <- extract_passkey_injection_parts(injection_template),
+      with {:ok, import_lines, hooks_line, startup_lines} <-
+             extract_passkey_injection_parts(injection_template),
            {:ok, import_anchor} <- find_colocated_hooks_import(file_contents),
            {:ok, hooks_anchor} <- find_colocated_hooks_line(file_contents) do
         import_block =
-          Enum.join([@passkeys_start_marker, import_line, @passkeys_end_marker], "\n")
+          Enum.join([@passkeys_start_marker] ++ import_lines ++ [@passkeys_end_marker], "\n")
 
         injected_imports =
           String.replace(file_contents, import_anchor, import_anchor <> "\n" <> import_block,
@@ -150,7 +151,10 @@ defmodule Sigra.Install.Injector do
         injected_hooks =
           String.replace(injected_imports, hooks_anchor, merged_hooks_line, global: false)
 
-        {:ok, injected_hooks}
+        startup_block = Enum.join(startup_lines, "\n")
+        injected_app_js = String.trim_trailing(injected_hooks) <> "\n\n" <> startup_block <> "\n"
+
+        {:ok, injected_app_js}
       else
         _ ->
           {:manual_action, passkey_manual_instructions()}
@@ -641,15 +645,38 @@ defmodule Sigra.Install.Injector do
       template
       |> String.split("\n", trim: true)
       |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
 
-    with import_line when is_binary(import_line) <-
-           Enum.find(lines, &String.starts_with?(&1, "import ")),
+    import_lines = Enum.filter(lines, &String.starts_with?(&1, "import "))
+
+    hooks_index =
+      Enum.find_index(
+        lines,
+        &String.starts_with?(&1, "hooks: { ...colocatedHooks, ...PasskeyHooks }")
+      )
+
+    with [_ | _] <- import_lines,
          hooks_line when is_binary(hooks_line) <-
            Enum.find(
              lines,
              &String.starts_with?(&1, "hooks: { ...colocatedHooks, ...PasskeyHooks }")
-           ) do
-      {:ok, import_line, hooks_line}
+           ),
+         hooks_index when is_integer(hooks_index) <- hooks_index do
+      startup_lines =
+        lines
+        |> Enum.drop(hooks_index + 1)
+        |> Enum.reject(&(&1 in [@passkeys_start_marker, @passkeys_end_marker]))
+
+      if Enum.any?(
+           startup_lines,
+           &String.starts_with?(&1, "document.addEventListener(\"DOMContentLoaded\"")
+         ) and
+           Enum.any?(startup_lines, &String.contains?(&1, "attachPasskeyLogin(")) and
+           List.last(startup_lines) == ")" do
+        {:ok, import_lines, hooks_line, startup_lines}
+      else
+        :error
+      end
     else
       _ -> :error
     end
@@ -676,10 +703,15 @@ defmodule Sigra.Install.Injector do
     """
     Passkeys generated `assets/js/passkey_hooks.js`, but Sigra could not safely edit `assets/js/app.js`.
 
-    Add these lines manually to your LiveSocket setup:
+    Add both imports at the top of `assets/js/app.js`, merge the hooks in the LiveSocket setup,
+    and register the login handler at top level:
 
       import { PasskeyHooks } from "./passkey_hooks"
+      import { attachPasskeyLogin } from "./passkey_browser"
       hooks: { ...colocatedHooks, ...PasskeyHooks }
+      document.addEventListener("DOMContentLoaded", () =>
+        attachPasskeyLogin({ enableConditionalUI: true, silentConditionalErrors: true })
+      )
     """
   end
 

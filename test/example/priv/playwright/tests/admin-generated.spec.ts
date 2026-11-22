@@ -77,6 +77,103 @@ async function logIn(
   await expect(page).not.toHaveURL(/\/users\/log_in(\?|$)/);
 }
 
+test.describe("@generated-passkeys-on", () => {
+  test("generated passkey sign-in tries the untouched primary action", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const publicKeyCredential = window.PublicKeyCredential;
+      if (publicKeyCredential) {
+        Object.defineProperty(
+          publicKeyCredential,
+          "isConditionalMediationAvailable",
+          {
+            configurable: true,
+            value: async () => false,
+          },
+        );
+      }
+
+      const credentialContainer = navigator.credentials as CredentialsContainer & {
+        __sigraGeneratedPasskeyGetCalls?: number;
+      };
+      Object.defineProperty(credentialContainer, "get", {
+        configurable: true,
+        value: async () => {
+          credentialContainer.__sigraGeneratedPasskeyGetCalls =
+            (credentialContainer.__sigraGeneratedPasskeyGetCalls ?? 0) + 1;
+          throw new DOMException("The user canceled the request.", "NotAllowedError");
+        },
+      });
+    });
+
+    await page.goto("/users/log_in");
+    await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+
+    const primaryAction = page.getByRole("button", {
+      name: "Continue with a passkey",
+      exact: true,
+    });
+    const alternatives = page.locator("details.sigra-auth-disclosure");
+    const summary = alternatives.locator(":scope > summary");
+    await expect(primaryAction).toBeVisible();
+    await expect(summary).toBeVisible();
+    await expect(summary).toHaveText("Other ways to sign in");
+    await expect(alternatives).not.toHaveAttribute("open", "");
+    await expect(page.locator("#login_email")).toHaveValue("");
+    await expect(page.locator("#login_form input[type='password']")).toHaveValue("");
+    await expect(page.locator("#magic_link_email")).toHaveValue("");
+
+    const optionsPath = "/users/log_in/passkey/options";
+    const origin = new URL(page.url()).origin;
+    const isOptionsRequest = (request: { url(): string; method(): string }) => {
+      const url = new URL(request.url());
+      return (
+        url.origin === origin &&
+        url.pathname === optionsPath &&
+        request.method() === "POST"
+      );
+    };
+    const optionsRequests: string[] = [];
+    page.on("request", (request) => {
+      if (isOptionsRequest(request)) optionsRequests.push(request.url());
+    });
+
+    const [optionsRequest, optionsResponse] = await Promise.all([
+      page.waitForRequest(isOptionsRequest),
+      page.waitForResponse((response) => isOptionsRequest(response.request())),
+      primaryAction.click(),
+    ]);
+
+    expect(optionsRequests).toHaveLength(1);
+    expect(optionsRequest.postDataJSON()).toEqual({});
+    expect(optionsResponse.status()).toBe(200);
+    const body = await optionsResponse.json();
+    expect(body.options.challenge).toEqual(expect.any(String));
+    expect(body.options.challenge.length).toBeGreaterThan(0);
+    expect(body.options.allowCredentials).toEqual([]);
+
+    const status = page.locator("[data-passkey-login-status]");
+    await expect(status).toBeVisible();
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(status).toHaveAttribute("data-passkey-status", "canceled");
+    await expect(status).toHaveText("Passkey sign-in was canceled.");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (navigator.credentials as CredentialsContainer & {
+              __sigraGeneratedPasskeyGetCalls?: number;
+            }).__sigraGeneratedPasskeyGetCalls ?? 0,
+        ),
+      )
+      .toBe(1);
+    await expect(page).toHaveURL(/\/users\/log_in$/);
+    await expect(primaryAction).toBeVisible();
+    await expect(page.getByText("Welcome!", { exact: true })).toHaveCount(0);
+  });
+});
+
 type ThemeAttribute = "light" | "dark" | null;
 
 // Set (or remove) the attribute the shell's inline script maintains on <html>.

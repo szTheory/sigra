@@ -109,7 +109,6 @@ async function fetchAuthenticationOptions(optionsUrl, body) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      accept: "application/json",
       "x-csrf-token": csrfToken(),
     },
     body: JSON.stringify(body),
