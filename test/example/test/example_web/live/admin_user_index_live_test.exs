@@ -149,16 +149,7 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
         |> Enum.sort()
 
       for section <- [desktop_section, mobile_section] do
-        marks =
-          Regex.scan(
-            ~r/<span class="sg-status-mark" data-status="([^"]+)">.*?<svg\b.*?<\/svg>\s*([^<]+)<\/span>/s,
-            section,
-            capture: :all_but_first
-          )
-          |> Enum.map(fn [status, label] -> {status, String.trim(label)} end)
-          |> Enum.sort()
-
-        assert marks == expected_marks
+        assert status_marks(section) == expected_marks
       end
 
       refute html =~ "Suspended"
@@ -239,5 +230,17 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
     row
     |> LazyHTML.query(".sg-status-pill")
     |> Enum.map(fn pill -> LazyHTML.text(pill) |> String.trim() end)
+  end
+
+  defp status_marks(section) do
+    section
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(".sg-status-mark")
+    |> Enum.map(fn mark ->
+      status = mark |> LazyHTML.attribute("data-status") |> List.first()
+      label = mark |> LazyHTML.text() |> String.replace(~r/\s+/, " ") |> String.trim()
+      {status, label}
+    end)
+    |> Enum.sort()
   end
 end
