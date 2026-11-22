@@ -97,8 +97,11 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 2. Alice's path presents consistent identities, role and organization, with chronologically consistent audit facts and a known display time source. Repeatable, fixed-time alternatives show Dave locked and unconfirmed, Frank scheduled for deletion, Zoe's empty detail, and a separate no-match search. Targeted stress cases expose wrapping and sparse or populated layouts.
 3. In the mounted example, the platform admin follows the per-user audit's Users breadcrumb back to the original filter without impersonation. Morgan reaches the permitted organization as its org admin and receives a generic denial with restricted fields withheld at the global admin route.
 
-**Plans**: TBD
+**Plans**: 2
 **UI hint**: yes
+
+- [ ] 270-01-PLAN.md — Verify mounted audit return, accurate status pills, and Morgan’s scope.
+- [ ] 270-02-PLAN.md — Connect the production Storybook journey and named cases.
 
 ### Phase 271: Focused Verification and Owner Review
 
@@ -119,5 +122,5 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 269. Review Runtime and Feasibility | 2/2 | Complete    | 2026-11-21 |
-| 270. Tasklane Support Investigation | 0/TBD | Not started | - |
+| 270. Tasklane Support Investigation | 0/2 | Ready to execute | - |
 | 271. Focused Verification and Owner Review | 0/TBD | Not started | - |
