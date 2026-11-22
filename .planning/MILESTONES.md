@@ -1,5 +1,17 @@
 # Milestones
 
+## v1.52 Operator Storybook (Shipped: 2026-11-21)
+
+**Phases completed:** 3 phases, 5 plans, 8 tasks
+
+**Key accomplishments:**
+- A loopback-only Phoenix Storybook review now renders a deterministic Tasklane Users specimen and returns reviewers to the mounted admin application.
+- Production-faithful Phoenix Storybook Users and status_mark specimens pass preview, access-boundary, default-off, package, and generated-host checks.
+- Fixed Alice's seeded audit chronology and return path, corrected Users status pills, and verified Morgan's real global detail denial.
+- A task-first Storybook catalog now follows Alice’s real Acme investigation through production-rendered Users, detail, audit, controls, and distinct seeded outcomes.
+
+---
+
 ## v1.51 BRAND-IDENTITY-ADOPTION (Closed: 2026-11-21 — override_closeout)
 
 **Phases completed:** 10 phases, 86 plans, 182 tasks
