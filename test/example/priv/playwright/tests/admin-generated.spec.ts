@@ -35,6 +35,10 @@ const otherOrgSlug = process.env.SIGRA_OTHER_ORG_SLUG ?? "other-scope";
 const impersonationTargetEmail =
   process.env.SIGRA_IMPERSONATION_TARGET_EMAIL ??
   "impersonation-target@example.test";
+const generatedAuthEmail =
+  process.env.SIGRA_GENERATED_AUTH_EMAIL ?? "generated-passkey@example.test";
+const generatedAuthPassword =
+  process.env.SIGRA_GENERATED_AUTH_PASSWORD ?? TEST_PASSWORD;
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -172,6 +176,76 @@ test.describe("@generated-passkeys-on", () => {
     await expect(page).toHaveURL(/\/users\/log_in$/);
     await expect(primaryAction).toBeVisible();
     await expect(page.getByText("Welcome!", { exact: true })).toHaveCount(0);
+  });
+
+  test("unavailable passkey sign-in can recover with the confirmed password account", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const credentialContainer = navigator.credentials as CredentialsContainer;
+      Object.defineProperty(credentialContainer, "get", {
+        configurable: true,
+        value: async () => {
+          throw new DOMException(
+            "Passkeys are unavailable in this browser.",
+            "NotSupportedError",
+          );
+        },
+      });
+    });
+
+    await page.goto("/users/log_in");
+    const primaryAction = page.getByRole("button", {
+      name: "Continue with a passkey",
+      exact: true,
+    });
+    const [optionsResponse] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/users/log_in/passkey/options",
+      ),
+      primaryAction.click(),
+    ]);
+    expect(optionsResponse.status()).toBe(200);
+
+    const status = page.locator("[data-passkey-login-status]");
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(status).toHaveAttribute("data-passkey-status", "unsupported");
+    await expect(status).toHaveText("Passkeys aren't available in this browser.");
+
+    const details = page.locator("details.sigra-auth-disclosure");
+    const summary = details.locator(":scope > summary");
+    await expect(details).not.toHaveAttribute("open", "");
+    await summary.click();
+    await expect(details).toHaveAttribute("open", "");
+    await assertGeneratedSignInFields(page, [
+      {
+        form: "#magic_link_form",
+        label: "Email for sign-in link",
+        id: "magic_link_email",
+      },
+      { form: "#login_form", label: "Email", id: "login_email" },
+      { form: "#login_form", label: "Password", id: "login_form_password" },
+      { form: "#login_form", label: "Keep me signed in" },
+    ]);
+
+    const passwordForm = page.locator("#login_form");
+    const email = passwordForm.getByLabel("Email", { exact: true });
+    const password = passwordForm.getByLabel("Password", { exact: true });
+    const submit = passwordForm.getByRole("button", {
+      name: "Sign in with password",
+      exact: true,
+    });
+
+    await submit.click();
+    await expect(email).toBeFocused();
+    await email.fill(generatedAuthEmail);
+    await password.fill(generatedAuthPassword);
+    await submit.click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/users/log_in");
+    await expect(page).toHaveURL(/\/$/);
   });
 });
 
