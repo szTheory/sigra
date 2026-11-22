@@ -85,8 +85,14 @@ while [[ $# -gt 0 ]]; do
 done
 
 cleanup() {
+  stop_server
+}
+
+stop_server() {
   if [[ -n "${SERVER_PID:-}" ]]; then
     kill "${SERVER_PID}" 2>/dev/null || true
+    wait "${SERVER_PID}" 2>/dev/null || true
+    SERVER_PID=""
   fi
 }
 
@@ -563,7 +569,12 @@ fi
 
 case "${TEST_TARGET}" in
   all)
-    PLAYWRIGHT_ARGS=("${PLAYWRIGHT_SPEC}")
+    PLAYWRIGHT_ARGS=(
+      --project=admin-generated
+      "${PLAYWRIGHT_SPEC}"
+      --grep-invert
+      "@generated-passkeys-on"
+    )
     RUN_CONFIRMATION=true
     ;;
   chrome)
@@ -607,7 +618,11 @@ case "${TEST_TARGET}" in
     ;;
 esac
 
-echo "==> admin-acceptance: running Playwright target ${TEST_TARGET}"
+if [[ "${TEST_TARGET}" == "all" ]]; then
+  echo "==> admin-acceptance: configuration=passkeys-off; playwright=--project=admin-generated --output ${PLAYWRIGHT_OUTPUT} ${PLAYWRIGHT_ARGS[*]}"
+else
+  echo "==> admin-acceptance: running Playwright target ${TEST_TARGET}"
+fi
 (
   cd "${PLAYWRIGHT_DIR}"
   CI=true \
@@ -616,7 +631,7 @@ echo "==> admin-acceptance: running Playwright target ${TEST_TARGET}"
 )
 
 if [[ "${RUN_CONFIRMATION:-false}" == "true" ]]; then
-  echo "==> admin-acceptance: running generated confirmation Chromium journey"
+  echo "==> admin-acceptance: configuration=passkeys-off; playwright=--project=generated-host-chromium --output test-results/generated-confirmation tests/generated-confirmation.spec.ts"
   (
     cd "${PLAYWRIGHT_DIR}"
     CI=true \
@@ -641,6 +656,7 @@ fi
 
 (
   cd "${PLAYWRIGHT_DIR}"
+  echo "==> admin-acceptance: configuration=passkeys-off; playwright=--output test-results/revocation ${PLAYWRIGHT_SPEC} -g \"revoked platform admin is denied\""
   CI=true \
   SIGRA_EXPECT_PLATFORM_DENIED=1 \
   SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
@@ -649,6 +665,15 @@ npx playwright test \
     "${PLAYWRIGHT_SPEC}" \
     -g "revoked platform admin is denied"
 )
+fi
+
+if [[ "${TEST_TARGET}" == "all" ]]; then
+  stop_server
+  echo "==> admin-acceptance: handing off generated-host runner to passkeys-on fixture"
+  (
+    cd "${SIGRA_REPO}"
+    GITHUB_WORKSPACE="${SIGRA_REPO}" scripts/ci/passkeys-default-smoke.sh --browser
+  )
 fi
 
 echo "==> admin-acceptance: success"
