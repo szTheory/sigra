@@ -33,6 +33,17 @@ defmodule ExampleWeb.Storybook.Tasklane do
     zoe: "/admin/storybook/zoe_empty",
     no_matches: "/admin/storybook/no_matches"
   }
+  @named_detail_copy %{
+    dave:
+      {"Dave: locked and unconfirmed",
+       "At the fixed preview time (May 14, 2026 at 09:10 UTC), Dave's 09:00 lock is active. The mounted detail uses the live 15-minute lockout expiry, so this seeded lock has expired there; his unconfirmed state remains."},
+    frank:
+      {"Frank: deletion scheduled",
+       "Frank's account is scheduled for deletion. Review the actual seeded deletion state before taking action."},
+    zoe:
+      {"Zoe: empty detail",
+       "Zoe is a real confirmed user with no sessions, identities, organizations, or recent audit activity."}
+  }
 
   @doc false
   def mount_case(:alice, ids) do
@@ -112,6 +123,7 @@ defmodule ExampleWeb.Storybook.Tasklane do
 
       with {:ok, projection} <- actual_case_projection(case_key, projection, detail) do
         audit_rows = Map.get(projection, :audit_rows, detail.recent_audit)
+        scope_contrast = if case_key == :alice, do: mount_case(:morgan_scope, ids), else: nil
 
         {:ok,
          %{
@@ -121,7 +133,7 @@ defmodule ExampleWeb.Storybook.Tasklane do
            current_scope: admin_scope.scope,
            page_title: detail.display_name || detail.user.email,
            preview_now: @preview_now,
-           scope_contrast: mount_case(:morgan_scope, ids)
+           scope_contrast: scope_contrast
          }}
       end
     else
@@ -258,6 +270,22 @@ defmodule ExampleWeb.Storybook.Tasklane do
           <code class="sg-code">{@detail.user.id}</code>
         </div>
         <.status_mark status={@preview_status} size={:detail} />
+        <div class="sg-cluster sg-cluster--2" aria-label="Additional account states">
+          <span
+            class="sg-status-pill"
+            data-tone={if @detail.identity.confirmed?, do: "ok", else: "warn"}
+          >
+            {if @detail.identity.confirmed?, do: "Confirmed", else: "Unconfirmed"}
+          </span>
+          <span :if={@detail.identity.locked?} class="sg-status-pill" data-tone="risk">Locked</span>
+          <span
+            :if={@detail.identity.deleted? and not is_nil(@detail.user.scheduled_deletion_at)}
+            class="sg-status-pill"
+            data-tone="warn"
+          >
+            Deletion scheduled
+          </span>
+        </div>
         <.notice tone={:info}>
           This excerpt is read-only. Open the mounted detail route to review live actions.
         </.notice>
@@ -372,19 +400,56 @@ defmodule ExampleWeb.Storybook.Tasklane do
   end
 
   @doc false
-  def detail_case_story(assigns) do
+  def named_detail_story(assigns, case_key) when case_key in [:dave, :frank, :zoe] do
+    {heading, description} = Map.fetch!(@named_detail_copy, case_key)
+
+    excerpt =
+      case assigns.preview do
+        preview when is_map(preview) -> detail_excerpt(Map.put(preview, :__changed__, nil))
+        _ -> nil
+      end
+
+    assigns =
+      assigns
+      |> Phoenix.Component.assign(:heading, heading)
+      |> Phoenix.Component.assign(:description, description)
+      |> Phoenix.Component.assign(:excerpt, excerpt)
+      |> Phoenix.Component.assign(:case_key, case_key)
+
     ~H"""
-    <div id="tasklane-detail-case" data-testid="tasklane-detail-case">
-      <nav class="sg-cluster sg-cluster--end" aria-label="Tasklane investigation">
-        <a class="sg-btn sg-btn--secondary sg-btn--sm" href={@projection.users_path} target="_top">
-          Return to filtered Users
+    <main
+      id={"tasklane-#{@case_key}-case"}
+      data-testid={"tasklane-#{@case_key}-case"}
+      class="sg-stack sg-stack--4"
+    >
+      <h1>{@heading}</h1>
+      <p>{@description}</p>
+
+      <nav :if={@preview} class="sg-cluster sg-cluster--2" aria-label="Named case destinations">
+        <a href={@preview.projection.users_path} target="_top">
+          Search for {@preview.projection.subject.email} in Tasklane
         </a>
-        <a class="sg-btn sg-btn--secondary sg-btn--sm" href={@projection.audit_path} target="_top">
-          Open audit in Tasklane
+        <a
+          id={"tasklane-#{@case_key}-mounted-detail"}
+          href={@preview.projection.detail_path}
+          target="_top"
+        >
+          Open {@preview.projection.subject.display_name}'s mounted detail in Tasklane
         </a>
       </nav>
-      {@product_rendered}
-    </div>
+
+      <section :if={@excerpt}>
+        {@excerpt}
+      </section>
+
+      <section :if={!@excerpt} data-testid="tasklane-fixture-unavailable">
+        <h2>Named case data unavailable</h2>
+        <p>
+          The allowlisted account could not be loaded. This is a preview data issue, not a denial or empty result.
+        </p>
+        <a href="/admin/storybook/support_investigation">Return to the investigation</a>
+      </section>
+    </main>
     """
   end
 

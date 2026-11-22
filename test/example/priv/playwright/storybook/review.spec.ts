@@ -504,14 +504,36 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
   await expect(daveExcerpt.locator('.sg-status-mark[data-status="locked"]')).toBeVisible();
   await expect(daveExcerpt).toContainText('Unconfirmed');
   await expect(daveExcerpt).toContainText('Locked');
+  const daveAxe = await new AxeBuilder({ page }).include('#tasklane-production-detail-excerpt').analyze();
+  expect(daveAxe.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+  const daveId = (await daveExcerpt.locator('code.sg-code').first().textContent())?.trim();
+  expect(daveId).toMatch(/^[0-9a-f-]{36}$/);
+  await page.getByRole('link', { name: "Open Dave's mounted detail in Tasklane", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/users/${daveId}$`));
+  await waitForLiveViewReady(page);
+  const mountedDave = page.getByRole('main');
+  await expect(mountedDave.getByRole('heading', { name: 'Dave', exact: true })).toBeVisible();
+  await expect(mountedDave.getByText('dave@demo.tasklane.test', { exact: true })).toBeVisible();
+  await expect(mountedDave.locator('code.sg-code').filter({ hasText: daveId })).toBeVisible();
+  await expect(mountedDave.locator('.sg-status-mark[data-status="unconfirmed"]')).toBeVisible();
+  await expect(mountedDave.locator('.sg-status-pill').filter({ hasText: 'Unconfirmed' })).toBeVisible();
+  await expect(mountedDave.locator('.sg-status-pill').filter({ hasText: 'Locked' })).toHaveCount(0);
 
   await page.goto('/admin/storybook/support_investigation');
   await waitForLiveViewReady(page);
   await page.getByTestId('tasklane-case-frank').click();
   await waitForLiveViewReady(page);
   await expect(page.getByRole('heading', { name: 'Frank: deletion scheduled', exact: true })).toBeVisible();
-  await expect(page.getByTestId('tasklane-production-detail-excerpt').locator('.sg-status-mark[data-status="deleting"]')).toBeVisible();
-  await expect(page.getByTestId('tasklane-production-detail-excerpt')).toContainText('Deletion scheduled');
+  const frankExcerpt = page.getByTestId('tasklane-production-detail-excerpt');
+  await expect(frankExcerpt.locator('.sg-status-mark[data-status="deleting"]')).toBeVisible();
+  await expect(frankExcerpt).toContainText('Deletion scheduled');
+  const frankId = (await frankExcerpt.locator('code.sg-code').first().textContent())?.trim();
+  expect(frankId).toMatch(/^[0-9a-f-]{36}$/);
+  await page.getByRole('link', { name: "Open Frank's mounted detail in Tasklane", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/users/${frankId}$`));
+  await waitForLiveViewReady(page);
+  await expect(page.locator('.sg-admin-shell .sg-status-mark[data-status="deleting"]')).toBeVisible();
+  await expect(page.locator('.sg-admin-shell')).toContainText('Deletion scheduled');
 
   await page.goto('/admin/storybook/support_investigation');
   await waitForLiveViewReady(page);
@@ -522,6 +544,8 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
   for (const heading of ['No active sessions', 'No linked identities', 'No organizations', 'No recent audit activity']) {
     await expect(zoeExcerpt.getByText(heading, { exact: true })).toBeVisible();
   }
+  const zoeAxe = await new AxeBuilder({ page }).include('#tasklane-production-detail-excerpt').analyze();
+  expect(zoeAxe.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
   const zoeId = (await zoeExcerpt.locator('code.sg-code').first().textContent())?.trim();
   expect(zoeId).toMatch(/^[0-9a-f-]{36}$/);
   const mountedZoe = page.getByRole('link', { name: "Open Zoe's mounted detail in Tasklane", exact: true });
@@ -535,8 +559,8 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
   await page.goto('/admin/storybook/support_investigation');
   await waitForLiveViewReady(page);
   await page.getByTestId('tasklane-case-no-matches').click();
-  await waitForLiveViewReady(page);
   const noMatchFrame = page.frameLocator('iframe[title="Tasklane no-match Users preview"]');
+  await expect(noMatchFrame.getByTestId('tasklane-no-match-preview')).toBeVisible();
   await expect(noMatchFrame.getByText('No users match this view', { exact: true })).toBeVisible();
   await expect(noMatchFrame.getByText('No users match the active filters.', { exact: false })).toBeVisible();
   const noMatchLink = noMatchFrame.getByRole('link', { name: 'Open no-match search in Tasklane', exact: true });
@@ -544,7 +568,7 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
   await noMatchLink.click();
   await expect(page).toHaveURL(/\/admin\/users\?q=no-such-user%40demo\.tasklane\.test$/);
   await waitForLiveViewReady(page);
-  await expect(page.getByTestId('admin-users-desktop-results').getByText('No users match this view')).toBeVisible();
+  await expect(page.getByRole('main').getByText('No users match this view')).toBeVisible();
 
   await page.goto('/admin/storybook/support_investigation');
   await waitForLiveViewReady(page);
