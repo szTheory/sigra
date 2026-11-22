@@ -163,6 +163,56 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
 
       refute html =~ "Suspended"
     end
+
+    test "status pills only show confirmed account warnings in desktop and mobile rows", %{
+      conn: conn
+    } do
+      platform_admin = platform_admin_fixture()
+      confirmed_at = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      secured_active =
+        user_fixture(%{email: "status-pill-secured@example.com"})
+        |> update_user(%{confirmed_at: confirmed_at})
+
+      passkey_fixture(secured_active)
+
+      _confirmed_unsecured =
+        user_fixture(%{email: "status-pill-unsecured@example.com"})
+        |> update_user(%{confirmed_at: confirmed_at})
+
+      _unconfirmed_locked =
+        user_fixture(%{email: "status-pill-locked@example.com"})
+        |> locked_user_fixture()
+
+      scheduled_deletion =
+        scheduled_deletion_fixture(%{email: "status-pill-deleting@example.com"})
+        |> update_user(%{confirmed_at: confirmed_at})
+
+      passkey_fixture(scheduled_deletion)
+
+      conn = conn |> log_in_user(platform_admin) |> get("/admin/users?q=status-pill")
+      html = html_response(conn, 200)
+      desktop_marker = ~s(data-testid="admin-users-desktop-results")
+      mobile_marker = ~s(data-testid="admin-users-mobile-results")
+      [_, desktop_after_marker] = String.split(html, desktop_marker, parts: 2)
+      [desktop_section, _] = String.split(desktop_after_marker, mobile_marker, parts: 2)
+      [_, mobile_section] = String.split(html, mobile_marker, parts: 2)
+
+      expected_pills = [
+        {"status-pill-secured@example.com", []},
+        {"status-pill-unsecured@example.com", ["No MFA"]},
+        {"status-pill-locked@example.com", ["Unconfirmed", "No MFA", "Locked"]},
+        {"status-pill-deleting@example.com", ["Deletion scheduled"]}
+      ]
+
+      for {tag, section} <- [{"tr", desktop_section}, {"article", mobile_section}],
+          {email, expected} <- expected_pills do
+        actual = status_pills_for_row(section, tag, email)
+
+        assert actual == expected,
+               "#{tag} for #{email} should show only #{inspect(expected)}, rendered #{inspect(actual)}"
+      end
+    end
   end
 
   defp platform_admin_fixture do
@@ -176,5 +226,18 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
     user
     |> Ecto.Changeset.change(attrs)
     |> Repo.update!()
+  end
+
+  defp status_pills_for_row(section, tag, email) do
+    [row] =
+      section
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query(tag)
+      |> Enum.to_list()
+      |> Enum.filter(fn row -> String.contains?(LazyHTML.text(row), email) end)
+
+    row
+    |> LazyHTML.query(".sg-status-pill")
+    |> Enum.map(fn pill -> LazyHTML.text(pill) |> String.trim() end)
   end
 end
