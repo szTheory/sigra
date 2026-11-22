@@ -43,7 +43,7 @@ defmodule StorybookTasklaneContract do
     assert!(alice.actor.id != alice.subject.id, "the actor and subject ids differ")
 
     assert_equal(
-      %{name: "Acme Corp", slug: "acme", role: :member},
+      %{name: "Acme Corp", slug: "acme-corp", role: :member},
       alice.organization,
       "Alice's seeded Acme membership is a member role"
     )

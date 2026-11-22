@@ -11,6 +11,12 @@ type StorybookAsset = {
   status: number;
 };
 
+const TASKLANE_AUDIT_ORDER = [
+  'admin.impersonation.stop',
+  'admin.impersonation.start',
+  'auth.login.success',
+];
+
 function enabledStorybookAssetPaths(): string[] {
   const value = process.env.SIGRA_STORYBOOK_ASSET_PATHS;
   expect(value, 'SIGRA_STORYBOOK_ASSET_PATHS must contain paths captured from the enabled browser').toBeTruthy();
@@ -71,11 +77,7 @@ test('review tracer: render the Users catalog and open the mounted route', async
   await expect(page.getByRole('heading', { name: 'Tasklane support investigation', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ordinary case: Alice in Acme', exact: true })).toBeVisible();
   const auditOrder = page.getByTestId('tasklane-seeded-audit-order');
-  await expect(auditOrder.locator('li')).toHaveText([
-    'admin.impersonation.stop',
-    'admin.impersonation.start',
-    'auth.login.success',
-  ]);
+  await expect(auditOrder.locator('li')).toHaveText(TASKLANE_AUDIT_ORDER);
 
   const aliceQuery = '/admin/users?q=alice%40demo.tasklane.test';
   const mountedUsersLink = page.getByRole('link', { name: "Open Alice's filtered Users result in Tasklane", exact: true });
@@ -377,6 +379,179 @@ test('review fidelity: preserve native shell and prove the production Users ifra
       expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
     }
   }
+});
+
+test('review tasklane journey levels: production controls, detail, audit and return', async ({ page }) => {
+  const aliceQuery = '/admin/users?q=alice%40demo.tasklane.test';
+  const longName = 'Alexandria Penelope Octavia van der Montgomery Tasklane Operations Support';
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await loginDemoAdmin(page);
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+
+  await expect(page.getByTestId('tasklane-level-primitive')).toHaveAttribute('href', '/admin/storybook/status_mark');
+  await expect(page.getByTestId('tasklane-level-control')).toHaveAttribute('href', '/admin/storybook/support_controls');
+  await expect(page.getByTestId('tasklane-level-results')).toHaveAttribute('href', '/admin/storybook/users');
+  await expect(page.getByTestId('tasklane-level-detail')).toHaveAttribute('href', '/admin/storybook/user_detail');
+  await expect(page.getByTestId('tasklane-level-audit')).toHaveAttribute('href', '/admin/storybook/user_audit');
+
+  await page.getByTestId('tasklane-level-primitive').click();
+  await waitForLiveViewReady(page);
+  await expect(page.locator('.sg-status-mark[data-status="active"]')).toBeVisible();
+
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+  await page.getByTestId('tasklane-level-control').click();
+  await waitForLiveViewReady(page);
+  const dense = page.getByTestId('tasklane-dense-results');
+  const denseRows = dense.getByTestId('admin-users-desktop-results').locator('tbody tr');
+  await expect(denseRows).toHaveCount(9);
+  await expect(dense.getByTestId('admin-users-desktop-results').getByText(longName, { exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileResults = dense.getByTestId('admin-users-mobile-results');
+  await expect(mobileResults).toBeVisible();
+  const longCard = mobileResults.getByRole('article').filter({ hasText: longName });
+  await expect(longCard).toHaveCount(1);
+  const longText = longCard.getByText(longName, { exact: true });
+  await expect(longText).toBeVisible();
+  const containment = await longCard.evaluate((element) => ({
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
+    right: element.getBoundingClientRect().right,
+  }));
+  expect(containment.scrollWidth).toBeLessThanOrEqual(containment.clientWidth);
+  expect(containment.right).toBeLessThanOrEqual(390);
+  await dense.getByRole('button', { name: 'More filters', exact: true }).click();
+  await expect(dense.getByLabel('Organization', { exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+  await page.getByTestId('tasklane-level-detail').click();
+  await waitForLiveViewReady(page);
+  const detailExcerpt = page.getByTestId('tasklane-production-detail-excerpt');
+  await expect(detailExcerpt.getByTestId('tasklane-subject-name')).toHaveText('Alice');
+  await expect(detailExcerpt.getByTestId('tasklane-subject-email')).toHaveText('alice@demo.tasklane.test');
+  await expect(detailExcerpt.locator('.sg-status-mark[data-status="active"]')).toBeVisible();
+  await expect(detailExcerpt.getByText('Acme Corp', { exact: true })).toBeVisible();
+  await expect(detailExcerpt.getByText('member', { exact: true })).toBeVisible();
+  const aliceId = (await detailExcerpt.locator('code.sg-code').first().textContent())?.trim();
+  expect(aliceId).toMatch(/^[0-9a-f-]{36}$/);
+  const axe = await new AxeBuilder({ page }).include('#tasklane-production-detail-excerpt').analyze();
+  expect(axe.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+
+  const mountedDetail = page.getByRole('link', { name: "Open Alice's mounted detail in Tasklane", exact: true });
+  await expect(mountedDetail).toHaveAttribute('href', new RegExp(`/admin/users/${aliceId}\\?return_to=`));
+  await mountedDetail.click();
+  await expect(page).toHaveURL(new RegExp(`/admin/users/${aliceId}\\?return_to=`));
+  await waitForLiveViewReady(page);
+  await expect(page.getByRole('heading', { name: 'Alice', exact: true })).toBeVisible();
+  await expect(page.getByText('Acme Corp', { exact: true })).toBeVisible();
+  const detailBreadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  const returnFromDetail = detailBreadcrumb.getByRole('link', { name: 'Users', exact: true });
+  await expect(returnFromDetail).toHaveAttribute('href', aliceQuery);
+  await returnFromDetail.click();
+  await expect(page).toHaveURL(/\/admin\/users\?q=alice%40demo\.tasklane\.test$/);
+  await waitForLiveViewReady(page);
+  await expect(page.getByTestId('admin-users-desktop-results').getByText('alice@demo.tasklane.test')).toBeVisible();
+
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+  await page.getByTestId('tasklane-level-audit').click();
+  await waitForLiveViewReady(page);
+  await expect(page.getByTestId('tasklane-story-audit-order').locator('li')).toHaveText(TASKLANE_AUDIT_ORDER);
+  await expect(page.getByTestId('tasklane-audit-time-basis')).toContainText('login → start → stop');
+  await expect(
+    page.getByTestId('tasklane-production-audit-excerpt').getByText('Admin (operator) acting as Alice').first(),
+  ).toBeVisible();
+
+  const mountedAudit = page.getByRole('link', { name: "Open Alice's audit in Tasklane", exact: true });
+  await expect(mountedAudit).toHaveAttribute(
+    'href',
+    new RegExp(`/admin/users/${aliceId}/audit\\?return_to=%2Fadmin%2Fusers%3Fq%3Dalice%2540demo\\.tasklane\\.test$`),
+  );
+  await mountedAudit.click();
+  await expect(page).toHaveURL(
+    new RegExp(`/admin/users/${aliceId}/audit\\?return_to=%2Fadmin%2Fusers%3Fq%3Dalice%2540demo\\.tasklane\\.test$`),
+  );
+  await waitForLiveViewReady(page);
+  await expect(page.getByRole('heading', { name: 'Alice', exact: true })).toBeVisible();
+  const mountedCodes = await page.getByTestId('admin-audit-user-mobile-results').locator('code.sg-code').allTextContents();
+  const mountedSeedActions = mountedCodes.map((code) => code.trim()).filter((code) => TASKLANE_AUDIT_ORDER.includes(code));
+  expect(mountedSeedActions).toEqual(TASKLANE_AUDIT_ORDER);
+
+  const auditBreadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  const returnFromAudit = auditBreadcrumb.getByRole('link', { name: 'Users', exact: true });
+  await expect(returnFromAudit).toHaveAttribute('href', aliceQuery);
+  await returnFromAudit.click();
+  await expect(page).toHaveURL(/\/admin\/users\?q=alice%40demo\.tasklane\.test$/);
+  await waitForLiveViewReady(page);
+  await expect(page.getByTestId('admin-users-desktop-results').getByText('alice@demo.tasklane.test')).toBeVisible();
+});
+
+test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await loginDemoAdmin(page);
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+
+  await page.getByTestId('tasklane-case-dave').click();
+  await waitForLiveViewReady(page);
+  await expect(page.getByRole('heading', { name: 'Dave: locked and unconfirmed', exact: true })).toBeVisible();
+  const daveExcerpt = page.getByTestId('tasklane-production-detail-excerpt');
+  await expect(daveExcerpt.locator('.sg-status-mark[data-status="locked"]')).toBeVisible();
+  await expect(daveExcerpt).toContainText('Unconfirmed');
+  await expect(daveExcerpt).toContainText('Locked');
+
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+  await page.getByTestId('tasklane-case-frank').click();
+  await waitForLiveViewReady(page);
+  await expect(page.getByRole('heading', { name: 'Frank: deletion scheduled', exact: true })).toBeVisible();
+  await expect(page.getByTestId('tasklane-production-detail-excerpt').locator('.sg-status-mark[data-status="deleting"]')).toBeVisible();
+  await expect(page.getByTestId('tasklane-production-detail-excerpt')).toContainText('Deletion scheduled');
+
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+  await page.getByTestId('tasklane-case-zoe').click();
+  await waitForLiveViewReady(page);
+  await expect(page.getByRole('heading', { name: 'Zoe: empty detail', exact: true })).toBeVisible();
+  const zoeExcerpt = page.getByTestId('tasklane-production-detail-excerpt');
+  for (const heading of ['No active sessions', 'No linked identities', 'No organizations', 'No recent audit activity']) {
+    await expect(zoeExcerpt.getByText(heading, { exact: true })).toBeVisible();
+  }
+  const zoeId = (await zoeExcerpt.locator('code.sg-code').first().textContent())?.trim();
+  expect(zoeId).toMatch(/^[0-9a-f-]{36}$/);
+  const mountedZoe = page.getByRole('link', { name: "Open Zoe's mounted detail in Tasklane", exact: true });
+  await mountedZoe.click();
+  await expect(page).toHaveURL(new RegExp(`/admin/users/${zoeId}$`));
+  await waitForLiveViewReady(page);
+  for (const heading of ['No active sessions', 'No linked identities', 'No organizations', 'No recent audit activity']) {
+    await expect(page.getByText(heading, { exact: true })).toBeVisible();
+  }
+
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+  await page.getByTestId('tasklane-case-no-matches').click();
+  await waitForLiveViewReady(page);
+  const noMatchFrame = page.frameLocator('iframe[title="Tasklane no-match Users preview"]');
+  await expect(noMatchFrame.getByText('No users match this view', { exact: true })).toBeVisible();
+  await expect(noMatchFrame.getByText('No users match the active filters.', { exact: false })).toBeVisible();
+  const noMatchLink = noMatchFrame.getByRole('link', { name: 'Open no-match search in Tasklane', exact: true });
+  await expect(noMatchLink).toHaveAttribute('href', '/admin/users?q=no-such-user%40demo.tasklane.test');
+  await noMatchLink.click();
+  await expect(page).toHaveURL(/\/admin\/users\?q=no-such-user%40demo\.tasklane\.test$/);
+  await waitForLiveViewReady(page);
+  await expect(page.getByTestId('admin-users-desktop-results').getByText('No users match this view')).toBeVisible();
+
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+  await expect(page.getByTestId('tasklane-morgan-scope')).toHaveAttribute(
+    'href',
+    /\/admin\/organizations\/acme-corp\/users\/[0-9a-f-]+$/,
+  );
 });
 
 test('review access: real roles, protected assets, and a revoked LiveView session', async ({ browser }) => {

@@ -29,7 +29,9 @@ defmodule ExampleWeb.Storybook.SupportInvestigation do
       <section :if={@preview} aria-labelledby="tasklane-ordinary-case-heading">
         <h2 id="tasklane-ordinary-case-heading">Ordinary case: Alice in Acme</h2>
         <p>
-          {@preview.projection.subject.email} is a confirmed Acme member. Her seeded audit facts
+          {@preview.projection.subject.email} is a confirmed {role_name(
+            @preview.projection.organization.role
+          )} of {@preview.projection.organization.name}. The viewing admin and Alice are different people. Her seeded audit facts
           happened on Apr 25, 26, and 27, 2026 at 12:00 UTC. The production feed displays ingestion
           order, which is stop, start, then login.
         </p>
@@ -70,21 +72,63 @@ defmodule ExampleWeb.Storybook.SupportInvestigation do
         <ul>
           <li data-review-level="primitive">
             <strong>Primitive</strong>
-            — <a href={Tasklane.story_path(:status)}>production status mark</a>
+            —
+            <a
+              id="tasklane-level-primitive"
+              data-testid="tasklane-level-primitive"
+              href={Tasklane.story_path(:status)}
+            >
+              production status mark
+            </a>
           </li>
           <li data-review-level="control-group">
             <strong>Control groups</strong>
-            — <a href={Tasklane.story_path(:controls)}>search, identity, and audit controls</a>
+            —
+            <a
+              id="tasklane-level-control"
+              data-testid="tasklane-level-control"
+              href={Tasklane.story_path(:controls)}
+            >
+              dense Users results and identity wrapping
+            </a>
           </li>
           <li data-review-level="screen-area">
             <strong>Screen areas</strong>
-            — <a href={Tasklane.story_path(:users)}>filtered results</a>
-            and <a href={Tasklane.story_path(:detail)}>identity and recent audit</a>
+            —
+            <a
+              id="tasklane-level-results"
+              data-testid="tasklane-level-results"
+              href={Tasklane.story_path(:users)}
+            >
+              filtered results
+            </a>
+            and
+            <a
+              id="tasklane-level-identity"
+              data-testid="tasklane-level-identity"
+              href={Tasklane.story_path(:detail)}
+            >
+              identity and recent audit
+            </a>
           </li>
           <li data-review-level="screen">
             <strong>Screens</strong>
-            — <a href={Tasklane.story_path(:users)}>Users</a>, <a href={Tasklane.story_path(:detail)}>user detail</a>, and
-            <a href={Tasklane.story_path(:audit)}>user audit</a>
+            — <a
+              id="tasklane-level-users"
+              data-testid="tasklane-level-users"
+              href={Tasklane.story_path(:users)}
+            >Users</a>, <a
+              id="tasklane-level-detail"
+              data-testid="tasklane-level-detail"
+              href={Tasklane.story_path(:detail)}
+            >user detail</a>, and
+            <a
+              id="tasklane-level-audit"
+              data-testid="tasklane-level-audit"
+              href={Tasklane.story_path(:audit)}
+            >
+              user audit
+            </a>
           </li>
           <li data-review-level="journey">
             <strong>Journey</strong>
@@ -96,11 +140,37 @@ defmodule ExampleWeb.Storybook.SupportInvestigation do
       <section aria-labelledby="tasklane-named-cases-heading">
         <h2 id="tasklane-named-cases-heading">Named cases</h2>
         <ul>
-          <li><a href={Tasklane.story_path(:dave)}>Dave: locked and unconfirmed</a></li>
-          <li><a href={Tasklane.story_path(:frank)}>Frank: deletion scheduled</a></li>
-          <li><a href={Tasklane.story_path(:zoe)}>Zoe: genuinely empty detail panels</a></li>
           <li>
-            <a href={Tasklane.story_path(:no_matches)}>No matches: filtered-empty Users result</a>
+            <a
+              id="tasklane-case-dave"
+              data-testid="tasklane-case-dave"
+              href={Tasklane.story_path(:dave)}
+            >
+              Dave: locked and unconfirmed
+            </a>
+          </li>
+          <li>
+            <a
+              id="tasklane-case-frank"
+              data-testid="tasklane-case-frank"
+              href={Tasklane.story_path(:frank)}
+            >
+              Frank: deletion scheduled
+            </a>
+          </li>
+          <li>
+            <a id="tasklane-case-zoe" data-testid="tasklane-case-zoe" href={Tasklane.story_path(:zoe)}>
+              Zoe: genuinely empty detail panels
+            </a>
+          </li>
+          <li>
+            <a
+              id="tasklane-case-no-matches"
+              data-testid="tasklane-case-no-matches"
+              href={Tasklane.story_path(:no_matches)}
+            >
+              No matches: filtered-empty Users result
+            </a>
           </li>
         </ul>
       </section>
@@ -111,7 +181,12 @@ defmodule ExampleWeb.Storybook.SupportInvestigation do
           Morgan is an Acme organization admin. Her mounted Acme route is scoped to that organization;
           the existing org-admin browser journey verifies the generic denial on global admin routes.
         </p>
-        <a id="tasklane-morgan-scope" href={@preview.scope_contrast.mounted_path} target="_top">
+        <a
+          id="tasklane-morgan-scope"
+          data-testid="tasklane-morgan-scope"
+          href={@preview.scope_contrast.mounted_path}
+          target="_top"
+        >
           Open Morgan's Acme-scoped detail in Tasklane
         </a>
       </section>
@@ -127,4 +202,8 @@ defmodule ExampleWeb.Storybook.SupportInvestigation do
     </main>
     """
   end
+
+  defp role_name(:member), do: "member"
+  defp role_name(:admin), do: "admin"
+  defp role_name(:owner), do: "owner"
 end
