@@ -62,7 +62,7 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 
 - [x] **Phase 269: Review Runtime and Feasibility** - Prove the isolated review launch and a full branded Users preview. (completed 2026-11-21)
 - [x] **Phase 270: Tasklane Support Investigation** - Connect the production specimens and named cases to the mounted investigation. (completed 2026-11-21)
-- [ ] **Phase 271: Focused Verification and Owner Review** - Verify the integrated candidate and open the seeded review at milestone closeout.
+- [x] **Phase 271: Focused Verification and Owner Review** - Verify the integrated candidate and open the seeded review at milestone closeout. (completed 2026-11-21)
 
 ## Phase Details
 
@@ -117,7 +117,7 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 **Plans**: 1
 **UI hint**: yes
 
-- [ ] 271-01-PLAN.md — Verify the integrated candidate and open the seeded owner review.
+- [x] 271-01-PLAN.md — Verify the integrated candidate and open the seeded owner review.
 
 ## Progress
 
@@ -125,4 +125,4 @@ The owner can review one complete Tasklane support investigation in a loopback, 
 |-------|----------------|--------|-----------|
 | 269. Review Runtime and Feasibility | 2/2 | Complete    | 2026-11-21 |
 | 270. Tasklane Support Investigation | 2/2 | Complete    | 2026-11-21 |
-| 271. Focused Verification and Owner Review | 0/1 | Ready to execute | - |
+| 271. Focused Verification and Owner Review | 1/1 | Complete    | 2026-11-21 |

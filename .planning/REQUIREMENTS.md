@@ -22,8 +22,8 @@
 
 ### Verification and review
 
-- [ ] **REVIEW-01**: Focused checks verify fixture relationships, current CSS and browser assets, keyboard and accessibility basics, and the marked environment and behavior boundaries. Existing login, installs and product checks keep their ownership. Closeout identifies the exact integrated candidate and separates local checks from any hosted result.
-- [ ] **REVIEW-02**: A repeatable background launcher leaves the verified seeded catalog running for owner feedback. Open the ordinary experience in the owner's browser at closeout and provide direct links to the journey and high-value alternatives. Capture subsequent feedback by story, case, viewport, theme and source.
+- [x] **REVIEW-01**: Focused checks verify fixture relationships, current CSS and browser assets, keyboard and accessibility basics, and the marked environment and behavior boundaries. Existing login, installs and product checks keep their ownership. Closeout identifies the exact integrated candidate and separates local checks from any hosted result.
+- [x] **REVIEW-02**: A repeatable background launcher leaves the verified seeded catalog running for owner feedback. Open the ordinary experience in the owner's browser at closeout and provide direct links to the journey and high-value alternatives. Capture subsequent feedback by story, case, viewport, theme and source.
 
 ## Future Requirements
 
@@ -49,7 +49,7 @@
 | TASK-01 | Phase 270 | Complete |
 | TASK-02 | Phase 270 | Complete |
 | TASK-03 | Phase 270 | Complete |
-| REVIEW-01 | Phase 271 | Pending |
-| REVIEW-02 | Phase 271 | Pending |
+| REVIEW-01 | Phase 271 | Complete |
+| REVIEW-02 | Phase 271 | Complete |
 
 Previous v1.51 records remain in the [closeout requirements](milestones/v1.51-REQUIREMENTS.md). The exact former live requirements file is retained in commit `6fa1c22b9` at `.planning/REQUIREMENTS.md`.
