@@ -38,27 +38,57 @@ async function expectReviewRedirect(
 test('review tracer: render the Users catalog and open the mounted route', async ({ page }) => {
   const storybookAssets: Promise<StorybookAsset>[] = [];
   const storybookAssetPaths = new Set<string>();
+  const storybookAssetStatuses: Array<{ path: string; status: number }> = [];
 
   page.on('response', (response) => {
     const url = new URL(response.url());
     if (!url.pathname.startsWith('/admin/storybook/assets/')) return;
     storybookAssetPaths.add(url.pathname);
+    const status = response.status();
+    storybookAssetStatuses.push({ path: url.pathname, status });
+
+    // Cached (304) and failed/redirect responses have no readable body.
+    if (status !== 200) return;
 
     storybookAssets.push(
       (async () => {
-        const body = await response.body();
+        const body = await response.body().catch(() => Buffer.alloc(0));
         return {
           path: url.pathname,
           contentType: (await response.headerValue('content-type')) ?? '',
           bytes: body.byteLength,
-          status: response.status(),
+          status,
         };
       })(),
     );
   });
 
+  await page.setViewportSize({ width: 1280, height: 900 });
   await loginDemoAdmin(page);
-  await page.goto('/admin/storybook/users');
+  await page.goto('/admin/storybook/support_investigation');
+  await waitForLiveViewReady(page);
+
+  await expect(page.getByRole('heading', { name: 'Tasklane support investigation', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ordinary case: Alice in Acme', exact: true })).toBeVisible();
+  const auditOrder = page.getByTestId('tasklane-seeded-audit-order');
+  await expect(auditOrder.locator('li')).toHaveText([
+    'admin.impersonation.stop',
+    'admin.impersonation.start',
+    'auth.login.success',
+  ]);
+
+  const aliceQuery = '/admin/users?q=alice%40demo.tasklane.test';
+  const mountedUsersLink = page.getByRole('link', { name: "Open Alice's filtered Users result in Tasklane", exact: true });
+  await expect(mountedUsersLink).toHaveAttribute('href', aliceQuery);
+  await expect(page.getByRole('link', { name: "Open Alice's real user detail", exact: true })).toHaveAttribute(
+    'href',
+    /\/admin\/users\/[0-9a-f-]+\?return_to=/,
+  );
+  await expect(page.getByRole('link', { name: "Open Alice's real audit with the same return search", exact: true })).toHaveAttribute(
+    'href',
+    /\/admin\/users\/[0-9a-f-]+\/audit\?return_to=/,
+  );
+  await page.getByRole('link', { name: 'Review Alice in the production Users preview', exact: true }).click();
   await waitForLiveViewReady(page);
 
   const story = page.frameLocator('iframe[src^="/admin/storybook/iframe/users"]');
@@ -72,54 +102,41 @@ test('review tracer: render the Users catalog and open the mounted route', async
   const results = story.getByTestId('admin-users-mobile-results');
   await expect(results).toBeVisible();
   const cards = results.getByRole('article');
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(1);
 
-  const fixtureIds = await cards.locator('code.sg-code').allTextContents();
-  expect(fixtureIds).toEqual([
-    '00000000-0000-4000-8000-000000000002',
-    '00000000-0000-4000-8000-000000000003',
-    '00000000-0000-4000-8000-000000000004',
-    '00000000-0000-4000-8000-000000000005',
-  ]);
-  expect(new Set(fixtureIds).size).toBe(fixtureIds.length);
-
-  await expect(cards.nth(0)).toContainText('active.user@demo.tasklane.test');
-  await expect(cards.nth(0)).toContainText('Tasklane Demo Org');
-  await expect(cards.nth(0)).toContainText('Active');
-  await expect(cards.nth(1)).toContainText('unconfirmed.user@demo.tasklane.test');
-  await expect(cards.nth(1)).toContainText('Unconfirmed');
-  await expect(cards.nth(2)).toContainText('locked.user@demo.tasklane.test');
-  await expect(cards.nth(2)).toContainText('Locked');
-  await expect(cards.nth(2)).toContainText('No MFA');
-  await expect(cards.nth(3)).toContainText('deletion.user@demo.tasklane.test');
-  await expect(cards.nth(3)).toContainText('Deletion scheduled');
+  const aliceCard = cards.first();
+  await expect(aliceCard).toContainText('alice@demo.tasklane.test');
+  await expect(aliceCard).toContainText('Acme Corp');
+  await expect(aliceCard).toContainText('Active');
+  const previewId = (await aliceCard.locator('code.sg-code').textContent())?.trim();
+  expect(previewId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(previewId).not.toBe('00000000-0000-4000-8000-000000000002');
 
   await story.getByRole('button', { name: 'More filters', exact: true }).click();
   await expect(story.getByLabel('Organization', { exact: true })).toBeVisible();
   await expect(story.locator('select[name="provider"]')).toBeVisible();
 
-  const openUsers = story.getByRole('link', { name: 'Open Users in Tasklane', exact: true });
-  await expect(openUsers).toHaveAttribute('href', '/admin/users');
+  const openUsers = story.getByRole('link', { name: 'Open Alice in Tasklane', exact: true });
+  await expect(openUsers).toHaveAttribute('href', aliceQuery);
   await expect(openUsers).toHaveAttribute('target', '_top');
   await openUsers.click();
-  await expect(page).toHaveURL(/\/admin\/users$/);
+  await expect(page).toHaveURL(/\/admin\/users\?q=alice%40demo\.tasklane\.test$/);
   await waitForLiveViewReady(page);
 
-  await page.getByLabel('Search', { exact: true }).fill('morgan@demo.tasklane.test');
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/users\?q=morgan%40demo\.tasklane\.test/);
   const mountedResults = page.getByTestId('admin-users-desktop-results');
-  const mountedMorgan = mountedResults.getByText('morgan@demo.tasklane.test', { exact: true });
-  await expect(mountedMorgan).toBeVisible();
-  const mountedRow = mountedMorgan.locator('xpath=ancestor::tr');
+  const mountedAlice = mountedResults.getByText('alice@demo.tasklane.test', { exact: true });
+  await expect(mountedAlice).toBeVisible();
+  const mountedRow = mountedAlice.locator('xpath=ancestor::tr');
   const mountedId = await mountedRow.locator('code.sg-code').textContent();
-  expect(mountedId).toBeTruthy();
-  expect(fixtureIds).not.toContain(mountedId);
+  expect(mountedId?.trim()).toBe(previewId);
   await expect(mountedRow).toContainText('Active');
 
   const assets = await Promise.all(storybookAssets);
   expect(assets.length).toBeGreaterThan(0);
   expect(assets.every((asset) => asset.status === 200)).toBe(true);
+  expect(storybookAssetStatuses.filter(({ status }) => status !== 304)).toEqual(
+    storybookAssetStatuses.filter(({ status }) => status === 200),
+  );
   const cssBytes = assets
     .filter((asset) => asset.contentType.toLowerCase().includes('text/css'))
     .reduce((total, asset) => total + asset.bytes, 0);
@@ -170,8 +187,8 @@ test('review fidelity: preserve native shell and prove the production Users ifra
   await expect(story.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
   await expect(story.getByRole('textbox', { name: 'Search', exact: true })).toBeVisible();
   await expect(story.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
-  await expect(story.getByRole('link', { name: 'Open Users in Tasklane', exact: true })).toBeVisible();
-  await expect(story.getByRole('link', { name: 'Open user', exact: true })).toHaveCount(4);
+  await expect(story.getByRole('link', { name: 'Open Alice in Tasklane', exact: true })).toBeVisible();
+  await expect(story.getByRole('link', { name: 'Open user', exact: true })).toHaveCount(1);
   await expect(
     story.getByTestId('admin-users-mobile-results').locator('.sg-status-mark[data-status="active"]'),
   ).toBeVisible();
@@ -268,7 +285,9 @@ test('review fidelity: preserve native shell and prove the production Users ifra
   await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Search', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
-  await expect(page.getByTestId('storybook-open-users')).toHaveAttribute('target', '_top');
+  const openUsersLink = page.getByTestId('storybook-open-users');
+  await expect(openUsersLink).toHaveAttribute('target', '_top');
+  await expect(openUsersLink).toHaveAttribute('href', '/admin/users?q=alice%40demo.tasklane.test');
 
   const axe = await new AxeBuilder({ page }).include('.sg-admin-shell').analyze();
   expect(axe.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
@@ -322,7 +341,7 @@ test('review fidelity: preserve native shell and prove the production Users ifra
   expect(searchSeen).toBe(true);
   expect(focusEvidence.openUsersFocused).toBe(true);
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/admin\/users$/);
+  await expect(page).toHaveURL(/\/admin\/users\?q=alice%40demo\.tasklane\.test$/);
   await waitForLiveViewReady(page);
 
   const widths = [
@@ -346,9 +365,11 @@ test('review fidelity: preserve native shell and prove the production Users ifra
     }
 
     if (width === 390) {
-      const email = cards.getByTitle('active.user@demo.tasklane.test', { exact: true });
-      await expect(email).toHaveAttribute('title', 'active.user@demo.tasklane.test');
-      await expect(cards.locator('code.sg-code').first()).toContainText('00000000-0000-4000-8000-000000000002');
+      const email = cards.getByTitle('alice@demo.tasklane.test', { exact: true });
+      await expect(email).toHaveAttribute('title', 'alice@demo.tasklane.test');
+      const aliceId = (await cards.locator('code.sg-code').first().textContent())?.trim();
+      expect(aliceId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(aliceId).not.toBe('00000000-0000-4000-8000-000000000002');
       const dimensions = await page.evaluate(() => ({
         clientWidth: document.documentElement.clientWidth,
         scrollWidth: document.documentElement.scrollWidth,
