@@ -14,7 +14,6 @@ progress:
   total_plans: 5
   completed_plans: 5
   percent: 100
-current_phase: 271
 ---
 
 # Project State
@@ -24,7 +23,7 @@ current_phase: 271
 See: .planning/PROJECT.md (updated 2026-11-21)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 271 — Focused Verification and Owner Review
+**Current focus:** v1.52 completed locally and the signed-in Tasklane review was opened
 
 ## Current Position
 
@@ -317,7 +316,6 @@ Resume file: None
 - [Phase 262]: Locked catalog personas provide five failed attempts and a lock timestamp 600 seconds before the pinned policy time.
 - [Phase 262]: Locked status regression checks bind the mark to the persona's desktop row and mobile card.
 
-## Operator Next Steps
+## Operator Review
 
-
-- Start the next milestone with $gsd-new-milestone
+The review was opened at v1.52 closeout. [Tasklane support investigation](http://127.0.0.1:4389/admin/storybook/support_investigation) · [Milestone audit](milestones/v1.52-MILESTONE-AUDIT.md) · [Rolling roadmap](MILESTONE-ARC.md#rolling-roadmap)

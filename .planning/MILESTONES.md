@@ -2,6 +2,8 @@
 
 ## v1.52 Operator Storybook (Shipped: 2026-11-21)
 
+Completed and audited locally. [Milestone audit](milestones/v1.52-MILESTONE-AUDIT.md)
+
 **Phases completed:** 3 phases, 5 plans, 8 tasks
 
 **Key accomplishments:**

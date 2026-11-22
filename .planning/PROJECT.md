@@ -12,19 +12,13 @@ Authentication that works out of the box with great DX on the happy path and rou
 
 Shift verification left: automate phase acceptance criteria with deterministic tests and durable CI evidence wherever practical. Keep human verification for genuinely irreducible judgment or manual actions. See [VERIFICATION-POLICY.md](VERIFICATION-POLICY.md).
 
-## Current Milestone: v1.52 Operator Storybook
+## Latest Closed Milestone: v1.52 Operator Storybook
 
-**Goal:** Open a dev-only Phoenix Storybook where the owner can review a complete Tasklane support investigation through Sigra's production UI.
+Completed and audited locally on 2026-11-21. The example-only Phoenix Storybook uses Sigra’s production renderers and brand. Its Tasklane investigation covers the Users search, account detail, audit history, and return to the same search, with separate error and boundary cases. Mounted checks exercise the operator’s access and the denied result.
 
-**Target features:**
+The signed-in review was opened in Chrome at closeout. Feedback can inform the next catalog expansion. Generated Auth Proof is the next proposed milestone. [Storybook](http://127.0.0.1:4389/admin/storybook/support_investigation) · [Approved scope](research/2026-11-21-v1.52-operator-storybook-proposal.md) · [Requirements](milestones/v1.52-REQUIREMENTS.md) · [Roadmap archive](milestones/v1.52-ROADMAP.md) · [Audit](milestones/v1.52-MILESTONE-AUDIT.md)
 
-- Prove the example-only runtime, admin access boundary, and full branded Users preview before expanding the catalog.
-- Connect a realistic search, account detail and audit journey to its controls, screen areas and named cases. Verify the actual return path and permissions in the mounted host.
-- Leave the verified catalog running and open it in the owner's browser at milestone closeout. Carry feedback into the next catalog scope.
-
-See the [approved scope](research/2026-11-21-v1.52-operator-storybook-proposal.md) and [requirements](REQUIREMENTS.md).
-
-## Latest Closed Milestone: v1.51 BRAND-IDENTITY-ADOPTION
+## Historical Milestone: v1.51 BRAND-IDENTITY-ADOPTION
 
 **Closed:** 2026-11-21 as an internal planning closeout (`override_closeout`), not a product release. No PR was merged, package was published, or Git tag created. The milestone audit remains `tech_debt`: all 53 requirements, 10 phase verifications, 17 integration links, and 7 end-to-end flows pass, while three current TODOs were acknowledged and exact reset/magic-link timing remains unproved. See `.planning/milestones/v1.51-MILESTONE-AUDIT.md` and `.planning/MILESTONES.md`.
 
@@ -787,11 +781,11 @@ Sigra is a Phoenix 1.8+ authentication platform spanning the v1.0 auth stack, v1
 
 The milestone audit remains `tech_debt` because three project TODOs and nine historical phase-deferred notes remain acknowledged; the requirements themselves are satisfied. See `.planning/milestones/v1.51-REQUIREMENTS.md`, `.planning/milestones/v1.51-ROADMAP.md`, and `.planning/milestones/v1.51-MILESTONE-AUDIT.md`.
 
-### Active
+### Validated — v1.52 Operator Storybook
 
-- **STORY-01–03:** Example-only review runtime, access isolation and production styling.
-- **TASK-01–03:** Tasklane investigation, consistent cases and mounted behavior.
-- **REVIEW-01–02:** Focused evidence and owner Storybook review.
+- ✓ **STORY-01–03:** Example-only review runtime, access isolation and production styling.
+- ✓ **TASK-01–03:** Tasklane investigation, consistent cases and mounted behavior.
+- ✓ **REVIEW-01–02:** Focused evidence and owner Storybook review.
 
 ### Validated — v1.50 partial closeout
 
@@ -1438,4 +1432,4 @@ This document evolves at phase transitions and milestone boundaries.
 *Last updated: 2026-11-16 after Phase 261 — verified on the corrected PR #382 head; awaiting owner approval to merge before Phase 262 execution.*
 
 ---
-*Last updated: 2026-11-21 when v1.52 Operator Storybook entered OpenGSD planning.*
+*Last updated after the local v1.52 Operator Storybook closeout.*
