@@ -30,7 +30,7 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 
 ## Phases
 
-- [ ] **Phase 272: Generated Auth Inventory and Sign-In** - Reconcile the current install surface and verify sign-in with passkeys off and on.
+- [x] **Phase 272: Generated Auth Inventory and Sign-In** - Reconcile the current install surface and verify sign-in with passkeys off and on. (completed 2026-11-22)
 - [ ] **Phase 273: Registration, Reactivation, and Reset Requests** - Verify how visitors create or recover an account and respond to rejection.
 - [ ] **Phase 274: Confirmation, Reset Completion, and Invitations** - Verify host-issued token journeys and their recovery paths.
 - [ ] **Phase 275: Signed-In Security and Browser Evidence** - Verify account security controls and close accessibility and CI evidence across the new generated-host journeys.
@@ -49,7 +49,7 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 3. On a passkey-enabled install, a visitor can identify and try the primary action before entering credentials and reach the configured alternate sign-in methods from the untouched screen with pointer or keyboard. A cancelled or unavailable passkey attempt leaves a usable sign-in choice.
 4. In both compositions, visible sign-in labels identify the right controls, and the IDs stay unique when alternate methods are revealed or dismissed.
 
-**Plans**: 3/3 plans executed
+**Plans**: 3/3 plans complete
 - [x] 272-01-PLAN.md
 - [x] 272-02-PLAN.md
 - [x] 272-03-PLAN.md
@@ -66,7 +66,15 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 2. A returning user in the deletion grace period can see the scheduled outcome and choose to keep the account or sign out. Keeping the account restores access with clear feedback, and a rejected action explains the next available step.
 3. A visitor can find the reset request from sign-in, recover from invalid input, and see actionable next-step feedback after submitting. The response preserves the host's generic account-discovery behavior.
 
-**Plans**: TBD
+**Plans**: 3 plans
+**Wave 1**
+- [ ] 273-01-PLAN.md — Prove registration and establish the generated public auth browser runner.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 273-02-PLAN.md — Prove reset requests with the generated host and local durable delivery.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 273-03-PLAN.md — Prove reactivation and record the final browser matrix.
 **UI hint**: yes
 
 ### Phase 274: Confirmation, Reset Completion, and Invitations
@@ -110,8 +118,8 @@ Out of scope are broad auth restyling, localization, unrelated email-client rend
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 272. Generated Auth Inventory and Sign-In | 3/3 | In Progress | - |
-| 273. Registration, Reactivation, and Reset Requests | 0/TBD | Not started | - |
+| 272. Generated Auth Inventory and Sign-In | 3/3 | Complete    | 2026-11-22 |
+| 273. Registration, Reactivation, and Reset Requests | 0/3 | Planned | - |
 | 274. Confirmation, Reset Completion, and Invitations | 0/TBD | Not started | - |
 | 275. Signed-In Security and Browser Evidence | 0/TBD | Not started | - |
 
