@@ -129,6 +129,11 @@ run_mode() (
   run_id="$(basename "${run_root}" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
   local app_name="sigra_public_auth"
   local app_dir="${run_root}/${app_name}"
+  local fixture_email="reset-${run_id}@example.test"
+  local fixture_password="CorrectHorseBatteryStaple123!"
+  local recovery_ready_file="${run_root}/recovery-ready"
+  local recovery_enabled=false
+  local recovery_log="${run_root}/recovery.log"
   local db_name="sigra_pa_${run_id}"
   local port
   port="$(find_free_port)"
@@ -147,6 +152,17 @@ run_mode() (
   local -a install_flags=()
   local -a grep_args=()
   local run_status=0
+
+  export SIGRA_GENERATED_AUTH_RUN_ID="${run_id}"
+  export SIGRA_GENERATED_AUTH_DB="${db_name}"
+  export SIGRA_GENERATED_AUTH_EMAIL="${fixture_email}"
+  export SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}"
+  export SIGRA_GENERATED_AUTH_RUN_ROOT="${run_root}"
+  export SIGRA_GENERATED_AUTH_READY_FILE="${recovery_ready_file}"
+
+  if [[ -z "${journey}" || "${journey}" == "reset" ]]; then
+    recovery_enabled=true
+  fi
 
   export npm_config_cache
   if [[ "${core}" == "controller" ]]; then install_flags+=(--no-live); fi
@@ -203,9 +219,21 @@ run_mode() (
     '
     mix deps.get
     MIX_ENV=dev mix sigra.install Accounts User users --yes "${install_flags[@]}" | tee "${install_log}"
+    elixir -e '
+      [template_path, app_name] = System.argv()
+      app_module = Macro.camelize(app_name)
+      rendered = EEx.eval_file(template_path, app_module: app_module)
+      File.write!("lib/#{app_name}/generated_recovery_dispatcher.ex", rendered)
+    ' "${SIGRA_REPO}/scripts/ci/generated-recovery-dispatcher.ex.eex" "${app_name}"
     export SIGRA_PUBLIC_AUTH_DB="${db_name}"
     export SIGRA_PUBLIC_AUTH_PORT="${port}"
     export SIGRA_PUBLIC_AUTH_PASSKEYS="${passkeys}"
+    export SIGRA_GENERATED_AUTH_RUN_ID="${run_id}"
+    if [[ "${recovery_enabled}" == "true" ]]; then
+      export SIGRA_GENERATED_AUTH_RECOVERY="enabled"
+    else
+      export SIGRA_GENERATED_AUTH_RECOVERY="disabled"
+    fi
     elixir -e '
       path = "config/dev.exs"
       content = File.read!(path)
@@ -223,6 +251,16 @@ run_mode() (
       content =
         if System.fetch_env!("SIGRA_PUBLIC_AUTH_PASSKEYS") == "on" do
           content <> "\nconfig :sigra_public_auth, :passkey_primary_enabled, true\n"
+        else
+          content
+        end
+      content =
+        if System.fetch_env!("SIGRA_GENERATED_AUTH_RECOVERY") == "enabled" do
+          run_id = System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ID")
+          host_id = "generated-#{run_id}"
+          recovery = "\nconfig :sigra_public_auth, :sigra_recovery,\n  host_id: #{inspect(host_id)},\n  dispatcher: SigraPublicAuth.GeneratedRecoveryDispatcher,\n  dispatch_opts: []\n"
+          endpoint = "config :sigra_public_auth, SigraPublicAuthWeb.Endpoint, server: true\n"
+          content <> recovery <> endpoint
         else
           content
         end
@@ -261,12 +299,29 @@ run_mode() (
   echo "==> generated-public-auth: creating and migrating run-owned database"
   (cd "${app_dir}" && MIX_ENV=dev mix ecto.create && MIX_ENV=dev mix ecto.migrate)
 
-  echo "==> generated-public-auth: starting fresh host"
-  (cd "${app_dir}" && PHX_SERVER=true MIX_ENV=dev PORT="${port}" mix phx.server) >"${server_log}" 2>&1 &
-  server_pid=$!
+  local active_host_log="${server_log}"
+  if [[ "${recovery_enabled}" == "true" ]]; then
+    echo "==> generated-public-auth: starting disposable host with local recovery fixture"
+    active_host_log="${recovery_log}"
+    (cd "${app_dir}" && MIX_ENV=dev PORT="${port}" mix run --no-halt "${SIGRA_REPO}/scripts/ci/generated-public-auth-recovery.exs") >"${recovery_log}" 2>&1 &
+    server_pid=$!
+  else
+    echo "==> generated-public-auth: starting fresh host"
+    (cd "${app_dir}" && PHX_SERVER=true MIX_ENV=dev PORT="${port}" mix phx.server) >"${server_log}" 2>&1 &
+    server_pid=$!
+  fi
   local deadline=$((SECONDS + 60))
   local ready=false
   while ((SECONDS < deadline)); do
+    if [[ "${recovery_enabled}" == "true" && ! -f "${recovery_ready_file}" ]]; then
+      if ! kill -0 "${server_pid}" 2>/dev/null; then
+        echo "FAIL: generated recovery fixture exited before initialization" >&2
+        tail -n 80 "${active_host_log}" >&2 || true
+        return 1
+      fi
+      sleep 1
+      continue
+    fi
     if curl --connect-timeout 1 --max-time 2 -fsS "${base_url}/users/log_in" -o "${run_root}/sign-in.html" \
       && rg -q 'Create an account' "${run_root}/sign-in.html"; then
       ready=true
@@ -274,14 +329,14 @@ run_mode() (
     fi
     if ! kill -0 "${server_pid}" 2>/dev/null; then
       echo "FAIL: generated host exited before its sign-in surface was ready" >&2
-      tail -n 80 "${server_log}" >&2 || true
+      tail -n 80 "${active_host_log}" >&2 || true
       return 1
     fi
     sleep 1
   done
   if [[ "${ready}" != "true" ]]; then
     echo "FAIL: generated sign-in surface did not become ready within 60 seconds" >&2
-    tail -n 80 "${server_log}" >&2 || true
+    tail -n 80 "${active_host_log}" >&2 || true
     return 1
   fi
   echo "==> generated-public-auth: actual generated sign-in surface is ready at ${base_url}/users/log_in"
@@ -294,6 +349,8 @@ run_mode() (
     SIGRA_EXAMPLE_URL="${base_url}" \
     SIGRA_GENERATED_AUTH_CORE_MODE="${core}" \
     SIGRA_GENERATED_AUTH_PASSKEYS="${passkeys}" \
+    SIGRA_GENERATED_AUTH_EMAIL="${fixture_email}" \
+    SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}" \
     SIGRA_GENERATED_AUTH_RUN_ID="${run_id}" \
     SIGRA_GENERATED_AUTH_JOURNEY="${journey}" \
     PLAYWRIGHT_JUNIT_OUTPUT_FILE="${junit_output}" \
@@ -312,7 +369,7 @@ run_mode() (
   if [[ "${run_status}" -ne 0 ]]; then
     echo "FAIL: browser selection core=${core}, passkeys=${passkeys} exited ${run_status}" >&2
     tail -n 100 "${browser_log}" >&2 || true
-    tail -n 100 "${server_log}" >&2 || true
+    tail -n 100 "${active_host_log}" >&2 || true
     return "${run_status}"
   fi
   echo "==> generated-public-auth: PASS; junit=${junit_output}; html=${html_output}; results=${test_output}"

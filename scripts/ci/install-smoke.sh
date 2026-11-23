@@ -205,6 +205,13 @@ APP="$(basename "$(pwd)")"
 WEB_LIB="lib/${APP}_web"
 CTX="lib/${APP}/accounts"
 
+elixir -e '
+  [template_path, app_name] = System.argv()
+  app_module = Macro.camelize(app_name)
+  rendered = EEx.eval_file(template_path, app_module: app_module)
+  File.write!("lib/#{app_name}/generated_recovery_dispatcher.ex", rendered)
+' "${SIGRA_REPO}/scripts/ci/generated-recovery-dispatcher.ex.eex" "${APP}"
+
 oauth_paths=(
   "${CTX}/user_identity.ex"
   "${WEB_LIB}/controllers/oauth_controller.ex"
