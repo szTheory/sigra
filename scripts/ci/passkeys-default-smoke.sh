@@ -38,11 +38,15 @@ esac
 
 if [[ "${BROWSER_MODE}" == "true" ]]; then
   TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/sigra-passkeys-default.XXXXXX")"
+  RUN_ROOT="${TMP_ROOT}"
   RUN_ID="$(basename "${TMP_ROOT}" | tr -cd '[:alnum:]')"
   DB_NAME="sigra_passkeys_${RUN_ID}"
   DB_CONFIGURED=false
 else
   TMP_ROOT="${TMP_ROOT:-/tmp/sigra-passkeys-default}"
+  mkdir -p -- "${TMP_ROOT}"
+  TMP_ROOT="$(cd -- "${TMP_ROOT}" && pwd -P)"
+  RUN_ROOT="$(mktemp -d "${TMP_ROOT%/}/run.XXXXXX")"
 fi
 if [[ "${BROWSER_MODE}" == "true" ]]; then
   npm_config_cache="${TMP_ROOT}/.npm"
@@ -50,13 +54,13 @@ if [[ "${BROWSER_MODE}" == "true" ]]; then
 fi
 
 APP_NAME="sigra_passkeys_default"
-APP_DIR="${TMP_ROOT}/${APP_NAME}"
+APP_DIR="${RUN_ROOT}/${APP_NAME}"
 PLAYWRIGHT_DIR="${SIGRA_REPO}/test/example/priv/playwright"
 PLAYWRIGHT_BIN="${PLAYWRIGHT_DIR}/node_modules/.bin/playwright"
 PORT=""
 SERVER_PID=""
-SERVER_LOG="${TMP_ROOT}/${APP_NAME}-server.log"
-PLAYWRIGHT_LOG="${TMP_ROOT}/playwright.log"
+SERVER_LOG="${RUN_ROOT}/${APP_NAME}-server.log"
+PLAYWRIGHT_LOG="${RUN_ROOT}/playwright.log"
 
 export PGUSER="${PGUSER:-postgres}"
 export PGPASSWORD="${PGPASSWORD:-postgres}"
@@ -133,7 +137,7 @@ cleanup_browser_run() {
     (cd "${APP_DIR}" && MIX_ENV=dev mix ecto.drop) >/dev/null 2>&1 || true
   fi
 
-  rm -rf -- "${TMP_ROOT}"
+  rm -rf -- "${RUN_ROOT}"
   return "${exit_code}"
 }
 
@@ -199,12 +203,11 @@ patch_mix_exs() {
 run_smoke() {
   local label="${APP_NAME}"
   local app_dir="${APP_DIR}"
-  local install_log="${TMP_ROOT}/${label}-install.log"
+  local install_log="${RUN_ROOT}/${label}-install.log"
 
   echo "==> passkeys-default: preparing ${label}"
 
-  mkdir -p "${TMP_ROOT}"
-  cd "${TMP_ROOT}"
+  cd "${RUN_ROOT}"
 
   mix phx.new "${label}" \
     --no-install \
@@ -212,7 +215,7 @@ run_smoke() {
     --database postgres
 
   cd "${app_dir}"
-  export HEX_HOME="${TMP_ROOT}/.hex"
+  export HEX_HOME="${RUN_ROOT}/.hex"
 
   echo "==> passkeys-default: patching mix.exs with local Sigra path dep"
   patch_mix_exs
@@ -320,9 +323,6 @@ if [[ "${BROWSER_MODE}" == "true" ]]; then
     echo "FAIL: installed Playwright binary is required at ${PLAYWRIGHT_BIN}" >&2
     exit 1
   fi
-else
-  mkdir -p -- "${TMP_ROOT}"
-  rm -rf -- "${APP_DIR}"
 fi
 
 run_smoke
