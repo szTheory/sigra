@@ -1,0 +1,500 @@
+{
+  "schema_version": 1,
+  "phase": "273-registration-reactivation-and-reset-requests",
+  "plan": "03",
+  "requirement": "AUTHUI-06",
+  "inventory_baseline": {
+    "inventory": ".planning/phases/272-generated-auth-inventory-and-sign-in/272-AUTH-INVENTORY.md",
+    "evidence": ".planning/phases/272-generated-auth-inventory-and-sign-in/272-AUTH-EVIDENCE.json",
+    "basis": "This receipt adds current public registration, reset-request, and reactivation behavior while preserving Phase 272 browser/source/example evidence distinctions."
+  },
+  "source": {
+    "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
+    "working_tree": "dirty",
+    "fingerprint_sha256": "da757365469166739dcdf452968c4af09861656c292ddf8e138553c8746ef9fc",
+    "fingerprint_scope": [
+      "lib/sigra/auth.ex",
+      "lib/sigra/install/features/core.ex",
+      "priv/templates/sigra.install/core/login_html.ex",
+      "priv/templates/sigra.install/core/reactivation_live.ex",
+      "priv/templates/sigra.install/core/registration_html.ex",
+      "priv/templates/sigra.install/core/registration_live.ex",
+      "priv/templates/sigra.install/core/settings_live.ex",
+      "priv/templates/sigra.install/core/sigra_auth.css",
+      "priv/templates/sigra.install/core/sigra_auth_components.ex",
+      "scripts/ci/generated-public-auth-reactivation-seed.exs",
+      "scripts/ci/generated-public-auth-smoke.sh",
+      "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/components/sigra_auth_components.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/session_html.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/reactivation_live.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/registration_live.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/settings_live.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex",
+      "test/fixtures/install_golden/tree/priv/static/assets/sigra_auth.css",
+      "test/sigra/install/auth_ui_contract_test.exs",
+      "test/sigra/install/features/core_test.exs"
+    ],
+    "fingerprint_note": "SHA-256 over sorted repository-relative path NUL current working-tree bytes NUL records; unrelated admin/Storybook edits are outside this scope."
+  },
+  "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts",
+  "evidence_classes": [
+    "generated_host_browser",
+    "source_contract"
+  ],
+  "evidence": [
+    {
+      "id": "GH-PUBLIC-AUTH-LIVE-PASSKEYS-OFF--27303",
+      "type": "generated_host_browser",
+      "producer": "273-03",
+      "source": {
+        "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
+        "working_tree": "dirty",
+        "fingerprint_sha256": "785b764979d33d581f483d0fa765c9e8e0b4f76713f657b80b907924588ccbef",
+        "fingerprint_scope": [
+          "lib/sigra/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "priv/templates/sigra.install/core/login_html.ex",
+          "priv/templates/sigra.install/core/reactivation_live.ex",
+          "priv/templates/sigra.install/core/registration_html.ex",
+          "priv/templates/sigra.install/core/registration_live.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/sigra_auth.css",
+          "priv/templates/sigra.install/core/sigra_auth_components.ex",
+          "scripts/ci/generated-public-auth-reactivation-seed.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/components/sigra_auth_components.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/session_html.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/reactivation_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/registration_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/settings_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex",
+          "test/fixtures/install_golden/tree/priv/static/assets/sigra_auth.css",
+          "test/sigra/install/auth_ui_contract_test.exs",
+          "test/sigra/install/features/core_test.exs"
+        ],
+        "fingerprint_note": "SHA-256 over sorted repository-relative path NUL current working-tree bytes NUL records; unrelated admin/Storybook edits are outside this scope."
+      },
+      "proof_location": "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+      "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts",
+      "selection": "generated-public-auth-chromium / tests/generated-public-auth.spec.ts / --grep @registration|@reset|@reactivation",
+      "install_invocation": "MIX_ENV=dev mix sigra.install Accounts User users --yes --no-passkeys",
+      "configuration": {
+        "core": "live",
+        "passkeys": "off"
+      },
+      "fixture": {
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthliveoffs8l3oi",
+        "database": "sigra_pa_sigrapublicauthliveoffs8l3oi",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic fixture accounts; no secrets or token payloads are included.",
+        "cleanup": "Run-owned database and temporary host root removed after the matrix case; recorded port is closed."
+      },
+      "claim": "Every applicable public registration and password-reset request scenario passes; the LiveView host additionally proves account reactivation, sign-out, and active-account guidance.",
+      "result": {
+        "status": "pass",
+        "exit_code": 0,
+        "passed_cases": 5,
+        "failed_cases": 0,
+        "skipped_cases": 0,
+        "scenarios": [
+          {
+            "name": "@registration first-time visitor recovers from a rejected submission and receives confirmation instructions",
+            "status": "pass",
+            "duration_seconds": 1.236
+          },
+          {
+            "name": "@reset visitor recovers from invalid email and receives equivalent local-delivery acknowledgement",
+            "status": "pass",
+            "duration_seconds": 1.168
+          },
+          {
+            "name": "@reactivation returning account can keep its account from the scheduled notice",
+            "status": "pass",
+            "duration_seconds": 0.801
+          },
+          {
+            "name": "@reactivation keyboard sign-out ends the session without cancelling the schedule",
+            "status": "pass",
+            "duration_seconds": 0.887
+          },
+          {
+            "name": "@reactivation active account recovery and deletion revoke the current settings session",
+            "status": "pass",
+            "duration_seconds": 1.192
+          }
+        ]
+      },
+      "report": {
+        "format": "junit",
+        "path": "test/example/priv/playwright/playwright-report/generated-public-auth-live-off-sigrapublicauthliveoffs8l3oi.xml",
+        "timestamp": "2026-11-23T20:31:41.776Z",
+        "tests": 5,
+        "failures": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "timings_seconds": {
+        "dependency_fetch_seconds": null,
+        "dependency_compile_and_install_seconds": null,
+        "generated_compile_seconds": null,
+        "assets_seconds": null,
+        "migrate_seconds": null,
+        "seed_seconds": null,
+        "host_ready_seconds": null,
+        "browser_seconds": 5.604773
+      },
+      "compile_warnings": {
+        "count": 0,
+        "classification": "LiveView generated host compiled with warnings treated as errors."
+      },
+      "timing_note": "Browser duration is taken from JUnit; the smoke command streamed stage timings but does not persist a machine-readable timing receipt."
+    },
+    {
+      "id": "GH-PUBLIC-AUTH-LIVE-PASSKEYS-ON--27303",
+      "type": "generated_host_browser",
+      "producer": "273-03",
+      "source": {
+        "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
+        "working_tree": "dirty",
+        "fingerprint_sha256": "785b764979d33d581f483d0fa765c9e8e0b4f76713f657b80b907924588ccbef",
+        "fingerprint_scope": [
+          "lib/sigra/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "priv/templates/sigra.install/core/login_html.ex",
+          "priv/templates/sigra.install/core/reactivation_live.ex",
+          "priv/templates/sigra.install/core/registration_html.ex",
+          "priv/templates/sigra.install/core/registration_live.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/sigra_auth.css",
+          "priv/templates/sigra.install/core/sigra_auth_components.ex",
+          "scripts/ci/generated-public-auth-reactivation-seed.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/components/sigra_auth_components.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/session_html.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/reactivation_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/registration_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/settings_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex",
+          "test/fixtures/install_golden/tree/priv/static/assets/sigra_auth.css",
+          "test/sigra/install/auth_ui_contract_test.exs",
+          "test/sigra/install/features/core_test.exs"
+        ],
+        "fingerprint_note": "SHA-256 over sorted repository-relative path NUL current working-tree bytes NUL records; unrelated admin/Storybook edits are outside this scope."
+      },
+      "proof_location": "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+      "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts",
+      "selection": "generated-public-auth-chromium / tests/generated-public-auth.spec.ts / --grep @registration|@reset|@reactivation",
+      "install_invocation": "MIX_ENV=dev mix sigra.install Accounts User users --yes",
+      "configuration": {
+        "core": "live",
+        "passkeys": "on"
+      },
+      "fixture": {
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthliveonx4sj2v",
+        "database": "sigra_pa_sigrapublicauthliveonx4sj2v",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic fixture accounts; no secrets or token payloads are included.",
+        "cleanup": "Run-owned database and temporary host root removed after the matrix case; recorded port is closed."
+      },
+      "claim": "Every applicable public registration and password-reset request scenario passes; the LiveView host additionally proves account reactivation, sign-out, and active-account guidance.",
+      "result": {
+        "status": "pass",
+        "exit_code": 0,
+        "passed_cases": 5,
+        "failed_cases": 0,
+        "skipped_cases": 0,
+        "scenarios": [
+          {
+            "name": "@registration first-time visitor recovers from a rejected submission and receives confirmation instructions",
+            "status": "pass",
+            "duration_seconds": 1.244
+          },
+          {
+            "name": "@reset visitor recovers from invalid email and receives equivalent local-delivery acknowledgement",
+            "status": "pass",
+            "duration_seconds": 1.167
+          },
+          {
+            "name": "@reactivation returning account can keep its account from the scheduled notice",
+            "status": "pass",
+            "duration_seconds": 0.774
+          },
+          {
+            "name": "@reactivation keyboard sign-out ends the session without cancelling the schedule",
+            "status": "pass",
+            "duration_seconds": 0.875
+          },
+          {
+            "name": "@reactivation active account recovery and deletion revoke the current settings session",
+            "status": "pass",
+            "duration_seconds": 1.177
+          }
+        ]
+      },
+      "report": {
+        "format": "junit",
+        "path": "test/example/priv/playwright/playwright-report/generated-public-auth-live-on-sigrapublicauthliveonx4sj2v.xml",
+        "timestamp": "2026-11-23T20:32:26.417Z",
+        "tests": 5,
+        "failures": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "timings_seconds": {
+        "dependency_fetch_seconds": null,
+        "dependency_compile_and_install_seconds": null,
+        "generated_compile_seconds": null,
+        "assets_seconds": null,
+        "migrate_seconds": null,
+        "seed_seconds": null,
+        "host_ready_seconds": null,
+        "browser_seconds": 5.554246
+      },
+      "compile_warnings": {
+        "count": 0,
+        "classification": "LiveView generated host compiled with warnings treated as errors."
+      },
+      "timing_note": "Browser duration is taken from JUnit; the smoke command streamed stage timings but does not persist a machine-readable timing receipt."
+    },
+    {
+      "id": "GH-PUBLIC-AUTH-CONTROLLER-PASSKEYS-OFF--27303",
+      "type": "generated_host_browser",
+      "producer": "273-03",
+      "source": {
+        "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
+        "working_tree": "dirty",
+        "fingerprint_sha256": "785b764979d33d581f483d0fa765c9e8e0b4f76713f657b80b907924588ccbef",
+        "fingerprint_scope": [
+          "lib/sigra/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "priv/templates/sigra.install/core/login_html.ex",
+          "priv/templates/sigra.install/core/reactivation_live.ex",
+          "priv/templates/sigra.install/core/registration_html.ex",
+          "priv/templates/sigra.install/core/registration_live.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/sigra_auth.css",
+          "priv/templates/sigra.install/core/sigra_auth_components.ex",
+          "scripts/ci/generated-public-auth-reactivation-seed.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/components/sigra_auth_components.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/session_html.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/reactivation_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/registration_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/settings_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex",
+          "test/fixtures/install_golden/tree/priv/static/assets/sigra_auth.css",
+          "test/sigra/install/auth_ui_contract_test.exs",
+          "test/sigra/install/features/core_test.exs"
+        ],
+        "fingerprint_note": "SHA-256 over sorted repository-relative path NUL current working-tree bytes NUL records; unrelated admin/Storybook edits are outside this scope."
+      },
+      "proof_location": "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+      "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts",
+      "selection": "generated-public-auth-chromium / tests/generated-public-auth.spec.ts / --grep @registration|@reset",
+      "install_invocation": "MIX_ENV=dev mix sigra.install Accounts User users --yes --no-passkeys --no-live",
+      "configuration": {
+        "core": "controller",
+        "passkeys": "off"
+      },
+      "fixture": {
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthcontrollerofffp4wmt",
+        "database": "sigra_pa_sigrapublicauthcontrollerofffp4wmt",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic fixture accounts; no secrets or token payloads are included.",
+        "cleanup": "Run-owned database and temporary host root removed after the matrix case; recorded port is closed."
+      },
+      "claim": "Every applicable public registration and password-reset request scenario passes; the LiveView host additionally proves account reactivation, sign-out, and active-account guidance.",
+      "result": {
+        "status": "pass",
+        "exit_code": 0,
+        "passed_cases": 2,
+        "failed_cases": 0,
+        "skipped_cases": 0,
+        "scenarios": [
+          {
+            "name": "@registration first-time visitor recovers from a rejected submission and receives confirmation instructions",
+            "status": "pass",
+            "duration_seconds": 1.011
+          },
+          {
+            "name": "@reset visitor recovers from invalid email and receives equivalent local-delivery acknowledgement",
+            "status": "pass",
+            "duration_seconds": 1.008
+          }
+        ]
+      },
+      "report": {
+        "format": "junit",
+        "path": "test/example/priv/playwright/playwright-report/generated-public-auth-controller-off-sigrapublicauthcontrollerofffp4wmt.xml",
+        "timestamp": "2026-11-23T20:33:10.086Z",
+        "tests": 2,
+        "failures": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "timings_seconds": {
+        "dependency_fetch_seconds": null,
+        "dependency_compile_and_install_seconds": null,
+        "generated_compile_seconds": null,
+        "assets_seconds": null,
+        "migrate_seconds": null,
+        "seed_seconds": null,
+        "host_ready_seconds": null,
+        "browser_seconds": 2.322933
+      },
+      "compile_warnings": {
+        "count": 11,
+        "classification": "Known --no-live route references for intentionally omitted later LiveView screens; controller-only compile succeeded under the scoped runner policy."
+      },
+      "timing_note": "Browser duration is taken from JUnit; the smoke command streamed stage timings but does not persist a machine-readable timing receipt."
+    },
+    {
+      "id": "GH-PUBLIC-AUTH-CONTROLLER-PASSKEYS-ON--27303",
+      "type": "generated_host_browser",
+      "producer": "273-03",
+      "source": {
+        "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
+        "working_tree": "dirty",
+        "fingerprint_sha256": "785b764979d33d581f483d0fa765c9e8e0b4f76713f657b80b907924588ccbef",
+        "fingerprint_scope": [
+          "lib/sigra/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "priv/templates/sigra.install/core/login_html.ex",
+          "priv/templates/sigra.install/core/reactivation_live.ex",
+          "priv/templates/sigra.install/core/registration_html.ex",
+          "priv/templates/sigra.install/core/registration_live.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/sigra_auth.css",
+          "priv/templates/sigra.install/core/sigra_auth_components.ex",
+          "scripts/ci/generated-public-auth-reactivation-seed.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/components/sigra_auth_components.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/session_html.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/reactivation_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/registration_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/settings_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex",
+          "test/fixtures/install_golden/tree/priv/static/assets/sigra_auth.css",
+          "test/sigra/install/auth_ui_contract_test.exs",
+          "test/sigra/install/features/core_test.exs"
+        ],
+        "fingerprint_note": "SHA-256 over sorted repository-relative path NUL current working-tree bytes NUL records; unrelated admin/Storybook edits are outside this scope."
+      },
+      "proof_location": "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+      "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts",
+      "selection": "generated-public-auth-chromium / tests/generated-public-auth.spec.ts / --grep @registration|@reset",
+      "install_invocation": "MIX_ENV=dev mix sigra.install Accounts User users --yes --no-live",
+      "configuration": {
+        "core": "controller",
+        "passkeys": "on"
+      },
+      "fixture": {
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthcontrollerone4nb7o",
+        "database": "sigra_pa_sigrapublicauthcontrollerone4nb7o",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic fixture accounts; no secrets or token payloads are included.",
+        "cleanup": "Run-owned database and temporary host root removed after the matrix case; recorded port is closed."
+      },
+      "claim": "Every applicable public registration and password-reset request scenario passes; the LiveView host additionally proves account reactivation, sign-out, and active-account guidance.",
+      "result": {
+        "status": "pass",
+        "exit_code": 0,
+        "passed_cases": 2,
+        "failed_cases": 0,
+        "skipped_cases": 0,
+        "scenarios": [
+          {
+            "name": "@registration first-time visitor recovers from a rejected submission and receives confirmation instructions",
+            "status": "pass",
+            "duration_seconds": 1.027
+          },
+          {
+            "name": "@reset visitor recovers from invalid email and receives equivalent local-delivery acknowledgement",
+            "status": "pass",
+            "duration_seconds": 1.014
+          }
+        ]
+      },
+      "report": {
+        "format": "junit",
+        "path": "test/example/priv/playwright/playwright-report/generated-public-auth-controller-on-sigrapublicauthcontrollerone4nb7o.xml",
+        "timestamp": "2026-11-23T20:33:52.599Z",
+        "tests": 2,
+        "failures": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "timings_seconds": {
+        "dependency_fetch_seconds": null,
+        "dependency_compile_and_install_seconds": null,
+        "generated_compile_seconds": null,
+        "assets_seconds": null,
+        "migrate_seconds": null,
+        "seed_seconds": null,
+        "host_ready_seconds": null,
+        "browser_seconds": 2.372709
+      },
+      "compile_warnings": {
+        "count": 19,
+        "classification": "Known --no-live route references for intentionally omitted later LiveView screens; controller-only compile succeeded under the scoped runner policy."
+      },
+      "timing_note": "Browser duration is taken from JUnit; the smoke command streamed stage timings but does not persist a machine-readable timing receipt."
+    }
+  ],
+  "topology": {
+    "live_reactivation": {
+      "type": "source_contract",
+      "route": "LIVE|/users/reactivation|ReactivationLive|",
+      "availability": "LiveView Core installs only",
+      "guard": "The generated authenticated pipeline checks account state after authentication; settings and reactivation share :sigra_account_lifecycle with UserAuth.ensure_authenticated.",
+      "verification": "test/sigra/install/features/core_test.exs and test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex",
+      "status": "pass"
+    },
+    "controller_reactivation": {
+      "type": "source_contract",
+      "availability": "No route or LiveView lifecycle guard is emitted with --no-live.",
+      "verification": "test/sigra/install/features/core_test.exs asserts absence of :check_account_active, :sigra_account_lifecycle, and ReactivationLive in the controller route injection; generated controller matrix selected only registration/reset cases.",
+      "status": "pass"
+    },
+    "source_contract_command": "mix test test/sigra/planning/phase_234_playwright_inventory_contract_test.exs test/sigra/install/features/core_test.exs test/sigra/install/generated_confirmation_ci_contract_test.exs test/sigra/install/auth_ui_contract_test.exs test/sigra/install/generator_passkey_primary_login_test.exs test/sigra/install/golden_diff_test.exs; then mix test test/sigra/install/golden_diff_test.exs",
+    "source_contract_result": {
+      "status": "pass",
+      "tests": 69,
+      "failures": 0,
+      "follow_up": "The full 69-test source-contract suite passed; golden parity passed after the CSS wrapping correction; the latest 21-test auth UI/golden recheck passed after the action-link selector fix.",
+      "final_recheck": {
+        "command": "mix test test/sigra/planning/phase_234_playwright_inventory_contract_test.exs test/sigra/install/features/core_test.exs test/sigra/install/generated_confirmation_ci_contract_test.exs test/sigra/install/auth_ui_contract_test.exs test/sigra/install/generator_passkey_primary_login_test.exs test/sigra/install/golden_diff_test.exs",
+        "tests": 69,
+        "failures": 0,
+        "date": "2026-11-23"
+      },
+      "final_post_css_copy_recheck": {
+        "command": "mix test test/sigra/install/golden_diff_test.exs",
+        "tests": 2,
+        "failures": 0,
+        "date": "2026-11-23"
+      },
+      "latest_final_auth_ui_recheck": {
+        "command": "mix test test/sigra/install/auth_ui_contract_test.exs test/sigra/install/golden_diff_test.exs",
+        "tests": 21,
+        "failures": 0,
+        "date": "2026-11-23",
+        "covers": "Feedback styling and source/golden CSS parity after the action-link selector fix."
+      }
+    }
+  },
+  "prior_separate_diagnostic": {
+    "source": ".planning/phases/272-generated-auth-inventory-and-sign-in/272-AUTH-EVIDENCE.json#verification_diagnostics.admin_acceptance_all",
+    "status": "partial_failure",
+    "scope_note": "The prior admin acceptance diagnostic is separate from this complete public-auth matrix and was not changed or rerun here."
+  },
+  "ci": {
+    "status": "not_run",
+    "identity": null
+  }
+}
