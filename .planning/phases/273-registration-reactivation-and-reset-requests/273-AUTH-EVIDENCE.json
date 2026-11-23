@@ -50,7 +50,7 @@
       "source": {
         "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
         "working_tree": "dirty",
-        "fingerprint_sha256": "785b764979d33d581f483d0fa765c9e8e0b4f76713f657b80b907924588ccbef",
+        "fingerprint_sha256": "da757365469166739dcdf452968c4af09861656c292ddf8e138553c8746ef9fc",
         "fingerprint_scope": [
           "lib/sigra/auth.ex",
           "lib/sigra/install/features/core.ex",
@@ -158,7 +158,7 @@
       "source": {
         "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
         "working_tree": "dirty",
-        "fingerprint_sha256": "785b764979d33d581f483d0fa765c9e8e0b4f76713f657b80b907924588ccbef",
+        "fingerprint_sha256": "da757365469166739dcdf452968c4af09861656c292ddf8e138553c8746ef9fc",
         "fingerprint_scope": [
           "lib/sigra/auth.ex",
           "lib/sigra/install/features/core.ex",
@@ -266,7 +266,7 @@
       "source": {
         "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
         "working_tree": "dirty",
-        "fingerprint_sha256": "785b764979d33d581f483d0fa765c9e8e0b4f76713f657b80b907924588ccbef",
+        "fingerprint_sha256": "da757365469166739dcdf452968c4af09861656c292ddf8e138553c8746ef9fc",
         "fingerprint_scope": [
           "lib/sigra/auth.ex",
           "lib/sigra/install/features/core.ex",
@@ -359,7 +359,7 @@
       "source": {
         "revision": "956224537b543e19d6fe2639ef059106e84a79fc",
         "working_tree": "dirty",
-        "fingerprint_sha256": "785b764979d33d581f483d0fa765c9e8e0b4f76713f657b80b907924588ccbef",
+        "fingerprint_sha256": "da757365469166739dcdf452968c4af09861656c292ddf8e138553c8746ef9fc",
         "fingerprint_scope": [
           "lib/sigra/auth.ex",
           "lib/sigra/install/features/core.ex",
