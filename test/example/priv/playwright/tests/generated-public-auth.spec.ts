@@ -174,6 +174,111 @@ async function assertPublicAuthReflow(
   ).not.toBe(systemLight);
 }
 
+async function assertReactivationPresentation(
+  page: Page,
+  state: string,
+  actions: Array<{ role: "button" | "link"; name: string }>,
+) {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.locator("html").evaluate((element) => {
+    (element as HTMLElement).style.fontSize = "32px";
+  });
+
+  const controls = actions.map(({ role, name }) =>
+    page.getByRole(role, { name, exact: true }),
+  );
+  for (const control of controls) await expect(control).toBeVisible();
+
+  for (const theme of ["light", "dark", "system"] as const) {
+    const colorSchemes =
+      theme === "system" ? (["light", "dark"] as const) : (["light"] as const);
+    for (const colorScheme of colorSchemes) {
+      await page.emulateMedia({ colorScheme });
+      await page.locator("main.sigra-auth").evaluate((root, value) => {
+        root.setAttribute("data-theme", value);
+      }, theme);
+
+      await controls[0].focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      await expect(controls[0]).toBeFocused();
+      const layout = await page.evaluate(() => {
+        const root = document.querySelector("main.sigra-auth");
+        const panel = root?.querySelector(".sigra-auth__panel");
+        const panelRect = panel?.getBoundingClientRect();
+        const active = document.activeElement;
+        const activeStyle = active ? getComputedStyle(active) : null;
+        const visibleControls = Array.from(
+          root?.querySelectorAll("a, input:not([type='hidden']), button") ?? [],
+        )
+          .map((control) => {
+            const rect = control.getBoundingClientRect();
+            const style = getComputedStyle(control);
+            return {
+              visible:
+                rect.width > 0 &&
+                rect.height > 0 &&
+                style.visibility !== "hidden" &&
+                style.display !== "none",
+              insideViewport: rect.left >= 0 && rect.right <= window.innerWidth,
+              insidePanel:
+                panelRect !== undefined &&
+                rect.left >= panelRect.left &&
+                rect.right <= panelRect.right,
+            };
+          })
+          .filter(({ visible }) => visible);
+        return {
+          viewportWidth: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          rootWidth: root?.clientWidth ?? 0,
+          rootScrollWidth: root?.scrollWidth ?? 0,
+          visibleControls,
+          focusVisible: Boolean(active?.matches(":focus-visible")),
+          focusRingVisible:
+            activeStyle !== null &&
+            ((Number.parseFloat(activeStyle.outlineWidth) > 0 &&
+              activeStyle.outlineStyle !== "none") ||
+              activeStyle.boxShadow !== "none"),
+          background: root
+            ? getComputedStyle(root).getPropertyValue("--sigra-auth-bg").trim()
+            : "",
+        };
+      });
+
+      expect(layout.documentWidth, `${state}: ${JSON.stringify(layout)}`).toBeLessThanOrEqual(
+        layout.viewportWidth,
+      );
+      expect(layout.rootScrollWidth, `${state}: ${JSON.stringify(layout)}`).toBeLessThanOrEqual(
+        layout.rootWidth,
+      );
+      expect(layout.visibleControls.length).toBeGreaterThan(0);
+      expect(
+        layout.visibleControls.every(
+          ({ insideViewport, insidePanel }) => insideViewport && insidePanel,
+        ),
+        `${state}: ${JSON.stringify(layout)}`,
+      ).toBe(true);
+      expect(layout.focusVisible, `${state}: ${JSON.stringify(layout)}`).toBe(true);
+      expect(layout.focusRingVisible, `${state}: ${JSON.stringify(layout)}`).toBe(true);
+      expect(layout.background, `${state}: ${JSON.stringify(layout)}`).not.toBe("");
+    }
+  }
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.locator("main.sigra-auth").evaluate((root) => {
+    root.setAttribute("data-theme", "system");
+  });
+  const systemLight = await page.locator("main.sigra-auth").evaluate((root) =>
+    getComputedStyle(root).getPropertyValue("--sigra-auth-bg").trim(),
+  );
+  await page.emulateMedia({ colorScheme: "dark" });
+  const systemDark = await page.locator("main.sigra-auth").evaluate((root) =>
+    getComputedStyle(root).getPropertyValue("--sigra-auth-bg").trim(),
+  );
+  expect(systemDark, `${state}: system theme follows the operating system`).not.toBe(systemLight);
+}
+
 async function assertConfirmationMail(page: Page, recipient: string) {
   await expect
     .poll(
@@ -546,6 +651,10 @@ test("@reactivation returning account can keep its account from the scheduled no
     .toBe(true);
   await assertUniqueIds(page);
   await assertAuthAxe(page, "scheduled reactivation notice");
+  await assertReactivationPresentation(page, "scheduled reactivation notice", [
+    { role: "button", name: "Cancel deletion and keep my account" },
+    { role: "link", name: "I understand, sign me out" },
+  ]);
 
   await keepAccount.focus();
   await keepAccount.press("Enter");
@@ -558,4 +667,105 @@ test("@reactivation returning account can keep its account from the scheduled no
   await expect(page.getByRole("button", { name: "Delete my account", exact: true })).toBeVisible();
   await assertUniqueIds(page);
   await assertAuthAxe(page, "reactivation success and active settings");
+});
+
+test("@reactivation keyboard sign-out ends the session without cancelling the schedule", async ({
+  page,
+}) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_SIGNOUT_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD;
+  const scheduledDate = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_DATE;
+  if (!email || !password || !scheduledDate) {
+    throw new Error("the generated sign-out journey requires its run-owned fixture host");
+  }
+
+  await signInWithPassword(page, email, password);
+  await page.goto("/users/settings");
+  await expect(page).toHaveURL(/\/users\/reactivation\/?$/);
+  await waitForLiveViewReady(page);
+  await expect(
+    page.getByText(`Your account is scheduled for deletion on ${scheduledDate}.`, {
+      exact: false,
+    }),
+  ).toBeVisible();
+
+  const signOut = page.getByRole("link", {
+    name: "I understand, sign me out",
+    exact: true,
+  });
+  await signOut.focus();
+  await expect(signOut).toBeFocused();
+  await expect
+    .poll(() => signOut.evaluate((element) => element.matches(":focus-visible")))
+    .toBe(true);
+
+  const logoutRequest = page.waitForRequest(
+    (request) => new URL(request.url()).pathname === "/users/log_out",
+  );
+  await signOut.press("Enter");
+  expect((await logoutRequest).method()).toBe("DELETE");
+  await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+  await expect(page.getByRole("status")).toContainText("Logged out successfully.");
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "reactivation sign-out confirmation");
+
+  await signInWithPassword(page, email, password);
+  await page.goto("/users/settings");
+  await expect(page).toHaveURL(/\/users\/reactivation\/?$/);
+  await waitForLiveViewReady(page);
+  await expect(
+    page.getByText(`Your account is scheduled for deletion on ${scheduledDate}.`, {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "scheduled reactivation after sign-out");
+});
+
+test("@reactivation active account receives accurate recovery guidance without a schedule", async ({
+  page,
+}) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_ACTIVE_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD;
+  if (!email || !password) {
+    throw new Error("the generated rejection journey requires its run-owned fixture host");
+  }
+
+  await signInWithPassword(page, email, password);
+  // Direct entry is diagnostic here: the ordinary authenticated guard must
+  // keep an active account on settings and avoid permitting a false cancel.
+  const response = await page.goto("/users/reactivation");
+  expect(
+    response?.status(),
+    "active-account recovery must render instead of returning a server error",
+  ).toBe(200);
+  await waitForLiveViewReady(page);
+  await expect(
+    page.getByRole("heading", { name: "Your account is active", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Your account is active. No deletion is scheduled.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel deletion and keep my account" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(/scheduled for deletion on unknown/)).toHaveCount(0);
+
+  const settingsLink = page.getByRole("link", {
+    name: "Continue to account settings",
+    exact: true,
+  });
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "active-account reactivation guidance");
+  await assertReactivationPresentation(page, "active-account reactivation guidance", [
+    { role: "link", name: "Continue to account settings" },
+  ]);
+  await settingsLink.focus();
+  await settingsLink.press("Enter");
+  await expect(page).toHaveURL(/\/users\/settings\/?$/);
+  await expect(page.getByRole("heading", { name: "Account Settings", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete my account", exact: true })).toBeVisible();
+  await expect(page.getByText(/Your account is scheduled for deletion on/)).toHaveCount(0);
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "active account settings after recovery guidance");
 });
