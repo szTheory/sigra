@@ -2701,7 +2701,7 @@ defmodule Sigra.Auth do
           repo: config.repo,
           user_schema: config.user_schema,
           scope_module: Map.get(config, :scope_module),
-          audit_schema: get_in(config, [:audit, :audit_schema])
+          audit_schema: get_in(config.audit, [:audit_schema])
         ],
         opts
       )

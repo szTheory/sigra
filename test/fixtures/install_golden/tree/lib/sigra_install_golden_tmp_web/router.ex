@@ -49,6 +49,7 @@ defmodule SigraInstallGoldenTmpWeb.Router do
 
   pipeline :require_authenticated do
     plug :require_authenticated_user
+    plug :check_account_active
     plug :require_mfa
   end
 
@@ -131,8 +132,11 @@ defmodule SigraInstallGoldenTmpWeb.Router do
       get "/sudo", Auth.SudoController, :new
       post "/sudo", Auth.SudoController, :create
 
-    live "/settings", SettingsLive, :edit
-    live "/reactivation", ReactivationLive
+    live_session :sigra_account_lifecycle,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
+      live "/settings", SettingsLive, :edit
+      live "/reactivation", ReactivationLive
+    end
 
   end
 

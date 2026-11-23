@@ -474,19 +474,24 @@ defmodule Sigra.Install.Features.Core do
       if live? do
         """
 
-            live "/settings", SettingsLive, :edit
-            live "/reactivation", ReactivationLive
+            live_session :sigra_account_lifecycle,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
+              live "/settings", SettingsLive, :edit
+              live "/reactivation", ReactivationLive
+            end
         """
       else
         ""
       end
+
+    account_active_plug = if live?, do: "    plug :check_account_active\n", else: ""
 
     content = """
       # Sigra authentication
 
       pipeline :require_authenticated do
         plug :require_authenticated_user
-        plug :require_mfa
+    #{account_active_plug}    plug :require_mfa
       end
 
       pipeline :require_sudo do

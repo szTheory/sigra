@@ -16,25 +16,30 @@ defmodule <%= web_module %>.ReactivationLive do
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_scope.user
+    deletion_scheduled? = Auth.deletion_scheduled?(user)
 
     scheduled_deletion_date =
-      if user.scheduled_deletion_at do
+      if deletion_scheduled? do
         Calendar.strftime(user.scheduled_deletion_at, "%B %d, %Y")
       else
-        "unknown"
+        nil
       end
 
     {:ok,
      assign(socket,
-       page_title: "Account Scheduled for Deletion",
+       page_title:
+         if(deletion_scheduled?, do: "Account Scheduled for Deletion", else: "Account Status"),
+       deletion_scheduled?: deletion_scheduled?,
+       account_active?: is_nil(user.deleted_at),
        scheduled_deletion_date: scheduled_deletion_date
      )}
   end
 
   def render(assigns) do
     ~H"""
-    <.sigra_auth_page>
+    <.sigra_auth_page flash={@flash}>
       <div class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
+      <%%= if @deletion_scheduled? do %>
       <.header>
         Your account is scheduled for deletion
       </.header>
@@ -50,16 +55,51 @@ defmodule <%= web_module %>.ReactivationLive do
       </div>
 
       <div class="sigra-auth-stack sigra-auth-stack--3">
-        <.sigra_auth_button phx-click="cancel_deletion" class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
+        <.sigra_auth_button type="button" phx-click="cancel_deletion" class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
           Cancel deletion and keep my account
         </.sigra_auth_button>
         <.link
-          navigate={~p"/users/log_out"}
+          href={~p"/users/log_out"}
+          method="delete"
           class="sigra-auth-action sigra-auth-action--ghost sigra-auth-action--block"
         >
           I understand, sign me out
         </.link>
       </div>
+      <%% else %>
+      <%%= if @account_active? do %>
+      <.header>
+        Your account is active
+      </.header>
+
+      <p class="sigra-auth-notice sigra-auth-notice--info" role="status">
+        Your account is active. No deletion is scheduled.
+      </p>
+
+      <.link
+        navigate={~p"/users/settings"}
+        class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block"
+      >
+        Continue to account settings
+      </.link>
+      <%% else %>
+      <.header>
+        Your account is no longer active
+      </.header>
+
+      <p class="sigra-auth-notice sigra-auth-notice--warning" role="status">
+        This account is no longer active and no deletion can be cancelled here.
+      </p>
+
+      <.link
+        href={~p"/users/log_out"}
+        method="delete"
+        class="sigra-auth-action sigra-auth-action--ghost sigra-auth-action--block"
+      >
+        Sign out
+      </.link>
+      <%% end %>
+      <%% end %>
       </div>
     </.sigra_auth_page>
     """

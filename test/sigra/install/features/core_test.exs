@@ -535,11 +535,16 @@ defmodule Sigra.Install.Features.CoreTest do
 
       assert router_inj.content =~ "pipeline :require_authenticated"
       assert router_inj.content =~ "plug :require_authenticated_user"
+      assert router_inj.content =~ "plug :check_account_active"
       assert router_inj.content =~ "plug :require_mfa"
       assert router_inj.content =~ "get \"/log_in\", SessionController, :new"
       assert router_inj.content =~ "post \"/log_in\", SessionController, :create"
       # Default binding is --live: LiveView route is present
       assert router_inj.content =~ "live \"/register\", RegistrationLive"
+      assert router_inj.content =~ "live_session :sigra_account_lifecycle"
+      assert router_inj.content =~ "on_mount: [{MyAppWeb.UserAuth, :ensure_authenticated}]"
+      assert router_inj.content =~ "live \"/settings\", SettingsLive, :edit"
+      assert router_inj.content =~ "live \"/reactivation\", ReactivationLive"
     end
 
     test "confirmation LiveViews use an optional scope with current scope mounting" do
@@ -578,6 +583,9 @@ defmodule Sigra.Install.Features.CoreTest do
       refute router_inj.content =~ "live \"/register\", RegistrationLive"
       assert router_inj.content =~ "get \"/register\", RegistrationController, :new"
       assert router_inj.content =~ "post \"/register\", RegistrationController, :create"
+      refute router_inj.content =~ "plug :check_account_active"
+      refute router_inj.content =~ "live_session :sigra_account_lifecycle"
+      refute router_inj.content =~ "ReactivationLive"
     end
 
     test "--no-live confirmation routes use the browser scope outside the auth redirect" do

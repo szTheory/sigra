@@ -658,10 +658,10 @@ test("@reactivation returning account can keep its account from the scheduled no
 
   await keepAccount.focus();
   await keepAccount.press("Enter");
-  await expect(page).toHaveURL(/\/users\/settings\/?$/);
   await expect(page.getByRole("status")).toContainText(
     "Account deletion cancelled. Your account is active again.",
   );
+  await expect(page).toHaveURL(/\/users\/settings\/?$/);
   await expect(page.getByRole("heading", { name: "Account Settings", exact: true })).toBeVisible();
   await expect(page.getByText(/Your account is scheduled for deletion on/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Delete my account", exact: true })).toBeVisible();
@@ -703,9 +703,13 @@ test("@reactivation keyboard sign-out ends the session without cancelling the sc
     (request) => new URL(request.url()).pathname === "/users/log_out",
   );
   await signOut.press("Enter");
-  expect((await logoutRequest).method()).toBe("DELETE");
+  const logoutSubmission = await logoutRequest;
+  expect(logoutSubmission.method()).toBe("POST");
+  expect(new URLSearchParams(logoutSubmission.postData() ?? "").get("_method")).toBe("delete");
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/users/settings");
   await expect(page).toHaveURL(/\/users\/log_in\/?$/);
-  await expect(page.getByRole("status")).toContainText("Logged out successfully.");
+  await expect(page.getByRole("alert")).toContainText("You must log in to access this page.");
   await assertUniqueIds(page);
   await assertAuthAxe(page, "reactivation sign-out confirmation");
 
