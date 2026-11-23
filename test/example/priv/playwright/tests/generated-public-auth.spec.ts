@@ -99,11 +99,38 @@ test("@registration first-time visitor recovers from a rejected submission and r
 
   const form = page.locator("#registration_form");
   await expect(form).toBeVisible();
+  if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+    await expect(form).toHaveAttribute("phx-submit", "save");
+  } else {
+    await expect(form).toHaveAttribute("method", "post");
+    await expect(form).not.toHaveAttribute("phx-submit");
+    await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+  }
   const emailInput = form.getByLabel("Email", { exact: true });
   const passwordInput = form.getByLabel("Password", { exact: true });
   const submit = form.getByRole("button", {
     name: /Create an account/,
   });
+  const enrollPasskey = form.locator('input[name="user[enroll_passkey]"]');
+  if (process.env.SIGRA_GENERATED_AUTH_PASSKEYS === "on") {
+    await expect(enrollPasskey).toHaveCount(1);
+    await expect(enrollPasskey).toBeVisible();
+    const association = await enrollPasskey.evaluate((element) => {
+      const input = element as HTMLInputElement;
+      return {
+        labelCount: input.labels?.length ?? 0,
+        nativeAssociation: input.labels?.[0]?.control === input,
+        labelText: input.labels?.[0]?.textContent?.trim() ?? "",
+      };
+    });
+    expect(association.labelCount).toBe(1);
+    expect(association.nativeAssociation).toBe(true);
+    expect(association.labelText).toContain(
+      "Add a passkey after creating your account",
+    );
+  } else {
+    await expect(enrollPasskey).toHaveCount(0);
+  }
   await assertNativeLabels(page, ["Email", "Password"]);
   await assertUniqueIds(page);
 

@@ -204,6 +204,7 @@ run_mode() (
     MIX_ENV=dev mix sigra.install Accounts User users --yes "${install_flags[@]}" | tee "${install_log}"
     export SIGRA_PUBLIC_AUTH_DB="${db_name}"
     export SIGRA_PUBLIC_AUTH_PORT="${port}"
+    export SIGRA_PUBLIC_AUTH_PASSKEYS="${passkeys}"
     elixir -e '
       path = "config/dev.exs"
       content = File.read!(path)
@@ -218,6 +219,12 @@ run_mode() (
         System.halt(1)
       end
       content = String.replace(content, old_database, "database: \"#{database}\"", global: false)
+      content =
+        if System.fetch_env!("SIGRA_PUBLIC_AUTH_PASSKEYS") == "on" do
+          content <> "\nconfig :sigra_public_auth, :passkey_primary_enabled, true\n"
+        else
+          content
+        end
       File.write!(path, content)
     '
   )
