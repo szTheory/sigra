@@ -58,6 +58,110 @@ async function assertAuthAxe(page: Page, state: string) {
   ).toHaveLength(0);
 }
 
+async function assertRegistrationReflow(page: Page) {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.locator("html").evaluate((element) => {
+    (element as HTMLElement).style.fontSize = "32px";
+  });
+
+  const form = page.locator("#registration_form");
+  const email = form.getByLabel("Email", { exact: true });
+  const password = form.getByLabel("Password", { exact: true });
+
+  for (const theme of ["light", "dark", "system"] as const) {
+    const colorSchemes =
+      theme === "system" ? (["light", "dark"] as const) : (["light"] as const);
+    for (const colorScheme of colorSchemes) {
+      await page.emulateMedia({ colorScheme });
+      await page.locator("main.sigra-auth").evaluate((root, value) => {
+        root.setAttribute("data-theme", value);
+      }, theme);
+
+      await email.focus();
+      await page.keyboard.press("Tab");
+      await expect(password).toBeFocused();
+      const layout = await page.evaluate(() => {
+        const root = document.querySelector("main.sigra-auth");
+        const panel = root?.querySelector(".sigra-auth__panel");
+        const panelRect = panel?.getBoundingClientRect();
+        const visibleControls = Array.from(
+          root?.querySelectorAll("a, input:not([type='hidden']), button") ?? [],
+        )
+          .map((control) => {
+            const rect = control.getBoundingClientRect();
+            const style = getComputedStyle(control);
+            return {
+              visible:
+                rect.width > 0 &&
+                rect.height > 0 &&
+                style.visibility !== "hidden" &&
+                style.display !== "none",
+              insideViewport: rect.left >= 0 && rect.right <= window.innerWidth,
+              insidePanel:
+                panelRect !== undefined &&
+                rect.left >= panelRect.left &&
+                rect.right <= panelRect.right,
+            };
+          })
+          .filter(({ visible }) => visible);
+        const active = document.activeElement;
+        const activeStyle = active ? getComputedStyle(active) : null;
+        return {
+          viewportWidth: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          rootWidth: root?.clientWidth ?? 0,
+          rootScrollWidth: root?.scrollWidth ?? 0,
+          visibleControls,
+          focusVisible: Boolean(active?.matches(":focus-visible")),
+          focusRingVisible:
+            activeStyle !== null &&
+            ((Number.parseFloat(activeStyle.outlineWidth) > 0 &&
+              activeStyle.outlineStyle !== "none") ||
+              activeStyle.boxShadow !== "none"),
+          background: root
+            ? getComputedStyle(root).getPropertyValue("--sigra-auth-bg").trim()
+            : "",
+        };
+      });
+
+      expect(
+        layout.documentWidth,
+        JSON.stringify({ theme, colorScheme, layout }),
+      ).toBeLessThanOrEqual(layout.viewportWidth);
+      expect(
+        layout.rootScrollWidth,
+        JSON.stringify({ theme, colorScheme, layout }),
+      ).toBeLessThanOrEqual(layout.rootWidth);
+      expect(layout.visibleControls.length).toBeGreaterThan(0);
+      expect(
+        layout.visibleControls.every(
+          ({ insideViewport, insidePanel }) => insideViewport && insidePanel,
+        ),
+        JSON.stringify({ theme, colorScheme, layout }),
+      ).toBe(true);
+      expect(layout.focusVisible, JSON.stringify({ theme, colorScheme, layout })).toBe(true);
+      expect(layout.focusRingVisible, JSON.stringify({ theme, colorScheme, layout })).toBe(true);
+      expect(layout.background, JSON.stringify({ theme, colorScheme, layout })).not.toBe("");
+    }
+  }
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.locator("main.sigra-auth").evaluate((root) => {
+    root.setAttribute("data-theme", "system");
+  });
+  const systemLight = await page.locator("main.sigra-auth").evaluate((root) =>
+    getComputedStyle(root).getPropertyValue("--sigra-auth-bg").trim(),
+  );
+  await page.emulateMedia({ colorScheme: "dark" });
+  const systemDark = await page.locator("main.sigra-auth").evaluate((root) =>
+    getComputedStyle(root).getPropertyValue("--sigra-auth-bg").trim(),
+  );
+  expect(
+    systemDark,
+    "system theme follows the operating system color scheme",
+  ).not.toBe(systemLight);
+}
+
 async function assertConfirmationMail(page: Page, recipient: string) {
   await expect
     .poll(
@@ -156,6 +260,7 @@ test("@registration first-time visitor recovers from a rejected submission and r
   await assertNativeLabels(page, ["Email", "Password"]);
   await assertUniqueIds(page);
   await assertAuthAxe(page, "rejected registration");
+  await assertRegistrationReflow(page);
 
   await passwordInput.fill(PASSWORD);
   await submit.click();
