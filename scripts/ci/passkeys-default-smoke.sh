@@ -141,8 +141,8 @@ run_generated_passkey_browser() {
   local readiness_url="http://localhost:${PORT}/users/log_in"
   local test_output="test-results/generated-passkeys-on-${RUN_ID}"
   local html_output="playwright-report/generated-passkeys-on-${RUN_ID}"
-  local junit_output="${SIGRA_PASSKEYS_JUNIT_OUTPUT_FILE:-${TMP_ROOT}/generated-passkeys-on-${RUN_ID}.xml}"
-  local reporter="${PLAYWRIGHT_REPORTER:-list}"
+  local junit_output="${SIGRA_PASSKEYS_JUNIT_OUTPUT_FILE:-${PLAYWRIGHT_DIR}/playwright-report/generated-passkeys-on-${RUN_ID}.xml}"
+  local reporter="${PLAYWRIGHT_REPORTER:-list,html,junit}"
 
   echo "==> passkeys-default: configuration=passkeys-on; playwright=--project=admin-generated --grep @generated-passkeys-on"
   echo "==> passkeys-default: using generated-host URL ${readiness_url}"

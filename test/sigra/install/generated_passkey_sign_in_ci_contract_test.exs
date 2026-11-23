@@ -70,6 +70,11 @@ defmodule Sigra.Install.GeneratedPasskeySignInCIContractTest do
     assert smoke =~
              "configuration=passkeys-on; playwright=--project=admin-generated --grep @generated-passkeys-on"
 
+    assert smoke =~ ~S(local reporter="${PLAYWRIGHT_REPORTER:-list,html,junit}")
+
+    assert smoke =~
+             ~S(local junit_output="${SIGRA_PASSKEYS_JUNIT_OUTPUT_FILE:-${PLAYWRIGHT_DIR}/playwright-report/generated-passkeys-on-${RUN_ID}.xml}")
+
     spec = read("test/example/priv/playwright/tests/admin-generated.spec.ts")
     assert spec =~ "test.describe(\"@generated-passkeys-on\""
     assert spec =~ "generated passkey sign-in tries the untouched primary action"
