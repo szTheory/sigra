@@ -1558,11 +1558,14 @@ jobs:
         working-directory: test/example/priv/playwright
         run: npm ci
       - name: Install Playwright browsers
+        id: playwright_browser_setup
         working-directory: test/example/priv/playwright
         run: |
           python3 -B "$GITHUB_WORKSPACE/scripts/ci/ci-playwright-os-deps.py"             --playwright-dir "$PWD"             --report "$GITHUB_WORKSPACE/test/example/priv/playwright/artifacts/admin-checkpoints/ci-setup/os-deps.json" chromium webkit
           npx playwright install chromium webkit
       - name: Run generated admin acceptance smoke
+        id: generated_admin_acceptance
+        continue-on-error: true
         env:
           PGUSER: postgres
           PGPASSWORD: postgres
@@ -1574,6 +1577,35 @@ jobs:
         # generated-host admin parity stays explicit and narrow rather
         # than collapsing into a single monolithic verification job.
         run: scripts/ci/admin-acceptance-smoke.sh --test all
+      - name: Run generated public auth smoke
+        id: generated_public_auth
+        if: always() && steps.playwright_browser_setup.outcome == 'success'
+        continue-on-error: true
+        env:
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts
+      - name: Preserve generated-host smoke failures
+        if: always()
+        env:
+          BROWSER_SETUP_RESULT: ${{ steps.playwright_browser_setup.outcome }}
+          ADMIN_RESULT: ${{ steps.generated_admin_acceptance.outcome }}
+          PUBLIC_AUTH_RESULT: ${{ steps.generated_public_auth.outcome }}
+        run: |
+          failed=false
+          if [ "$BROWSER_SETUP_RESULT" = "success" ]; then
+            if [ "$ADMIN_RESULT" != "success" ]; then
+              echo "generated admin acceptance result: $ADMIN_RESULT" >&2
+              failed=true
+            fi
+            if [ "$PUBLIC_AUTH_RESULT" != "success" ]; then
+              echo "generated public auth result: $PUBLIC_AUTH_RESULT" >&2
+              failed=true
+            fi
+          fi
+          [ "$failed" = "false" ]
       - name: Collect curated generated-host admin screenshots
         if: always()
         working-directory: test/example/priv/playwright

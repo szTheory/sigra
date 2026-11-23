@@ -30,6 +30,7 @@ const ADMIN_CHECKPOINTS_SPEC = /admin-checkpoints\.spec\.ts/;
 const ADMIN_DESIGN_SPEC = /admin-design\.spec\.ts/;
 const ADMIN_GENERATED_SPEC = /admin-generated\.spec\.ts/;
 const GENERATED_CONFIRMATION_SPEC = /generated-confirmation\.spec\.ts/;
+const GENERATED_PUBLIC_AUTH_SPEC = /generated-public-auth\.spec\.ts/;
 // Phase 189 Plan 03: dedicated modal-interaction spec (PAGE-03 APG gates).
 // Runs on the main `chromium` behavior lane (NOT excluded from it).
 // Excluded from `mobile` (admin behavior stays on chromium per D-01..D-05).
@@ -97,7 +98,7 @@ export default defineConfig({
     // specs so those stay scoped to their partitioned projects.
     {
       name: 'chromium',
-      testIgnore: [ADMIN_CHECKPOINTS_SPEC, ADMIN_DESIGN_SPEC, ADMIN_GENERATED_SPEC, GENERATED_CONFIRMATION_SPEC, DEMO_SHOWCASE_SPEC, ADMIN_EVAL_SPEC],
+      testIgnore: [ADMIN_CHECKPOINTS_SPEC, ADMIN_DESIGN_SPEC, ADMIN_GENERATED_SPEC, GENERATED_PUBLIC_AUTH_SPEC, GENERATED_CONFIRMATION_SPEC, DEMO_SHOWCASE_SPEC, ADMIN_EVAL_SPEC],
       use: { ...devices['Desktop Chrome'] },
     },
     // Mobile coverage for non-admin flows (golden-path, organizations,
@@ -112,6 +113,7 @@ export default defineConfig({
         ADMIN_DESIGN_SPEC,
         ADMIN_GENERATED_SPEC,
         GENERATED_CONFIRMATION_SPEC,
+        GENERATED_PUBLIC_AUTH_SPEC,
         WEBAUTHN_CDP_SPECS,
         DEMO_SHOWCASE_SPEC,
         ADMIN_MODAL_SPEC,
@@ -178,6 +180,13 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         video: checkpointVideo,
       },
+    },
+    // Fresh generated-host public auth flows have a dedicated literal owner;
+    // they never run against the independently seeded example application.
+    {
+      name: 'generated-public-auth-chromium',
+      testMatch: GENERATED_PUBLIC_AUTH_SPEC,
+      use: { ...devices['Desktop Chrome'] },
     },
     // Evaluator-facing demo showcase lane: exercises seeded personas and
     // captures four committed PNG baselines for evaluator-facing screenshots.

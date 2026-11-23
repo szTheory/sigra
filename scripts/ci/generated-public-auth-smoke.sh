@@ -1,0 +1,304 @@
+#!/usr/bin/env bash
+# Run focused public-auth browser proof against one or four fresh Sigra hosts.
+#
+# Single mode:
+#   scripts/ci/generated-public-auth-smoke.sh --core live --passkeys off \
+#     --journey registration tests/generated-public-auth.spec.ts
+# Matrix mode:
+#   scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts
+
+set -uo pipefail
+
+_ci_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/ci/lib/free-port.sh
+source "${_ci_here}/lib/free-port.sh"
+
+SIGRA_REPO="${GITHUB_WORKSPACE:-$(cd "${_ci_here}/../.." && pwd)}"
+export SIGRA_REPO
+PLAYWRIGHT_DIR="${SIGRA_REPO}/test/example/priv/playwright"
+PLAYWRIGHT_BIN="${PLAYWRIGHT_DIR}/node_modules/.bin/playwright"
+SPEC=""
+MATRIX=false
+CORE=""
+PASSKEYS=""
+JOURNEY=""
+
+usage() {
+  cat >&2 <<'USAGE'
+usage:
+  generated-public-auth-smoke.sh --matrix [--journey registration|reset|reactivation] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--journey registration|reset|reactivation] tests/generated-public-auth.spec.ts
+USAGE
+}
+
+while (($#)); do
+  case "$1" in
+    --matrix)
+      MATRIX=true
+      shift
+      ;;
+    --core)
+      (($# >= 2)) || { usage; exit 2; }
+      CORE="$2"
+      shift 2
+      ;;
+    --passkeys)
+      (($# >= 2)) || { usage; exit 2; }
+      PASSKEYS="$2"
+      shift 2
+      ;;
+    --journey)
+      (($# >= 2)) || { usage; exit 2; }
+      JOURNEY="$2"
+      shift 2
+      ;;
+    *)
+      if [[ -z "${SPEC}" && "$1" == "tests/generated-public-auth.spec.ts" ]]; then
+        SPEC="$1"
+        shift
+      else
+        echo "FAIL: unsupported or contradictory argument: $1" >&2
+        usage
+        exit 2
+      fi
+      ;;
+  esac
+done
+
+if [[ "${SPEC}" != "tests/generated-public-auth.spec.ts" ]]; then
+  echo "FAIL: the direct spec argument must be tests/generated-public-auth.spec.ts" >&2
+  usage
+  exit 2
+fi
+if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|reset|reactivation)$ ]]; then
+  echo "FAIL: unsupported journey: ${JOURNEY}" >&2
+  usage
+  exit 2
+fi
+if [[ "${MATRIX}" == "true" ]]; then
+  if [[ -n "${CORE}" || -n "${PASSKEYS}" ]]; then
+    echo "FAIL: --matrix cannot be combined with --core or --passkeys" >&2
+    usage
+    exit 2
+  fi
+else
+  if [[ "${CORE}" != "live" && "${CORE}" != "controller" ]]; then
+    echo "FAIL: --core must be live or controller" >&2
+    usage
+    exit 2
+  fi
+  if [[ "${PASSKEYS}" != "on" && "${PASSKEYS}" != "off" ]]; then
+    echo "FAIL: --passkeys must be on or off" >&2
+    usage
+    exit 2
+  fi
+fi
+if [[ -n "${JOURNEY}" && "${JOURNEY}" == "reactivation" && "${CORE}" == "controller" ]]; then
+  echo "FAIL: reactivation is emitted only for LiveView installs" >&2
+  exit 2
+fi
+
+if [[ ! -x "${PLAYWRIGHT_BIN}" ]]; then
+  echo "FAIL: installed local Playwright is required at ${PLAYWRIGHT_BIN}" >&2
+  exit 1
+fi
+
+export PGUSER="${PGUSER:-postgres}"
+export PGPASSWORD="${PGPASSWORD:-postgres}"
+export PGHOST="${PGHOST:-localhost}"
+export CLOAK_KEY="${CLOAK_KEY:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}"
+
+# Preserve the repository's pinned Beam toolchain after changing into a fresh
+# Phoenix application outside the asdf lookup path.
+if command -v asdf >/dev/null 2>&1 && [[ -f "${SIGRA_REPO}/.tool-versions" ]]; then
+  pinned_erlang_version=$(awk '$1 == "erlang" { print $2; exit }' "${SIGRA_REPO}/.tool-versions")
+  pinned_elixir_version=$(awk '$1 == "elixir" { print $2; exit }' "${SIGRA_REPO}/.tool-versions")
+  [[ -z "${ASDF_ERLANG_VERSION:-}" && -n "${pinned_erlang_version}" ]] && export ASDF_ERLANG_VERSION="${pinned_erlang_version}"
+  [[ -z "${ASDF_ELIXIR_VERSION:-}" && -n "${pinned_elixir_version}" ]] && export ASDF_ELIXIR_VERSION="${pinned_elixir_version}"
+fi
+
+run_mode() (
+  set -euo pipefail
+  local core="$1"
+  local passkeys="$2"
+  local journey="$3"
+  local config_id="${core}-${passkeys}"
+  local run_root
+  run_root="$(mktemp -d "${TMPDIR:-/tmp}/sigra-public-auth-${config_id}.XXXXXX")"
+  local run_id
+  run_id="$(basename "${run_root}" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
+  local app_name="sigra_public_auth"
+  local app_dir="${run_root}/${app_name}"
+  local db_name="sigra_pa_${run_id}"
+  local port
+  port="$(find_free_port)"
+  local server_pid=""
+  local server_log="${run_root}/server.log"
+  local browser_log="${run_root}/browser.log"
+  local db_configured=false
+  local base_url="http://127.0.0.1:${port}"
+  local result_key="${config_id}-${run_id}"
+  local test_output="test-results/generated-public-auth-${result_key}"
+  local html_output="playwright-report/generated-public-auth-${result_key}"
+  local junit_output="${PLAYWRIGHT_DIR}/playwright-report/generated-public-auth-${result_key}.xml"
+  local npm_config_cache="${run_root}/.npm"
+  local install_log="${run_root}/install.log"
+  local -a install_flags=()
+  local -a grep_args=()
+  local run_status=0
+
+  export npm_config_cache
+  if [[ "${core}" == "controller" ]]; then install_flags+=(--no-live); fi
+  if [[ "${passkeys}" == "off" ]]; then install_flags+=(--no-passkeys); fi
+  if [[ -n "${journey}" ]]; then
+    grep_args+=(--grep "@${journey}")
+  elif [[ "${core}" == "live" ]]; then
+    grep_args+=(--grep '@registration|@reset|@reactivation')
+  else
+    grep_args+=(--grep '@registration|@reset')
+  fi
+
+  stop_host() {
+    if [[ -n "${server_pid}" ]]; then
+      kill "${server_pid}" 2>/dev/null || true
+      wait "${server_pid}" 2>/dev/null || true
+      server_pid=""
+    fi
+  }
+
+  cleanup_run() {
+    local exit_code=$?
+    trap - EXIT
+    stop_host
+    if [[ -d "${app_dir}" && "${db_configured}" == "true" ]]; then
+      # app_dir and db_name were derived from this mktemp run. No other DB or
+      # process is addressed by cleanup.
+      (cd "${app_dir}" && MIX_ENV=dev mix ecto.drop) >/dev/null 2>&1 || true
+    fi
+    rm -rf -- "${run_root}"
+    return "${exit_code}"
+  }
+  trap cleanup_run EXIT
+
+  echo "==> generated-public-auth: core=${core}; passkeys=${passkeys}; journey=${journey:-all-applicable}"
+  echo "==> generated-public-auth: run=${run_id}; db=${db_name}; port=${port}; app=${app_name}"
+  echo "==> generated-public-auth: disposable workdir=${app_dir}"
+  mkdir -p "${PLAYWRIGHT_DIR}/playwright-report" "${PLAYWRIGHT_DIR}/test-results"
+
+  (
+    cd "${run_root}"
+    mix phx.new "${app_name}" --no-install --no-dashboard --database postgres
+  )
+  export HEX_HOME="${run_root}/.hex"
+  (
+    cd "${app_dir}"
+    export SIGRA_REPO
+    elixir -e '
+      path = "mix.exs"
+      content = File.read!(path)
+      updated = String.replace(content, "      {:phoenix,", "      {:sigra, path: System.get_env(\"SIGRA_REPO\")},\n      {:phoenix,", global: false)
+      if updated == content, do: (IO.puts(:stderr, "FAIL: Phoenix dependency anchor missing"); System.halt(1))
+      File.write!(path, updated)
+    '
+    mix deps.get
+    MIX_ENV=dev mix sigra.install Accounts User users --yes "${install_flags[@]}" | tee "${install_log}"
+    export SIGRA_PUBLIC_AUTH_DB="${db_name}"
+    export SIGRA_PUBLIC_AUTH_PORT="${port}"
+    elixir -e '
+      path = "config/dev.exs"
+      content = File.read!(path)
+      old_database = "database: \"sigra_public_auth_dev\""
+      unless String.contains?(content, old_database) do
+        IO.puts(:stderr, "FAIL: generated dev Repo database setting was not found")
+        System.halt(1)
+      end
+      database = System.fetch_env!("SIGRA_PUBLIC_AUTH_DB")
+      unless Regex.match?(~r/\Asigra_pa_[a-z0-9]+\z/, database) do
+        IO.puts(:stderr, "FAIL: generated database name is outside the run-owned namespace")
+        System.halt(1)
+      end
+      content = String.replace(content, old_database, "database: \"#{database}\"", global: false)
+      File.write!(path, content)
+    '
+  )
+  db_configured=true
+
+  echo "==> generated-public-auth: compiling and building assets"
+  (cd "${app_dir}" && MIX_ENV=dev mix compile --warnings-as-errors && MIX_ENV=dev mix assets.setup && MIX_ENV=dev mix assets.deploy)
+  echo "==> generated-public-auth: creating and migrating run-owned database"
+  (cd "${app_dir}" && MIX_ENV=dev mix ecto.create && MIX_ENV=dev mix ecto.migrate)
+
+  echo "==> generated-public-auth: starting fresh host"
+  (cd "${app_dir}" && PHX_SERVER=true MIX_ENV=dev PORT="${port}" mix phx.server) >"${server_log}" 2>&1 &
+  server_pid=$!
+  local deadline=$((SECONDS + 60))
+  local ready=false
+  while ((SECONDS < deadline)); do
+    if curl --connect-timeout 1 --max-time 2 -fsS "${base_url}/users/log_in" -o "${run_root}/sign-in.html" \
+      && rg -q 'Create an account' "${run_root}/sign-in.html"; then
+      ready=true
+      break
+    fi
+    if ! kill -0 "${server_pid}" 2>/dev/null; then
+      echo "FAIL: generated host exited before its sign-in surface was ready" >&2
+      tail -n 80 "${server_log}" >&2 || true
+      return 1
+    fi
+    sleep 1
+  done
+  if [[ "${ready}" != "true" ]]; then
+    echo "FAIL: generated sign-in surface did not become ready within 60 seconds" >&2
+    tail -n 80 "${server_log}" >&2 || true
+    return 1
+  fi
+  echo "==> generated-public-auth: actual generated sign-in surface is ready at ${base_url}/users/log_in"
+
+  local reporter="${PLAYWRIGHT_REPORTER:-list,html,junit}"
+  set +e
+  (
+    cd "${PLAYWRIGHT_DIR}"
+    CI=true \
+    SIGRA_EXAMPLE_URL="${base_url}" \
+    SIGRA_GENERATED_AUTH_CORE_MODE="${core}" \
+    SIGRA_GENERATED_AUTH_PASSKEYS="${passkeys}" \
+    SIGRA_GENERATED_AUTH_RUN_ID="${run_id}" \
+    SIGRA_GENERATED_AUTH_JOURNEY="${journey}" \
+    PLAYWRIGHT_JUNIT_OUTPUT_FILE="${junit_output}" \
+    PLAYWRIGHT_HTML_OUTPUT_DIR="${html_output}" \
+    PLAYWRIGHT_HTML_OPEN=never \
+      "${PLAYWRIGHT_BIN}" test \
+        --config playwright.config.ts \
+        --project=generated-public-auth-chromium \
+        --reporter="${reporter}" \
+        --output "${test_output}" \
+        "${SPEC}" \
+        "${grep_args[@]}"
+  ) 2>&1 | tee "${browser_log}"
+  run_status=${PIPESTATUS[0]}
+  set -e
+  if [[ "${run_status}" -ne 0 ]]; then
+    echo "FAIL: browser selection core=${core}, passkeys=${passkeys} exited ${run_status}" >&2
+    tail -n 100 "${browser_log}" >&2 || true
+    tail -n 100 "${server_log}" >&2 || true
+    return "${run_status}"
+  fi
+  echo "==> generated-public-auth: PASS; junit=${junit_output}; html=${html_output}; results=${test_output}"
+)
+
+if [[ "${MATRIX}" == "true" ]]; then
+  overall_status=0
+  for core in live controller; do
+    for passkeys in off on; do
+      if run_mode "${core}" "${passkeys}" "${JOURNEY}"; then
+        :
+      else
+        mode_status=$?
+        echo "FAIL: continuing matrix after core=${core}, passkeys=${passkeys} failure (${mode_status})" >&2
+        overall_status=1
+      fi
+    done
+  done
+  exit "${overall_status}"
+fi
+
+run_mode "${CORE}" "${PASSKEYS}" "${JOURNEY}"
