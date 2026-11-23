@@ -1,6 +1,6 @@
 ---
 phase: 273-registration-reactivation-and-reset-requests
-verified: 2026-11-23T21:02:46Z
+verified: 2026-11-23T21:10:04Z
 status: passed
 score: 10/10 must-haves verified
 covered_files:
@@ -48,7 +48,7 @@ covered_files:
   - test/fixtures/install_golden/tree/priv/static/assets/sigra_auth.css
   - test/sigra/install/auth_ui_contract_test.exs
   - test/sigra/install/features/core_test.exs
-covered_digest: "v4:sha256:f580128501dbd331c9226726edf5dd1f4b14e5497388693dafa9989eedb7b9fb"
+covered_digest: "v4:sha256:a99f17ff963f3fee7725a07326c3a6fab044127903edd989ea0daf79707cb2ea"
 behavior_unverified: 0
 overrides_applied: 0
 decision_coverage:
@@ -64,9 +64,9 @@ deferred:
 # Phase 273: Registration, Reactivation, and Reset Requests — Verification Report
 
 **Phase Goal:** A visitor can start account creation or recovery from a fresh host and tell what happened and what to do next.
-**Verified:** 2026-11-23T21:02:46Z
+**Verified:** 2026-11-23T21:10:04Z
 **Status:** passed
-**Re-verification:** No — initial verification
+**Verification refresh:** After the committed receipt fingerprint correction; no source or test rerun.
 
 ## Goal Achievement
 
@@ -190,5 +190,5 @@ No blocking gaps were found. Registration and reset paths are wired to real gene
 
 ---
 
-_Verified: 2026-11-23T21:02:46Z_  
+_Verified: 2026-11-23T21:10:04Z_  
 _Verifier: the agent (gsd-verifier)_
