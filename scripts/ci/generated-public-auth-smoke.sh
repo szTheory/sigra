@@ -106,6 +106,7 @@ fi
 export PGUSER="${PGUSER:-postgres}"
 export PGPASSWORD="${PGPASSWORD:-postgres}"
 export PGHOST="${PGHOST:-localhost}"
+export PGPORT="${PGPORT:-5432}"
 export CLOAK_KEY="${CLOAK_KEY:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}"
 
 # Preserve the repository's pinned Beam toolchain after changing into a fresh
@@ -263,8 +264,13 @@ run_mode() (
       path = "config/dev.exs"
       content = File.read!(path)
       old_database = "database: \"sigra_public_auth_dev\""
+      old_hostname = "hostname: \"localhost\","
       unless String.contains?(content, old_database) do
         IO.puts(:stderr, "FAIL: generated dev Repo database setting was not found")
+        System.halt(1)
+      end
+      unless String.contains?(content, old_hostname) do
+        IO.puts(:stderr, "FAIL: generated dev Repo hostname setting was not found")
         System.halt(1)
       end
       database = System.fetch_env!("SIGRA_PUBLIC_AUTH_DB")
@@ -273,6 +279,13 @@ run_mode() (
         System.halt(1)
       end
       content = String.replace(content, old_database, "database: \"#{database}\"", global: false)
+      content =
+        String.replace(
+          content,
+          old_hostname,
+          "hostname: System.get_env(\"PGHOST\", \"localhost\"),\n  port: String.to_integer(System.get_env(\"PGPORT\", \"5432\")),",
+          global: false
+        )
       content =
         if System.fetch_env!("SIGRA_PUBLIC_AUTH_PASSKEYS") == "on" do
           content <> "\nconfig :sigra_public_auth, :passkey_primary_enabled, true\n"
