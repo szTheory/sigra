@@ -4,17 +4,18 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 273
 current_phase_name: Registration, Reactivation, and Reset Requests
+current_plan: 3
 status: executing
-stopped_at: Phase 272 complete, ready to plan Phase 273
-last_updated: "2026-11-23T02:20:14.743Z"
+stopped_at: Completed 273-02-PLAN.md
+last_updated: "2026-11-23T12:20:45.273Z"
 last_activity: 2026-11-22
 last_activity_desc: Phase 272 complete, transitioned to Phase 273
-state_head: 639d179d03755d5a027cfe483f14178dc7617a7d
+state_head: 6f1d6c07685a251d8c42e0c00b1e5d73fd1db84e
 progress:
   total_phases: 4
   completed_phases: 1
   total_plans: 6
-  completed_plans: 3
+  completed_plans: 5
   percent: 25
 ---
 
@@ -25,13 +26,15 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 272 — Generated Auth Inventory and Sign-In
+**Current focus:** Phase 273 — Registration, Reactivation, and Reset Requests
 
 ## Current Position
 
-Phase: 273 (Registration, Reactivation, and Reset Requests) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
+Phase: 273 (Registration, Reactivation, and Reset Requests) — EXECUTING
+Current Plan: 3
+Total Plans in Phase: 3
+Plan: 3 of 3
+Status: Executing
 Last activity: 2026-11-22 — Phase 272 complete, transitioned to Phase 273
 
 Progress: [███░░░░░░░] 25%
@@ -41,7 +44,7 @@ Progress: [███░░░░░░░] 25%
 - The approved scope extends generated-host proof for current auth output. The existing passkeys-off smoke already covers login keyboard disclosure, theme/reflow, and axe. The existing confirmation journey covers registration, code paste, retry/success feedback, and axe. [Roadmap](ROADMAP.md#v153--generated-auth-proof)
 - Retain existing checks and add deterministic proof for unproven high-risk branches. Fix reproduced defects in those flows and add Storybook cases when they improve review. [Requirements](REQUIREMENTS.md)
 - Milestone research was skipped because this work extends existing generated output. The v1.48 research summary is historical.
-- Roadmap review is the current handoff. Phase 272 is the first planning target after approval.
+- Phase 272 is complete; Phase 273 is extending proof for registration, reset requests, and reactivation.
 
 
 ## Deferred Requirements
@@ -120,8 +123,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-22T23:38:46Z
-Stopped at: Phase 272 complete, ready to plan Phase 273
+Last session: 2026-11-23T12:20:45.166Z
+Stopped at: Completed 273-02-PLAN.md
 Resume file: None
 
 ## Accumulated Context
@@ -204,6 +207,8 @@ Resume file: None
 | Phase 272 P01 | ~2h | 2 tasks | 10 files |
 | Phase 272 P02 | 64m | 3 tasks | 7 files |
 | Phase 272 P03 | 62min | 3 tasks | 5 files |
+| Phase 273 P1 | 43min | 3 tasks | 10 files |
+| Phase 273 P2 | 49m | 3 tasks | 10 files |
 
 ## Decisions
 
@@ -338,6 +343,10 @@ Resume file: None
 - [Phase 272]: Treat installer route emission and runtime presentation/security gates as separate claims with separate evidence.
 - [Phase 272]: Close the stale pending TODO only against the committed fresh generated-host request receipt with the empty request body.
 - [Phase 272]: Keep the admin all-lane failures explicit and deferred; use passing, independently selected auth slices for Phase 272 sign-in claims.
+- [Phase 273]: Controller-mode registration reuses the existing route, validation, confirmation delivery, passkey enrollment decision, and generic response behavior.
+- [Phase 273]: Keep LiveView generated-host builds strict and report the known no-live route-reference warnings without expanding later-phase UI scope.
+- [Phase 273]: Reuse the generated durable recovery dispatcher and local Swoosh mailbox for reset delivery proof.
+- [Phase 273]: Expose the existing reset request route inside the password sign-in disclosure without changing auth styling or copy.
 
 ## Operator Review
 

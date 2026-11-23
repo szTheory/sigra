@@ -66,12 +66,12 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 2. A returning user in the deletion grace period can see the scheduled outcome and choose to keep the account or sign out. Keeping the account restores access with clear feedback, and a rejected action explains the next available step.
 3. A visitor can find the reset request from sign-in, recover from invalid input, and see actionable next-step feedback after submitting. The response preserves the host's generic account-discovery behavior.
 
-**Plans**: 3 plans
+**Plans**: 2/3 plans executed
 **Wave 1**
-- [ ] 273-01-PLAN.md — Prove registration and establish the generated public auth browser runner.
+- [x] 273-01-PLAN.md — Prove registration and establish the generated public auth browser runner.
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 273-02-PLAN.md — Prove reset requests with the generated host and local durable delivery.
+- [x] 273-02-PLAN.md — Prove reset requests with the generated host and local durable delivery.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 273-03-PLAN.md — Prove reactivation and record the final browser matrix.
@@ -119,7 +119,7 @@ Out of scope are broad auth restyling, localization, unrelated email-client rend
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 272. Generated Auth Inventory and Sign-In | 3/3 | Complete    | 2026-11-22 |
-| 273. Registration, Reactivation, and Reset Requests | 0/3 | Planned | - |
+| 273. Registration, Reactivation, and Reset Requests | 2/3 | In Progress | - |
 | 274. Confirmation, Reset Completion, and Invitations | 0/TBD | Not started | - |
 | 275. Signed-In Security and Browser Evidence | 0/TBD | Not started | - |
 
