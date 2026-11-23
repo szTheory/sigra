@@ -59,7 +59,7 @@ All Phase 273 behaviors have automated verification. The four fresh-host receipt
 - [x] Feedback latency is under 43 seconds for the focused suite.
 - [x] `nyquist_compliant: true` is set in frontmatter.
 
-**Current verification evidence:** The final four-mode generated-host run passes all 14 applicable browser cases with no failures or skips. It includes the new assertion that button-like reactivation links stay un-underlined at rest and on hover. The focused source-contract run passed 69 tests with 0 failures; after the CSS wrapping and action-link selector changes, the focused auth UI and golden-parity tests passed 21 tests with 0 failures.
+**Current verification evidence:** The final four-mode generated-host run passes all 14 applicable browser cases with no failures or skips. It includes the new assertion that button-like reactivation links stay un-underlined at rest and on hover. After the final source changes, the full focused source-contract suite passed 69 tests with 0 failures, and the narrower auth UI plus golden-parity recheck passed 21 tests with 0 failures.
 
 ## Attempt Diagnostics
 

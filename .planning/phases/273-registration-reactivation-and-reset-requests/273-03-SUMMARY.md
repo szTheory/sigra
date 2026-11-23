@@ -195,7 +195,7 @@ The sign-out assertion was corrected to expect Phoenix's normal POST plus `_meth
 - **Issue:** A connected settings LiveView could still cancel deletion after its session rows had been revoked, and generic paragraph styles muted the shared success and danger feedback colors.
 - **Fix:** Redirect the scheduling socket to sign-in with a clear status message, require a fresh session before reactivation, and raise the auth notice selector specificity for direct and nested notice paragraphs. Updated generated golden copies and added source and browser assertions.
 - **Additional review fix:** The generic auth-link underline also affected button-like reactivation links. Excluded `.sigra-auth-action` anchors from the ordinary-link and hover selectors, kept the golden stylesheet synchronized, and asserted no underline at rest or on hover.
-- **Verification:** The session-revocation regression failed before its fix and passed in the final four-mode matrix; the focused source-contract suite passed 69 tests with 0 failures, and the latest auth UI/golden recheck passed 21 tests with 0 failures. All three review findings are recorded as fixed in `273-REVIEW-DISPOSITION.md`.
+- **Verification:** The session-revocation regression failed before its fix and passed in the final four-mode matrix; after all source changes, the full focused source-contract suite passed 69 tests with 0 failures and the auth UI/golden recheck passed 21 tests with 0 failures. All three review findings are recorded as fixed in `273-REVIEW-DISPOSITION.md`.
 
 **6. [UI review] Match the auth type and spacing contract and preserve reflow**
 - **Found during:** Final visual review.
