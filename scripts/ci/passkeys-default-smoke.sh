@@ -321,8 +321,8 @@ if [[ "${BROWSER_MODE}" == "true" ]]; then
     exit 1
   fi
 else
-  rm -rf "${TMP_ROOT}"
-  mkdir -p "${TMP_ROOT}"
+  mkdir -p -- "${TMP_ROOT}"
+  rm -rf -- "${APP_DIR}"
 fi
 
 run_smoke

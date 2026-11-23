@@ -80,6 +80,23 @@ defmodule Sigra.Install.GeneratedPasskeySignInCIContractTest do
     assert spec =~ "generated passkey sign-in tries the untouched primary action"
   end
 
+  test "non-browser passkeys smoke cleanup is scoped to the generated app" do
+    smoke = read("scripts/ci/passkeys-default-smoke.sh")
+
+    setup =
+      smoke
+      |> String.split(
+        ~S(echo "==> passkeys-default: using Sigra repo at ${SIGRA_REPO}") <> "\n",
+        parts: 2
+      )
+      |> Enum.at(1)
+      |> String.split("\nrun_smoke\n", parts: 2)
+      |> hd()
+
+    assert setup =~ "else\n  mkdir -p -- \"${TMP_ROOT}\"\n  rm -rf -- \"${APP_DIR}\"\nfi"
+    refute setup =~ ~S(rm -rf "${TMP_ROOT}")
+  end
+
   test "generated-auth reflow requires a visible focus indicator" do
     helper = read("test/example/priv/playwright/helpers/generatedAuthSignIn.ts")
 
