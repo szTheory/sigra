@@ -308,6 +308,8 @@ defmodule Sigra.Install.Features.Core do
 
     [
       {:eex, "core/login_html.ex", Path.join(["lib", web, "controllers", "session_html.ex"])},
+      {:eex, "core/registration_controller.ex",
+       Path.join(["lib", web, "controllers", "registration_controller.ex"])},
       {:eex, "core/registration_html.ex",
        Path.join(["lib", web, "controllers", "registration_html.ex"])},
       {:eex, "core/mfa_settings_html.ex",

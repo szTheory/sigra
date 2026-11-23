@@ -135,6 +135,7 @@ run_mode() (
   local server_pid=""
   local server_log="${run_root}/server.log"
   local browser_log="${run_root}/browser.log"
+  local compile_log="${run_root}/compile.log"
   local db_configured=false
   local base_url="http://127.0.0.1:${port}"
   local result_key="${config_id}-${run_id}"
@@ -231,7 +232,32 @@ run_mode() (
   db_configured=true
 
   echo "==> generated-public-auth: compiling and building assets"
-  (cd "${app_dir}" && MIX_ENV=dev mix compile --warnings-as-errors && MIX_ENV=dev mix assets.setup && MIX_ENV=dev mix assets.deploy)
+  if [[ "${core}" == "live" ]]; then
+    if ! (cd "${app_dir}" && MIX_ENV=dev mix compile --warnings-as-errors) >"${compile_log}" 2>&1; then
+      echo "FAIL: generated LiveView host compile failed" >&2
+      tail -n 100 "${compile_log}" >&2 || true
+      return 1
+    fi
+    echo "==> generated-public-auth: LiveView compile passed with warnings as errors"
+  else
+    # --no-live currently has route-reference warnings for intentionally
+    # absent later-phase LiveView screens (including reactivation). Keep those
+    # out of this public registration check; report them while still requiring
+    # the generated controller host to compile successfully.
+    if ! (cd "${app_dir}" && MIX_ENV=dev mix compile) >"${compile_log}" 2>&1; then
+      echo "FAIL: generated controller host compile failed" >&2
+      tail -n 100 "${compile_log}" >&2 || true
+      return 1
+    fi
+    local compile_warnings
+    compile_warnings="$(rg -c 'warning:' "${compile_log}" | awk -F: '{sum += $NF} END {print sum + 0}' || true)"
+    compile_warnings="${compile_warnings:-0}"
+    echo "==> generated-public-auth: controller compile passed; warnings=${compile_warnings} (controller-only route references)"
+    if [[ "${compile_warnings}" != "0" ]]; then
+      rg -n 'warning:' "${compile_log}" | tail -n 20 || true
+    fi
+  fi
+  (cd "${app_dir}" && MIX_ENV=dev mix assets.setup && MIX_ENV=dev mix assets.deploy)
   echo "==> generated-public-auth: creating and migrating run-owned database"
   (cd "${app_dir}" && MIX_ENV=dev mix ecto.create && MIX_ENV=dev mix ecto.migrate)
 

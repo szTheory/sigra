@@ -165,4 +165,19 @@ test("@registration first-time visitor recovers from a rejected submission and r
   await assertUniqueIds(page);
   await assertAuthAxe(page, "registration acknowledgement");
   await assertConfirmationMail(page, email);
+
+  // A duplicate address follows the same generic acknowledgement path.
+  await page.goto("/users/register");
+  if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+    await waitForLiveViewReady(page);
+  }
+  const duplicateForm = page.locator("#registration_form");
+  await duplicateForm.getByLabel("Email", { exact: true }).fill(email);
+  await duplicateForm.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await duplicateForm.getByRole("button", { name: /Create an account/ }).click();
+  await expect(page.getByRole("status")).toContainText(
+    GENERIC_REGISTRATION_RESPONSE,
+  );
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "duplicate registration acknowledgement");
 });
