@@ -191,6 +191,7 @@ defmodule Sigra.Install.Features.CoreTest do
 
       # Default: excludes --no-live controller-mode templates
       refute "core/registration_html.ex" in sources
+      refute "core/registration_controller.ex" in sources
       refute "core/mfa_settings_html.ex" in sources
 
       # Phase 11 Wave 4: migration templates are inlined into files/1 at
@@ -227,13 +228,25 @@ defmodule Sigra.Install.Features.CoreTest do
 
       # Controller-mode UI templates present
       assert "core/login_html.ex" in sources
+      assert "core/registration_controller.ex" in sources
       assert "core/registration_html.ex" in sources
       assert "core/mfa_settings_html.ex" in sources
+
+      registration_artifacts =
+        binding
+        |> Core.files()
+        |> Map.new(fn {:eex, source, target} -> {source, target} end)
+
+      assert registration_artifacts["core/registration_controller.ex"] ==
+               "lib/my_app_web/controllers/registration_controller.ex"
+
+      assert registration_artifacts["core/registration_html.ex"] ==
+               "lib/my_app_web/controllers/registration_html.ex"
     end
 
-    test "--no-live returns exactly 35 files" do
+    test "--no-live returns exactly 36 files" do
       binding = Keyword.put(@binding, :opts, live: false, api: false, jwt: false)
-      assert length(Core.files(binding)) == 35
+      assert length(Core.files(binding)) == 36
     end
 
     test "falls back to the plaintext stub when encryption-requiring features are disabled" do
