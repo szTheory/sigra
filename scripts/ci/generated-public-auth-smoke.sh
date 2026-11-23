@@ -131,6 +131,14 @@ run_mode() (
   local app_dir="${run_root}/${app_name}"
   local fixture_email="reset-${run_id}@example.test"
   local fixture_password="CorrectHorseBatteryStaple123!"
+  local reactivation_keep_email="keep-${run_id}@example.test"
+  local reactivation_signout_email="signout-${run_id}@example.test"
+  local reactivation_active_email="active-${run_id}@example.test"
+  local reactivation_date_file="${run_root}/reactivation-date.txt"
+  local fixture_started_at=""
+  local fixture_elapsed=""
+  local browser_started_at=""
+  local browser_elapsed=""
   local recovery_ready_file="${run_root}/recovery-ready"
   local recovery_enabled=false
   local recovery_log="${run_root}/recovery.log"
@@ -159,6 +167,17 @@ run_mode() (
   export SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}"
   export SIGRA_GENERATED_AUTH_RUN_ROOT="${run_root}"
   export SIGRA_GENERATED_AUTH_READY_FILE="${recovery_ready_file}"
+  export SIGRA_GENERATED_AUTH_REACTIVATION_KEEP_EMAIL="${reactivation_keep_email}"
+  export SIGRA_GENERATED_AUTH_REACTIVATION_SIGNOUT_EMAIL="${reactivation_signout_email}"
+  export SIGRA_GENERATED_AUTH_REACTIVATION_ACTIVE_EMAIL="${reactivation_active_email}"
+  export SIGRA_GENERATED_AUTH_REACTIVATION_DATE_FILE="${reactivation_date_file}"
+  export SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD="${fixture_password}"
+
+  if [[ "${core}" == "live" && ( -z "${journey}" || "${journey}" == "reactivation" ) ]]; then
+    export SIGRA_GENERATED_AUTH_REACTIVATION="enabled"
+  else
+    export SIGRA_GENERATED_AUTH_REACTIVATION="disabled"
+  fi
 
   if [[ -z "${journey}" || "${journey}" == "reset" ]]; then
     recovery_enabled=true
@@ -229,6 +248,12 @@ run_mode() (
     export SIGRA_PUBLIC_AUTH_PORT="${port}"
     export SIGRA_PUBLIC_AUTH_PASSKEYS="${passkeys}"
     export SIGRA_GENERATED_AUTH_RUN_ID="${run_id}"
+    export SIGRA_GENERATED_AUTH_REACTIVATION="${SIGRA_GENERATED_AUTH_REACTIVATION}"
+    export SIGRA_GENERATED_AUTH_REACTIVATION_KEEP_EMAIL="${reactivation_keep_email}"
+    export SIGRA_GENERATED_AUTH_REACTIVATION_SIGNOUT_EMAIL="${reactivation_signout_email}"
+    export SIGRA_GENERATED_AUTH_REACTIVATION_ACTIVE_EMAIL="${reactivation_active_email}"
+    export SIGRA_GENERATED_AUTH_REACTIVATION_DATE_FILE="${reactivation_date_file}"
+    export SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD="${fixture_password}"
     if [[ "${recovery_enabled}" == "true" ]]; then
       export SIGRA_GENERATED_AUTH_RECOVERY="enabled"
     else
@@ -299,6 +324,16 @@ run_mode() (
   echo "==> generated-public-auth: creating and migrating run-owned database"
   (cd "${app_dir}" && MIX_ENV=dev mix ecto.create && MIX_ENV=dev mix ecto.migrate)
 
+  if [[ "${SIGRA_GENERATED_AUTH_REACTIVATION}" == "enabled" ]]; then
+    echo "==> generated-public-auth: seeding independent run-owned reactivation fixtures"
+    fixture_started_at="$(date +%s)"
+    (cd "${app_dir}" && MIX_ENV=dev mix run "${SIGRA_REPO}/scripts/ci/generated-public-auth-reactivation-seed.exs")
+    fixture_elapsed="$(( $(date +%s) - fixture_started_at ))"
+    local scheduled_date
+    scheduled_date="$(cat "${reactivation_date_file}")"
+    echo "==> generated-public-auth: reactivation fixtures ready; scheduled_date=${scheduled_date}; seed_seconds=${fixture_elapsed}"
+  fi
+
   local active_host_log="${server_log}"
   if [[ "${recovery_enabled}" == "true" ]]; then
     echo "==> generated-public-auth: starting disposable host with local recovery fixture"
@@ -342,6 +377,7 @@ run_mode() (
   echo "==> generated-public-auth: actual generated sign-in surface is ready at ${base_url}/users/log_in"
 
   local reporter="${PLAYWRIGHT_REPORTER:-list,html,junit}"
+  browser_started_at="$(date +%s)"
   set +e
   (
     cd "${PLAYWRIGHT_DIR}"
@@ -353,6 +389,12 @@ run_mode() (
     SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}" \
     SIGRA_GENERATED_AUTH_RUN_ID="${run_id}" \
     SIGRA_GENERATED_AUTH_JOURNEY="${journey}" \
+    SIGRA_GENERATED_AUTH_REACTIVATION="${SIGRA_GENERATED_AUTH_REACTIVATION}" \
+    SIGRA_GENERATED_AUTH_REACTIVATION_KEEP_EMAIL="${reactivation_keep_email}" \
+    SIGRA_GENERATED_AUTH_REACTIVATION_SIGNOUT_EMAIL="${reactivation_signout_email}" \
+    SIGRA_GENERATED_AUTH_REACTIVATION_ACTIVE_EMAIL="${reactivation_active_email}" \
+    SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD="${fixture_password}" \
+    SIGRA_GENERATED_AUTH_REACTIVATION_DATE="$(if [[ -f "${reactivation_date_file}" ]]; then cat "${reactivation_date_file}"; fi)" \
     PLAYWRIGHT_JUNIT_OUTPUT_FILE="${junit_output}" \
     PLAYWRIGHT_HTML_OUTPUT_DIR="${html_output}" \
     PLAYWRIGHT_HTML_OPEN=never \
@@ -365,6 +407,7 @@ run_mode() (
         "${grep_args[@]}"
   ) 2>&1 | tee "${browser_log}"
   run_status=${PIPESTATUS[0]}
+  browser_elapsed="$(( $(date +%s) - browser_started_at ))"
   set -e
   if [[ "${run_status}" -ne 0 ]]; then
     echo "FAIL: browser selection core=${core}, passkeys=${passkeys} exited ${run_status}" >&2
@@ -372,7 +415,7 @@ run_mode() (
     tail -n 100 "${active_host_log}" >&2 || true
     return "${run_status}"
   fi
-  echo "==> generated-public-auth: PASS; junit=${junit_output}; html=${html_output}; results=${test_output}"
+  echo "==> generated-public-auth: PASS; browser_seconds=${browser_elapsed}; junit=${junit_output}; html=${html_output}; results=${test_output}"
 )
 
 if [[ "${MATRIX}" == "true" ]]; then

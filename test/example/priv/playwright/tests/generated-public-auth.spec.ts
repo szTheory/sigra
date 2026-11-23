@@ -195,6 +195,47 @@ async function assertConfirmationMail(page: Page, recipient: string) {
     .toBe(true);
 }
 
+async function signInWithPassword(page: Page, email: string, password: string) {
+  await page.goto("/users/log_in");
+  await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+
+  const form = page.locator("#login_form");
+  if (!(await form.isVisible())) {
+    const disclosure = page
+      .locator("details.sigra-auth-disclosure")
+      .filter({ has: form });
+    await expect(disclosure).toHaveCount(1);
+    const summary = disclosure.locator(":scope > summary");
+    await summary.focus();
+    await summary.press("Enter");
+    await expect(disclosure).toHaveAttribute("open", "");
+  }
+
+  await expect(form).toBeVisible();
+  const emailInput = form.getByLabel("Email", { exact: true });
+  const passwordInput = form.getByLabel("Password", { exact: true });
+  const submit = form.getByRole("button", {
+    name: "Sign in with password",
+    exact: true,
+  });
+  await assertNativeLabels(page, ["Email", "Password"], "#login_form");
+  await assertUniqueIds(page);
+
+  // Try the visible password action before entering credentials; native
+  // validation must leave a clear correction path for either host mode.
+  await submit.focus();
+  await submit.press("Enter");
+  await expect(emailInput).toBeFocused();
+  expect(
+    await emailInput.evaluate((element: HTMLInputElement) => element.validity.valueMissing),
+  ).toBe(true);
+
+  await emailInput.fill(email);
+  await passwordInput.fill(password);
+  await submit.press("Enter");
+  await expect(page).not.toHaveURL(/\/users\/log_in(?:\?.*)?$/);
+}
+
 async function assertResetMail(page: Page, recipient: string) {
   await expect
     .poll(
@@ -446,4 +487,75 @@ test("@reset visitor recovers from invalid email and receives equivalent local-d
     await knownContext.close();
     await unknownContext.close();
   }
+});
+
+test("@reactivation returning account can keep its account from the scheduled notice", async ({
+  page,
+}) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_KEEP_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD;
+  const scheduledDate = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_DATE;
+  if (
+    process.env.SIGRA_GENERATED_AUTH_CORE_MODE !== "live" ||
+    !email ||
+    !password ||
+    !scheduledDate
+  ) {
+    throw new Error("the generated reactivation journey requires its LiveView fixture host");
+  }
+
+  await signInWithPassword(page, email, password);
+
+  // Enter through the ordinary authenticated settings route so the test
+  // proves the generated account-active guard, not a forced reactivation URL.
+  await page.goto("/users/settings");
+  await expect(page).toHaveURL(/\/users\/reactivation\/?$/);
+  await waitForLiveViewReady(page);
+
+  await expect(
+    page.getByRole("heading", { name: "Your account is scheduled for deletion", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      `Your account is scheduled for deletion on ${scheduledDate}. Finalization will follow the configured deletion strategy.`,
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("If you'd like to keep your account, you can cancel the deletion now.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const keepAccount = page.getByRole("button", {
+    name: "Cancel deletion and keep my account",
+    exact: true,
+  });
+  const signOut = page.getByRole("link", {
+    name: "I understand, sign me out",
+    exact: true,
+  });
+  await expect(keepAccount).toBeVisible();
+  await expect(signOut).toBeVisible();
+  await keepAccount.focus();
+  await expect(keepAccount).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(signOut).toBeFocused();
+  await expect
+    .poll(() => signOut.evaluate((element) => element.matches(":focus-visible")))
+    .toBe(true);
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "scheduled reactivation notice");
+
+  await keepAccount.focus();
+  await keepAccount.press("Enter");
+  await expect(page).toHaveURL(/\/users\/settings\/?$/);
+  await expect(page.getByRole("status")).toContainText(
+    "Account deletion cancelled. Your account is active again.",
+  );
+  await expect(page.getByRole("heading", { name: "Account Settings", exact: true })).toBeVisible();
+  await expect(page.getByText(/Your account is scheduled for deletion on/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete my account", exact: true })).toBeVisible();
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "reactivation success and active settings");
 });
