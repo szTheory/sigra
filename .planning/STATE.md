@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v1.53
 milestone_name: Generated Auth Proof
-current_phase: 273
-current_phase_name: Registration, Reactivation, and Reset Requests
-current_plan: 3
-status: executing
-stopped_at: Completed 273-02-PLAN.md
-last_updated: "2026-11-23T12:20:45.273Z"
-last_activity: 2026-11-22
-last_activity_desc: Phase 272 complete, transitioned to Phase 273
-state_head: 6f1d6c07685a251d8c42e0c00b1e5d73fd1db84e
+current_phase: 274
+current_phase_name: Confirmation, Reset Completion, and Invitations
+current_plan: Not started
+status: planning
+stopped_at: Phase 273 complete, ready to plan Phase 274
+last_updated: "2026-11-23T21:10:54.177Z"
+last_activity: 2026-11-23
+last_activity_desc: Phase 273 complete, transitioned to Phase 274
+state_head: c2963287e25ff987f40cbe65945a9deabddab826
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 6
-  completed_plans: 5
-  percent: 25
+  completed_plans: 6
+  percent: 50
 ---
 
 # Project State
@@ -26,18 +26,18 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 273 — Registration, Reactivation, and Reset Requests
+**Current focus:** Phase 274 — Confirmation, Reset Completion, and Invitations
 
 ## Current Position
 
-Phase: 273 (Registration, Reactivation, and Reset Requests) — EXECUTING
-Current Plan: 3
-Total Plans in Phase: 3
-Plan: 3 of 3
-Status: Executing
-Last activity: 2026-11-22 — Phase 272 complete, transitioned to Phase 273
+Phase: 274 — Confirmation, Reset Completion, and Invitations
+Current Plan: Not started
+Total Plans in Phase: TBD
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-23 — Phase 273 complete, transitioned to Phase 274
 
-Progress: [███░░░░░░░] 25%
+Progress: [█████░░░░░] 50%
 
 ## v1.53 Planning Context
 
@@ -124,7 +124,7 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 ## Session Continuity
 
 Last session: 2026-11-23T12:20:45.166Z
-Stopped at: Completed 273-02-PLAN.md
+Stopped at: Phase 273 complete, ready to plan Phase 274
 Resume file: None
 
 ## Accumulated Context
