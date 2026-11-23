@@ -42,6 +42,10 @@ Re-reviewed the original 14 Phase 272 files at committed `HEAD` (`c5229ec9c`). T
 
 All reviewed files meet quality standards. No issues found.
 
+## Follow-up Review
+
+The subsequent keyboard-recovery test delta in `test/example/priv/playwright/tests/admin-generated.spec.ts` was reviewed separately. It adds no product-code changes and introduces no findings: the canceled status is asserted before the disclosure opens, the focus-visible reflow helper runs while the primary action remains focused, and keyboard input reaches the password form before checking the successful redirect. The two dirty admin-shell selector edits in the same file remain excluded. The final fresh generated-host passkeys-on browser selection passed all six cases.
+
 ---
 
 _Reviewed: 2026-11-23T00:59:50Z_

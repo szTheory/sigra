@@ -362,7 +362,7 @@ test.describe("@generated-passkeys-on", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("the native disclosure keeps configured methods in keyboard order", async ({
+  test("keyboard disclosure order supports recovery after a canceled passkey", async ({
     page,
   }) => {
     await installGeneratedCredentialOutcome(page, "canceled");
@@ -417,6 +417,68 @@ test.describe("@generated-passkeys-on", () => {
     await page.keyboard.press("Space");
     await expect(details).not.toHaveAttribute("open", "");
     await assertGeneratedSignInFields(page, []);
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(primaryAction).toBeFocused();
+    const [optionsResponse] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/users/log_in/passkey/options",
+      ),
+      page.keyboard.press("Enter"),
+    ]);
+    expect(optionsResponse.status()).toBe(200);
+
+    const status = page.locator("[data-passkey-login-status]");
+    await expect(status).toHaveAttribute("data-passkey-status", "canceled");
+    await expect(status).toHaveText("Passkey sign-in was canceled.");
+    await assertGeneratedAuthAxe(page, "canceled");
+    await assertGeneratedSignInReflow(page);
+
+    await page.keyboard.press("Tab");
+    await expect(summary).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(details).toHaveAttribute("open", "");
+    await assertConfiguredPasskeyAlternates(page);
+
+    const linkEmail = page.getByLabel("Email for sign-in link", { exact: true });
+    const linkSubmit = page.getByRole("button", {
+      name: "Email me a sign-in link",
+      exact: true,
+    });
+    const passwordEmail = page.getByLabel("Email", { exact: true });
+    const passwordField = page.getByLabel("Password", { exact: true });
+    const passwordSubmit = page.getByRole("button", {
+      name: "Sign in with password",
+      exact: true,
+    });
+
+    await page.keyboard.press("Tab");
+    await expect(linkEmail).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(linkSubmit).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(passwordEmail).toBeFocused();
+    await page.keyboard.type(generatedAuthEmail);
+    await page.keyboard.press("Tab");
+    await expect(passwordField).toBeFocused();
+    await page.keyboard.type(generatedAuthPassword);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(passwordSubmit).toBeFocused();
+
+    const [loginResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" &&
+          new URL(response.url()).pathname === "/users/log_in",
+      ),
+      page.keyboard.press("Enter"),
+    ]);
+    expect(loginResponse.status()).toBe(302);
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/users/log_in");
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("a pending passkey attempt leaves the native alternate disclosure usable", async ({
