@@ -45,12 +45,18 @@ mix archive.install --force hex phx_new 1.8.8
 
 The fixture is reblessed against 1.8.8 — use this version locally to keep your gate in sync with CI.
 
-### CI-only lanes (intentionally excluded from mix ci)
+### CI lanes outside `mix ci`
 
-The following gates run in CI but are excluded from `mix ci` because they either require Ubuntu font metrics or heavy infrastructure that cannot be reproduced faithfully on a local macOS machine:
+These lanes are separate from the library-focused `mix ci` command. Some need hosted evidence; generated-host behavior checks also have local runners.
 
 - **Ubuntu-baselined Playwright visual snapshots** (`admin-checkpoints-*`, `admin-design-*`): pixel baselines are captured on Ubuntu with specific system fonts. Local macOS runs produce sub-pixel font-metric diffs that diverge from the stored PNGs even when the UI is correct. Do **not** re-record baselines locally. Instead, download the `admin-example-report` artifact from the GitHub Actions run and open `playwright-report/index.html` in your browser.
-- **Example-app smoke and Playwright lanes** — these boot the generated host and run browser seams against its live dev server. The deterministic browser work remains CI-only. To reproduce its supported package/config surface locally, work from `test/example/priv/playwright`, use `npm test`, and consult `playwright.config.ts`; CI supplies the generated-host server and seam-specific environment.
+- **Example-app Playwright lanes** — run the relevant example-app browser tests from `test/example/priv/playwright` with `npm test`; consult `playwright.config.ts` for their server and environment requirements.
+- **Generated-host browser lanes** — these are locally runnable against fresh installed hosts. From the repository root, run the same helpers used by CI:
+  ```bash
+  GITHUB_WORKSPACE="$PWD" scripts/ci/admin-acceptance-smoke.sh --test all
+  GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts
+  ```
+  They need the local test Postgres (`scripts/db/up.sh`, then `source tmp/db.env`), the pinned `phx_new` 1.8.8 archive, Playwright npm dependencies, and Chromium. These runs prove generated-host behavior; they do not prove Ubuntu screenshot baselines, GitHub Actions expressions, required-check wiring, or artifact retention.
 - **Heavy install and HTTP smokes** — these run the full `phx.new + sigra.install` scaffolding against a live dev server. You can run them manually:
   - `scripts/ci/install-smoke.sh` — scaffolds a new host app and boots it.
   - boot the example app + `scripts/ci/http-smoke.sh` — hits live HTTP endpoints.
@@ -72,6 +78,8 @@ The following failures appear on a stock v1.40 checkout and are **not regression
 - **UpgradeIntegrationTest** (3 tests) — require a specific database and environment configuration not present in a default dev setup.
 
 ## CI overview
+
+Before dispatching or waiting on a hosted CI gate, use the [CI efficiency and release preflight](MAINTAINING.md#ci-efficiency-and-release-preflight) guidance for cheap local checks, faithful `act` runs, measured runtime review, and Docker cleanup.
 
 - **Library/scaffold/golden parity** — `MIX_ENV=test mix ci` remains the literal local parity command for the nine-leg library, scaffold, and golden gate. `library_tests_shard` is the direct executor; `library_tests / Library tests` is its byte-stable terminal aggregate and protected check, not a second executor.
 - **Example + install matrix** — compiles the example app and runs installer smoke paths.

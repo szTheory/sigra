@@ -212,7 +212,7 @@ destructive operation, not repetition; a recurring job running it would be a sta
 hazard. It also runs no garbage collection, no reflog expiry and no prune, and neither should you
 while the recorded SHAs are still the only handle on the deleted objects.
 
-### CI cadence — PR-fast vs nightly/main-broad (Phase 196)
+### CI efficiency and release preflight
 
 The `main` CI file (`.github/workflows/ci.yml`) follows a **two-tier cadence** introduced in Phase 196:
 
