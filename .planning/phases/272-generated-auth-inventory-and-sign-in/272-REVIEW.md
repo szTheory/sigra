@@ -1,6 +1,6 @@
 ---
 phase: 272-generated-auth-inventory-and-sign-in
-reviewed: 2026-11-23T00:09:16Z
+reviewed: 2026-11-23T00:59:50Z
 depth: standard
 files_reviewed: 14
 files_reviewed_list:
@@ -20,40 +20,30 @@ files_reviewed_list:
   - test/sigra/plug/passkey_challenge_test.exs
 findings:
   critical: 0
-  warning: 2
+  warning: 0
   info: 0
-  total: 2
+  total: 0
   necessity: 0
-status: issues_found
+status: clean
 ---
 
 # Phase 272: Code Review Report
 
-**Reviewed:** 2026-11-23T00:09:16Z
+**Reviewed:** 2026-11-23T00:59:50Z
 **Depth:** standard
 **Files Reviewed:** 14
-**Status:** issues_found
+**Status:** clean
 
 ## Summary
 
-Reviewed the phase-owned generated sign-in, challenge, injector, CI runner, and browser coverage. The evaluation-scope resolver returned the 13 committed source paths; the Plan 02 summary also declares `scripts/ci/generated-auth-passkey-seed.exs` phase-owned, so it was reviewed as well despite the resolver's `outsideUnion` note. The only dirty overlap was two unrelated admin selector edits in `admin-generated.spec.ts`; review used the committed phase version and did not inspect those edits. No tests were run. Two test/reporting reliability issues remain.
+Re-reviewed the original 14 Phase 272 files at committed `HEAD` (`c5229ec9c`). The dirty admin selector edits and other uncommitted admin/Storybook work were excluded. The passkeys-on runner now enables list, HTML, and JUnit reporters and writes the HTML/JUnit outputs under the Playwright report directory. The reflow assertion checks focus-indicator geometry and color alpha. In non-browser mode, caller-provided `TMP_ROOT` is canonicalized and only receives a unique `run.*` child; that branch performs no recursive removal. Browser cleanup removes only the unique directory created by its own `mktemp` call. No tests were run, as requested.
 
-## Warnings
+## Narrative Findings (AI reviewer)
 
-### WR-01: Passkeys-on run suppresses its HTML report
-
-**File:** `scripts/ci/passkeys-default-smoke.sh:145-164`
-**Issue:** The runner defaults `PLAYWRIGHT_REPORTER` to `list` and passes it as `--reporter`, overriding the Playwright config's `list` plus `html` reporters. The script also sets a unique `PLAYWRIGHT_HTML_OUTPUT_DIR`, but that report is never written; the generated-host CI job uploads `playwright-report/` for review. The default JUnit path is inside `TMP_ROOT`, which cleanup removes, and the JUnit reporter is not enabled either.
-**Fix:** Preserve the configured reporters or use a default such as `list,html` so the passkeys-on report is generated at `html_output`. If JUnit output is required, enable the JUnit reporter and place its default output outside the temporary directory that cleanup deletes.
-
-### WR-02: Reflow check can pass with an invisible focus ring
-
-**File:** `test/example/priv/playwright/helpers/generatedAuthSignIn.ts:120-123`
-**Issue:** `focusRingVisible` only checks whether computed `outlineStyle` or `boxShadow` differs from `none`. A zero-width or fully transparent outline/shadow still satisfies this check, so the generated-auth reflow test can pass after the visible keyboard focus indicator becomes imperceptible.
-**Fix:** Assert nonzero indicator geometry and a nontransparent computed color (or compare focused and unfocused rendered pixels) in addition to `:focus-visible`.
+All reviewed files meet quality standards. No issues found.
 
 ---
 
-_Reviewed: 2026-11-23T00:09:16Z_
+_Reviewed: 2026-11-23T00:59:50Z_
 _Reviewer: the agent (gsd-code-reviewer)_
 _Depth: standard_
