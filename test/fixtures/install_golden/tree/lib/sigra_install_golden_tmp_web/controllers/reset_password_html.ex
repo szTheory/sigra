@@ -22,8 +22,8 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordHTML do
         </:subtitle>
       </.header>
 
-      <.form for={%{}} as={:user} id="reset_password_request_form" action={~p"/users/reset-password"} method="post" class="sigra-auth-stack sigra-auth-stack--4">
-        <.input name="user[email]" type="email" label={dgettext("sigra", "Email")} autocomplete="username" required />
+      <.form :let={f} for={%{}} as={:user} id="reset_password_request_form" action={~p"/users/reset-password"} method="post" class="sigra-auth-stack sigra-auth-stack--4">
+        <.input field={f[:email]} type="email" label={dgettext("sigra", "Email")} autocomplete="username" required />
 
         <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
           {dgettext("sigra", "Send reset instructions")} <span aria-hidden="true">&rarr;</span>
