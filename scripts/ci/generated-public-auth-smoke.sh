@@ -138,6 +138,7 @@ run_mode() (
   local reactivation_date_file="${run_root}/reactivation-date.txt"
   local fixture_started_at=""
   local fixture_elapsed=""
+  local stage_started_at=""
   local browser_started_at=""
   local browser_elapsed=""
   local recovery_ready_file="${run_root}/recovery-ready"
@@ -237,8 +238,12 @@ run_mode() (
       if updated == content, do: (IO.puts(:stderr, "FAIL: Phoenix dependency anchor missing"); System.halt(1))
       File.write!(path, updated)
     '
+    stage_started_at="$(date +%s)"
     mix deps.get
+    echo "==> generated-public-auth: dependency_fetch_seconds=$(( $(date +%s) - stage_started_at ))"
+    stage_started_at="$(date +%s)"
     MIX_ENV=dev mix sigra.install Accounts User users --yes "${install_flags[@]}" | tee "${install_log}"
+    echo "==> generated-public-auth: dependency_compile_and_install_seconds=$(( $(date +%s) - stage_started_at ))"
     elixir -e '
       [template_path, app_name] = System.argv()
       app_module = Macro.camelize(app_name)
@@ -308,6 +313,7 @@ run_mode() (
   db_configured=true
 
   echo "==> generated-public-auth: compiling and building assets"
+  stage_started_at="$(date +%s)"
   if [[ "${core}" == "live" ]]; then
     if ! (cd "${app_dir}" && MIX_ENV=dev mix compile --warnings-as-errors) >"${compile_log}" 2>&1; then
       echo "FAIL: generated LiveView host compile failed" >&2
@@ -333,9 +339,14 @@ run_mode() (
       rg -n 'warning:' "${compile_log}" | tail -n 20 || true
     fi
   fi
+  echo "==> generated-public-auth: generated_compile_seconds=$(( $(date +%s) - stage_started_at ))"
+  stage_started_at="$(date +%s)"
   (cd "${app_dir}" && MIX_ENV=dev mix assets.setup && MIX_ENV=dev mix assets.deploy)
+  echo "==> generated-public-auth: assets_seconds=$(( $(date +%s) - stage_started_at ))"
+  stage_started_at="$(date +%s)"
   echo "==> generated-public-auth: creating and migrating run-owned database"
   (cd "${app_dir}" && MIX_ENV=dev mix ecto.create && MIX_ENV=dev mix ecto.migrate)
+  echo "==> generated-public-auth: migrate_seconds=$(( $(date +%s) - stage_started_at ))"
 
   if [[ "${SIGRA_GENERATED_AUTH_REACTIVATION}" == "enabled" ]]; then
     echo "==> generated-public-auth: seeding independent run-owned reactivation fixtures"
@@ -359,6 +370,7 @@ run_mode() (
     server_pid=$!
   fi
   local deadline=$((SECONDS + 60))
+  local host_started_at="$(date +%s)"
   local ready=false
   while ((SECONDS < deadline)); do
     if [[ "${recovery_enabled}" == "true" && ! -f "${recovery_ready_file}" ]]; then
@@ -388,6 +400,7 @@ run_mode() (
     return 1
   fi
   echo "==> generated-public-auth: actual generated sign-in surface is ready at ${base_url}/users/log_in"
+  echo "==> generated-public-auth: host_ready_seconds=$(( $(date +%s) - host_started_at ))"
 
   local reporter="${PLAYWRIGHT_REPORTER:-list,html,junit}"
   browser_started_at="$(date +%s)"

@@ -27,7 +27,6 @@ unless Regex.match?(~r/\Asigrapublicauth[a-z0-9]+\z/, run_id) and
 end
 
 alias SigraPublicAuth.Accounts
-alias SigraPublicAuth.Accounts.User
 alias SigraPublicAuth.Repo
 
 unless Keyword.get(Repo.config(), :database) == expected_db do
