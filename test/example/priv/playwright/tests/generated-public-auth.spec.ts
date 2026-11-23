@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const GENERIC_REGISTRATION_RESPONSE =
@@ -12,6 +12,81 @@ async function waitForLiveViewReady(page: Page) {
   await page.locator("[data-phx-session].phx-connected").waitFor({
     state: "attached",
   });
+}
+
+async function blockLiveViewEvent(page: Page, eventName: string) {
+  let observed = false;
+  let resolveObserved!: () => void;
+  let resolveRelease!: () => void;
+  let held = false;
+  const observedEvent = new Promise<void>((resolve) => {
+    resolveObserved = resolve;
+  });
+  const releaseEvent = new Promise<void>((resolve) => {
+    resolveRelease = resolve;
+  });
+
+  await page.routeWebSocket(
+    (url) => url.pathname.endsWith("/live/websocket"),
+    (websocket) => {
+      const server = websocket.connectToServer();
+      websocket.onMessage((message) => {
+        const serialized = String(message);
+        let isTargetEvent = false;
+        try {
+          const frame = JSON.parse(serialized) as [unknown, unknown, unknown, unknown, { event?: string }?];
+          isTargetEvent = frame[3] === "event" && frame[4]?.event === eventName;
+        } catch {
+          isTargetEvent = false;
+        }
+
+        if (isTargetEvent && !held) {
+          held = true;
+          observed = true;
+          resolveObserved();
+          void releaseEvent.then(() => server.send(message));
+          return;
+        }
+
+        server.send(message);
+      });
+    },
+  );
+
+  return {
+    observedEvent,
+    wasObserved: () => observed,
+    release: () => resolveRelease(),
+  };
+}
+
+async function expectBodyFeedback(
+  locator: ReturnType<Page["getByRole"]>,
+  page: Page,
+  tone: "success" | "danger",
+) {
+  const feedbackStyle = await locator.evaluate((element, feedbackTone) => {
+    const style = getComputedStyle(element);
+    const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const token = document.createElement("span");
+    token.style.color = `var(--sigra-auth-${feedbackTone === "success" ? "ok" : "risk"})`;
+    element.append(token);
+    const expectedColor = getComputedStyle(token).color;
+    token.remove();
+    return {
+      fontSize: Number.parseFloat(style.fontSize),
+      fontWeight: style.fontWeight,
+      lineHeight: Number.parseFloat(style.lineHeight),
+      rootSize,
+      color: style.color,
+      expectedColor,
+    };
+  }, tone);
+  expect(feedbackStyle.fontSize).toBe(feedbackStyle.rootSize);
+  expect(feedbackStyle.fontWeight).toBe("400");
+  expect(feedbackStyle.lineHeight).toBe(feedbackStyle.rootSize * 1.5);
+  expect(feedbackStyle.color).toBe(feedbackStyle.expectedColor);
+  await expect(page.locator("main.sigra-auth")).toHaveCSS("background-image", "none");
 }
 
 async function assertUniqueIds(page: Page) {
@@ -62,6 +137,15 @@ async function assertAuthAxe(page: Page, state: string) {
     violations,
     `generated public auth ${state} axe violations: ${JSON.stringify(violations).slice(0, 2000)}`,
   ).toHaveLength(0);
+}
+
+async function attachAuthScreenshot(testInfo: TestInfo, page: Page, name: string) {
+  if (process.env.SIGRA_GENERATED_AUTH_CAPTURE_SCREENSHOTS !== "1") return;
+
+  await testInfo.attach(name, {
+    body: await page.screenshot({ animations: "disabled" }),
+    contentType: "image/png",
+  });
 }
 
 async function assertPublicAuthReflow(
@@ -116,6 +200,24 @@ async function assertPublicAuthReflow(
             };
           })
           .filter(({ visible }) => visible);
+        const horizontalOverflow = Array.from(root?.querySelectorAll("*") ?? [])
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return {
+              tag: element.tagName.toLowerCase(),
+              className: typeof element.className === "string" ? element.className : "",
+              left: Math.round(rect.left * 10) / 10,
+              right: Math.round(rect.right * 10) / 10,
+              width: Math.round(rect.width * 10) / 10,
+              scrollWidth: element.scrollWidth,
+              clientWidth: element.clientWidth,
+              whiteSpace: style.whiteSpace,
+              text: (element.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 72),
+            };
+          })
+          .filter(({ left, right }) => left < -0.5 || right > window.innerWidth + 0.5)
+          .slice(0, 8);
         const active = document.activeElement;
         const activeStyle = active ? getComputedStyle(active) : null;
         return {
@@ -124,6 +226,7 @@ async function assertPublicAuthReflow(
           rootWidth: root?.clientWidth ?? 0,
           rootScrollWidth: root?.scrollWidth ?? 0,
           visibleControls,
+          horizontalOverflow,
           focusVisible: Boolean(active?.matches(":focus-visible")),
           focusRingVisible:
             activeStyle !== null &&
@@ -362,24 +465,22 @@ async function assertResetMail(page: Page, recipient: string) {
     .toBe(true);
 }
 
-async function openResetRequest(page: Page, keyboardActivation: boolean) {
+async function openResetRequest(page: Page, keyboardActivation: boolean, testInfo: TestInfo) {
   await page.goto("/users/log_in");
   // Login is deliberately emitted as SessionController in both Core modes;
   // only the subsequent reset route is a LiveView in the default install.
   await expect(page.locator("[data-phx-session]")).toHaveCount(0);
-
-  const disclosure = page.locator("details.sigra-auth-disclosure");
-  const otherWays = disclosure.locator(":scope > summary");
-  await expect(disclosure).toHaveCount(1);
-  await expect(otherWays).toBeVisible();
-  await otherWays.focus();
-  await otherWays.press("Enter");
-  await expect(disclosure).toHaveAttribute("open", "");
+  await attachAuthScreenshot(
+    testInfo,
+    page,
+    keyboardActivation ? "known-sign-in-first-visit" : "unknown-sign-in-first-visit",
+  );
 
   const resetLink = page.getByRole("link", {
     name: "Forgot your password?",
     exact: true,
   });
+  await expect(resetLink).toHaveCount(1);
   await expect(resetLink).toBeVisible();
   if (keyboardActivation) {
     await resetLink.focus();
@@ -408,6 +509,11 @@ async function openResetRequest(page: Page, keyboardActivation: boolean) {
   }
   await assertNativeLabels(page, ["Email"], "#reset_password_request_form");
   await assertUniqueIds(page);
+  await attachAuthScreenshot(
+    testInfo,
+    page,
+    keyboardActivation ? "known-reset-request-initial" : "unknown-reset-request-initial",
+  );
   return form;
 }
 
@@ -421,11 +527,16 @@ async function resetOutcome(page: Page) {
 
 test("@registration first-time visitor recovers from a rejected submission and receives confirmation instructions", async ({
   page,
-}) => {
+}, testInfo) => {
   const email = `public-auth-${randomUUID()}@example.test`;
+  const pendingSubmission =
+    process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live"
+      ? await blockLiveViewEvent(page, "save")
+      : undefined;
 
   // Rehearse the first visible action with untouched sign-in fields.
   await page.goto("/users/log_in");
+  await attachAuthScreenshot(testInfo, page, "sign-in-first-visit");
   const createAccount = page.getByRole("link", {
     name: "Create an account",
     exact: true,
@@ -439,6 +550,7 @@ test("@registration first-time visitor recovers from a rejected submission and r
 
   const form = page.locator("#registration_form");
   await expect(form).toBeVisible();
+  await attachAuthScreenshot(testInfo, page, "registration-initial");
   if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
     await expect(form).toHaveAttribute("phx-submit", "save");
   } else {
@@ -487,11 +599,23 @@ test("@registration first-time visitor recovers from a rejected submission and r
   await emailInput.fill(email);
   await passwordInput.fill("short");
   await submit.click();
-  await expect(
-    page.getByText("We couldn't create your account. Check the highlighted fields and try again.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  if (pendingSubmission) {
+    await pendingSubmission.observedEvent;
+    const pendingButton = form.getByRole("button", {
+      name: "Creating account...",
+    });
+    try {
+      await expect(pendingButton).toBeDisabled();
+      await expect(pendingButton).toHaveText("Creating account...");
+    } finally {
+      pendingSubmission.release();
+    }
+  }
+  await expect(page.getByRole("alert")).toHaveText(
+    "We couldn't create your account. Check the highlighted fields and try again.",
+  );
+  await expectBodyFeedback(page.getByRole("alert"), page, "danger");
+  await attachAuthScreenshot(testInfo, page, "registration-rejection");
   await expect(passwordInput).toBeVisible();
   await assertNativeLabels(page, ["Email", "Password"]);
   await assertUniqueIds(page);
@@ -503,6 +627,8 @@ test("@registration first-time visitor recovers from a rejected submission and r
   await expect(page.getByRole("status")).toContainText(
     GENERIC_REGISTRATION_RESPONSE,
   );
+  await expectBodyFeedback(page.getByRole("status"), page, "success");
+  await attachAuthScreenshot(testInfo, page, "registration-acknowledgement");
   await assertUniqueIds(page);
   await assertAuthAxe(page, "registration acknowledgement");
   await assertConfirmationMail(page, email);
@@ -525,7 +651,7 @@ test("@registration first-time visitor recovers from a rejected submission and r
 
 test("@reset visitor recovers from invalid email and receives equivalent local-delivery acknowledgement", async ({
   browser,
-}) => {
+}, testInfo) => {
   const baseURL = process.env.SIGRA_EXAMPLE_URL;
   const knownEmail = process.env.SIGRA_GENERATED_AUTH_EMAIL;
   if (!baseURL || !knownEmail) {
@@ -535,10 +661,14 @@ test("@reset visitor recovers from invalid email and receives equivalent local-d
   const unknownContext = await browser.newContext({ baseURL });
   const knownPage = await knownContext.newPage();
   const unknownPage = await unknownContext.newPage();
+  const pendingSubmission =
+    process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live"
+      ? await blockLiveViewEvent(knownPage, "send_instructions")
+      : undefined;
   const unknownEmail = `unknown-${randomUUID()}@example.test`;
 
   try {
-    const knownForm = await openResetRequest(knownPage, true);
+    const knownForm = await openResetRequest(knownPage, true, testInfo);
     const knownEmailInput = knownForm.getByLabel("Email", { exact: true });
     const knownSubmit = knownForm.getByRole("button", {
       name: /Send reset instructions/,
@@ -562,7 +692,7 @@ test("@reset visitor recovers from invalid email and receives equivalent local-d
     await assertAuthAxe(knownPage, "malformed reset address");
     await assertPublicAuthReflow(knownPage, "#reset_password_request_form", null);
 
-    const unknownForm = await openResetRequest(unknownPage, false);
+    const unknownForm = await openResetRequest(unknownPage, false, testInfo);
     const unknownEmailInput = unknownForm.getByLabel("Email", { exact: true });
     const unknownSubmit = unknownForm.getByRole("button", {
       name: /Send reset instructions/,
@@ -570,8 +700,21 @@ test("@reset visitor recovers from invalid email and receives equivalent local-d
 
     await knownEmailInput.fill(knownEmail);
     await knownSubmit.click();
+    if (pendingSubmission) {
+      await pendingSubmission.observedEvent;
+      const pendingButton = knownForm.getByRole("button", {
+        name: "Sending...",
+      });
+      try {
+        await expect(pendingButton).toBeDisabled();
+        await expect(pendingButton).toHaveText("Sending...");
+      } finally {
+        pendingSubmission.release();
+      }
+    }
     await expect(knownPage).toHaveURL(/\/users\/log_in\/?$/);
     await expect(knownPage.getByRole("status")).toContainText(GENERIC_RESET_RESPONSE);
+    await expectBodyFeedback(knownPage.getByRole("status"), knownPage, "success");
     await assertUniqueIds(knownPage);
     await assertAuthAxe(knownPage, "known-address reset acknowledgement");
 
@@ -642,6 +785,9 @@ test("@reactivation returning account can keep its account from the scheduled no
   });
   await expect(keepAccount).toBeVisible();
   await expect(signOut).toBeVisible();
+  await expect(signOut).toHaveCSS("text-decoration-line", "none");
+  await signOut.hover();
+  await expect(signOut).toHaveCSS("text-decoration-line", "none");
   await keepAccount.focus();
   await expect(keepAccount).toBeFocused();
   await page.keyboard.press("Tab");
@@ -726,7 +872,7 @@ test("@reactivation keyboard sign-out ends the session without cancelling the sc
   await assertAuthAxe(page, "scheduled reactivation after sign-out");
 });
 
-test("@reactivation active account receives accurate recovery guidance without a schedule", async ({
+test("@reactivation active account recovery and deletion revoke the current settings session", async ({
   page,
 }) => {
   const email = process.env.SIGRA_GENERATED_AUTH_REACTIVATION_ACTIVE_EMAIL;
@@ -772,4 +918,34 @@ test("@reactivation active account receives accurate recovery guidance without a
   await expect(page.getByText(/Your account is scheduled for deletion on/)).toHaveCount(0);
   await assertUniqueIds(page);
   await assertAuthAxe(page, "active account settings after recovery guidance");
+
+  const deleteButton = page.getByRole("button", { name: "Delete my account", exact: true });
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toContain("all sessions will be signed out");
+    await dialog.accept();
+  });
+  await deleteButton.click();
+
+  // Scheduling revokes every session. End this connected LiveView so it
+  // cannot keep using its old assigns to cancel deletion.
+  await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+  await expect(page.getByRole("status")).toContainText("Your account is scheduled for deletion");
+  await page.goto("/users/settings");
+  await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+
+  // A fresh login creates a new session, then the active-account guard sends
+  // the scheduled user to the dedicated reactivation journey.
+  await signInWithPassword(page, email, password);
+  await page.goto("/users/settings");
+  await expect(page).toHaveURL(/\/users\/reactivation\/?$/);
+  await waitForLiveViewReady(page);
+  await expect(
+    page.getByRole("heading", { name: "Your account is scheduled for deletion", exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Cancel deletion and keep my account" }).click();
+  await expect(page).toHaveURL(/\/users\/settings\/?$/);
+  await expect(page.getByRole("status")).toContainText(
+    "Account deletion cancelled. Your account is active again.",
+  );
 });

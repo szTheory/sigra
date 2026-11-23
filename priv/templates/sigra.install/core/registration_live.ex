@@ -30,7 +30,7 @@ defmodule <%= web_module %>.RegistrationLive do
         method="post"
         class="sigra-auth-stack sigra-auth-stack--4"
       >
-        <p :if={@check_errors} class="sigra-auth-notice sigra-auth-notice--danger">
+        <p :if={@check_errors} class="sigra-auth-notice sigra-auth-notice--danger" role="alert" aria-live="assertive">
           {dgettext("sigra", "We couldn't create your account. Check the highlighted fields and try again.")}
         </p>
 

@@ -279,15 +279,18 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
     user = socket.assigns.current_scope.user
 
     case Auth.schedule_deletion(user, scope: socket.assigns.current_scope) do
-      {:ok, updated_user, scheduled_date} ->
+      {:ok, _updated_user, scheduled_date} ->
         {:noreply,
          socket
-         |> put_flash(:info, dgettext("sigra", "Your account is scheduled for deletion on %{date}. You can cancel this from your settings.", date: scheduled_date))
-         |> assign(
-           current_scope: %{socket.assigns.current_scope | user: updated_user},
-           deletion_status: Auth.deletion_status(updated_user),
-           scheduled_deletion_date: to_string(scheduled_date)
-         )}
+         |> put_flash(
+           :info,
+           dgettext(
+             "sigra",
+             "Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options.",
+             date: scheduled_date
+           )
+         )
+         |> redirect(to: ~p"/users/log_in")}
 
       {:error, reason} ->
         message =

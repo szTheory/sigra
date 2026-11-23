@@ -234,7 +234,9 @@ defmodule Sigra.Install.AuthUIContractTest do
              ~S|dgettext("sigra", "Invalid verification code. %{remaining} attempts remaining.", remaining: remaining)|
 
     assert settings_controller =~
-             ~S|dgettext("sigra", "Your account is scheduled for deletion on %{date}. You can cancel this from your settings.", date: scheduled_date)|
+             "Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options."
+
+    assert settings_controller =~ "redirect(to: ~p\"/users/log_in\")"
 
     assert session_controller =~
              ~S|dgettext("sigra", "If your email is registered, you will receive a magic link shortly.")|

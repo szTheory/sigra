@@ -98,6 +98,11 @@ defmodule <%= web_module %>.SessionHTML do
 <%= if passkeys? do %>
       <%% end %>
 <% end %>
+        <p class="sigra-auth-copy sigra-auth-copy--center">
+          <.link navigate={~p"/users/reset-password"}>
+            {dgettext("sigra", "Forgot your password?")}
+          </.link>
+        </p>
       </div>
     </.sigra_auth_page>
     """
@@ -118,11 +123,6 @@ defmodule <%= web_module %>.SessionHTML do
         {dgettext("sigra", "Sign in with password")}
       </.sigra_auth_button>
 
-      <p class="sigra-auth-copy sigra-auth-copy--center">
-        <.link navigate={~p"/users/reset-password"}>
-          {dgettext("sigra", "Forgot your password?")}
-        </.link>
-      </p>
     </.form>
     """
   end
