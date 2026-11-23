@@ -100,6 +100,15 @@ defmodule Sigra.Install.GeneratedPasskeySignInCIContractTest do
     assert smoke =~ ~S|PLAYWRIGHT_LOG="${RUN_ROOT}/playwright.log"|
     refute setup =~ ~r/\brm\b/
 
+    launch_setup =
+      section(
+        smoke,
+        ~S(echo "==> passkeys-default: using Sigra repo at ${SIGRA_REPO}"),
+        "\nrun_smoke\n"
+      )
+
+    refute launch_setup =~ ~r/\brm\b/
+
     cleanup = section(smoke, "cleanup_browser_run() {", "\n}\n\nrun_generated_passkey_browser")
     assert cleanup =~ ~S|rm -rf -- "${RUN_ROOT}"|
   end
