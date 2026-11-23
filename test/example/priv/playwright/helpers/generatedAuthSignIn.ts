@@ -108,6 +108,75 @@ export async function assertGeneratedSignInReflow(page: Page) {
 
     const active = document.activeElement;
     const activeStyle = active ? getComputedStyle(active) : null;
+    const colorHasVisibleAlpha = (color: string) => {
+      const normalized = color.trim().toLowerCase();
+      if (normalized === "" || normalized === "transparent") return false;
+
+      const hexAlpha = normalized.match(/^#(?:[\da-f]{4}|[\da-f]{8})$/);
+      if (hexAlpha) {
+        const alpha =
+          normalized.length === 5
+            ? normalized.slice(-1).repeat(2)
+            : normalized.slice(-2);
+        return Number.parseInt(alpha, 16) > 0;
+      }
+
+      const slashAlpha = normalized.match(
+        /\/\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%)?\s*\)/,
+      );
+      if (slashAlpha) {
+        const alpha = Number(slashAlpha[1]) * (slashAlpha[2] ? 0.01 : 1);
+        return alpha > 0;
+      }
+
+      if (normalized.startsWith("rgba(") || normalized.startsWith("hsla(")) {
+        const alpha = normalized
+          .slice(normalized.lastIndexOf(",") + 1, normalized.lastIndexOf(")"));
+        return Number.parseFloat(alpha) > 0;
+      }
+
+      return true;
+    };
+    const hasVisibleBoxShadow = (boxShadow: string, currentColor: string) => {
+      if (boxShadow === "none") return false;
+
+      const layers: string[] = [];
+      let depth = 0;
+      let layer = "";
+      for (const character of boxShadow) {
+        if (character === "," && depth === 0) {
+          layers.push(layer);
+          layer = "";
+          continue;
+        }
+        if (character === "(") depth += 1;
+        if (character === ")") depth -= 1;
+        layer += character;
+      }
+      layers.push(layer);
+
+      return layers.some((shadow) => {
+        const geometry = Array.from(
+          shadow.matchAll(/(-?(?:\d+\.?\d*|\.\d+))px/g),
+          ([, value]) => Number(value),
+        );
+        const hasGeometry = geometry.some((value) => value !== 0);
+        const color =
+          shadow.match(
+            /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)|#[\da-f]{3,8}\b|transparent/i,
+          )?.[0] ?? currentColor;
+
+        return hasGeometry && colorHasVisibleAlpha(color);
+      });
+    };
+    const outlineVisible =
+      activeStyle !== null &&
+      Number.parseFloat(activeStyle.outlineWidth) > 0 &&
+      activeStyle.outlineStyle !== "none" &&
+      colorHasVisibleAlpha(activeStyle.outlineColor);
+    const boxShadowVisible =
+      activeStyle !== null &&
+      hasVisibleBoxShadow(activeStyle.boxShadow, activeStyle.color);
 
     return {
       viewportWidth: window.innerWidth,
@@ -118,9 +187,7 @@ export async function assertGeneratedSignInReflow(page: Page) {
       statusLines: lineCount(status),
       controls,
       focusVisible: Boolean(active?.matches(":focus-visible")),
-      focusRingVisible:
-        activeStyle !== null &&
-        (activeStyle.outlineStyle !== "none" || activeStyle.boxShadow !== "none"),
+      focusRingVisible: outlineVisible || boxShadowVisible,
     };
   });
 

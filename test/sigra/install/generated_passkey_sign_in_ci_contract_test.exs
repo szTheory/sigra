@@ -80,6 +80,17 @@ defmodule Sigra.Install.GeneratedPasskeySignInCIContractTest do
     assert spec =~ "generated passkey sign-in tries the untouched primary action"
   end
 
+  test "generated-auth reflow requires a visible focus indicator" do
+    helper = read("test/example/priv/playwright/helpers/generatedAuthSignIn.ts")
+
+    assert helper =~ "Number.parseFloat(activeStyle.outlineWidth) > 0"
+    assert helper =~ "colorHasVisibleAlpha(activeStyle.outlineColor)"
+    assert helper =~ "hasVisibleBoxShadow(activeStyle.boxShadow, activeStyle.color)"
+    assert helper =~ "geometry.some((value) => value !== 0)"
+    assert helper =~ "hasGeometry && colorHasVisibleAlpha(color)"
+    assert helper =~ "focusRingVisible: outlineVisible || boxShadowVisible"
+  end
+
   defp read(path), do: File.read!(Path.join(@root, path))
 
   defp section(source, start_marker, nil) do
