@@ -26,7 +26,7 @@ status: all_fixed
 
 **Files modified:** `scripts/ci/passkeys-default-smoke.sh`, `test/sigra/install/generated_passkey_sign_in_ci_contract_test.exs`  
 **Commit:** `8aeb7a62a`  
-**Status:** fixed: requires human verification  
+**Status:** fixed; automated verification passed  
 **Applied fix:** Non-browser mode now creates a unique `run.*` directory under the selected `TMP_ROOT` and scaffolds `APP_DIR` beneath it. App, install, server, and Playwright paths use that run directory, and setup no longer deletes any path. Browser mode still uses its unique `TMP_ROOT`; its cleanup removes only `RUN_ROOT`.
 
 ### WR-03: Cleanup contract misses the `--` root-deletion form
@@ -38,7 +38,15 @@ status: all_fixed
 
 ## Verification
 
-Verification ran in the main checkout (`workflow.use_worktrees=false`). `bash -n`, Elixir source parsing, `mix format --check-formatted`, and `git diff --check` passed. Tests were not run as requested; the parent will run focused validation.
+The fixer’s static checks passed: `bash -n`, Elixir source parsing, `mix format --check-formatted`, and `git diff --check`. Post-fix verification then passed:
+
+- `mix test test/sigra/install/generated_passkey_sign_in_ci_contract_test.exs` — 6 tests, 0 failures.
+- `bash -n scripts/ci/passkeys-default-smoke.sh` and `git diff --check` — passed.
+- Playwright `--list` for `@generated-passkeys-on` — selected the expected 6 tests.
+- `GITHUB_WORKSPACE="$PWD" scripts/ci/passkeys-default-smoke.sh --browser` — 6/6 generated-host browser cases passed. HTML and JUnit reports were written under `test/example/priv/playwright/playwright-report/`.
+- Final standard review of the original 14-file scope — clean.
+
+The first sandboxed browser attempt stopped before assertions because Chromium could not register its macOS bootstrap service; the same command passed outside that sandbox restriction. The non-browser installer was not run end to end; the unique temporary-directory and no-delete contract is covered by the passing source contract and the clean review.
 
 ---
 
