@@ -302,7 +302,7 @@ defmodule Sigra.Install.AuthUIContractTest do
     reset_live = File.read!("priv/templates/sigra.install/core/reset_password_live.ex")
     reset_html = File.read!("priv/templates/sigra.install/core/reset_password_html.ex")
 
-    assert length(Regex.scan(~r/dgettext\("sigra", "Sign in"\)/, confirmation_live)) == 3
+    assert length(Regex.scan(~r/dgettext\("sigra", "Sign in"\)/, confirmation_live)) == 4
 
     for source <- [confirmation_live, confirmation_html] do
       assert source =~
