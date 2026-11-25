@@ -53,6 +53,8 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert probe =~ "anonymous_link = get(conn, link_path)"
     assert probe =~ "post(owner_link, link_path"
     assert probe =~ "visitor_post = post(visitor_link, link_path"
+    assert probe =~ "controller code entry accepts mailed groups and rejects malformed values"
+    assert probe =~ "controller code verifier forwards configured optional limiter settings"
 
     assert recovery_probe =~
              "fresh generated host queues reset and magic requests without Oban or account-side effects"

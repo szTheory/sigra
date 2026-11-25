@@ -1,3 +1,12 @@
+<%= if core_mode == "controller" do %>
+defmodule <%= app_module %>.GeneratedConfirmationProbeLimiter do
+  def check_rate(key, limit, window_ms) do
+    send(self(), {:confirmation_code_rate_limit, key, limit, window_ms})
+    {:allow, 1}
+  end
+end
+<% end %>
+
 defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
   use <%= app_module %>Web.ConnCase, async: false
 
@@ -234,6 +243,73 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert session_user.id == owner.id
     assert Repo.aggregate(UserSession, :count, :id) == owner_sessions_before
     IO.puts("PASS confirmation probe: actual controller routes preserved rejected state and confirmed the matching owner")
+  end
+
+  test "controller code entry accepts mailed groups and rejects malformed values", %{conn: conn} do
+    owner = AccountsFixtures.user_fixture()
+    {_signed_token, emailed_code} = issue_confirmation(owner)
+    owner_conn = log_in_user(conn, owner)
+
+    code_page = get(owner_conn, "/users/confirm")
+    code_html = html_response(code_page, 200)
+    csrf = csrf_token(code_page)
+
+    assert code_html =~ ~s(name="code")
+    refute code_html =~ ~s(maxlength="6")
+    refute code_html =~ ~s(pattern="[0-9]{6}")
+
+    wrong_post = post(code_page, "/users/confirm", %{"_csrf_token" => csrf, "code" => "000 000"})
+    wrong_html = html_response(wrong_post, 200)
+    assert wrong_html =~ "Invalid confirmation code. Please try again."
+    assert wrong_html =~ ~s(value="000 000")
+    assert is_nil(Repo.get!(User, owner.id).confirmed_at)
+    assert Repo.get_by(UserToken, user_id: owner.id, context: "confirm_code")
+
+    for malformed_code <- ["", "12345", "123 456 7", "123\t456", "١٢٣٤٥٦", %{"bad" => "shape"}] do
+      malformed_post =
+        post(code_page, "/users/confirm", %{"_csrf_token" => csrf, "code" => malformed_code})
+
+      malformed_html = html_response(malformed_post, 200)
+      assert malformed_html =~ "Invalid confirmation code. Please try again."
+      assert malformed_html =~ ~s(role="alert")
+      assert is_nil(Repo.get!(User, owner.id).confirmed_at)
+      assert Repo.get_by(UserToken, user_id: owner.id, context: "confirm_code")
+    end
+
+    missing_post = post(code_page, "/users/confirm", %{"_csrf_token" => csrf})
+    assert html_response(missing_post, 200) =~ "Invalid confirmation code. Please try again."
+    assert is_nil(Repo.get!(User, owner.id).confirmed_at)
+    assert Repo.get_by(UserToken, user_id: owner.id, context: "confirm_code")
+
+    success_post =
+      post(code_page, "/users/confirm", %{"_csrf_token" => csrf, "code" => emailed_code})
+
+    assert Phoenix.ConnTest.redirected_to(success_post) == "/"
+    assert Repo.get!(User, owner.id).confirmed_at
+    assert Repo.get_by(UserToken, user_id: owner.id, context: "confirm_code") == nil
+    assert Repo.get_by(UserToken, user_id: owner.id, context: "confirm") == nil
+    IO.puts("PASS confirmation probe: wrong controller code stayed recoverable and mailed groups confirmed")
+  end
+
+  test "controller code verifier forwards configured optional limiter settings" do
+    owner = AccountsFixtures.user_fixture()
+    original_config = Application.get_env(<%= app_module %>, :sigra_config, [])
+
+    Application.put_env(
+      <%= app_module %>,
+      :sigra_config,
+      Keyword.merge(original_config,
+        rate_limiting: [limiter: <%= app_module %>.GeneratedConfirmationProbeLimiter],
+        confirmation: [code_max_attempts: 7, code_window_seconds: 42]
+      )
+    )
+
+    on_exit(fn -> Application.put_env(<%= app_module %>, :sigra_config, original_config) end)
+
+    assert {:error, :invalid_code} = Auth.confirm_user_by_code(owner, "000 000")
+
+    assert_received {:confirmation_code_rate_limit, key, 7, 42_000}
+    assert key == "sigra:confirm_code:#{owner.id}"
   end
 <% end %>
 
