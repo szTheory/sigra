@@ -908,6 +908,42 @@ defmodule Sigra.Organizations.InvitationsTest do
   end
 
   describe "accept/3" do
+    test "claims the pending invitation before writing membership" do
+      bob = build_user(%{email: "bob@co.com"})
+      org = build_org()
+      inviter = build_user()
+      config = base_config()
+      {encoded, hashed} = fresh_token_for(config, bob.email)
+
+      invitation = %TestInvitation{
+        id: Ecto.UUID.generate(),
+        email: bob.email,
+        role: :member,
+        organization_id: org.id,
+        invited_by_id: inviter.id,
+        hashed_token: hashed,
+        expires_at: DateTime.utc_now() |> DateTime.add(1, :day) |> DateTime.truncate(:second),
+        accepted_at: nil,
+        revoked_at: nil
+      }
+
+      Sigra.MockRepo
+      |> expect(:get_by, fn TestInvitation, [hashed_token: ^hashed] -> invitation end)
+      |> expect(:get, fn TestOrg, id ->
+        assert id == org.id
+        org
+      end)
+      |> expect(:transact, fn %Ecto.Multi{} = multi ->
+        names = Enum.map(Ecto.Multi.to_list(multi), fn {name, _operation} -> name end)
+        assert hd(names) == :claim_invitation
+        assert :accept_invitation in names
+
+        {:ok, %{claim_invitation: invitation, accept_invitation: invitation}}
+      end)
+
+      assert {:ok, _result} = Invitations.accept(config, encoded, bob)
+    end
+
     test "happy path: current_user email matches → {:ok, %{membership, invitation}}" do
       org = build_org()
       bob = build_user(%{email: "bob@co.com"})
