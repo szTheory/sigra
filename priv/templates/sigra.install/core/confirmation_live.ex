@@ -104,7 +104,21 @@ defmodule <%= web_module %>.ConfirmationLive do
           <.header>
             {dgettext("sigra", "Sign in required")}
             <:subtitle>
-              {dgettext("sigra", "Please sign in to confirm your email.")}
+              {dgettext("sigra", "Please sign in to confirm your email. Then reopen the link from your confirmation email.")}
+            </:subtitle>
+          </.header>
+
+          <p class="sigra-auth-copy sigra-auth-copy--center">
+            <.link navigate={~p"/users/log_in"}>
+              {dgettext("sigra", "Sign in")}
+            </.link>
+          </p>
+
+        <%% :account_mismatch -> %>
+          <.header>
+            {dgettext("sigra", "Use the account that received this email")}
+            <:subtitle>
+              {dgettext("sigra", "Sign in as the account that received this email, then reopen the original confirmation email.")}
             </:subtitle>
           </.header>
 
@@ -140,7 +154,13 @@ defmodule <%= web_module %>.ConfirmationLive do
 
   def handle_params(%{"token" => token}, _uri, socket)
       when is_binary(token) and byte_size(token) > 0 do
-    {:noreply, assign(socket, confirmation_token: token, live_action: :confirm)}
+    case socket.assigns[:current_scope] do
+      %{user: user} when not is_nil(user) ->
+        {:noreply, assign(socket, confirmation_token: token, live_action: :confirm)}
+
+      _ ->
+        {:noreply, assign(socket, confirmation_token: nil, live_action: :sign_in_required)}
+    end
   end
 
   def handle_params(%{"token" => _token}, _uri, socket) do
@@ -193,23 +213,28 @@ defmodule <%= web_module %>.ConfirmationLive do
   end
 
   defp confirm_link_token(socket, token) do
-    case Auth.confirm_user(token) do
-      {:ok, _user} ->
-        {:noreply,
-         socket
-         |> clear_flash(:error)
-         |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-         |> assign(live_action: :confirmed)}
+    with_confirmation_user(socket, fn socket, user ->
+      case Auth.confirm_user(token, user.id) do
+        {:ok, _user} ->
+          {:noreply,
+           socket
+           |> clear_flash(:error)
+           |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
+           |> assign(live_action: :confirmed)}
 
-      {:error, :already_confirmed} ->
-        {:noreply, socket |> clear_flash(:error) |> assign(live_action: :already_confirmed)}
+        {:error, :account_mismatch} ->
+          {:noreply, socket |> clear_flash(:error) |> assign(live_action: :account_mismatch)}
 
-      {:error, :token_expired} ->
-        {:noreply, socket |> clear_flash(:error) |> assign(live_action: :expired)}
+        {:error, :already_confirmed} ->
+          {:noreply, socket |> clear_flash(:error) |> assign(live_action: :already_confirmed)}
 
-      {:error, :token_invalid} ->
-        invalid_confirmation_link_response(socket)
-    end
+        {:error, :token_expired} ->
+          {:noreply, socket |> clear_flash(:error) |> assign(live_action: :expired)}
+
+        {:error, :token_invalid} ->
+          invalid_confirmation_link_response(socket)
+      end
+    end)
   end
 
   defp do_confirm(socket, code) do

@@ -1078,10 +1078,12 @@ defmodule Sigra.Auth do
   - `:user_token_schema` - Required. The Ecto schema module for user tokens.
   - `:user_schema` - Required. The Ecto schema module for users.
   - `:confirmation_ttl` - Token TTL in seconds. Default: `172800` (48 hours).
+  - `:expected_user_id` - Optional signed-in account that must own the token.
   """
   @doc since: "0.3.0"
   @spec confirm_user(module(), String.t(), keyword()) ::
-          {:ok, struct()} | {:error, :token_expired | :token_invalid | :already_confirmed}
+          {:ok, struct()}
+          | {:error, :token_expired | :token_invalid | :already_confirmed | :account_mismatch}
   def confirm_user(repo, encoded_token, opts \\ []) do
     secret_key_base = Keyword.fetch!(opts, :secret_key_base)
     user_token_schema = Keyword.fetch!(opts, :user_token_schema)
@@ -1093,8 +1095,11 @@ defmodule Sigra.Auth do
          {:ok, raw_token} <-
            Plug.Crypto.verify(secret_key_base, "sigra-confirm-token", signed, max_age: ttl) do
       hashed_token = Token.hash_token(raw_token)
+      expected_user_id = Keyword.get(opts, :expected_user_id)
+      import Ecto.Query
 
-      # Look up token in DB
+      # Resolve the user row to lock it before the exact token is rechecked
+      # and claimed inside the transaction.
       case repo.get_by(user_token_schema, token: hashed_token, context: "confirm") do
         nil ->
           {:error, :token_invalid}
@@ -1105,19 +1110,45 @@ defmodule Sigra.Auth do
 
           multi =
             Multi.new()
-            |> Multi.run(:confirm_user, fn _repo, _changes ->
-              user = repo.get!(user_schema, token_record.user_id)
+            |> Multi.run(:confirm_user, fn transaction_repo, _changes ->
+              user_query =
+                from(u in user_schema,
+                  where: u.id == ^token_record.user_id,
+                  lock: "FOR UPDATE"
+                )
 
-              if user.confirmed_at do
-                {:error, :already_confirmed}
-              else
-                now = DateTime.utc_now() |> DateTime.truncate(:second)
-                changeset = Ecto.Changeset.change(user, confirmed_at: now)
+              case transaction_repo.one(user_query) do
+                nil ->
+                  {:error, :token_invalid}
 
-                case repo.update(changeset) do
-                  {:ok, updated} -> {:ok, updated}
-                  {:error, changeset} -> {:error, changeset}
-                end
+                user when not is_nil(expected_user_id) and user.id != expected_user_id ->
+                  {:error, :account_mismatch}
+
+                user ->
+                  confirmation_query =
+                    from(t in user_token_schema,
+                      where: t.token == ^hashed_token,
+                      where: t.context == "confirm",
+                      where: t.user_id == ^user.id,
+                      lock: "FOR UPDATE"
+                    )
+
+                  case transaction_repo.one(confirmation_query) do
+                    nil ->
+                      {:error, :token_invalid}
+
+                    _confirmation_token when not is_nil(user.confirmed_at) ->
+                      {:error, :already_confirmed}
+
+                    _confirmation_token ->
+                      now = DateTime.utc_now() |> DateTime.truncate(:second)
+                      changeset = Ecto.Changeset.change(user, confirmed_at: now)
+
+                      case transaction_repo.update(changeset) do
+                        {:ok, updated} -> {:ok, updated}
+                        {:error, changeset} -> {:error, changeset}
+                      end
+                  end
               end
             end)
             |> Multi.run(:delete_tokens, fn _repo, _changes ->
@@ -1158,6 +1189,12 @@ defmodule Sigra.Auth do
 
             {:error, :confirm_user, :already_confirmed, _changes} ->
               {:error, :already_confirmed}
+
+            {:error, :confirm_user, :account_mismatch, _changes} ->
+              {:error, :account_mismatch}
+
+            {:error, :confirm_user, :token_invalid, _changes} ->
+              {:error, :token_invalid}
 
             {:error, _step, reason, _changes} ->
               {:error, reason}

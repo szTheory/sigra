@@ -580,6 +580,17 @@ defmodule <%= context_module %> do
     )
   end
 
+  @doc "Confirms a signed link only when it belongs to the current user."
+  def confirm_user(signed_token, expected_user_id) when is_binary(signed_token) do
+    Sigra.Auth.confirm_user(Repo, signed_token,
+      user_schema: <%= schema_alias %>,
+      user_token_schema: UserToken,
+      secret_key_base: <%= web_module %>.Endpoint.config(:secret_key_base),
+      confirmation_ttl: 48 * 60 * 60,
+      expected_user_id: expected_user_id
+    )
+  end
+
   @doc """
   Confirms a user by 6-digit code entry.
 

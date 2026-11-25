@@ -2,6 +2,7 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
   use <%= app_module %>Web.ConnCase, async: false
 
   import Phoenix.LiveViewTest
+  import Swoosh.TestAssertions
 
   alias <%= app_module %>.Accounts.{User, UserSession, UserToken}
   alias <%= app_module %>.Accounts, as: Auth
@@ -28,14 +29,7 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert is_nil(Repo.get!(User, user.id).confirmed_at)
     assert Repo.aggregate(UserSession, :count, :id) == 0
 
-    {signed_token, _code, link_token, code_token} =
-      Sigra.Auth.generate_confirmation_token(Repo, user,
-        secret_key_base: <%= app_module %>Web.Endpoint.config(:secret_key_base),
-        user_token_schema: UserToken
-      )
-
-    Repo.insert!(link_token)
-    Repo.insert!(code_token)
+    {signed_token, _code} = issue_confirmation(user)
 
     assert is_nil(Repo.get!(User, user.id).confirmed_at)
     assert Repo.aggregate(UserSession, :count, :id) == 0
@@ -52,13 +46,16 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert Repo.get_by(UserToken, user_id: user.id, context: "confirm")
     assert Repo.get_by(UserToken, user_id: user.id, context: "confirm_code")
     assert Repo.aggregate(UserSession, :count, :id) == 0
-    assert render_click(anonymous_view, "confirm_link", %{}) =~ "Please sign in to confirm your email."
+    assert render_click(anonymous_view, "confirm_link", %{}) =~ "This confirmation link is invalid or has expired."
 
     owner_session_token = Auth.generate_user_session_token(user)
     owner_conn =
       conn
       |> Phoenix.ConnTest.init_test_session(%{})
       |> Plug.Conn.put_session(:user_token, owner_session_token)
+
+    owner_session_count = Repo.aggregate(UserSession, :count, :id)
+    assert owner_session_count == 1
 
     {:ok, view, html} = live(owner_conn, "/users/confirm/#{signed_token}")
     assert html =~ ~s(id="confirmation_link_form")
@@ -71,8 +68,8 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert submitted_html =~ "Your email has been confirmed."
     confirmed_user = Repo.get!(User, user.id)
     assert confirmed_user.confirmed_at
-    assert Repo.aggregate(UserSession, :count, :id) == 0
-    IO.puts("PASS confirmation probe: submit persisted confirmed_at without creating a session")
+    assert Repo.aggregate(UserSession, :count, :id) == owner_session_count
+    IO.puts("PASS confirmation probe: submit persisted confirmed_at without changing the session")
 
     {:ok, replay_view, _replay_html} = live(owner_conn, "/users/confirm/#{signed_token}")
     replay_html = replay_view |> element("#confirmation_link_form") |> render_submit()
@@ -92,14 +89,7 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
         )
       )
 
-    {signed_token, _code, link_token, code_token} =
-      Sigra.Auth.generate_confirmation_token(Repo, owner,
-        secret_key_base: <%= app_module %>Web.Endpoint.config(:secret_key_base),
-        user_token_schema: UserToken
-      )
-
-    Repo.insert!(link_token)
-    Repo.insert!(code_token)
+    {signed_token, _code} = issue_confirmation(owner)
 
     visitor_conn = log_in_user(conn, visitor)
     visitor_token = get_session(visitor_conn, :user_token)
@@ -426,5 +416,28 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     conn
     |> Phoenix.ConnTest.init_test_session(%{})
     |> Phoenix.Controller.fetch_flash()
+  end
+
+  defp issue_confirmation(user) do
+    {:ok, :sent} =
+      Auth.deliver_user_confirmation_instructions(user, fn token ->
+        "http://localhost/users/confirm/#{token}"
+      end)
+
+    test_pid = self()
+
+    assert_email_sent(fn email ->
+      send(test_pid, {:confirmation_email, email})
+      true
+    end)
+
+    assert_received {:confirmation_email, email}
+    [_, signed_token] =
+      Regex.run(~r{http://localhost/users/confirm/([A-Za-z0-9_-]+)}, email.text_body)
+
+    email_text = Regex.replace(~r/<[^>]+>/, email.html_body, " ")
+    [_, code] = Regex.run(~r/Your confirmation code:\s*([0-9](?:\s+[0-9]){5})/, email_text)
+
+    {signed_token, String.replace(code, ~r/\s+/, " ")}
   end
 end

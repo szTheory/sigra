@@ -391,7 +391,7 @@ defmodule Sigra.Install.Features.Core do
         """
 
             scope "/users", #{web_module} do
-              pipe_through [:browser]
+              pipe_through [:browser, :sigra_token_page]
 
               live_session :sigra_confirmation,
                 on_mount: [{#{web_module}.UserAuth, :mount_current_scope}] do
@@ -403,7 +403,7 @@ defmodule Sigra.Install.Features.Core do
         """
 
             scope "/users", #{web_module} do
-              pipe_through [:browser]
+              pipe_through [:browser, :sigra_token_page]
         #{String.trim_trailing(confirmation_routes)}
             end
         """
@@ -488,6 +488,10 @@ defmodule Sigra.Install.Features.Core do
 
     content = """
       # Sigra authentication
+
+      pipeline :sigra_token_page do
+        plug :put_secure_browser_headers, %{"referrer-policy" => "no-referrer"}
+      end
 
       pipeline :require_authenticated do
         plug :require_authenticated_user
