@@ -222,32 +222,30 @@ Do not promise active rate limiting when host config leaves the limiter unset: c
 
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
-| A1 | Whether generated confirmation/reset responses already set a restrictive Referrer-Policy is unknown; inspect the real response. | Security Domain / Open Questions | A token URL could leak in a referrer if policy is absent and a third-party resource loads. |
-| A2 | A fresh generated Organizations host has not yet been shown to issue and deliver invitations after wrapper wiring is corrected. | Standard Stack / Open Questions | Test-only setup could conceal a broken adopter configuration. |
-| A3 | Controller confirmation route behavior for anonymous and signed-in sessions is unresolved by source inspection; the pending TODO needs persisted-state proof. | Architecture / Open Questions | A false route conclusion could leave the route gap open. |
+| A1 | Verify the scoped referrer policy on fresh generated responses and inspect the actual page requests. | Security Domain / Research Resolutions | A token URL could leak in a referrer if policy is absent and a third-party resource loads. |
+| A2 | Prove issued and delivered invitations in a fresh Organizations host after the generated wrapper is wired. | Standard Stack / Research Resolutions | Test-only setup could conceal a broken adopter configuration. |
+| A3 | The controller route design is settled. Actual anonymous and signed-in requests and persisted account state still need execution evidence. | Research Resolutions | Keep the historical TODO pending until the generated-router receipt exists. |
 | A4 | ASVS category mapping is a phase-specific recommendation, not a compliance certification. | Security Domain | Later assurance could overstate coverage. |
 | A5 | New function/option/return names in Code Examples are illustrative placeholders only; actual API surface remains a planner implementation choice. | Code Examples | Copying the sketch literally may create unnecessary API churn or fail to compile. |
 
 Other technical claims below cite repository source or primary documentation. Recommendations are labeled as recommendations.
 
-## Open Questions
+## Research Resolutions
 
-1. **Does the controller confirmation route change state only after explicit action on a fresh generated host?**
-   - What we know: the source route is GET and its controller immediately calls the confirmation API; the current controller probe invokes the controller directly. [VERIFIED: lib/sigra/install/features/core.ex:382-385; priv/templates/sigra.install/core/confirmation_controller.ex:78-95; scripts/ci/generated-confirmation-probe.exs:110-153]
-   - What's unclear: actual route behavior and persisted confirmed_at for anonymous and signed-in sessions.
-   - Recommendation: keep the folded TODO pending until HTTP route requests prove expected changes and unchanged state on GET/rejection.
-2. **Does the generated host apply Referrer-Policy to token pages?**
-   - What we know: generated plug config or host middleware may contribute headers beyond the auth template.
-   - What's unclear: effective response header and whether token pages load third-party resources.
-   - Recommendation: inspect response headers and page requests in fresh-host browser runs. Add scoped no-referrer behavior if absent; do not infer absence from template search.
-3. **Can the generated Organizations wrapper issue a real invitation before test fixtures are added?**
-   - What we know: generated wrapper omits runtime options with nil defaults; the library requires email, URL/signing and registration setup. [VERIFIED: priv/templates/sigra.install/organizations/organizations.ex:33-42; lib/sigra/organizations.ex:152-208; lib/sigra/organizations/invitations.ex:84-105,244-263]
-   - What's unclear: generated endpoint/helper and generated mail module working together in a fresh app.
-   - Recommendation: make successful issue/delivery the setup gate; use example app only as config reference.
-4. **Can the runner represent a host without Organizations?**
-   - What we know: Organizations routes are feature-conditional; current runner exposes Core/passkeys but no Organizations selector. [VERIFIED: lib/sigra/install/features/organizations.ex:36-38; scripts/ci/generated-public-auth-smoke.sh:26-99]
-   - What's unclear: smallest installer composition for route absence proof.
-   - Recommendation: add one no-Organizations host assertion and include invitation journey in supported Core compositions without multiplying unrelated passkey cases.
+The implementation and proof paths below are settled. Their runtime assertions remain pending in `274-VALIDATION.md`.
+
+1. **Controller confirmation routing** (RESOLVED)
+   - The existing controller probe calls the controller directly. Plans 274-01 and 274-04 use a read-only GET and an explicit owner-bound POST on the emitted router. Exercise anonymous, mismatched, matching and replayed requests in a fresh controller install using the host-issued link. [VERIFIED: lib/sigra/install/features/core.ex:382-385; priv/templates/sigra.install/core/confirmation_controller.ex:78-95; scripts/ci/generated-confirmation-probe.exs:110-153]
+   - Execution must prove that the requests reach the actual router, GET and rejections leave the token and `confirmed_at` unchanged, and the matching action persists `confirmed_at`. Plan 274-06 keeps the folded historical TODO pending until that receipt exists (D-03, D-06).
+2. **Effective token-page referrer policy** (RESOLVED)
+   - Plan 274-01 emits the scoped `:sigra_token_page` pipeline using Phoenix's secure browser headers. Apply it to generated confirmation, reset and invitation token routes in Plans 274-01, 274-02 and 274-04.
+   - Execution must observe `Referrer-Policy: no-referrer` on actual token-page responses and check for third-party requests from fresh generated pages in Plans 274-04 and 274-06. Generated source inspection alone cannot establish the effective response or requests (D-06).
+3. **Fresh Organizations issue and delivery** (RESOLVED)
+   - Plan 274-03 wires the generated Organizations wrapper to the host endpoint's runtime key, verified invitation route, Accounts email delivery and generated registration changeset. The existing wrapper omits required options with nil defaults. [VERIFIED: priv/templates/sigra.install/organizations/organizations.ex:33-42; lib/sigra/organizations.ex:152-208; lib/sigra/organizations/invitations.ex:84-105,244-263]
+   - Plan 274-04 gates browser acceptance on normal generated `Organizations.create_invitation/1` and the actual local Swoosh delivery. Plan 274-06 expands the proof across supported Core compositions. Execution must show the untouched generated wrapper issues and delivers the exact link without fixture-injected signing, mail or registration config (D-02).
+4. **Organizations-off runner and route absence** (RESOLVED)
+   - Organizations routes are feature-conditional and the current runner exposes Core and passkeys only. Plan 274-06 adds an Organizations selector and one controller/passkeys-off case installed with `--no-organizations`. Keep the four existing enabled cells and select the absence journey only in its designated case. [VERIFIED: lib/sigra/install/features/organizations.ex:36-38; scripts/ci/generated-public-auth-smoke.sh:26-99]
+   - Execution must prove the isolated runner cell omits the invitation fixture, the emitted router has no matching invitation route, and the fresh host returns HTTP 404. Retain invitation acceptance in both Core compositions when Organizations is installed (D-01).
 
 ## Environment Availability
 
