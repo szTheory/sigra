@@ -48,10 +48,14 @@ defmodule Sigra.Install.GeneratorResetTest do
       assert result =~ "get_user_by_reset_password_token"
     end
 
-    test "contains update action with auto-login after reset", %{rendered: result} do
+    test "completes reset with the signed token and returns to ordinary sign-in", %{
+      rendered: result
+    } do
       assert result =~ ~s(def update(conn, %{"token" => token)
       assert result =~ "reset_user_password"
-      assert result =~ "log_in_user"
+      assert result =~ "reset_user_password(token, password_params)"
+      assert result =~ "redirect(to: ~p\"/users/log_in\")"
+      refute result =~ "log_in_user"
     end
 
     test "uses dgettext for i18n", %{rendered: result} do
@@ -78,8 +82,12 @@ defmodule Sigra.Install.GeneratorResetTest do
       assert template =~ ~s(autocomplete="new-password")
     end
 
-    test "contains expired page with re-request button", %{raw: template} do
-      assert template =~ "Reset link expired"
+    test "contains neutral unavailable page with re-request button", %{raw: template} do
+      assert template =~ "Reset link unavailable"
+
+      assert template =~
+               "This password reset link is no longer available. Request a new reset email to continue."
+
       assert template =~ "Request new reset email"
     end
 

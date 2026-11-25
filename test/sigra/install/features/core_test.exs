@@ -611,6 +611,36 @@ defmodule Sigra.Install.Features.CoreTest do
       refute redirect_scope =~ "ConfirmationController"
     end
 
+    test "reset request and token routes keep their header pipeline in both modes" do
+      for {live?, request_route, token_route} <- [
+            {true, ~s(live "/reset-password", ResetPasswordLive, :new),
+             ~s(live "/reset-password/:token", ResetPasswordLive, :edit)},
+            {false, ~s(get "/reset-password", ResetPasswordController, :new),
+             ~s(get "/reset-password/:token", ResetPasswordController, :edit)}
+          ] do
+        binding = Keyword.put(@binding, :opts, live: live?, api: false, jwt: false)
+
+        [router_inj] =
+          binding
+          |> Core.injections()
+          |> Enum.filter(&(&1.marker == "# Sigra authentication" and &1.target =~ "router.ex"))
+
+        token_pipeline =
+          source_index(
+            router_inj.content,
+            "pipe_through [:browser, :sigra_token_page, :redirect_if_user_is_authenticated]"
+          )
+
+        request_position = source_index(router_inj.content, request_route)
+        token_position = source_index(router_inj.content, token_route)
+
+        assert token_pipeline
+        assert request_position
+        assert token_position > token_pipeline
+        assert router_inj.content =~ "pipe_through [:browser, :redirect_if_user_is_authenticated]"
+      end
+    end
+
     test "config injection contains Sigra config block with host otp_app" do
       [config_inj] =
         @binding
@@ -622,6 +652,13 @@ defmodule Sigra.Install.Features.CoreTest do
       assert config_inj.content =~ "user_schema: MyApp.Accounts.User"
       assert config_inj.content =~ "email_module: MyApp.Accounts.Emails"
       assert config_inj.content =~ "mailer: MyApp.Accounts.Mailer"
+    end
+  end
+
+  defp source_index(source, needle) do
+    case :binary.match(source, needle) do
+      {index, _length} -> index
+      :nomatch -> nil
     end
   end
 
