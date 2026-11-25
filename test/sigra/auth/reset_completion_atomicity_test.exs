@@ -119,91 +119,21 @@ defmodule Sigra.Auth.ResetCompletionAtomicityTest do
 
   test "a signed reset token has one winner across distinct connections", %{repo: repo} do
     with_fixture(repo, 1, 0, fn fixture ->
-      parent = self()
-      rendezvous = make_ref()
+      token = hd(fixture.encoded_tokens)
+      assert_one_redemption_wins(repo, fixture.user_id, [token, token])
+    end)
+  end
 
-      tasks =
-        Enum.map(["new-password-one", "new-password-two"], fn password ->
-          Task.async(fn ->
-            Sandbox.unboxed_run(repo, fn ->
-              backend_id =
-                repo.query!("SELECT pg_backend_pid()", []).rows
-                |> hd()
-                |> hd()
-
-              send(parent, {:connection_ready, rendezvous, self(), backend_id})
-
-              receive do
-                {:start_redemption, ^rendezvous} -> :ok
-              after
-                5_000 -> raise "reset redemption did not reach the rendezvous"
-              end
-
-              changeset_fn = fn user, attrs ->
-                send(parent, {:claim_ready, rendezvous, self()})
-
-                receive do
-                  {:release_claim, ^rendezvous} -> :ok
-                after
-                  5_000 -> raise "reset claim did not receive its release"
-                end
-
-                Ecto.Changeset.change(user, hashed_password: attrs["password"])
-              end
-
-              Auth.reset_password(
-                repo,
-                fixture.encoded_tokens |> hd(),
-                %{"password" => password},
-                reset_options(changeset_fn)
-              )
-            end)
-          end)
-        end)
-
-      connections =
-        for _ <- 1..2 do
-          assert_receive {:connection_ready, ^rendezvous, _pid, backend_id}, 5_000
-          backend_id
-        end
-
-      assert length(Enum.uniq(connections)) == 2
-      Enum.each(tasks, &send(&1.pid, {:start_redemption, rendezvous}))
-
-      assert_receive {:claim_ready, ^rendezvous, first_claim}, 5_000
-
-      second_claim =
-        receive do
-          {:claim_ready, ^rendezvous, pid} -> pid
-        after
-          500 -> nil
-        end
-
-      send(first_claim, {:release_claim, rendezvous})
-      if second_claim, do: send(second_claim, {:release_claim, rendezvous})
-
-      results = Enum.map(tasks, &Task.await(&1, 10_000))
-
-      assert Enum.count(results, &match?({:ok, %User{}}, &1)) == 1
-      assert Enum.count(results, &(&1 == {:error, :token_invalid})) == 1
-
-      assert repo.get!(User, fixture.user_id).hashed_password in [
-               "new-password-one",
-               "new-password-two"
-             ]
-
-      assert repo.aggregate(
-               from(token in UserToken, where: token.user_id == ^fixture.user_id),
-               :count,
-               :id
-             ) == 0
+  test "two outstanding reset tokens for one user serialize without deadlock", %{repo: repo} do
+    with_fixture(repo, 2, 0, fn fixture ->
+      assert_one_redemption_wins(repo, fixture.user_id, fixture.encoded_tokens)
     end)
   end
 
   test "password validation failure preserves the token and account until correction", %{
     repo: repo
   } do
-    with_fixture(repo, 2, 0, fn fixture ->
+    with_fixture(repo, 2, 2, fn fixture ->
       failed_changeset = fn user, _attrs ->
         user
         |> Ecto.Changeset.change(account_note: "unchanged")
@@ -211,14 +141,23 @@ defmodule Sigra.Auth.ResetCompletionAtomicityTest do
       end
 
       assert {:error, %Ecto.Changeset{}} =
-               Auth.reset_password(
-                 repo,
-                 hd(fixture.encoded_tokens),
-                 %{"password" => "short"},
-                 reset_options(failed_changeset)
-               )
+               Sandbox.unboxed_run(repo, fn ->
+                 Auth.reset_password(
+                   repo,
+                   hd(fixture.encoded_tokens),
+                   %{"password" => "short"},
+                   reset_options(failed_changeset)
+                 )
+               end)
 
       assert repo.get!(User, fixture.user_id).hashed_password == "old-password"
+      assert repo.get!(User, fixture.user_id).account_note == "preserve-me"
+
+      assert repo.aggregate(
+               from(session in UserSession, where: session.user_id == ^fixture.user_id),
+               :count,
+               :id
+             ) == 2
 
       assert repo.aggregate(
                from(token in UserToken, where: token.user_id == ^fixture.user_id),
@@ -227,14 +166,16 @@ defmodule Sigra.Auth.ResetCompletionAtomicityTest do
              ) == 2
 
       assert {:ok, %User{hashed_password: "corrected-password"}} =
-               Auth.reset_password(
-                 repo,
-                 hd(fixture.encoded_tokens),
-                 %{"password" => "corrected-password"},
-                 reset_options(fn user, attrs ->
-                   Ecto.Changeset.change(user, hashed_password: attrs["password"])
-                 end)
-               )
+               Sandbox.unboxed_run(repo, fn ->
+                 Auth.reset_password(
+                   repo,
+                   hd(fixture.encoded_tokens),
+                   %{"password" => "corrected-password"},
+                   reset_options(fn user, attrs ->
+                     Ecto.Changeset.change(user, hashed_password: attrs["password"])
+                   end)
+                 )
+               end)
 
       assert repo.aggregate(
                from(token in UserToken, where: token.user_id == ^fixture.user_id),
@@ -268,15 +209,17 @@ defmodule Sigra.Auth.ResetCompletionAtomicityTest do
         )
 
       assert {:ok, %User{hashed_password: "reset-password"}} =
-               Auth.reset_password(
-                 repo,
-                 hd(fixture.encoded_tokens),
-                 %{"password" => "reset-password"},
-                 reset_options(fn user, attrs ->
-                   Ecto.Changeset.change(user, hashed_password: attrs["password"])
-                 end)
-                 |> Keyword.merge(session_config: session_config, pubsub: pubsub)
-               )
+               Sandbox.unboxed_run(repo, fn ->
+                 Auth.reset_password(
+                   repo,
+                   hd(fixture.encoded_tokens),
+                   %{"password" => "reset-password"},
+                   reset_options(fn user, attrs ->
+                     Ecto.Changeset.change(user, hashed_password: attrs["password"])
+                   end)
+                   |> Keyword.merge(session_config: session_config, pubsub: pubsub)
+                 )
+               end)
 
       assert_receive :disconnect, 1_000
       assert_receive :disconnect, 1_000
@@ -293,6 +236,88 @@ defmodule Sigra.Auth.ResetCompletionAtomicityTest do
                :id
              ) == 1
     end)
+  end
+
+  defp assert_one_redemption_wins(repo, user_id, encoded_tokens) do
+    parent = self()
+    rendezvous = make_ref()
+
+    tasks =
+      Enum.zip(encoded_tokens, ["new-password-one", "new-password-two"])
+      |> Enum.map(fn {encoded_token, password} ->
+        Task.async(fn ->
+          Sandbox.unboxed_run(repo, fn ->
+            backend_id =
+              repo.query!("SELECT pg_backend_pid()", []).rows
+              |> hd()
+              |> hd()
+
+            send(parent, {:connection_ready, rendezvous, self(), backend_id})
+
+            receive do
+              {:start_redemption, ^rendezvous} -> :ok
+            after
+              5_000 -> raise "reset redemption did not reach the rendezvous"
+            end
+
+            changeset_fn = fn user, attrs ->
+              send(parent, {:claim_ready, rendezvous, self()})
+
+              receive do
+                {:release_claim, ^rendezvous} -> :ok
+              after
+                5_000 -> raise "reset claim did not receive its release"
+              end
+
+              Ecto.Changeset.change(user, hashed_password: attrs["password"])
+            end
+
+            Auth.reset_password(
+              repo,
+              encoded_token,
+              %{"password" => password},
+              reset_options(changeset_fn)
+            )
+          end)
+        end)
+      end)
+
+    connections =
+      for _ <- 1..2 do
+        assert_receive {:connection_ready, ^rendezvous, _pid, backend_id}, 5_000
+        backend_id
+      end
+
+    assert length(Enum.uniq(connections)) == 2
+    Enum.each(tasks, &send(&1.pid, {:start_redemption, rendezvous}))
+
+    assert_receive {:claim_ready, ^rendezvous, first_claim}, 5_000
+
+    second_claim =
+      receive do
+        {:claim_ready, ^rendezvous, pid} -> pid
+      after
+        500 -> nil
+      end
+
+    send(first_claim, {:release_claim, rendezvous})
+    if second_claim, do: send(second_claim, {:release_claim, rendezvous})
+
+    results = Enum.map(tasks, &Task.await(&1, 10_000))
+
+    assert Enum.count(results, &match?({:ok, %User{}}, &1)) == 1
+    assert Enum.count(results, &(&1 == {:error, :token_invalid})) == 1
+
+    assert repo.get!(User, user_id).hashed_password in [
+             "new-password-one",
+             "new-password-two"
+           ]
+
+    assert repo.aggregate(
+             from(token in UserToken, where: token.user_id == ^user_id),
+             :count,
+             :id
+           ) == 0
   end
 
   defp with_fixture(repo, token_count, session_count, fun) do

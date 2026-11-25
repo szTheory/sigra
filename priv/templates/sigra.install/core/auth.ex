@@ -699,7 +699,8 @@ defmodule <%= context_module %> do
       nil
 
   """
-  def get_user_by_reset_password_token(signed_token) do
+  def get_user_by_reset_password_token(signed_token)
+      when is_binary(signed_token) and signed_token != "" do
     secret_key_base = <%= web_module %>.Endpoint.config(:secret_key_base)
     reset_ttl = Keyword.get(sigra_config().token_ttl, :reset_password, 3_600)
 
@@ -719,12 +720,14 @@ defmodule <%= context_module %> do
     end
   end
 
+  def get_user_by_reset_password_token(_), do: nil
+
   @doc """
   Resets the user password.
 
   Uses `Sigra.Auth.reset_password/4` which verifies the HMAC-signed token,
-  updates the password, and invalidates all tokens (including sessions)
-  in a single transaction. The caller creates a new session after reset.
+  atomically consumes it with the password update, and revokes outstanding
+  tokens and generated sessions. The user must sign in normally afterward.
 
   ## Examples
 
@@ -740,7 +743,9 @@ defmodule <%= context_module %> do
       user_token_schema: UserToken,
       user_schema: <%= schema_alias %>,
       changeset_fn: &<%= schema_alias %>.password_changeset/2,
-      reset_ttl: reset_ttl<%= if organizations?, do: ",\n      enterprise_auth_policy: #{app_module}.Organizations", else: "" %>
+      reset_ttl: reset_ttl,
+      session_config: sigra_config(),
+      pubsub: <%= web_module %>.PubSub<%= if organizations?, do: ",\n      enterprise_auth_policy: #{app_module}.Organizations", else: "" %>
     )
   end
 
@@ -750,7 +755,7 @@ defmodule <%= context_module %> do
   # NOT call this from controllers; production flows must use the signed
   # token clause so security signals are preserved. Tokens
   # are invalidated in a single transaction so the caller can create a
-  # fresh session after reset.
+  # normal sign-in after reset.
   @doc false
   def reset_user_password(%<%= schema_alias %>{} = user, attrs) do
     Ecto.Multi.new()

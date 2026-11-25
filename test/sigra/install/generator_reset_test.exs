@@ -116,9 +116,12 @@ defmodule Sigra.Install.GeneratorResetTest do
       assert template =~ "Reset your password"
     end
 
-    test "handles expired token inline", %{raw: template} do
+    test "handles unavailable token inline with normal sign-in after reset", %{raw: template} do
       assert template =~ "token_invalid?"
-      assert template =~ "Reset link expired"
+      assert template =~ "Reset link unavailable"
+      assert template =~ "reset_user_password(socket.assigns.token, password_params)"
+      assert template =~ "redirect(to: ~p\"/users/log_in\")"
+      refute template =~ "phx-trigger-action"
     end
 
     test "uses dgettext for i18n", %{raw: template} do

@@ -1402,9 +1402,9 @@ defmodule Sigra.Auth do
   @doc """
   Resets a user's password using a valid reset token.
 
-  Verifies HMAC signature, looks up token in DB, changes password,
-  and invalidates ALL tokens (including sessions) in a single transaction.
-  Per D-29: auto-login after reset (caller creates new session).
+  Verifies the signed token and atomically consumes its exact database row
+  with the password change. Outstanding credentials are revoked on success;
+  the user must sign in normally with the new password.
 
   ## Options
 
@@ -1413,6 +1413,9 @@ defmodule Sigra.Auth do
   - `:user_schema` - Required. The Ecto schema module for users.
   - `:changeset_fn` - Required. Function `(user, attrs -> Ecto.Changeset.t())`.
   - `:reset_ttl` - Token TTL in seconds. Default: `3600` (1 hour).
+  - `:session_config` - Optional generated session configuration. When it uses
+    the Ecto store on this Repo, session rows are revoked in the same transaction.
+  - `:pubsub` - Optional host PubSub module for post-commit LiveView disconnects.
   """
   @doc since: "0.3.0"
   @spec reset_password(module(), String.t(), map(), keyword()) ::
@@ -1424,12 +1427,8 @@ defmodule Sigra.Auth do
     changeset_fn = Keyword.fetch!(opts, :changeset_fn)
     ttl = Keyword.get(opts, :reset_ttl, 60 * 60)
 
-    # Decode base64, then verify HMAC
-    with {:ok, signed} <- Base.url_decode64(encoded_token, padding: false),
-         {:ok, raw_token} <-
-           Plug.Crypto.verify(secret_key_base, "sigra-reset-token", signed, max_age: ttl) do
-      hashed_token = Token.hash_token(raw_token)
-
+    with true <- is_binary(encoded_token) and encoded_token != "",
+         {:ok, hashed_token} <- verify_reset_token(encoded_token, secret_key_base, ttl) do
       case repo.get_by(user_token_schema, token: hashed_token, context: "reset_password") do
         nil ->
           {:error, :token_invalid}
@@ -1444,15 +1443,58 @@ defmodule Sigra.Auth do
             :allow ->
               multi =
                 Multi.new()
-                |> Multi.run(:reset_password, fn _repo, _changes ->
-                  changeset = changeset_fn.(user, password_attrs)
+                |> Multi.run(:locked_user, fn transaction_repo, _changes ->
+                  import Ecto.Query
 
-                  case repo.update(changeset) do
+                  query =
+                    from(u in user_schema,
+                      where: u.id == ^token_record.user_id,
+                      lock: "FOR UPDATE"
+                    )
+
+                  case transaction_repo.one(query) do
+                    nil ->
+                      {:error, :token_invalid}
+
+                    locked_user ->
+                      case EnterpriseAuthPolicy.password_reset_allowed?(opts, locked_user, opts) do
+                        {:deny, reason, _metadata} -> {:error, reason}
+                        :allow -> {:ok, locked_user}
+                      end
+                  end
+                end)
+                |> Multi.run(:claim_reset_token, fn transaction_repo, %{locked_user: _user} ->
+                  import Ecto.Query
+
+                  with {:ok, ^hashed_token} <-
+                         verify_reset_token(encoded_token, secret_key_base, ttl),
+                       query =
+                         from(t in user_token_schema,
+                           where:
+                             t.id == ^token_record.id and t.user_id == ^token_record.user_id and
+                               t.token == ^hashed_token and t.context == "reset_password",
+                           lock: "FOR UPDATE"
+                         ),
+                       %{} = exact_token <- transaction_repo.one(query),
+                       {:ok, _deleted} <- transaction_repo.delete(exact_token) do
+                    {:ok, :claimed}
+                  else
+                    nil -> {:error, :token_invalid}
+                    {:error, :expired} -> {:error, :token_expired}
+                    {:error, :token_expired} -> {:error, :token_expired}
+                    {:error, _reason} -> {:error, :token_invalid}
+                    _ -> {:error, :token_invalid}
+                  end
+                end)
+                |> Multi.run(:reset_password, fn transaction_repo, %{locked_user: locked_user} ->
+                  changeset = changeset_fn.(locked_user, password_attrs)
+
+                  case transaction_repo.update(changeset) do
                     {:ok, updated} -> {:ok, updated}
                     {:error, changeset} -> {:error, changeset}
                   end
                 end)
-                |> Multi.run(:delete_all_tokens, fn _repo, _changes ->
+                |> Multi.run(:delete_all_tokens, fn transaction_repo, _changes ->
                   import Ecto.Query
 
                   query =
@@ -1460,8 +1502,12 @@ defmodule Sigra.Auth do
                       where: t.user_id == ^token_record.user_id
                     )
 
-                  repo.delete_all(query)
+                  transaction_repo.delete_all(query)
                   {:ok, :deleted}
+                end)
+                |> Multi.run(:revoke_sessions, fn transaction_repo,
+                                                  %{reset_password: reset_user} ->
+                  revoke_reset_sessions(transaction_repo, reset_user.id, opts)
                 end)
 
               # D-26: atomic audit row for password_reset_complete
@@ -1485,6 +1531,13 @@ defmodule Sigra.Auth do
                 {:ok, %{reset_password: user} = changes} ->
                   Audit.emit_telemetry_from_changes(changes)
                   Telemetry.event([:sigra, :reset, :completed], %{}, %{user_id: user.id})
+
+                  finish_reset_session_revocation(
+                    user.id,
+                    Map.get(changes, :revoke_sessions),
+                    opts
+                  )
+
                   {:ok, user}
 
                 {:error, :reset_password, %Ecto.Changeset{} = changeset, _changes} ->
@@ -1496,10 +1549,75 @@ defmodule Sigra.Auth do
           end
       end
     else
+      false -> {:error, :token_invalid}
+      {:error, :token_expired} -> {:error, :token_expired}
       {:error, :expired} -> {:error, :token_expired}
       {:error, _} -> {:error, :token_invalid}
       :error -> {:error, :token_invalid}
     end
+  end
+
+  defp verify_reset_token(encoded_token, secret_key_base, ttl) do
+    with {:ok, signed} <- Base.url_decode64(encoded_token, padding: false),
+         {:ok, raw_token} <-
+           Plug.Crypto.verify(secret_key_base, "sigra-reset-token", signed, max_age: ttl) do
+      {:ok, Token.hash_token(raw_token)}
+    else
+      {:error, :expired} -> {:error, :token_expired}
+      {:error, _reason} -> {:error, :token_invalid}
+      :error -> {:error, :token_invalid}
+    end
+  end
+
+  defp revoke_reset_sessions(repo, user_id, opts) do
+    case Keyword.get(opts, :session_config) do
+      %Sigra.Config{repo: ^repo} = config ->
+        {session_store, store_opts} = session_store_and_opts(config, opts)
+
+        if session_store == Sigra.SessionStores.Ecto and
+             not is_nil(Keyword.get(store_opts, :session_schema)) do
+          store_opts = Keyword.put(store_opts, :repo, repo)
+          sessions = session_store.list_by_user(user_id, store_opts)
+          {count, _} = session_store.delete_all_for_user(user_id, store_opts)
+          {:ok, %{kind: :transactional, count: count, sessions: sessions}}
+        else
+          {:ok, %{kind: :deferred, config: config}}
+        end
+
+      %Sigra.Config{} = config ->
+        {:ok, %{kind: :deferred, config: config}}
+
+      _ ->
+        {:ok, nil}
+    end
+  end
+
+  defp finish_reset_session_revocation(_user_id, nil, _opts), do: :ok
+
+  defp finish_reset_session_revocation(
+         user_id,
+         %{kind: :transactional, count: count, sessions: sessions},
+         opts
+       ) do
+    sessions
+    |> Enum.each(fn session ->
+      broadcast_reset_disconnect(session, Keyword.get(opts, :pubsub))
+    end)
+
+    Telemetry.event([:sigra, :session, :revoke_all, :stop], %{count: count}, %{user_id: user_id})
+    :ok
+  end
+
+  defp finish_reset_session_revocation(user_id, %{kind: :deferred, config: config}, opts) do
+    delete_all_sessions(config, user_id, opts)
+    :ok
+  end
+
+  defp broadcast_reset_disconnect(_session, nil), do: :ok
+
+  defp broadcast_reset_disconnect(session, pubsub) do
+    live_socket_id = "users_sessions:#{Base.url_encode64(session.hashed_token)}"
+    Phoenix.PubSub.broadcast(pubsub, live_socket_id, :disconnect)
   end
 
   # -- Session Management (Phase 4 Plan 02) --
