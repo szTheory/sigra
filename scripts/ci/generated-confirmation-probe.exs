@@ -158,9 +158,9 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert Phoenix.Router.route_info(<%= app_module %>Web.Router, "GET", link_path, "localhost").plug_opts == :confirm
     assert Phoenix.Router.route_info(<%= app_module %>Web.Router, "POST", link_path, "localhost").plug_opts == :redeem
 
-    anonymous_code_page = get(conn, "/users/confirm")
-    anonymous_csrf = csrf_token(anonymous_code_page)
-    anonymous_post = post(anonymous_code_page, link_path, %{"_csrf_token" => anonymous_csrf})
+    anonymous_login_page = get(conn, "/users/log_in")
+    anonymous_csrf = csrf_token(anonymous_login_page)
+    anonymous_post = post(anonymous_login_page, link_path, %{"_csrf_token" => anonymous_csrf})
     assert html_response(anonymous_post, 200) =~ "Please sign in to confirm your email."
     assert is_nil(Repo.get!(User, owner.id).confirmed_at)
     assert Repo.get_by(UserToken, user_id: owner.id, context: "confirm")
@@ -195,13 +195,16 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert {session_user, _session} = Auth.get_user_and_session_by_token(owner_token)
     assert session_user.id == owner.id
     assert Repo.aggregate(UserSession, :count, :id) == 2
+    assert html_response(passkey_hint_get, 200) =~ ~s(name="enroll_passkey")
 
-    owner_link = get(owner_conn, link_path)
+    owner_link = passkey_hint_get
     owner_csrf = csrf_token(owner_link)
     owner_sessions_before = Repo.aggregate(UserSession, :count, :id)
-    owner_post = post(owner_link, link_path, %{"_csrf_token" => owner_csrf})
+    owner_post =
+      post(owner_link, link_path, %{"_csrf_token" => owner_csrf, "enroll_passkey" => "1"})
 
-    assert Phoenix.ConnTest.redirected_to(owner_post) == "/"
+    assert Phoenix.ConnTest.redirected_to(owner_post) ==
+             "/users/sudo?return_to=%2Fusers%2Fsettings%2Fmfa%3Fbootstrap_passkey%3D1%23passkeys"
     confirmed_at = Repo.get!(User, owner.id).confirmed_at
     assert confirmed_at
     assert Repo.get_by(UserToken, user_id: owner.id, context: "confirm") == nil
@@ -219,7 +222,13 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert Repo.aggregate(UserSession, :count, :id) == owner_sessions_before
 
     unusable_link = get(owner_post, "/users/confirm/not-a-valid-token")
-    assert html_response(unusable_link, 200) =~ "invalid or has expired"
+    assert html_response(unusable_link, 200) =~ "confirmation_link_form"
+    unusable_post =
+      post(unusable_link, "/users/confirm/not-a-valid-token", %{
+        "_csrf_token" => csrf_token(unusable_link)
+      })
+
+    assert html_response(unusable_post, 200) =~ "invalid or has expired"
     assert Repo.get!(User, owner.id).confirmed_at == confirmed_at
     assert {session_user, _session} = Auth.get_user_and_session_by_token(owner_token)
     assert session_user.id == owner.id
@@ -408,7 +417,7 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
 
   defp csrf_token(conn) do
     html = html_response(conn, 200)
-    [_, input] = Regex.run(~r/<input[^>]*name="_csrf_token"[^>]*>/s, html)
+    [input] = Regex.run(~r/<input[^>]*name="_csrf_token"[^>]*>/s, html)
     [_, token] = Regex.run(~r/value="([^"]+)"/, input)
     token
   end

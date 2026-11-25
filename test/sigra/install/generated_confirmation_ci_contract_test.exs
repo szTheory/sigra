@@ -51,7 +51,7 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
 
     assert probe =~ "Phoenix.Router.route_info"
     assert probe =~ "anonymous_link = get(conn, link_path)"
-    assert probe =~ "owner_post = post(owner_link, link_path"
+    assert probe =~ "post(owner_link, link_path"
     assert probe =~ "visitor_post = post(visitor_link, link_path"
 
     assert recovery_probe =~

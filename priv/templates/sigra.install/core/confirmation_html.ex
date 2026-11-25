@@ -52,6 +52,76 @@ defmodule <%= web_module %>.ConfirmationHTML do
     """
   end
 
+  def confirmation_link(assigns) do
+    ~H"""
+    <.sigra_auth_page>
+      <div class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
+        <.header>
+          {dgettext("sigra", "Confirm your email")}
+          <:subtitle>
+            {dgettext("sigra", "Confirm your email address to finish setting up your account.")}
+          </:subtitle>
+        </.header>
+
+        <.form
+          for={%{}}
+          id="confirmation_link_form"
+          action={~p"/users/confirm/#{@token}"}
+          method="post"
+          class="sigra-auth-stack sigra-auth-stack--4"
+        >
+          <input :if={@enroll_passkey} type="hidden" name="enroll_passkey" value="1" />
+          <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
+            {dgettext("sigra", "Confirm email")} <span aria-hidden="true">&rarr;</span>
+          </.sigra_auth_button>
+        </.form>
+      </div>
+    </.sigra_auth_page>
+    """
+  end
+
+  def sign_in_required(assigns) do
+    ~H"""
+    <.sigra_auth_page>
+      <div class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
+        <.header>
+          {dgettext("sigra", "Sign in to confirm your email")}
+          <:subtitle>
+            {dgettext("sigra", "Please sign in to confirm your email. After signing in, reopen the original confirmation email.")}
+          </:subtitle>
+        </.header>
+
+        <p class="sigra-auth-copy sigra-auth-copy--center">
+          <.link href={~p"/users/log_in"} class="sigra-auth-action sigra-auth-action--primary">
+            {dgettext("sigra", "Sign in")}
+          </.link>
+        </p>
+      </div>
+    </.sigra_auth_page>
+    """
+  end
+
+  def account_mismatch(assigns) do
+    ~H"""
+    <.sigra_auth_page>
+      <div class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
+        <.header>
+          {dgettext("sigra", "Use the account that received this email")}
+          <:subtitle>
+            {dgettext("sigra", "Sign in as the account that received this email, then reopen the original confirmation email.")}
+          </:subtitle>
+        </.header>
+
+        <p class="sigra-auth-copy sigra-auth-copy--center">
+          <.link href={~p"/users/log_in"} class="sigra-auth-action sigra-auth-action--primary">
+            {dgettext("sigra", "Sign in")}
+          </.link>
+        </p>
+      </div>
+    </.sigra_auth_page>
+    """
+  end
+
   def already_confirmed(assigns) do
     ~H"""
     <.sigra_auth_page>
@@ -80,9 +150,15 @@ defmodule <%= web_module %>.ConfirmationHTML do
       <.header>
         {dgettext("sigra", "Confirmation link expired")}
         <:subtitle>
-          {dgettext("sigra", "This confirmation link has expired or was already used.")}
+          {dgettext("sigra", "This confirmation link is invalid or has expired, or was already used. Sign in as the account that received it and request a new email.")}
         </:subtitle>
       </.header>
+
+      <p class="sigra-auth-copy sigra-auth-copy--center">
+        <.link href={~p"/users/log_in"}>
+          {dgettext("sigra", "Sign in")}
+        </.link>
+      </p>
 
       <.form for={%{}} action={~p"/users/confirm/resend"} method="post">
         <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">

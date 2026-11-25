@@ -381,8 +381,9 @@ defmodule Sigra.Install.Features.Core do
 
             get "/confirm", ConfirmationController, :new
             post "/confirm", ConfirmationController, :create
-            get "/confirm/:token", ConfirmationController, :confirm
             post "/confirm/resend", ConfirmationController, :resend
+            get "/confirm/:token", ConfirmationController, :confirm
+            post "/confirm/:token", ConfirmationController, :redeem
         """
       end
 

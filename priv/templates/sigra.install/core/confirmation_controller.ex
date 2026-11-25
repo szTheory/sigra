@@ -14,9 +14,6 @@ defmodule <%= web_module %>.ConfirmationController do
   use Gettext, backend: <%= web_module %>.Gettext
 
   alias <%= context_module %>, as: Auth
-<%= if passkeys? do %>
-  alias <%= web_module %>.UserAuth
-<% end %>
 
   def new(conn, _params) do
     render(conn, :new)
@@ -52,46 +49,51 @@ defmodule <%= web_module %>.ConfirmationController do
     end
   end
 
-<%= if passkeys? do %>
-  def confirm(conn, %{"token" => token, "enroll_passkey" => "1"}) do
-    case Auth.confirm_user(token) do
-      {:ok, user} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-        |> put_session(:user_return_to, passkey_bootstrap_return_to())
-        |> UserAuth.log_in_user(user, %{})
+  def confirm(conn, %{"token" => token} = params) do
+    case current_scope_user(conn) do
+      nil ->
+        render(conn, :sign_in_required)
 
-      {:error, :already_confirmed} ->
-        render(conn, :already_confirmed)
-
-      {:error, :token_expired} ->
-        render(conn, :expired)
-
-      {:error, :token_invalid} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired."))
-        |> redirect(to: ~p"/users/confirm")
+      _user ->
+        render(conn, :confirmation_link,
+          token: token,
+          enroll_passkey: params["enroll_passkey"] == "1"
+        )
     end
   end
+
+  def redeem(conn, %{"token" => token} = params) do
+    case current_scope_user(conn) do
+      nil ->
+        render(conn, :sign_in_required)
+
+      user ->
+        case Auth.confirm_user(token, user.id) do
+          {:ok, _user} ->
+            conn = put_flash(conn, :info, dgettext("sigra", "Your email has been confirmed."))
+
+<%= if passkeys? do %>
+            if params["enroll_passkey"] == "1" do
+              redirect(conn, to: passkey_bootstrap_return_to())
+            else
+              redirect(conn, to: ~p"/")
+            end
+<% else %>
+            redirect(conn, to: ~p"/")
 <% end %>
 
-  def confirm(conn, %{"token" => token}) do
-    case Auth.confirm_user(token) do
-      {:ok, _user} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-        |> redirect(to: ~p"/")
+          {:error, :account_mismatch} ->
+            render(conn, :account_mismatch)
 
-      {:error, :already_confirmed} ->
-        render(conn, :already_confirmed)
+          {:error, :already_confirmed} ->
+            render(conn, :already_confirmed)
 
-      {:error, :token_expired} ->
-        render(conn, :expired)
+          {:error, :token_expired} ->
+            render(conn, :expired)
 
-      {:error, :token_invalid} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired."))
-        |> redirect(to: ~p"/users/confirm")
+          {:error, :token_invalid} ->
+            render(conn, :expired)
+        end
     end
   end
 

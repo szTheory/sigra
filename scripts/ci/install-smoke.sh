@@ -288,6 +288,11 @@ config :${APP}, :sigra_config,
   mfa: [enabled: false],
   passkeys: [enabled: false],
   enterprise: [enabled: false]
+
+# This generated-host suite runs serial request probes; keep the sandbox pool
+# small so high-core CI runners do not exceed PostgreSQL's connection limit.
+config :${APP}, ${APP_MODULE}.Repo,
+  pool_size: 5
 EOF
 
 cat > test/generated_capability_gate_probe_test.exs <<EOF
