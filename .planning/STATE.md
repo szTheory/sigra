@@ -4,18 +4,18 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 274
 current_phase_name: Confirmation, Reset Completion, and Invitations
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 274-01-PLAN.md
-last_updated: "2026-11-25T22:22:19.922Z"
+stopped_at: Completed 274-02-PLAN.md
+last_updated: "2026-11-25T23:38:14.223Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 274 execution started
-state_head: 426c8ac53df73b7a674a5a0aafd8d84ccd84bcd1
+state_head: 21a898ffa6b6c41ec8ce84cc05636f30b7960aae
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 12
-  completed_plans: 7
+  completed_plans: 8
   percent: 50
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 ## Current Position
 
 Phase: 274 (Confirmation, Reset Completion, and Invitations) — EXECUTING
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 6
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 274 execution started
 
@@ -123,8 +123,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-25T22:22:19.628Z
-Stopped at: Completed 274-01-PLAN.md
+Last session: 2026-11-25T23:38:13.271Z
+Stopped at: Completed 274-02-PLAN.md
 Resume file: None
 
 ## Accumulated Context
@@ -210,6 +210,7 @@ Resume file: None
 | Phase 273 P1 | 43min | 3 tasks | 10 files |
 | Phase 273 P2 | 49m | 3 tasks | 10 files |
 | Phase 274 P01 | 90m | 3 tasks | 10 files |
+| Phase 274 P02 | 42min | 2 tasks | 14 files |
 
 ## Decisions
 
@@ -351,6 +352,10 @@ Resume file: None
 - [Phase 274]: Generated confirmation links are render-only GETs and require an owner-scoped POST.
 - [Phase 274]: Confirmation-code normalization strips only ASCII spaces and requires six ASCII digits.
 - [Phase 274]: Code attempt limiting stays optional and uses the host-selected attempts and window when a limiter is configured.
+- [Phase 274]: Lock the current user before checking and consuming the exact signed reset row, including when two different reset links are outstanding.
+- [Phase 274]: Revoke generated Ecto sessions in the password transaction and broadcast LiveView disconnects only after commit.
+- [Phase 274]: Keep reset request and credential routes separate behind the no-referrer page pipeline while preserving anonymous-only access.
+- [Phase 274]: Require ordinary sign-in after reset; both generated completion modes stop creating sessions automatically.
 
 ## Operator Review
 
