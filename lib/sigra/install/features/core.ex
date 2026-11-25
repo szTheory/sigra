@@ -414,22 +414,41 @@ defmodule Sigra.Install.Features.Core do
     # handle anonymous users without assuming a scope exists.
     redirect_scope_confirmation_routes = ""
 
-    reset_routes =
+    reset_request_routes =
       if live? do
         """
 
             live "/reset-password", ResetPasswordLive, :new
-            live "/reset-password/:token", ResetPasswordLive, :edit
         """
       else
         """
 
             get "/reset-password", ResetPasswordController, :new
             post "/reset-password", ResetPasswordController, :create
+        """
+      end
+
+    reset_token_routes =
+      if live? do
+        """
+
+            live "/reset-password/:token", ResetPasswordLive, :edit
+        """
+      else
+        """
+
             get "/reset-password/:token", ResetPasswordController, :edit
             put "/reset-password/:token", ResetPasswordController, :update
         """
       end
+
+    reset_token_scope = """
+
+        scope "/users", #{web_module} do
+          pipe_through [:browser, :sigra_token_page, :redirect_if_user_is_authenticated]
+    #{String.trim_trailing(reset_token_routes)}
+        end
+    """
 
     session_management_routes =
       if live? do
@@ -538,6 +557,8 @@ defmodule Sigra.Install.Features.Core do
 
     #{optional_scope_confirmation_routes}
 
+    #{reset_token_scope}
+
       scope "/users", #{web_module} do
         pipe_through [:browser, :redirect_if_user_is_authenticated]
 
@@ -547,7 +568,7 @@ defmodule Sigra.Install.Features.Core do
         post "/log_in", SessionController, :create
         get "/log_in/:token", SessionController, :magic_link
     #{redirect_scope_confirmation_routes}
-    #{reset_routes}
+    #{reset_request_routes}
       end
 
       scope "/users", #{web_module} do

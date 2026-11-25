@@ -51,7 +51,8 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert install_smoke =~ "test/generated_reset_password_probe_test.exs"
     assert install_smoke =~ "core_mode: System.fetch_env!(\"SIGRA_INSTALL_SMOKE_CORE\")"
     assert recovery_probe =~ "if core_mode == \"live\" do"
-    assert recovery_probe =~ "if core_mode == \"controller\" do"
+    assert recovery_probe =~ "post(conn, \"/users/reset-password\""
+    assert recovery_probe =~ "put(build_conn(), reset_path"
 
     assert probe =~
              "controller routes keep GET read-only and redeem only for the matching session"

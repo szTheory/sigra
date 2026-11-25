@@ -353,11 +353,15 @@ elixir -e '
   [probe_path, app_name] = System.argv()
   app_module = Macro.camelize(app_name)
   source = File.read!(probe_path)
-  rendered = EEx.eval_string(source, app_module: app_module)
+  rendered =
+    EEx.eval_string(source,
+      app_module: app_module,
+      core_mode: System.fetch_env!("SIGRA_INSTALL_SMOKE_CORE")
+    )
   File.write!("test/generated_reset_password_probe_test.exs", rendered)
 ' "${SIGRA_REPO}/scripts/ci/generated-reset-password-probe.exs" "${APP}"
 if [[ "${CORE_MODE}" == "controller" ]]; then
-  MIX_ENV=test mix test test/generated_confirmation_probe_test.exs
+  MIX_ENV=test mix test test/generated_confirmation_probe_test.exs test/generated_reset_password_probe_test.exs
 else
   MIX_ENV=test mix test test/generated_capability_gate_probe_test.exs test/generated_confirmation_probe_test.exs test/generated_reset_password_probe_test.exs
 fi

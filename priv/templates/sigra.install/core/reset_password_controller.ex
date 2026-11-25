@@ -43,7 +43,7 @@ defmodule <%= web_module %>.ResetPasswordController do
 
   @doc """
   Renders the new password form for a valid reset token.
-  Shows the expired page if the token is invalid or expired.
+  Shows the recovery page if the token is invalid or expired.
   """
   def edit(conn, %{"token" => token}) do
     case <%= context_module %>.get_user_by_reset_password_token(token) do
@@ -57,29 +57,27 @@ defmodule <%= web_module %>.ResetPasswordController do
   end
 
   @doc """
-  Processes the password change. On success, invalidates all sessions
-  and auto-logs the user in.
+  Processes the password change using the original signed token. On
+  success, the user signs in normally with the new password.
   """
   def update(conn, %{"token" => token, "user" => password_params}) do
-    case <%= context_module %>.get_user_by_reset_password_token(token) do
-      nil ->
-        render(conn, :expired)
+    case <%= context_module %>.reset_user_password(token, password_params) do
+      {:ok, _user} ->
+        conn
+        |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
+        |> redirect(to: ~p"/users/log_in")
 
-      user ->
-        # Pass the signed `token` (not the user struct) so the
-        # reset routes through `Sigra.Auth.reset_password/4` — which rewinds
-        # the HMAC signature, emits `[:sigra, :reset, :completed]` telemetry,
-        # and writes the `auth.password_reset_complete` audit row. Passing a
-        # user struct would invoke the legacy clause which bypasses all three.
-        case <%= context_module %>.reset_user_password(token, password_params) do
-          {:ok, _user} ->
-            conn
-            |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
-            |> <%= web_module %>.UserAuth.log_in_user(user)
+      {:error, %Ecto.Changeset{} = changeset} ->
+        case <%= context_module %>.get_user_by_reset_password_token(token) do
+          nil ->
+            render(conn, :expired)
 
-          {:error, changeset} ->
+          user ->
             render(conn, :edit, changeset: changeset, token: token, user: user)
         end
+
+      {:error, _reason} ->
+        render(conn, :expired)
     end
   end
 end

@@ -2,7 +2,9 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
   use <%= app_module %>Web.ConnCase, async: false
 
   import Ecto.Query, only: [from: 2]
+<%= if core_mode == "live" do %>
   import Phoenix.LiveViewTest
+<% end %>
 
   alias <%= app_module %>.Accounts.AuditEvent
   alias <%= app_module %>.Accounts.UserToken
@@ -97,21 +99,65 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
     assert get_session(magic_conn, :user_token)
     refute Repo.get(UserToken, magic_token.id)
 
+<%= if core_mode == "live" do %>
     {:ok, reset_view, reset_html} = live(build_conn(), "/users/reset-password/#{reset_token}")
     assert reset_html =~ ~s(id="reset_password_form")
     assert has_element?(reset_view, "#reset_password_form")
 
     new_password = "A much stronger reset password 2026!"
 
-    reset_view
-    |> form("#reset_password_form", user: %{password: new_password, password_confirmation: new_password})
-    |> render_submit()
+    outcome =
+      reset_view
+      |> form("#reset_password_form", user: %{password: new_password, password_confirmation: new_password})
+      |> render_submit()
 
+    assert {:error, {:redirect, %{to: "/users/log_in"}}} = outcome
+    assert assert_redirect(reset_view, "/users/log_in")["info"] == "Your password has been reset."
     assert reset_tokens_for(user.id) == []
     {:ok, replay_view, replay_html} = live(build_conn(), "/users/reset-password/#{reset_token}")
-    assert replay_html =~ "This password reset link has expired or was already used."
+    assert replay_html =~ "This password reset link is no longer available."
     assert has_element?(replay_view, ~s(a[href="/users/reset-password"]))
     refute has_element?(replay_view, "#reset_password_form")
+<% else %>
+    reset_path = "/users/reset-password/#{reset_token}"
+    edit = get(build_conn(), reset_path)
+    assert html_response(edit, 200) =~ ~s(id="reset_password_form")
+    assert get_resp_header(edit, "referrer-policy") == ["no-referrer"]
+
+    invalid =
+      put(build_conn(), reset_path, %{
+        "user" => %{"password" => "short", "password_confirmation" => "short"}
+      })
+
+    assert html_response(invalid, 200) =~ "Reset your password"
+    assert get_resp_header(invalid, "referrer-policy") == ["no-referrer"]
+    assert length(reset_tokens_for(user.id)) == 1
+
+    new_password = "A much stronger reset password 2026!"
+
+    reset =
+      put(build_conn(), reset_path, %{
+        "user" => %{"password" => new_password, "password_confirmation" => new_password}
+      })
+
+    assert redirected_to(reset) == "/users/log_in"
+    assert Phoenix.Flash.get(reset.assigns.flash, :info) == "Your password has been reset."
+    refute get_session(reset, :user_token)
+    assert reset_tokens_for(user.id) == []
+
+    login =
+      post(controller_conn(build_conn()), "/users/log_in", %{
+        "user" => %{"email" => user.email, "password" => new_password}
+      })
+
+    assert redirected_to(login) == "/"
+    assert get_session(login, :user_token)
+
+    replay = get(build_conn(), reset_path)
+    assert html_response(replay, 200) =~ "Reset link unavailable"
+    assert get_resp_header(replay, "referrer-policy") == ["no-referrer"]
+    assert html_response(replay, 200) =~ ~s(href="/users/reset-password")
+<% end %>
   end
 
   test "generated reset controller action uses the durable dispatcher", %{conn: conn} do
@@ -188,6 +234,7 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
   end
 
   defp submit_reset_request(conn, email) do
+<%= if core_mode == "live" do %>
     {:ok, view, html} = live(conn, "/users/reset-password")
     assert html =~ ~s(id="reset_password_request_form")
 
@@ -199,6 +246,20 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
     assert {:error, {:redirect, %{to: "/users/log_in"}}} = outcome
     flash = assert_redirect(view, "/users/log_in")
     {"/users/log_in", flash}
+<% else %>
+    response =
+      post(conn, "/users/reset-password", %{"user" => %{"email" => email}})
+
+    assert redirected_to(response) == "/users/log_in"
+    {"/users/log_in",
+     %{
+       flash: %{
+         "info" => Phoenix.Flash.get(response.assigns.flash, :info),
+         "error" => Phoenix.Flash.get(response.assigns.flash, :error)
+       },
+       status: response.status
+     }}
+<% end %>
   end
 
   defp submit_magic_link_request(conn, email) do
