@@ -1100,6 +1100,23 @@ defmodule Sigra.AuthTest do
   end
 
   describe "reset_password/4" do
+    test "nil and empty credentials return {:error, :token_invalid}" do
+      for encoded_token <- [nil, ""] do
+        assert {:error, :token_invalid} =
+                 Auth.reset_password(
+                   Sigra.MockRepo,
+                   encoded_token,
+                   %{"password" => "new_password"},
+                   secret_key_base: @secret_key_base,
+                   user_token_schema: TestUserToken,
+                   user_schema: TestUser,
+                   changeset_fn: fn _user, attrs ->
+                     Ecto.Changeset.change(%TestUser{}, hashed_password: attrs["password"])
+                   end
+                 )
+      end
+    end
+
     test "with valid token changes password and deletes all tokens" do
       user = %TestUser{id: 1, email: "user@example.com", hashed_password: "old_hash"}
 
