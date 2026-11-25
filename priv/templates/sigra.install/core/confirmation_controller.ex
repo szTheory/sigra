@@ -16,10 +16,13 @@ defmodule <%= web_module %>.ConfirmationController do
   alias <%= context_module %>, as: Auth
 
   def new(conn, _params) do
-    render(conn, :new)
+    render(conn, :new, code: "", code_error: nil)
   end
 
-  def create(conn, %{"code" => code}) do
+  def create(conn, params) when is_map(params) do
+    code = Map.get(params, "code")
+    code_value = if is_binary(code) and String.valid?(code), do: code, else: ""
+
     case current_scope_user(conn) do
       nil ->
         sign_in_to_confirm(conn)
@@ -32,14 +35,20 @@ defmodule <%= web_module %>.ConfirmationController do
             |> redirect(to: ~p"/")
 
           {:error, :invalid_code} ->
-            conn
-            |> put_flash(:error, dgettext("sigra", "Invalid confirmation code. Please try again."))
-            |> render(:new)
+            render(conn, :new,
+              code: code_value,
+              code_error: dgettext("sigra", "Invalid confirmation code. Please try again.")
+            )
 
           {:error, :rate_limited} ->
-            conn
-            |> put_flash(:error, dgettext("sigra", "Too many attempts. Please wait a few minutes before trying again."))
-            |> render(:new)
+            render(conn, :new,
+              code: code_value,
+              code_error:
+                dgettext(
+                  "sigra",
+                  "Too many attempts. Please wait a few minutes before trying again."
+                )
+            )
 
           {:error, :already_confirmed} ->
             conn

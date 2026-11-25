@@ -346,7 +346,7 @@ elixir -e '
   [probe_path, app_name] = System.argv()
   app_module = Macro.camelize(app_name)
   source = File.read!(probe_path)
-  rendered = EEx.eval_string(source, app_module: app_module, core_mode: System.fetch_env!("SIGRA_INSTALL_SMOKE_CORE"))
+  rendered = EEx.eval_string(source, app_module: app_module, app_atom: inspect(String.to_atom(app_name)), core_mode: System.fetch_env!("SIGRA_INSTALL_SMOKE_CORE"))
   File.write!("test/generated_confirmation_probe_test.exs", rendered)
 ' "${SIGRA_REPO}/scripts/ci/generated-confirmation-probe.exs" "${APP}"
 elixir -e '

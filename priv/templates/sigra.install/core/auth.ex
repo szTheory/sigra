@@ -594,18 +594,45 @@ defmodule <%= context_module %> do
   @doc """
   Confirms a user by 6-digit code entry.
 
-  Rate-limited to 5 attempts per user per 15 minutes.
+  Uses the configured limiter and confirmation attempt window when present.
+  Without a configured limiter, code verification remains available without an attempt limit.
   """
-  def confirm_user_by_code(%<%= schema_alias %>{} = user, code) when is_binary(code) do
-    # verify_confirmation_code/3 does NOT read :secret_key_base
-    # (codes are hashed and looked up directly, no signed token round-trip).
-    # Do not add it back unless the library signature changes.
-    Sigra.Auth.verify_confirmation_code(Repo, code,
-      user_id: user.id,
-      user_schema: <%= schema_alias %>,
-      user_token_schema: UserToken
-    )
+  def confirm_user_by_code(%<%= schema_alias %>{} = user, code) do
+    case normalize_confirmation_code(code) do
+      {:ok, normalized_code} ->
+        config = sigra_config()
+
+        # Code verification hashes and looks up the code directly; it does not
+        # need the host secret key. Account scope always comes from the user.
+        Sigra.Auth.verify_confirmation_code(Repo, normalized_code,
+          user_id: user.id,
+          user_schema: <%= schema_alias %>,
+          user_token_schema: UserToken,
+          rate_limiter: Keyword.get(config.rate_limiting, :limiter),
+          max_code_attempts: Keyword.get(config.confirmation, :code_max_attempts, 5),
+          code_window_ms: Keyword.get(config.confirmation, :code_window_seconds, 900) * 1_000
+        )
+
+      :error ->
+        {:error, :invalid_code}
+    end
   end
+
+  defp normalize_confirmation_code(code) when is_binary(code) do
+    if String.valid?(code) do
+      normalized_code = String.replace(code, " ", "")
+
+      if Regex.match?(~r/\A[0-9]{6}\z/, normalized_code) do
+        {:ok, normalized_code}
+      else
+        :error
+      end
+    else
+      :error
+    end
+  end
+
+  defp normalize_confirmation_code(_code), do: :error
 
   ## Reset password
 
@@ -770,6 +797,7 @@ defmodule <%= context_module %> do
       magic_link: Keyword.get(runtime_config, :magic_link, Keyword.get(legacy_config, :magic_link, [])),
       reset: Keyword.get(runtime_config, :reset, Keyword.get(legacy_config, :reset, [])),
       rate_limiting: Keyword.get(runtime_config, :rate_limiting, Keyword.get(legacy_config, :rate_limiting, [])),
+      confirmation: Keyword.get(runtime_config, :confirmation, Keyword.get(legacy_config, :confirmation, [])),
       mfa: Keyword.get(runtime_config, :mfa, Keyword.get(legacy_config, :mfa, [])),
       passkeys:
         Keyword.get(runtime_config, :passkeys, Keyword.get(legacy_config, :passkeys, [])),

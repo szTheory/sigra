@@ -37,11 +37,15 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
 
     install_smoke = read("scripts/ci/install-smoke.sh")
     probe = read("scripts/ci/generated-confirmation-probe.exs")
+    auth_template = read("priv/templates/sigra.install/core/auth.ex")
+    controller_template = read("priv/templates/sigra.install/core/confirmation_controller.ex")
+    html_template = read("priv/templates/sigra.install/core/confirmation_html.ex")
     recovery_probe = read("scripts/ci/generated-reset-password-probe.exs")
 
     assert install_smoke =~ "generated-confirmation-probe.exs"
     assert install_smoke =~ "test/generated_confirmation_probe_test.exs"
     assert install_smoke =~ "SIGRA_INSTALL_SMOKE_CORE"
+    assert install_smoke =~ "app_atom: inspect(String.to_atom(app_name))"
     assert install_smoke =~ "--no-live"
     assert install_smoke =~ "generated-reset-password-probe.exs"
     assert install_smoke =~ "test/generated_reset_password_probe_test.exs"
@@ -55,6 +59,17 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert probe =~ "visitor_post = post(visitor_link, link_path"
     assert probe =~ "controller code entry accepts mailed groups and rejects malformed values"
     assert probe =~ "controller code verifier forwards configured optional limiter settings"
+    assert auth_template =~ "String.replace(code, \" \", \"\")"
+
+    assert auth_template =~
+             "max_code_attempts: Keyword.get(config.confirmation, :code_max_attempts, 5)"
+
+    assert auth_template =~
+             "code_window_ms: Keyword.get(config.confirmation, :code_window_seconds, 900) * 1_000"
+
+    assert controller_template =~ "code = Map.get(params, \"code\")"
+    refute html_template =~ "maxlength=\"6\""
+    refute html_template =~ "pattern=\"[0-9]{6}\""
 
     assert recovery_probe =~
              "fresh generated host queues reset and magic requests without Oban or account-side effects"

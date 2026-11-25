@@ -293,10 +293,10 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
 
   test "controller code verifier forwards configured optional limiter settings" do
     owner = AccountsFixtures.user_fixture()
-    original_config = Application.get_env(<%= app_module %>, :sigra_config, [])
+    original_config = Application.get_env(<%= app_atom %>, :sigra_config, [])
 
     Application.put_env(
-      <%= app_module %>,
+      <%= app_atom %>,
       :sigra_config,
       Keyword.merge(original_config,
         rate_limiting: [limiter: <%= app_module %>.GeneratedConfirmationProbeLimiter],
@@ -304,7 +304,7 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
       )
     )
 
-    on_exit(fn -> Application.put_env(<%= app_module %>, :sigra_config, original_config) end)
+    on_exit(fn -> Application.put_env(<%= app_atom %>, :sigra_config, original_config) end)
 
     assert {:error, :invalid_code} = Auth.confirm_user_by_code(owner, "000 000")
 

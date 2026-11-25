@@ -28,14 +28,24 @@ defmodule <%= web_module %>.ConfirmationHTML do
           name="code"
           type="text"
           label={dgettext("sigra", "Confirmation code")}
+          value={@code}
           inputmode="numeric"
           autocomplete="one-time-code"
-          maxlength="6"
-          pattern="[0-9]{6}"
           aria-label={dgettext("sigra", "Confirmation code")}
+          aria-invalid={@code_error != nil}
+          aria-describedby={if @code_error, do: "confirmation_code_error", else: nil}
           class="sigra-auth-code-input"
-          required
         />
+
+        <p
+          :if={@code_error}
+          id="confirmation_code_error"
+          class="sigra-auth-feedback sigra-auth-feedback--danger"
+          role="alert"
+          aria-live="assertive"
+        >
+          {@code_error}
+        </p>
 
         <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
           {dgettext("sigra", "Confirm email")} <span aria-hidden="true">&rarr;</span>
