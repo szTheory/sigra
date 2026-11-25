@@ -8,7 +8,7 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
   alias <%= app_module %>.AccountsFixtures
   alias <%= app_module %>.Repo
 
-  test "anonymous link confirmation is explicit, persisted, and single-use", %{conn: conn} do
+  test "anonymous link visits are read-only and the owner must explicitly confirm", %{conn: conn} do
     user = AccountsFixtures.user_fixture()
 
     {:ok, tokenless_view, tokenless_html} = live(conn, "/users/confirm")
@@ -40,7 +40,27 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert is_nil(Repo.get!(User, user.id).confirmed_at)
     assert Repo.aggregate(UserSession, :count, :id) == 0
 
-    {:ok, view, html} = live(conn, "/users/confirm/#{signed_token}")
+    token_response = get(conn, "/users/confirm/#{signed_token}")
+    assert response(token_response, 200)
+    assert get_resp_header(token_response, "referrer-policy") == ["no-referrer"]
+
+    {:ok, anonymous_view, anonymous_html} = live(conn, "/users/confirm/#{signed_token}")
+    assert anonymous_html =~ "Please sign in to confirm your email."
+    assert anonymous_html =~ ~s(href="/users/log_in")
+    refute anonymous_html =~ ~s(id="confirmation_link_form")
+    assert is_nil(Repo.get!(User, user.id).confirmed_at)
+    assert Repo.get_by(UserToken, user_id: user.id, context: "confirm")
+    assert Repo.get_by(UserToken, user_id: user.id, context: "confirm_code")
+    assert Repo.aggregate(UserSession, :count, :id) == 0
+    assert render_click(anonymous_view, "confirm_link", %{}) =~ "Please sign in to confirm your email."
+
+    owner_session_token = Auth.generate_user_session_token(user)
+    owner_conn =
+      conn
+      |> Phoenix.ConnTest.init_test_session(%{})
+      |> Plug.Conn.put_session(:user_token, owner_session_token)
+
+    {:ok, view, html} = live(owner_conn, "/users/confirm/#{signed_token}")
     assert html =~ ~s(id="confirmation_link_form")
     assert html =~ "Confirm email"
     assert is_nil(Repo.get!(User, user.id).confirmed_at)
@@ -54,14 +74,14 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert Repo.aggregate(UserSession, :count, :id) == 0
     IO.puts("PASS confirmation probe: submit persisted confirmed_at without creating a session")
 
-    {:ok, replay_view, _replay_html} = live(build_conn(), "/users/confirm/#{signed_token}")
+    {:ok, replay_view, _replay_html} = live(owner_conn, "/users/confirm/#{signed_token}")
     replay_html = replay_view |> element("#confirmation_link_form") |> render_submit()
     assert replay_html =~ "This confirmation link is invalid or has expired."
     assert Repo.get!(User, user.id).confirmed_at == confirmed_user.confirmed_at
     IO.puts("PASS confirmation probe: consumed link could not be replayed")
   end
 
-  test "signed-in visitor remains signed in while confirming the link owner's account", %{conn: conn} do
+  test "a mismatched signed-in visitor cannot consume the link, while the owner can", %{conn: conn} do
     owner = AccountsFixtures.user_fixture()
     visitor = AccountsFixtures.user_fixture()
 
@@ -98,13 +118,31 @@ defmodule <%= app_module %>.GeneratedConfirmationProbeTest do
     assert session_user.id == visitor.id
 
     submitted_html = view |> element("#confirmation_link_form") |> render_submit()
-    assert submitted_html =~ "Your email has been confirmed."
-    assert Repo.get!(User, owner.id).confirmed_at
+    assert submitted_html =~ "Sign in as the account that received this email"
+    assert submitted_html =~ "reopen the original confirmation email"
+    assert is_nil(Repo.get!(User, owner.id).confirmed_at)
+    assert Repo.get_by(UserToken, user_id: owner.id, context: "confirm")
     assert Repo.get!(User, visitor.id).confirmed_at == visitor_confirmed_at
     assert {session_user, _session} = Auth.get_user_and_session_by_token(visitor_token)
     assert session_user.id == visitor.id
     assert Repo.aggregate(UserSession, :count, :id) == 1
-    IO.puts("PASS confirmation probe: signed-in visitor session remained bound to visitor")
+
+    owner_session_token = Auth.generate_user_session_token(owner)
+    owner_conn =
+      conn
+      |> Phoenix.ConnTest.init_test_session(%{})
+      |> Plug.Conn.put_session(:user_token, owner_session_token)
+
+    {:ok, owner_view, _owner_html} = live(owner_conn, "/users/confirm/#{signed_token}")
+    owner_html = owner_view |> element("#confirmation_link_form") |> render_submit()
+
+    assert owner_html =~ "Your email has been confirmed."
+    assert Repo.get!(User, owner.id).confirmed_at
+    assert Repo.get!(User, visitor.id).confirmed_at == visitor_confirmed_at
+    assert {session_user, _session} = Auth.get_user_and_session_by_token(visitor_token)
+    assert session_user.id == visitor.id
+    assert Repo.aggregate(UserSession, :count, :id) == 2
+    IO.puts("PASS confirmation probe: mismatched session preserved the token and owner confirmation succeeded")
   end
 
   test "generated controller confirms links from anonymous and signed-in sessions", %{conn: conn} do
