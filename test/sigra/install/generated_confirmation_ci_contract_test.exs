@@ -41,12 +41,18 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
 
     assert install_smoke =~ "generated-confirmation-probe.exs"
     assert install_smoke =~ "test/generated_confirmation_probe_test.exs"
+    assert install_smoke =~ "SIGRA_INSTALL_SMOKE_CORE"
+    assert install_smoke =~ "--no-live"
     assert install_smoke =~ "generated-reset-password-probe.exs"
     assert install_smoke =~ "test/generated_reset_password_probe_test.exs"
-    assert probe =~ "generated controller confirms links from anonymous and signed-in sessions"
 
     assert probe =~
-             "generated controller code and resend actions safely reject anonymous visitors"
+             "controller routes keep GET read-only and redeem only for the matching session"
+
+    assert probe =~ "Phoenix.Router.route_info"
+    assert probe =~ "anonymous_link = get(conn, link_path)"
+    assert probe =~ "owner_post = post(owner_link, link_path"
+    assert probe =~ "visitor_post = post(visitor_link, link_path"
 
     assert recovery_probe =~
              "fresh generated host queues reset and magic requests without Oban or account-side effects"

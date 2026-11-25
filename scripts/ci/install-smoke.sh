@@ -19,6 +19,16 @@ source "${_ci_here}/lib/mix-deps-get-retry.sh"
 
 SIGRA_REPO="${GITHUB_WORKSPACE:-$(pwd)}"
 TMP_APP_DIR="${TMP_APP_DIR:-/tmp/tmp_app}"
+CORE_MODE="${SIGRA_INSTALL_SMOKE_CORE:-live}"
+export SIGRA_INSTALL_SMOKE_CORE="${CORE_MODE}"
+
+case "${CORE_MODE}" in
+  live|controller) ;;
+  *)
+    echo "FAIL: SIGRA_INSTALL_SMOKE_CORE must be live or controller"
+    exit 1
+    ;;
+esac
 
 # mix phx.new infers the OTP app name from the path basename. Reject invalid
 # names and unsafe cleanup targets before the script removes an old temp app.
@@ -150,19 +160,40 @@ elixir -e '
 echo "==> install-smoke: fetching deps (hex + path dep; retries for transient GitHub git deps)"
 mix_deps_get_with_retry
 
-echo "==> install-smoke: running mix sigra.install --yes Accounts User users"
-mix sigra.install --yes Accounts User users
+install_flags=()
+if [[ "${CORE_MODE}" == "controller" ]]; then install_flags+=(--no-live); fi
 
-echo "==> install-smoke: compiling with --warnings-as-errors"
-mix compile --warnings-as-errors
+echo "==> install-smoke: running mix sigra.install --yes Accounts User users (${CORE_MODE} Core)"
+mix sigra.install --yes Accounts User users "${install_flags[@]}"
+
+if [[ "${CORE_MODE}" == "live" ]]; then
+  echo "==> install-smoke: compiling with --warnings-as-errors"
+  mix compile --warnings-as-errors
+else
+  echo "==> install-smoke: compiling controller host; retaining known route-reference warnings"
+  compile_log="${TMP_APP_DIR}/controller-compile.log"
+  if ! mix compile >"${compile_log}" 2>&1; then
+    tail -n 100 "${compile_log}" >&2 || true
+    exit 1
+  fi
+  compile_warnings="$(rg -c 'warning:' "${compile_log}" | awk -F: '{sum += $NF} END {print sum + 0}' || true)"
+  compile_warnings="${compile_warnings:-0}"
+  echo "==> install-smoke: controller compile passed; warnings=${compile_warnings}"
+  if [[ "${compile_warnings}" != "0" ]]; then rg -n 'warning:' "${compile_log}" | tail -n 20 || true; fi
+fi
 
 echo "==> install-smoke: creating + migrating fresh DB"
 mix ecto.drop || true
 mix ecto.create
 mix ecto.migrate
 
+APP="$(basename "$(pwd)")"
+WEB_LIB="lib/${APP}_web"
+CTX="lib/${APP}/accounts"
+
 # mix sigra.gen.oauth checks direct deps only — add cloak_ecto even though
 # Sigra pulls it transitively, so the generator's check_cloak_ecto!/0 passes.
+if [[ "${CORE_MODE}" == "live" ]]; then
 if ! grep -q '{:cloak_ecto' mix.exs; then
   echo "==> install-smoke: injecting {:cloak_ecto, \"~> 1.3\"} for mix sigra.gen.oauth"
   elixir -e '
@@ -200,10 +231,6 @@ fi
 
 mix ecto.migrate
 mix compile --warnings-as-errors
-
-APP="$(basename "$(pwd)")"
-WEB_LIB="lib/${APP}_web"
-CTX="lib/${APP}/accounts"
 
 elixir -e '
   [template_path, app_name] = System.argv()
@@ -248,6 +275,7 @@ grep -q "# Sigra OAuth" "${WEB_LIB}/router.ex" || {
 }
 
 echo "==> install-smoke: oauth generator contract OK (>=11 generated paths + migration + router inject)"
+fi
 
 echo "==> install-smoke: proving disabled auth capabilities against the generated app"
 APP_MODULE=$(elixir -e 'IO.write(Macro.camelize(hd(System.argv())))' "${APP}")
@@ -313,7 +341,7 @@ elixir -e '
   [probe_path, app_name] = System.argv()
   app_module = Macro.camelize(app_name)
   source = File.read!(probe_path)
-  rendered = EEx.eval_string(source, app_module: app_module)
+  rendered = EEx.eval_string(source, app_module: app_module, core_mode: System.fetch_env!("SIGRA_INSTALL_SMOKE_CORE"))
   File.write!("test/generated_confirmation_probe_test.exs", rendered)
 ' "${SIGRA_REPO}/scripts/ci/generated-confirmation-probe.exs" "${APP}"
 elixir -e '
@@ -323,6 +351,10 @@ elixir -e '
   rendered = EEx.eval_string(source, app_module: app_module)
   File.write!("test/generated_reset_password_probe_test.exs", rendered)
 ' "${SIGRA_REPO}/scripts/ci/generated-reset-password-probe.exs" "${APP}"
-MIX_ENV=test mix test test/generated_capability_gate_probe_test.exs test/generated_confirmation_probe_test.exs test/generated_reset_password_probe_test.exs
+if [[ "${CORE_MODE}" == "controller" ]]; then
+  MIX_ENV=test mix test test/generated_confirmation_probe_test.exs
+else
+  MIX_ENV=test mix test test/generated_capability_gate_probe_test.exs test/generated_confirmation_probe_test.exs test/generated_reset_password_probe_test.exs
+fi
 
 echo "==> install-smoke: done; tmp_app generated + sigra-installed + compiled clean"

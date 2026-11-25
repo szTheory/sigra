@@ -598,6 +598,7 @@ defmodule Sigra.Install.Features.CoreTest do
 
       assert router_inj.content =~ "get \"/confirm\", ConfirmationController, :new"
       assert router_inj.content =~ "get \"/confirm/:token\", ConfirmationController, :confirm"
+      assert router_inj.content =~ "post \"/confirm/:token\", ConfirmationController, :redeem"
       assert router_inj.content =~ "pipe_through [:browser, :sigra_token_page]"
       refute router_inj.content =~ "live_session :sigra_confirmation"
       refute router_inj.content =~ "ConfirmationLive"
