@@ -19,7 +19,7 @@
 
 ### Token and Authenticated Flows
 
-- [ ] **AUTHUI-07**: A visitor can complete generated confirmation, password-reset completion, and invitation acceptance using host-issued tokens; invalid, expired, or mismatched tokens produce an accurate message and a usable recovery path.
+- [x] **AUTHUI-07**: A visitor can complete generated confirmation, password-reset completion, and invitation acceptance using host-issued tokens; invalid, expired, or mismatched tokens produce an accurate message and a usable recovery path.
 - [ ] **AUTHUI-08**: An authenticated user can exercise generated account settings, MFA, backup-code, passkey, session, and destructive-account controls with required reauthentication and authorization enforced and the resulting state made clear.
 
 ### Browser Evidence Quality
@@ -55,7 +55,7 @@ Each v1 requirement has one delivery phase. [Roadmap](ROADMAP.md#phase-details)
 | AUTHUI-01 | Phase 272 | Complete |
 | AUTHUI-05 | Phase 272 | Complete |
 | AUTHUI-06 | Phase 273 | Complete |
-| AUTHUI-07 | Phase 274 | Pending |
+| AUTHUI-07 | Phase 274 | Complete |
 | AUTHUI-08 | Phase 275 | Pending |
 | PROOF-04 | Phase 275 | Pending |
 | PROOF-05 | Phase 275 | Pending |

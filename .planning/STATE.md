@@ -4,18 +4,18 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 274
 current_phase_name: Confirmation, Reset Completion, and Invitations
-current_plan: Not started
+current_plan: 2
 status: executing
-stopped_at: Phase 274 context gathered (assumptions mode)
-last_updated: "2026-11-25T20:47:09.897Z"
-last_activity: 2026-11-23
-last_activity_desc: Phase 273 complete, transitioned to Phase 274
-state_head: e55c4e7a69746cc2d333d0d5bc549688bbc0328e
+stopped_at: Completed 274-01-PLAN.md
+last_updated: "2026-11-25T22:22:19.922Z"
+last_activity: 2026-11-25
+last_activity_desc: Phase 274 execution started
+state_head: 426c8ac53df73b7a674a5a0aafd8d84ccd84bcd1
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 12
-  completed_plans: 6
+  completed_plans: 7
   percent: 50
 ---
 
@@ -30,12 +30,12 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 ## Current Position
 
-Phase: 274 (Confirmation, Reset Completion, and Invitations) — READY TO EXECUTE
-Current Plan: Not started
+Phase: 274 (Confirmation, Reset Completion, and Invitations) — EXECUTING
+Current Plan: 2
 Total Plans in Phase: 6
-Plan: Not started
+Plan: 2 of 6
 Status: Ready to execute
-Last activity: 2026-11-23 — Phase 273 complete, transitioned to Phase 274
+Last activity: 2026-11-25 — Phase 274 execution started
 
 Progress: [█████░░░░░] 50%
 
@@ -123,9 +123,9 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-23T22:17:49.891Z
-Stopped at: Phase 274 context gathered (assumptions mode)
-Resume file: .planning/phases/274-confirmation-reset-completion-and-invitations/274-CONTEXT.md
+Last session: 2026-11-25T22:22:19.628Z
+Stopped at: Completed 274-01-PLAN.md
+Resume file: None
 
 ## Accumulated Context
 
@@ -209,6 +209,7 @@ Resume file: .planning/phases/274-confirmation-reset-completion-and-invitations/
 | Phase 272 P03 | 62min | 3 tasks | 5 files |
 | Phase 273 P1 | 43min | 3 tasks | 10 files |
 | Phase 273 P2 | 49m | 3 tasks | 10 files |
+| Phase 274 P01 | 90m | 3 tasks | 10 files |
 
 ## Decisions
 
@@ -347,6 +348,9 @@ Resume file: .planning/phases/274-confirmation-reset-completion-and-invitations/
 - [Phase 273]: Keep LiveView generated-host builds strict and report the known no-live route-reference warnings without expanding later-phase UI scope.
 - [Phase 273]: Reuse the generated durable recovery dispatcher and local Swoosh mailbox for reset delivery proof.
 - [Phase 273]: Expose the existing reset request route inside the password sign-in disclosure without changing auth styling or copy.
+- [Phase 274]: Generated confirmation links are render-only GETs and require an owner-scoped POST.
+- [Phase 274]: Confirmation-code normalization strips only ASCII spaces and requires six ASCII digits.
+- [Phase 274]: Code attempt limiting stays optional and uses the host-selected attempts and window when a limiter is configured.
 
 ## Operator Review
 
