@@ -42,7 +42,8 @@ defmodule SigraInstallGoldenTmp.Organizations do
       invitation: SigraInstallGoldenTmp.Accounts.OrganizationInvitation,
       user: SigraInstallGoldenTmp.Accounts.User,
       scope: SigraInstallGoldenTmp.Accounts.Scope
-    ]
+    ],
+    audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent
 
   @doc false
   def __sigra_org_config__ do

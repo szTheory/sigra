@@ -573,7 +573,8 @@ defmodule SigraInstallGoldenTmp.Accounts do
       user_schema: User,
       user_token_schema: UserToken,
       secret_key_base: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base),
-      confirmation_ttl: 48 * 60 * 60
+      confirmation_ttl: 48 * 60 * 60,
+      audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent
     )
   end
 
@@ -584,7 +585,8 @@ defmodule SigraInstallGoldenTmp.Accounts do
       user_token_schema: UserToken,
       secret_key_base: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base),
       confirmation_ttl: 48 * 60 * 60,
-      expected_user_id: expected_user_id
+      expected_user_id: expected_user_id,
+      audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent
     )
   end
 
@@ -605,6 +607,7 @@ defmodule SigraInstallGoldenTmp.Accounts do
           user_id: user.id,
           user_schema: User,
           user_token_schema: UserToken,
+          audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent,
           rate_limiter: Keyword.get(config.rate_limiting, :limiter),
           max_code_attempts: Keyword.get(config.confirmation, :code_max_attempts, 5),
           code_window_ms: Keyword.get(config.confirmation, :code_window_seconds, 900) * 1_000
@@ -743,6 +746,7 @@ defmodule SigraInstallGoldenTmp.Accounts do
       changeset_fn: &User.password_changeset/2,
       reset_ttl: reset_ttl,
       session_config: sigra_config(),
+      audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent,
       pubsub: SigraInstallGoldenTmp.PubSub,
       enterprise_auth_policy: SigraInstallGoldenTmp.Organizations
     )
