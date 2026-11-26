@@ -152,6 +152,8 @@ async function assertPublicAuthReflow(
   page: Page,
   formSelector: string,
   nextLabel: string | null,
+  firstLabel = "Email",
+  nextRole: "label" | "button" = "label",
 ) {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.locator("html").evaluate((element) => {
@@ -159,9 +161,11 @@ async function assertPublicAuthReflow(
   });
 
   const form = page.locator(formSelector);
-  const email = form.getByLabel("Email", { exact: true });
+  const firstControl = form.getByLabel(firstLabel, { exact: true });
   const nextControl = nextLabel
-    ? form.getByLabel(nextLabel, { exact: true })
+    ? nextRole === "button"
+      ? form.getByRole("button", { name: nextLabel, exact: true })
+      : form.getByLabel(nextLabel, { exact: true })
     : form.getByRole("button", { name: /Send reset instructions/ });
 
   for (const theme of ["light", "dark", "system"] as const) {
@@ -173,7 +177,7 @@ async function assertPublicAuthReflow(
         root.setAttribute("data-theme", value);
       }, theme);
 
-      await email.focus();
+      await firstControl.focus();
       await page.keyboard.press("Tab");
       await expect(nextControl).toBeFocused();
       const layout = await page.evaluate(() => {
@@ -403,6 +407,104 @@ async function assertConfirmationMail(page: Page, recipient: string) {
     .toBe(true);
 }
 
+async function confirmationCredentialFromMailbox(
+  page: Page,
+  recipient: string,
+  kind: "code" | "link",
+) {
+  let credential: string | null = null;
+
+  await expect
+    .poll(
+      async () => {
+        credential = await page.evaluate(async ({ address, expectedKind }) => {
+          const response = await fetch("/dev/mailbox/json");
+          if (!response.ok) return null;
+
+          const mailbox = (await response.json()) as {
+            data: Array<{
+              to: string[];
+              subject?: string | null;
+              html_body?: string | null;
+              text_body?: string | null;
+            }>;
+          };
+          const message = mailbox.data.find((entry) => {
+            if (!entry.to.includes(address)) return false;
+            const content = `${entry.subject ?? ""}\n${entry.html_body ?? ""}\n${entry.text_body ?? ""}`;
+            return /confirm|confirmation/i.test(content);
+          });
+          if (!message) return null;
+
+          const parsed = new DOMParser().parseFromString(
+            message.html_body ?? "",
+            "text/html",
+          );
+          if (expectedKind === "code") {
+            const text = `${parsed.body.textContent ?? ""}\n${message.text_body ?? ""}`;
+            return /Your confirmation code:/i.test(text)
+              ? text.match(/\b[0-9](?: [0-9]){5}\b/)?.[0] ?? null
+              : null;
+          }
+
+          const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
+            try {
+              return new URL((node as HTMLAnchorElement).href, window.location.origin).pathname.startsWith(
+                "/users/confirm/",
+              );
+            } catch {
+              return false;
+            }
+          }) as HTMLAnchorElement | undefined;
+          return anchor ? new URL(anchor.href, window.location.origin).href : null;
+        }, { address: recipient, expectedKind: kind });
+
+        return credential;
+      },
+      {
+        message: `Waiting for the ${kind} confirmation message addressed to ${recipient}`,
+        intervals: [250, 500, 1_000, 2_000],
+        timeout: 30_000,
+      },
+    )
+    .not.toBeNull();
+
+  if (!credential) {
+    throw new Error(`No ${kind} confirmation credential found for the run-owned recipient`);
+  }
+
+  return credential;
+}
+
+async function registerConfirmationAccount(page: Page, email: string) {
+  await page.goto("/users/register");
+  if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+    await waitForLiveViewReady(page);
+  }
+
+  const form = page.locator("#registration_form");
+  await form.getByLabel("Email", { exact: true }).fill(email);
+  await form.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await form.getByRole("button", { name: /Create an account/ }).click();
+  await expect(page.getByRole("status")).toContainText(GENERIC_REGISTRATION_RESPONSE);
+  await assertConfirmationMail(page, email);
+}
+
+function watchExternalRequests(page: Page, trustedOrigin: string) {
+  const externalOrigins = new Set<string>();
+  page.on("request", (request) => {
+    try {
+      const url = new URL(request.url());
+      if ((url.protocol === "http:" || url.protocol === "https:") && url.origin !== trustedOrigin) {
+        externalOrigins.add(url.origin);
+      }
+    } catch {
+      // Browser-internal and data URLs are not outbound page requests.
+    }
+  });
+  return externalOrigins;
+}
+
 async function signInWithPassword(page: Page, email: string, password: string) {
   await page.goto("/users/log_in");
   await expect(page.locator("[data-phx-session]")).toHaveCount(0);
@@ -524,6 +626,128 @@ async function resetOutcome(page: Page) {
     status: status.trim().replace(/\s+/g, " "),
   };
 }
+
+test("@confirmation the delivered code remains correctable and its explicit link action is private and owner-bound", async ({
+  browser,
+  page,
+}, testInfo) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
+  if (!baseURL || !runId) {
+    throw new Error("the generated confirmation journey requires its run-owned host identity");
+  }
+
+  const codeEmail = `confirmation-code-${runId}-${randomUUID()}@example.test`;
+  const linkEmail = `confirmation-link-${runId}-${randomUUID()}@example.test`;
+  const otherEmail = `confirmation-other-${runId}-${randomUUID()}@example.test`;
+  const anonymousContext = await browser.newContext({ baseURL });
+  const anonymousPage = await anonymousContext.newPage();
+  const otherContext = await browser.newContext({ baseURL });
+  const otherPage = await otherContext.newPage();
+  const ownerContext = await browser.newContext({ baseURL });
+  const ownerPage = await ownerContext.newPage();
+
+  try {
+    await registerConfirmationAccount(page, codeEmail);
+    await signInWithPassword(page, codeEmail, PASSWORD);
+    const emailedCode = await confirmationCredentialFromMailbox(page, codeEmail, "code");
+    expect(emailedCode).toMatch(/^[0-9](?: [0-9]){5}$/);
+
+    await page.goto("/users/confirm");
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(page);
+    }
+    const codeForm = page.locator("#confirmation_form");
+    const codeInput = codeForm.getByRole("textbox", { name: "Confirmation code" });
+    const confirmCode = codeForm.getByRole("button", { name: "Confirm email", exact: true });
+    await expect(codeInput).toBeVisible();
+    await assertNativeLabels(page, ["Confirmation code"], "#confirmation_form");
+
+    const wrongCode = `${emailedCode[0] === "0" ? "1" : "0"}${emailedCode.slice(1)}`;
+    await codeInput.fill(wrongCode);
+    await confirmCode.click();
+    const codeError = page.getByRole("alert");
+    await expect(codeError).toContainText("Invalid confirmation code. Please try again.");
+    await expect(codeInput).toHaveAttribute("aria-invalid", "true");
+    const describedBy = await codeInput.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    await expect(page.locator(`#${describedBy}`)).toContainText("Invalid confirmation code.");
+    await assertAuthAxe(page, "rejected confirmation code");
+    await assertPublicAuthReflow(
+      page,
+      "#confirmation_form",
+      "Confirm email",
+      "Confirmation code",
+      "button",
+    );
+
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.evaluate((value) => navigator.clipboard.writeText(value), emailedCode);
+    await codeInput.fill("");
+    await codeInput.click();
+    await codeInput.press("ControlOrMeta+V");
+    await expect(codeInput).toHaveValue(emailedCode);
+    await confirmCode.click();
+    await expect(page.getByRole("status")).toContainText("Your email has been confirmed.");
+    await assertAuthAxe(page, "confirmed email code success");
+
+    await registerConfirmationAccount(ownerPage, linkEmail);
+    await signInWithPassword(ownerPage, linkEmail, PASSWORD);
+    const confirmationURL = await confirmationCredentialFromMailbox(ownerPage, linkEmail, "link");
+    const trustedOrigin = new URL(baseURL).origin;
+    expect(new URL(confirmationURL).origin).toBe(trustedOrigin);
+
+    const anonymousExternal = watchExternalRequests(anonymousPage, trustedOrigin);
+    const anonymousResponse = await anonymousPage.goto(confirmationURL);
+    expect(anonymousResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    await expect(
+      anonymousPage.getByRole("heading", { name: "Sign in to confirm your email" }),
+    ).toBeVisible();
+    await expect(anonymousPage.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute(
+      "href",
+      "/users/log_in",
+    );
+    await expect(anonymousPage.locator("#confirmation_link_form")).toHaveCount(0);
+    await assertAuthAxe(anonymousPage, "anonymous confirmation-link recovery");
+    expect([...anonymousExternal]).toEqual([]);
+
+    await registerConfirmationAccount(otherPage, otherEmail);
+    await signInWithPassword(otherPage, otherEmail, PASSWORD);
+    const otherExternal = watchExternalRequests(otherPage, trustedOrigin);
+    const otherResponse = await otherPage.goto(confirmationURL);
+    expect(otherResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    await expect(
+      otherPage.getByText(
+        "Sign in as the account that received this email, then reopen the original confirmation email.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(otherPage.getByRole("button", { name: "Confirm email" })).toHaveCount(0);
+    await assertAuthAxe(otherPage, "mismatched confirmation-link recovery");
+    expect([...otherExternal]).toEqual([]);
+
+    const ownerExternal = watchExternalRequests(ownerPage, trustedOrigin);
+    const ownerResponse = await ownerPage.goto(confirmationURL);
+    expect(ownerResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    const linkForm = ownerPage.locator("#confirmation_link_form");
+    await expect(linkForm.getByRole("button", { name: "Confirm email", exact: true })).toBeVisible();
+    await linkForm.getByRole("button", { name: "Confirm email", exact: true }).click();
+    await expect(ownerPage.getByRole("status")).toContainText("Your email has been confirmed.");
+    await assertAuthAxe(ownerPage, "explicit confirmation-link success");
+
+    await ownerPage.goto(confirmationURL);
+    await expect(ownerPage.getByRole("button", { name: "Confirm email" })).toHaveCount(0);
+    await expect(ownerPage.getByText(/already confirmed|expired|already used/i)).toBeVisible();
+    await assertAuthAxe(ownerPage, "used confirmation-link recovery");
+    expect([...ownerExternal]).toEqual([]);
+
+    await attachAuthScreenshot(testInfo, ownerPage, "confirmation-link-success");
+  } finally {
+    await anonymousContext.close();
+    await otherContext.close();
+    await ownerContext.close();
+  }
+});
 
 test("@registration first-time visitor recovers from a rejected submission and receives confirmation instructions", async ({
   page,

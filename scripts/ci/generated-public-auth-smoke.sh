@@ -26,8 +26,8 @@ JOURNEY=""
 usage() {
   cat >&2 <<'USAGE'
 usage:
-  generated-public-auth-smoke.sh --matrix [--journey registration|reset|reactivation] tests/generated-public-auth.spec.ts
-  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--journey registration|reset|reactivation] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|reactivation] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--journey registration|confirmation|reset|reactivation] tests/generated-public-auth.spec.ts
 USAGE
 }
 
@@ -70,7 +70,7 @@ if [[ "${SPEC}" != "tests/generated-public-auth.spec.ts" ]]; then
   usage
   exit 2
 fi
-if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|reset|reactivation)$ ]]; then
+if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|reactivation)$ ]]; then
   echo "FAIL: unsupported journey: ${JOURNEY}" >&2
   usage
   exit 2

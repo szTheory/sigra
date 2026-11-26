@@ -111,6 +111,14 @@ test("generated confirmation accepts the literal email code paste and announces 
   await expect(page.getByRole("alert")).toContainText(
     "Invalid confirmation code. Please try again.",
   );
+  const { violations: retryViolations } = await new AxeBuilder({ page })
+    .include("main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    retryViolations,
+    `generated confirmation retry axe violations: ${JSON.stringify(retryViolations).slice(0, 2000)}`,
+  ).toHaveLength(0);
 
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.evaluate((value) => navigator.clipboard.writeText(value), confirmationCode);
@@ -126,4 +134,12 @@ test("generated confirmation accepts the literal email code paste and announces 
   await expect(
     page.getByRole("heading", { name: "Email confirmed", exact: true }),
   ).toBeVisible();
+  const { violations: successViolations } = await new AxeBuilder({ page })
+    .include("main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    successViolations,
+    `generated confirmation success axe violations: ${JSON.stringify(successViolations).slice(0, 2000)}`,
+  ).toHaveLength(0);
 });
