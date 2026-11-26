@@ -6,6 +6,10 @@ import {
   signInManually,
 } from "../helpers/registration";
 
+// This scenario handles an emailed confirmation code. Do not retain browser
+// artifacts that can show the code or its entry state after a failed run.
+test.use({ screenshot: "off", trace: "off", video: "off" });
+
 type MailboxMessage = {
   html_body: string | null;
   text_body: string | null;
@@ -89,7 +93,9 @@ test("generated confirmation accepts the literal email code paste and announces 
   await signInManually(page, email, password);
 
   const confirmationCode = await confirmationCodeFromMailbox(page, email);
-  expect(confirmationCode).toMatch(/^[0-9](?: [0-9]){5}$/);
+  if (!/^[0-9](?: [0-9]){5}$/.test(confirmationCode)) {
+    throw new Error("Delivered confirmation code did not use the expected format");
+  }
 
   await page.goto("/users/confirm");
   await waitForLiveViewReady(page);
@@ -125,7 +131,9 @@ test("generated confirmation accepts the literal email code paste and announces 
   await codeInput.fill("");
   await codeInput.click();
   await codeInput.press("ControlOrMeta+V");
-  await expect(codeInput).toHaveValue(confirmationCode);
+  if ((await codeInput.inputValue()) !== confirmationCode) {
+    throw new Error("Confirmation input did not preserve the pasted email code");
+  }
   await page.getByRole("button", { name: "Confirm email" }).click();
 
   await expect(page.getByRole("status")).toContainText(

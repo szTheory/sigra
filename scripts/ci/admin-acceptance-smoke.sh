@@ -605,12 +605,7 @@ case "${TEST_TARGET}" in
     )
     ;;
   confirmation)
-    PLAYWRIGHT_ARGS=(
-      --project=generated-host-chromium
-      tests/generated-confirmation.spec.ts
-    )
-    RUN_CONFIRMATION=false
-    PLAYWRIGHT_OUTPUT="test-results/generated-confirmation"
+    RUN_CONFIRMATION=true
     ;;
   *)
     echo "unknown --test target: ${TEST_TARGET}" >&2
@@ -623,24 +618,35 @@ if [[ "${TEST_TARGET}" == "all" ]]; then
 else
   echo "==> admin-acceptance: running Playwright target ${TEST_TARGET}"
 fi
-(
-  cd "${PLAYWRIGHT_DIR}"
-  CI=true \
-  SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
-  npx playwright test --output "${PLAYWRIGHT_OUTPUT}" "${PLAYWRIGHT_ARGS[@]}"
-)
+  if [[ "${TEST_TARGET}" != "confirmation" ]]; then
+    (
+      cd "${PLAYWRIGHT_DIR}"
+      CI=true \
+      SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
+      npx playwright test --output "${PLAYWRIGHT_OUTPUT}" "${PLAYWRIGHT_ARGS[@]}"
+    )
+  fi
 
 if [[ "${RUN_CONFIRMATION:-false}" == "true" ]]; then
-  echo "==> admin-acceptance: configuration=passkeys-off; playwright=--project=generated-host-chromium --output test-results/generated-confirmation tests/generated-confirmation.spec.ts"
-  (
+  confirmation_output="$(mktemp -d "${TMPDIR:-/tmp}/sigra-admin-confirmation-playwright.XXXXXX")"
+  echo "==> admin-acceptance: configuration=passkeys-off; playwright=--project=generated-host-chromium --reporter=list; private output directory created"
+  if (
     cd "${PLAYWRIGHT_DIR}"
     CI=true \
+    PLAYWRIGHT_NO_COPY_PROMPT=1 \
     SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
     npx playwright test \
       --project=generated-host-chromium \
-      --output test-results/generated-confirmation \
+      --output "${confirmation_output}" \
+      --reporter=list \
       tests/generated-confirmation.spec.ts
-  )
+  ); then
+    rm -rf -- "${confirmation_output}"
+  else
+    confirmation_status=$?
+    rm -rf -- "${confirmation_output}"
+    exit "${confirmation_status}"
+  fi
 fi
 
 echo "==> admin-acceptance: revoking platform admin and proving deny-on-next-check"

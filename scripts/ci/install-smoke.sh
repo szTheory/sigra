@@ -115,22 +115,25 @@ if [[ "${TMP_APP_DIR}" == "${SIGRA_REPO}" || "${TMP_APP_DIR}" == "${SIGRA_REPO}/
   exit 1
 fi
 
+DIAGNOSTICS_DIR="$(mktemp -d "${TMP_APP_PARENT}/sigra-install-smoke-${TMP_APP_NAME}.XXXXXX")"
+cleanup_install_smoke() {
+  local cleanup_status=$?
+  trap - EXIT
+  rm -rf -- "${DIAGNOSTICS_DIR}"
+  if [[ "${SMOKE_FOCUS}" == "confirmation" && -d "${TMP_APP_DIR}" ]]; then
+    (cd "${TMP_APP_DIR}" && MIX_ENV=test mix ecto.drop >/dev/null 2>&1) || true
+    (cd "${TMP_APP_DIR}" && MIX_ENV=dev mix ecto.drop >/dev/null 2>&1) || true
+    rm -rf -- "${TMP_APP_DIR}"
+  fi
+  return "${cleanup_status}"
+}
+trap cleanup_install_smoke EXIT
+
 if [[ "${SMOKE_FOCUS}" == "confirmation" ]]; then
   if [[ -e "${TMP_APP_DIR}" ]]; then
     echo "FAIL: confirmation-only TMP_APP_DIR already exists; refusing to reuse or remove it"
     exit 1
   fi
-  cleanup_confirmation_app() {
-    local cleanup_status=$?
-    trap - EXIT
-    if [[ -d "${TMP_APP_DIR}" ]]; then
-      (cd "${TMP_APP_DIR}" && MIX_ENV=test mix ecto.drop >/dev/null 2>&1) || true
-      (cd "${TMP_APP_DIR}" && MIX_ENV=dev mix ecto.drop >/dev/null 2>&1) || true
-      rm -rf -- "${TMP_APP_DIR}"
-    fi
-    return "${cleanup_status}"
-  }
-  trap cleanup_confirmation_app EXIT
 fi
 
 export PGUSER="${PGUSER:-postgres}"
@@ -264,7 +267,7 @@ if [[ "${SMOKE_FOCUS}" == "confirmation" ]]; then
     )
     File.write!("test/generated_confirmation_probe_test.exs", rendered)
   ' "${SIGRA_REPO}/scripts/ci/generated-confirmation-probe.exs" "${APP}"
-  probe_log="${TMP_APP_DIR}/generated-confirmation-probe.log"
+  probe_log="${DIAGNOSTICS_DIR}/generated-confirmation-probe.log"
   if MIX_ENV=test mix test test/generated_confirmation_probe_test.exs >"${probe_log}" 2>&1; then
     echo "==> install-smoke: focused controller confirmation probe passed"
   else
@@ -456,10 +459,33 @@ elixir -e '
     )
   File.write!("test/generated_reset_password_probe_test.exs", rendered)
 ' "${SIGRA_REPO}/scripts/ci/generated-reset-password-probe.exs" "${APP}"
+probe_log="${DIAGNOSTICS_DIR}/generated-auth-probes.log"
 if [[ "${CORE_MODE}" == "controller" ]]; then
-  MIX_ENV=test mix test test/generated_confirmation_probe_test.exs test/generated_reset_password_probe_test.exs
+  if MIX_ENV=test mix test test/generated_confirmation_probe_test.exs test/generated_reset_password_probe_test.exs >"${probe_log}" 2>&1; then
+    echo "==> install-smoke: generated confirmation and reset probes passed"
+  else
+    probe_status=$?
+    echo "FAIL: generated confirmation or reset probe failed; CI diagnostics are withheld because they can contain live credentials." >&2
+    if [[ "${CI:-false}" != "true" && "${SIGRA_INSTALL_SMOKE_SHOW_RAW_DIAGNOSTICS:-0}" == "1" ]]; then
+      cat "${probe_log}" >&2
+    else
+      echo "For local debugging, rerun with SIGRA_INSTALL_SMOKE_SHOW_RAW_DIAGNOSTICS=1." >&2
+    fi
+    exit "${probe_status}"
+  fi
 else
-  MIX_ENV=test mix test test/generated_capability_gate_probe_test.exs test/generated_confirmation_probe_test.exs test/generated_reset_password_probe_test.exs
+  if MIX_ENV=test mix test test/generated_capability_gate_probe_test.exs test/generated_confirmation_probe_test.exs test/generated_reset_password_probe_test.exs >"${probe_log}" 2>&1; then
+    echo "==> install-smoke: generated capability, confirmation, and reset probes passed"
+  else
+    probe_status=$?
+    echo "FAIL: generated capability, confirmation, or reset probe failed; CI diagnostics are withheld because they can contain live credentials." >&2
+    if [[ "${CI:-false}" != "true" && "${SIGRA_INSTALL_SMOKE_SHOW_RAW_DIAGNOSTICS:-0}" == "1" ]]; then
+      cat "${probe_log}" >&2
+    else
+      echo "For local debugging, rerun with SIGRA_INSTALL_SMOKE_SHOW_RAW_DIAGNOSTICS=1." >&2
+    fi
+    exit "${probe_status}"
+  fi
 fi
 
 echo "==> install-smoke: done; tmp_app generated + sigra-installed + compiled clean"

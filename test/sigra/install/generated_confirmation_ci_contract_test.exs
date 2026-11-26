@@ -28,16 +28,25 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
   test "the all target invokes the isolated confirmation browser scenario on its live host" do
     script = read("scripts/ci/admin-acceptance-smoke.sh")
     all_target = section(script, "  all)\n", "  chrome)\n")
+    confirmation_target = section(script, "  confirmation)\n", "  *)\n")
 
     assert all_target =~ "RUN_CONFIRMATION=true"
     assert script =~ "if [[ \"${RUN_CONFIRMATION:-false}\" == \"true\" ]]"
     assert script =~ "--project=generated-host-chromium"
-    assert script =~ "--output test-results/generated-confirmation"
+    assert script =~ ~S|--output "${confirmation_output}"|
+    assert script =~ "private output directory created"
     assert script =~ "tests/generated-confirmation.spec.ts"
+    assert confirmation_target =~ "RUN_CONFIRMATION=true"
+    refute confirmation_target =~ "PLAYWRIGHT_OUTPUT=\"test-results/generated-confirmation\""
 
     install_smoke = read("scripts/ci/install-smoke.sh")
+    admin_smoke = read("scripts/ci/admin-acceptance-smoke.sh")
     probe = read("scripts/ci/generated-confirmation-probe.exs")
     public_auth_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+
+    confirmation_browser_spec =
+      read("test/example/priv/playwright/tests/generated-confirmation.spec.ts")
+
     playwright_config = read("test/example/priv/playwright/playwright.config.ts")
     auth_template = read("priv/templates/sigra.install/core/auth.ex")
     controller_template = read("priv/templates/sigra.install/core/confirmation_controller.ex")
@@ -49,6 +58,8 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert install_smoke =~ "SIGRA_INSTALL_SMOKE_CORE"
     assert install_smoke =~ "app_atom: inspect(String.to_atom(app_name))"
     assert install_smoke =~ "generated-confirmation-probe.log"
+    assert install_smoke =~ "generated-auth-probes.log"
+    assert install_smoke =~ "sigra-install-smoke-${TMP_APP_NAME}.XXXXXX"
 
     assert install_smoke =~
              ~S|MIX_ENV=test mix test test/generated_confirmation_probe_test.exs >"${probe_log}" 2>&1|
@@ -56,6 +67,18 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert install_smoke =~ "generated controller confirmation probe failed"
     assert install_smoke =~ "CI diagnostics are withheld"
     assert install_smoke =~ "SIGRA_INSTALL_SMOKE_SHOW_RAW_DIAGNOSTICS=1"
+    assert install_smoke =~ "generated confirmation or reset probe failed"
+    assert install_smoke =~ "generated capability, confirmation, or reset probe failed"
+    assert admin_smoke =~ "--reporter=list"
+    assert admin_smoke =~ "PLAYWRIGHT_NO_COPY_PROMPT=1"
+    assert admin_smoke =~ "sigra-admin-confirmation-playwright.XXXXXX"
+    assert admin_smoke =~ "rm -rf -- \"${confirmation_output}\""
+
+    assert confirmation_browser_spec =~
+             ~S|test.use({ screenshot: "off", trace: "off", video: "off" })|
+
+    refute confirmation_browser_spec =~ "toHaveValue(confirmationCode)"
+    refute confirmation_browser_spec =~ "expect(confirmationCode).toMatch"
     assert install_smoke =~ "--no-live"
     assert install_smoke =~ "generated-reset-password-probe.exs"
     assert install_smoke =~ "test/generated_reset_password_probe_test.exs"
