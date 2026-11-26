@@ -4,18 +4,18 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 274
 current_phase_name: Confirmation, Reset Completion, and Invitations
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: Completed 274-04-PLAN.md
-last_updated: "2026-11-26T04:50:05.026Z"
+stopped_at: Completed 274-05-PLAN.md
+last_updated: "2026-11-26T05:23:08.107Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 274 execution started
-state_head: 32ac9a646075d28f65b7b58b3d286d1c966cc535
+state_head: ae81f8cb0f1b791fc3f80a76c18585632e21f1d5
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 12
-  completed_plans: 10
+  completed_plans: 11
   percent: 50
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 ## Current Position
 
 Phase: 274 (Confirmation, Reset Completion, and Invitations) — EXECUTING
-Current Plan: 5
+Current Plan: 6
 Total Plans in Phase: 6
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 274 execution started
 
@@ -123,8 +123,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-26T04:50:04.785Z
-Stopped at: Completed 274-04-PLAN.md
+Last session: 2026-11-26T05:22:53.914Z
+Stopped at: Completed 274-05-PLAN.md
 Resume file: None
 
 ## Accumulated Context
@@ -213,6 +213,7 @@ Resume file: None
 | Phase 274 P02 | 42min | 2 tasks | 14 files |
 | Phase 274 P03 | 56min | 3 tasks | 9 files |
 | Phase 274 P04 | 3h 47m | 3 tasks | 14 files |
+| Phase 274 P05 | 11m | 2 tasks | 11 files |
 
 ## Decisions
 
@@ -364,6 +365,8 @@ Resume file: None
 - [Phase 274]: Use the exact delivered invitation email and generated endpoint origin as the browser journey source of truth.
 - [Phase 274]: Keep invited email readonly and selectable, while preserving server-side identity binding.
 - [Phase 274]: After invitation state changes, render the newly resolved branch without a duplicate generic flash.
+- [Phase 274]: Refresh only the nine plan-owned golden fixture paths from an isolated renderer, preserving the shared router admin edit.
+- [Phase 274]: Leave renderer drift outside Plan 274-05's allowlist for Plan 274-06 to inspect.
 
 ## Operator Review
 
