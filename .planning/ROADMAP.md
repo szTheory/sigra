@@ -89,13 +89,13 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 3. An invitee can open a host-issued invitation and follow the generated path appropriate to their account to join the intended organization. A signed-in account with a different email sees the account mismatch and a clear way to continue under the intended identity.
 4. Invalid, expired, or mismatched tokens are rejected where applicable, with feedback that reflects the failure, preserves account privacy, and offers a usable next action.
 
-**Plans**: 2/6 plans executed
+**Plans**: 3/6 plans executed
 **Wave 1**
 - [x] 274-01-PLAN.md
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [x] 274-02-PLAN.md
-- [ ] 274-03-PLAN.md
+- [x] 274-03-PLAN.md
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 274-04-PLAN.md
@@ -135,7 +135,7 @@ Out of scope are broad auth restyling, localization, unrelated email-client rend
 |-------|----------------|--------|-----------|
 | 272. Generated Auth Inventory and Sign-In | 3/3 | Complete    | 2026-11-22 |
 | 273. Registration, Reactivation, and Reset Requests | 3/3 | Complete    | 2026-11-23 |
-| 274. Confirmation, Reset Completion, and Invitations | 2/6 | In Progress | - |
+| 274. Confirmation, Reset Completion, and Invitations | 3/6 | In Progress | - |
 | 275. Signed-In Security and Browser Evidence | 0/TBD | Not started | - |
 
 ## Proposed next milestones

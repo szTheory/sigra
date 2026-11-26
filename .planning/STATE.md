@@ -4,18 +4,18 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 274
 current_phase_name: Confirmation, Reset Completion, and Invitations
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 274-02-PLAN.md
-last_updated: "2026-11-25T23:38:14.223Z"
+stopped_at: Completed 274-03-PLAN.md
+last_updated: "2026-11-26T01:00:37.433Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 274 execution started
-state_head: 21a898ffa6b6c41ec8ce84cc05636f30b7960aae
+state_head: 2cf138a543155f8729c521ec9898877be459026c
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 12
-  completed_plans: 8
+  completed_plans: 9
   percent: 50
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 ## Current Position
 
 Phase: 274 (Confirmation, Reset Completion, and Invitations) — EXECUTING
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 6
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 274 execution started
 
@@ -123,8 +123,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-25T23:38:13.271Z
-Stopped at: Completed 274-02-PLAN.md
+Last session: 2026-11-26T01:00:37.035Z
+Stopped at: Completed 274-03-PLAN.md
 Resume file: None
 
 ## Accumulated Context
@@ -211,6 +211,7 @@ Resume file: None
 | Phase 273 P2 | 49m | 3 tasks | 10 files |
 | Phase 274 P01 | 90m | 3 tasks | 10 files |
 | Phase 274 P02 | 42min | 2 tasks | 14 files |
+| Phase 274 P03 | 56min | 3 tasks | 9 files |
 
 ## Decisions
 
@@ -356,6 +357,9 @@ Resume file: None
 - [Phase 274]: Revoke generated Ecto sessions in the password transaction and broadcast LiveView disconnects only after commit.
 - [Phase 274]: Keep reset request and credential routes separate behind the no-referrer page pipeline while preserving anonymous-only access.
 - [Phase 274]: Require ordinary sign-in after reset; both generated completion modes stop creating sessions automatically.
+- [Phase 274]: Preserve the existing HMAC envelope, email comparison policy, and compatible callback success values while claiming the current invitation row before writes.
+- [Phase 274]: Resolve generated invitation signing at runtime through the host endpoint and use Phoenix.VerifiedRoutes for the acceptance URL.
+- [Phase 274]: Serialize direct revocation with acceptance on the same invitation row and retain precise API errors.
 
 ## Operator Review
 
