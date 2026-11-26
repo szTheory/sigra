@@ -740,14 +740,19 @@ test("@confirmation the delivered code remains correctable and its explicit link
         heading: document.querySelector("main.sigra-auth h1")?.textContent?.trim() ?? "",
       };
     });
+    const expectedAnonymousHeading =
+      process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live"
+        ? "Sign in required"
+        : "Sign in to confirm your email";
     expect(
       anonymousRouteState,
       "anonymous token navigation should retain the token route and render recovery after LiveView connects",
     ).toEqual({
       path: "/users/confirm/:token",
       connected: process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live",
-      heading: "Sign in to confirm your email",
+      heading: expectedAnonymousHeading,
     });
+    await expect(anonymousPage.getByText(/Please sign in to confirm your email\./)).toBeVisible();
     await expect(anonymousPage.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute(
       "href",
       "/users/log_in",
