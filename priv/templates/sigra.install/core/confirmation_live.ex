@@ -71,9 +71,21 @@ defmodule <%= web_module %>.ConfirmationLive do
               inputmode="numeric"
               autocomplete="one-time-code"
               aria-label={dgettext("sigra", "Confirmation code")}
+              aria-invalid={if @code_error, do: "true", else: nil}
+              aria-describedby={if @code_error, do: "confirmation_code_error", else: nil}
               class="sigra-auth-code-input"
               required
             />
+
+            <p
+              :if={@code_error}
+              id="confirmation_code_error"
+              class="sigra-auth-feedback sigra-auth-feedback--danger"
+              role="alert"
+              aria-live="assertive"
+            >
+              {@code_error}
+            </p>
 
             <.sigra_auth_button phx-disable-with={dgettext("sigra", "Confirming...")} class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
               {dgettext("sigra", "Confirm email")} <span aria-hidden="true">&rarr;</span>
@@ -149,7 +161,13 @@ defmodule <%= web_module %>.ConfirmationLive do
     form = to_form(%{"code" => ""}, as: "confirmation")
     link_form = to_form(%{}, as: "confirmation_link")
 
-    {:ok, assign(socket, form: form, link_form: link_form, live_action: :new)}
+    {:ok,
+     assign(socket,
+       form: form,
+       link_form: link_form,
+       code_error: nil,
+       live_action: :new
+     )}
   end
 
   def handle_params(%{"token" => token}, _uri, socket)
@@ -186,7 +204,7 @@ defmodule <%= web_module %>.ConfirmationLive do
 
   def handle_event("validate", %{"confirmation" => %{"code" => code}}, socket) do
     form = to_form(%{"code" => code}, as: "confirmation")
-    {:noreply, assign(socket, form: form)}
+    {:noreply, socket |> clear_flash(:error) |> assign(form: form, code_error: nil)}
   end
 
   def handle_event("confirm", %{"confirmation" => %{"code" => code}}, socket) do
@@ -281,8 +299,11 @@ defmodule <%= web_module %>.ConfirmationLive do
   defp invalid_code_response(socket, code) do
     {:noreply,
      socket
-     |> put_flash(:error, dgettext("sigra", "Invalid confirmation code. Please try again."))
-     |> assign(form: to_form(%{"code" => code}, as: "confirmation"))}
+     |> clear_flash(:error)
+     |> assign(
+       form: to_form(%{"code" => code}, as: "confirmation"),
+       code_error: dgettext("sigra", "Invalid confirmation code. Please try again.")
+     )}
   end
 
   defp invalid_confirmation_link_response(socket) do

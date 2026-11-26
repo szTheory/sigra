@@ -32,7 +32,7 @@ defmodule <%= web_module %>.ConfirmationHTML do
           inputmode="numeric"
           autocomplete="one-time-code"
           aria-label={dgettext("sigra", "Confirmation code")}
-          aria-invalid={@code_error != nil}
+          aria-invalid={if @code_error, do: "true", else: nil}
           aria-describedby={if @code_error, do: "confirmation_code_error", else: nil}
           class="sigra-auth-code-input"
         />
