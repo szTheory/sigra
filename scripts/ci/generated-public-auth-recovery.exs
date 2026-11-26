@@ -6,6 +6,8 @@ run_id = System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ID")
 expected_db = System.fetch_env!("SIGRA_GENERATED_AUTH_DB")
 fixture_email = System.fetch_env!("SIGRA_GENERATED_AUTH_EMAIL")
 fixture_password = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORD")
+reset_completion_email = System.fetch_env!("SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL")
+reset_completion_password = System.fetch_env!("SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD")
 run_root = Path.expand(System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ROOT"))
 ready_file = Path.expand(System.fetch_env!("SIGRA_GENERATED_AUTH_READY_FILE"))
 host_id = "generated-#{run_id}"
@@ -13,6 +15,7 @@ host_id = "generated-#{run_id}"
 unless Regex.match?(~r/\Asigrapublicauth[a-z0-9]+\z/, run_id) and
          Regex.match?(~r/\Asigra_pa_[a-z0-9]+\z/, expected_db) and
          Regex.match?(~r/\Areset-[a-z0-9]+@example\.test\z/, fixture_email) and
+         Regex.match?(~r/\Areset-completion-[a-z0-9]+@example\.test\z/, reset_completion_email) and
          Path.relative_to(ready_file, run_root) not in [".."] and
          not String.starts_with?(Path.relative_to(ready_file, run_root), "../") do
   raise "generated recovery fixture identity is outside the run-owned boundary"
@@ -35,10 +38,19 @@ unless Keyword.get(configured_recovery, :host_id) == host_id and
 end
 
 GeneratedRecoveryDispatcher.setup_table()
-{:ok, user} = Accounts.register_user(%{"email" => fixture_email, "password" => fixture_password})
+{:ok, user} = Accounts.register_user(%{"email" => fixture_email, "password" => fixture_password}, [])
 confirmed_user = Repo.update!(User.confirm_changeset(user))
 
-unless confirmed_user.confirmed_at do
+{:ok, reset_completion_user} =
+  Accounts.register_user(%{
+    "email" => reset_completion_email,
+    "password" => reset_completion_password
+  }, [])
+
+confirmed_reset_completion_user = Repo.update!(User.confirm_changeset(reset_completion_user))
+
+unless not is_nil(confirmed_user.confirmed_at) and
+         not is_nil(confirmed_reset_completion_user.confirmed_at) do
   raise "generated recovery fixture account was not confirmed"
 end
 

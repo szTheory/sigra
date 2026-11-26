@@ -98,62 +98,19 @@ The email body contains a URL like:
 
     https://myapp.com/users/reset-password/SFMyNTY.g2gDbQ...
 
-The visible portion after `/users/reset-password/` is the HMAC-signed token. When the user clicks it, `ResetPasswordLive` (mounted for `:edit`) calls:
+The portion after `/users/reset-password/` is the HMAC-signed token. A generated Core install uses `ResetPasswordLive` when LiveView is enabled and `ResetPasswordController` otherwise. Both render the same completion form for a usable token and send unusable links to a neutral recovery page with a **Request new reset email** action. Token-page responses set `Referrer-Policy: no-referrer` so the token is not sent to a later page as a referrer.
 
-    def mount(%{"token" => token}, _session, socket) do
-      socket = assign(socket, token: token)
-
-      case Accounts.get_user_by_reset_password_token(token) do
-        %User{} = user ->
-          {:ok, assign(socket, user: user, form: to_form(Accounts.change_user_password(user)))}
-
-        nil ->
-          {:ok,
-           socket
-           |> put_flash(:error, "Reset password link is invalid or it has expired.")
-           |> redirect(to: ~p"/")}
-      end
-    end
-
-`get_user_by_reset_password_token/1` verifies:
-
-1. The HMAC signature (rejects tampered tokens).
-2. The hash exists in `auth.user_tokens` (rejects fabricated or already-used tokens).
-3. `inserted_at + configured TTL > now` (60 minutes by default; rejects expired tokens).
-
-The signature rejects tampering, the stored hash rejects fabricated or consumed tokens, and the TTL rejects expired links. These checks do not establish timing equivalence for reset requests.
+`Accounts.get_user_by_reset_password_token/1` verifies the HMAC, finds the token hash in `auth.user_tokens`, and checks the signed token's configured TTL (60 minutes by default). Tampered, fabricated, expired, revoked, and already-used tokens do not render the password form. The GET only checks the token; it does not consume it or change the account.
 
 ### Step 3: Enter new password
 
-The LiveView renders the new-password form. Submitting calls:
+The form submits the original signed token with the new password. The generated LiveView calls `Accounts.reset_user_password/2` with that token; the controller uses the same signed-token entry point. A validation error leaves the token available and renders the changeset on the same URL, so the visitor can correct the fields and submit again. If the token became unusable before submission, the app renders the neutral recovery page instead.
 
-    def handle_event("reset", %{"user" => user_params}, socket) do
-      case Accounts.reset_user_password(socket.assigns.user, user_params) do
-        {:ok, _user} ->
-          {:noreply,
-           socket
-           |> put_flash(:info, "Password reset successfully.")
-           |> redirect(to: ~p"/users/log-in")}
-
-        {:error, %Ecto.Changeset{} = changeset} ->
-          {:noreply, assign(socket, form: to_form(changeset))}
-      end
-    end
+On success, `reset_user_password/2` validates and claims the exact token in one transaction with the password update, removes every outstanding credential, and revokes generated sessions. It then redirects to the ordinary sign-in page with success feedback. The visitor is not signed in automatically and must use the new password on each device.
 
 Inside `reset_user_password/2`:
 
-    def reset_user_password(user, attrs) do
-      Ecto.Multi.new()
-      |> Ecto.Multi.update(:user, User.password_changeset(user, attrs))
-      |> Ecto.Multi.delete_all(:tokens, UserToken.by_user_and_contexts_query(user, :all))
-      |> Repo.transact()
-      |> case do
-        {:ok, %{user: user}} -> {:ok, user}
-        {:error, :user, changeset, _} -> {:error, changeset}
-      end
-    end
-
-Note: `by_user_and_contexts_query(user, :all)` deletes **every** token for that user — all sessions (including the current one on other devices), all remember-me cookies, all pending confirmation tokens, all magic links. The user must log in fresh on every device.
+The library-level operation keeps token claim, password validation and update, outstanding token deletion, and session revocation together. If password validation fails, the transaction rolls back and the same signed token remains usable for correction. If it succeeds, all devices must sign in again. This includes outstanding reset, confirmation, magic-link, remember-me, and session credentials tied to that account.
 
 ## TTL configuration
 
@@ -201,9 +158,26 @@ The `delete_all` on `auth.user_tokens` handles all of this in one query.
 
     test "resets password and invalidates sessions" do
       %{user: user, conn: _conn} = Sigra.Testing.authenticated_fixture()
-      {:ok, %{to_reset: token}} = Sigra.Auth.request_password_reset(Repo, user.email, user_token_schema: UserToken)
+      {:ok, {signed_token, _url}} =
+        Sigra.Auth.request_password_reset(Repo, user.email,
+          user_schema: User,
+          user_token_schema: UserToken,
+          secret_key_base: MyAppWeb.Endpoint.config(:secret_key_base),
+          url_fun: &"/users/reset-password/#{&1}"
+        )
 
-      assert {:ok, updated} = Accounts.reset_user_password(user, %{"password" => "brandnewpw1234"})
+      assert {:error, %Ecto.Changeset{}} =
+               Accounts.reset_user_password(signed_token, %{
+                 "password" => "short",
+                 "password_confirmation" => "short"
+               })
+
+      assert {:ok, updated} =
+               Accounts.reset_user_password(signed_token, %{
+                 "password" => "a-much-longer-new-password-456!",
+                 "password_confirmation" => "a-much-longer-new-password-456!"
+               })
+
       Sigra.Testing.assert_sessions_invalidated(Repo, updated)
     end
 

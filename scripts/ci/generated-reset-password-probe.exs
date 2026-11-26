@@ -6,6 +6,7 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
   import Phoenix.LiveViewTest
 <% end %>
 
+  alias <%= app_module %>.Accounts
   alias <%= app_module %>.Accounts.AuditEvent
   alias <%= app_module %>.Accounts.UserToken
   alias <%= app_module %>.AccountsFixtures
@@ -51,7 +52,8 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
 
     assert {reset_redirect, reset_flash} == {unknown_reset_redirect, unknown_reset_flash}
     assert reset_redirect == "/users/log_in"
-    assert reset_flash["info"] == @reset_flash
+    assert reset_flash["info"] == @reset_flash,
+           "expected the generic reset acknowledgment, got #{inspect(reset_flash)}"
 
     {magic_redirect, magic_response} = submit_magic_link_request(build_conn(), user.email)
     {unknown_magic_redirect, unknown_magic_response} =
@@ -91,6 +93,8 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
     reset_token = email_token(reset_email, "/users/reset-password/")
     magic_link = email_token(magic_email, "/users/log_in/")
 
+    reset_path = "/users/reset-password/#{reset_token}"
+
     # Password reset revokes every outstanding credential for the user, so
     # redeem the magic link first. This proves each independently delivered
     # URL works without weakening the cross-token revocation behavior.
@@ -98,11 +102,27 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
     assert redirected_to(magic_conn) == "/"
     assert get_session(magic_conn, :user_token)
     refute Repo.get(UserToken, magic_token.id)
+    old_session_token = get_session(magic_conn, :user_token)
+    assert {session_user, _session} = Accounts.get_user_and_session_by_token(old_session_token)
+    assert session_user.id == user.id
+    assert html_response(get(magic_conn, "/users/sudo"), 200)
 
 <%= if core_mode == "live" do %>
-    {:ok, reset_view, reset_html} = live(build_conn(), "/users/reset-password/#{reset_token}")
+    {:ok, reset_view, reset_html} = live(build_conn(), reset_path)
     assert reset_html =~ ~s(id="reset_password_form")
     assert has_element?(reset_view, "#reset_password_form")
+
+    invalid_html =
+      reset_view
+      |> form("#reset_password_form",
+        user: %{password: "short", password_confirmation: "short"}
+      )
+      |> render_submit()
+
+    assert invalid_html =~ "We couldn&#39;t reset your password."
+    assert invalid_html =~ ~s(name="user[token]")
+    assert length(reset_tokens_for(user.id)) == 1
+    assert Accounts.get_user_by_reset_password_token(reset_token).id == user.id
 
     new_password = "A much stronger reset password 2026!"
 
@@ -114,12 +134,20 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
     assert {:error, {:redirect, %{to: "/users/log_in"}}} = outcome
     assert assert_redirect(reset_view, "/users/log_in")["info"] == "Your password has been reset."
     assert reset_tokens_for(user.id) == []
+    assert tokens_for_user(user.id) == []
+    assert is_nil(Accounts.get_user_and_session_by_token(old_session_token))
+
+    old_session_response = get(magic_conn, "/users/sudo")
+    assert redirected_to(old_session_response) == "/users/log_in"
+
+    assert {:error, _reason} = Accounts.authenticate_user(user.email, fixture_password())
+    assert {:ok, _updated_user} = Accounts.authenticate_user(user.email, new_password)
+
     {:ok, replay_view, replay_html} = live(build_conn(), "/users/reset-password/#{reset_token}")
     assert replay_html =~ "This password reset link is no longer available."
     assert has_element?(replay_view, ~s(a[href="/users/reset-password"]))
     refute has_element?(replay_view, "#reset_password_form")
 <% else %>
-    reset_path = "/users/reset-password/#{reset_token}"
     edit = get(build_conn(), reset_path)
     assert html_response(edit, 200) =~ ~s(id="reset_password_form")
     assert get_resp_header(edit, "referrer-policy") == ["no-referrer"]
@@ -132,6 +160,7 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
     assert html_response(invalid, 200) =~ "Reset your password"
     assert get_resp_header(invalid, "referrer-policy") == ["no-referrer"]
     assert length(reset_tokens_for(user.id)) == 1
+    assert Accounts.get_user_by_reset_password_token(reset_token).id == user.id
 
     new_password = "A much stronger reset password 2026!"
 
@@ -144,6 +173,18 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
     assert Phoenix.Flash.get(reset.assigns.flash, :info) == "Your password has been reset."
     refute get_session(reset, :user_token)
     assert reset_tokens_for(user.id) == []
+    assert tokens_for_user(user.id) == []
+    assert is_nil(Accounts.get_user_and_session_by_token(old_session_token))
+
+    old_session_response = get(magic_conn, "/users/sudo")
+    assert redirected_to(old_session_response) == "/users/log_in"
+
+    old_password_login =
+      post(controller_conn(build_conn()), "/users/log_in", %{
+        "user" => %{"email" => user.email, "password" => fixture_password()}
+      })
+
+    assert redirected_to(old_password_login) == "/users/log_in"
 
     login =
       post(controller_conn(build_conn()), "/users/log_in", %{
@@ -152,12 +193,54 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
 
     assert redirected_to(login) == "/"
     assert get_session(login, :user_token)
+    assert {session_user, _session} =
+             Accounts.get_user_and_session_by_token(get_session(login, :user_token))
+
+    assert session_user.id == user.id
 
     replay = get(build_conn(), reset_path)
     assert html_response(replay, 200) =~ "Reset link unavailable"
     assert get_resp_header(replay, "referrer-policy") == ["no-referrer"]
     assert html_response(replay, 200) =~ ~s(href="/users/reset-password")
 <% end %>
+
+    otp_app = Application.fetch_env!(:sigra, :otp_app)
+    previous_config = Application.get_env(otp_app, :sigra_config)
+    short_ttl_config = Keyword.put(previous_config || [], :token_ttl, reset_password: 1)
+
+    expired_response =
+      try do
+        Application.put_env(otp_app, :sigra_config, short_ttl_config)
+
+        assert {:ok, :sent} =
+                 Accounts.deliver_user_reset_password_instructions(
+                   user.email,
+                   &"/users/reset-password/#{&1}"
+                 )
+
+        assert_received {:email, expired_reset_email}
+        expired_token = email_token(expired_reset_email, "/users/reset-password/")
+
+        wait_until_expired(
+          fn -> is_nil(Accounts.get_user_by_reset_password_token(expired_token)) end,
+          System.monotonic_time(:millisecond) + 5_000
+        )
+
+        expired_response = get(build_conn(), "/users/reset-password/#{expired_token}")
+        assert get_resp_header(expired_response, "referrer-policy") == ["no-referrer"]
+        expired_response
+      after
+        if is_nil(previous_config) do
+          Application.delete_env(otp_app, :sigra_config)
+        else
+          Application.put_env(otp_app, :sigra_config, previous_config)
+        end
+      end
+
+    expired_html = html_response(expired_response, 200)
+    assert expired_html =~ "This password reset link is no longer available."
+    assert expired_html =~ ~s(href="/users/reset-password")
+    refute expired_html =~ ~s(id="reset_password_form")
   end
 
   test "generated reset controller action uses the durable dispatcher", %{conn: conn} do
@@ -247,22 +330,20 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
     flash = assert_redirect(view, "/users/log_in")
     {"/users/log_in", flash}
 <% else %>
-    response =
-      post(conn, "/users/reset-password", %{"user" => %{"email" => email}})
+    conn = controller_conn(conn)
+    response = post(conn, "/users/reset-password", %{"user" => %{"email" => email}})
 
     assert redirected_to(response) == "/users/log_in"
     {"/users/log_in",
      %{
-       flash: %{
-         "info" => Phoenix.Flash.get(response.assigns.flash, :info),
-         "error" => Phoenix.Flash.get(response.assigns.flash, :error)
-       },
-       status: response.status
+       "info" => Phoenix.Flash.get(response.assigns.flash, :info),
+       "error" => Phoenix.Flash.get(response.assigns.flash, :error)
      }}
 <% end %>
   end
 
   defp submit_magic_link_request(conn, email) do
+    conn = controller_conn(conn)
     response =
       post(conn, "/users/log_in", %{
         "_action" => "magic_link",
@@ -298,6 +379,26 @@ defmodule <%= app_module %>.GeneratedResetPasswordProbeTest do
   end
 
   defp reset_tokens_for(user_id), do: tokens_for("reset_password", user_id)
+
+  defp wait_until_expired(check, deadline) do
+    cond do
+      check.() ->
+        :ok
+
+      System.monotonic_time(:millisecond) >= deadline ->
+        raise ExUnit.AssertionError, message: "reset token did not expire within the bounded short-TTL check"
+
+      true ->
+        Process.sleep(25)
+        wait_until_expired(check, deadline)
+    end
+  end
+
+  defp tokens_for_user(user_id) do
+    Repo.all(from token in UserToken, where: token.user_id == ^user_id)
+  end
+
+  defp fixture_password, do: "CorrectHorseBatteryStaple123!"
 
   defp tokens_for(context, user_id) do
     Repo.all(

@@ -232,13 +232,6 @@ fi
 mix ecto.migrate
 mix compile --warnings-as-errors
 
-elixir -e '
-  [template_path, app_name] = System.argv()
-  app_module = Macro.camelize(app_name)
-  rendered = EEx.eval_file(template_path, app_module: app_module)
-  File.write!("lib/#{app_name}/generated_recovery_dispatcher.ex", rendered)
-' "${SIGRA_REPO}/scripts/ci/generated-recovery-dispatcher.ex.eex" "${APP}"
-
 oauth_paths=(
   "${CTX}/user_identity.ex"
   "${WEB_LIB}/controllers/oauth_controller.ex"
@@ -279,6 +272,16 @@ fi
 
 echo "==> install-smoke: proving disabled auth capabilities against the generated app"
 APP_MODULE=$(elixir -e 'IO.write(Macro.camelize(hd(System.argv())))' "${APP}")
+
+# Both Core modes run the reset probe, which exercises durable public recovery
+# without coupling the generated host to Oban. Keep its small dispatcher
+# fixture available in controller-only installs too.
+elixir -e '
+  [template_path, app_name] = System.argv()
+  app_module = Macro.camelize(app_name)
+  rendered = EEx.eval_file(template_path, app_module: app_module)
+  File.write!("lib/#{app_name}/generated_recovery_dispatcher.ex", rendered)
+' "${SIGRA_REPO}/scripts/ci/generated-recovery-dispatcher.ex.eex" "${APP}"
 
 cat >> config/test.exs <<EOF
 

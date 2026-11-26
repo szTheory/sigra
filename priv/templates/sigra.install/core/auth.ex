@@ -745,7 +745,7 @@ defmodule <%= context_module %> do
       changeset_fn: &<%= schema_alias %>.password_changeset/2,
       reset_ttl: reset_ttl,
       session_config: sigra_config(),
-      pubsub: <%= web_module %>.PubSub<%= if organizations?, do: ",\n      enterprise_auth_policy: #{app_module}.Organizations", else: "" %>
+      pubsub: <%= app_module %>.PubSub<%= if organizations?, do: ",\n      enterprise_auth_policy: #{app_module}.Organizations", else: "" %>
     )
   end
 
@@ -834,7 +834,7 @@ defmodule <%= context_module %> do
 
   @doc "Revoke all sessions for a user. Broadcasts PubSub disconnect."
   def revoke_all_sessions(user, opts \\ []) do
-    Sigra.Auth.delete_all_sessions(sigra_config(), user.id, Keyword.put(opts, :pubsub, <%= web_module %>.PubSub))
+    Sigra.Auth.delete_all_sessions(sigra_config(), user.id, Keyword.put(opts, :pubsub, <%= app_module %>.PubSub))
   end
 
   @doc "Confirm sudo mode for a session."

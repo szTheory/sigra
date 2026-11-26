@@ -513,10 +513,7 @@ function watchExternalRequests(page: Page, trustedOrigin: string) {
   return externalOrigins;
 }
 
-async function signInWithPassword(page: Page, email: string, password: string) {
-  await page.goto("/users/log_in");
-  await expect(page.locator("[data-phx-session]")).toHaveCount(0);
-
+async function revealPasswordLoginForm(page: Page) {
   const form = page.locator("#login_form");
   if (!(await form.isVisible())) {
     const disclosure = page
@@ -530,6 +527,14 @@ async function signInWithPassword(page: Page, email: string, password: string) {
   }
 
   await expect(form).toBeVisible();
+  return form;
+}
+
+async function signInWithPassword(page: Page, email: string, password: string) {
+  await page.goto("/users/log_in");
+  await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+
+  const form = await revealPasswordLoginForm(page);
   const emailInput = form.getByLabel("Email", { exact: true });
   const passwordInput = form.getByLabel("Password", { exact: true });
   const submit = form.getByRole("button", {
@@ -588,6 +593,72 @@ async function assertResetMail(page: Page, recipient: string) {
       },
     )
     .toBe(true);
+}
+
+async function resetCredentialFromMailbox(page: Page, recipient: string) {
+  let resetURL: string | null = null;
+
+  await expect
+    .poll(
+      async () => {
+        resetURL = await page.evaluate(async (address) => {
+          const response = await fetch("/dev/mailbox/json");
+          if (!response.ok) return null;
+
+          const mailbox = (await response.json()) as {
+            data: Array<{
+              sent_at?: string | null;
+              to: string[];
+              subject?: string | null;
+              html_body?: string | null;
+              text_body?: string | null;
+            }>;
+          };
+          const messages = mailbox.data
+            .filter((entry) => {
+              if (!entry.to.includes(address)) return false;
+              const content = `${entry.subject ?? ""}\n${entry.html_body ?? ""}\n${entry.text_body ?? ""}`;
+              return /reset|password/i.test(content);
+            })
+            .sort((left, right) => {
+              const leftTime = left.sent_at ? Date.parse(left.sent_at) : 0;
+              const rightTime = right.sent_at ? Date.parse(right.sent_at) : 0;
+              return rightTime - leftTime;
+            });
+          const message = messages[0];
+          if (!message) return null;
+
+          const parsed = new DOMParser().parseFromString(
+            message.html_body ?? "",
+            "text/html",
+          );
+          const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
+            try {
+              return new URL((node as HTMLAnchorElement).href, window.location.origin).pathname.startsWith(
+                "/users/reset-password/",
+              );
+            } catch {
+              return false;
+            }
+          }) as HTMLAnchorElement | undefined;
+          return anchor ? new URL(anchor.href, window.location.origin).href : null;
+        }, recipient);
+
+        return resetURL;
+      },
+      {
+        message: `Waiting for the delivered reset link addressed to ${recipient}`,
+        intervals: [250, 500, 1_000, 2_000],
+        timeout: 30_000,
+      },
+    )
+    .not.toBeNull();
+
+  if (!resetURL) {
+    throw new Error("No password reset link was delivered to the run-owned recipient");
+  }
+
+  return resetURL;
 }
 
 async function openResetRequest(page: Page, keyboardActivation: boolean, testInfo: TestInfo) {
@@ -1029,6 +1100,164 @@ test("@reset visitor recovers from invalid email and receives equivalent local-d
   } finally {
     await knownContext.close();
     await unknownContext.close();
+  }
+});
+
+test("@password-change visitor corrects the delivered reset form and signs in after credential and session revocation", async ({
+  browser,
+}, testInfo) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  const endpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
+  const email = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD;
+  if (!baseURL || !endpointURL || !runId || !email || !password) {
+    throw new Error("the generated password-change journey requires its run-owned confirmed fixture");
+  }
+
+  const preResetContext = await browser.newContext({ baseURL });
+  const preResetPage = await preResetContext.newPage();
+  const resetContext = await browser.newContext({ baseURL });
+  const resetPage = await resetContext.newPage();
+  const recoveryContext = await browser.newContext({ baseURL });
+  const recoveryPage = await recoveryContext.newPage();
+  const changedPassword = "A much stronger reset password 2026!";
+  const trustedOrigin = new URL(endpointURL).origin;
+
+  try {
+    // This independent context deliberately owns a pre-reset session so the
+    // journey can prove that a successful reset revokes sessions on other devices.
+    await signInWithPassword(preResetPage, email, password);
+    await preResetPage.goto("/users/sudo");
+    await expect(
+      preResetPage.getByRole("heading", { name: "Re-enter your password", exact: true }),
+    ).toBeVisible();
+    const resetRequestForm = await openResetRequest(resetPage, true, testInfo);
+    await resetRequestForm.getByLabel("Email", { exact: true }).fill(email);
+    await resetRequestForm
+      .getByRole("button", { name: /Send reset instructions/ })
+      .press("Enter");
+    await expect(resetPage).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(resetPage.getByRole("status")).toContainText(GENERIC_RESET_RESPONSE);
+    await assertAuthAxe(resetPage, "password-change request acknowledgement");
+    await assertResetMail(resetPage, email);
+
+    const resetURL = await resetCredentialFromMailbox(resetPage, email);
+    expect(new URL(resetURL).origin).toBe(trustedOrigin);
+    expect(new URL(resetURL).port).toBe(new URL(baseURL).port);
+    const externalOrigins = watchExternalRequests(resetPage, trustedOrigin);
+    const resetResponse = await resetPage.goto(resetURL);
+    const resetResponsePath = resetResponse
+      ? new URL(resetResponse.url()).pathname.replace(/\/[^/]+$/, "/<token>")
+      : "no-response";
+    expect(
+      resetResponse?.headers()["referrer-policy"],
+      `reset response status=${resetResponse?.status()}; path=${resetResponsePath}; final=${new URL(resetPage.url()).pathname}`,
+    ).toBe("no-referrer");
+    await expect(resetPage).toHaveURL(resetURL);
+    expect(await resetPage.evaluate(() => document.referrer)).toBe("");
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(resetPage);
+    } else {
+      await expect(resetPage.locator("[data-phx-session]")).toHaveCount(0);
+    }
+
+    const form = resetPage.locator("#reset_password_form");
+    await expect(form).toBeVisible();
+    const newPassword = form.getByLabel("New password", { exact: true });
+    const confirmPassword = form.getByLabel("Confirm new password", { exact: true });
+    const submit = form.getByRole("button", { name: /Reset password/ });
+    await assertNativeLabels(
+      resetPage,
+      ["New password", "Confirm new password"],
+      "#reset_password_form",
+    );
+    await assertUniqueIds(resetPage);
+    await attachAuthScreenshot(testInfo, resetPage, "password-change-initial");
+
+    // Keyboard submission of untouched required fields must keep the visitor
+    // on this token page and focus the first field for correction.
+    await submit.focus();
+    await submit.press("Enter");
+    await expect(newPassword).toBeFocused();
+    expect(await newPassword.evaluate((element: HTMLInputElement) => element.validity.valueMissing)).toBe(true);
+
+    await newPassword.fill("short");
+    await confirmPassword.fill("short");
+    await submit.press("Enter");
+    await expect(resetPage).toHaveURL(resetURL);
+    await expect(resetPage.locator("#reset_password_form")).toBeVisible();
+    await expect(newPassword).toHaveValue("short");
+    const passwordError = await newPassword.evaluate((element) => {
+      const wrapper = element.closest(".fieldset") ?? element.closest("label")?.parentElement;
+      return wrapper?.textContent?.trim().replace(/\s+/g, " ") ?? "";
+    });
+    expect(passwordError.toLowerCase()).toMatch(/password|characters|length|at least/);
+    const describedBy = await newPassword.getAttribute("aria-describedby");
+    if (describedBy) {
+      await expect(resetPage.locator(`#${describedBy}`)).toContainText(/password|characters|length|at least/i);
+    }
+    await assertNativeLabels(
+      resetPage,
+      ["New password", "Confirm new password"],
+      "#reset_password_form",
+    );
+    await assertUniqueIds(resetPage);
+    await assertAuthAxe(resetPage, "rejected password reset");
+    await assertPublicAuthReflow(
+      resetPage,
+      "#reset_password_form",
+      "Confirm new password",
+      "New password",
+    );
+    await attachAuthScreenshot(testInfo, resetPage, "password-change-rejection");
+
+    // Correct the same form and token rather than issuing a second reset request.
+    await newPassword.fill(changedPassword);
+    await confirmPassword.fill(changedPassword);
+    await submit.press("Enter");
+    await expect(resetPage).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(resetPage.getByRole("status")).toContainText("Your password has been reset.");
+    await assertAuthAxe(resetPage, "password-change success acknowledgement");
+    await attachAuthScreenshot(testInfo, resetPage, "password-change-success");
+
+    await preResetPage.goto("/users/sudo");
+    await expect(preResetPage).toHaveURL(/\/users\/log_in\/?$/);
+    await revealPasswordLoginForm(preResetPage);
+    await assertAuthAxe(preResetPage, "revoked session sign-in recovery");
+
+    await signInWithPassword(resetPage, email, changedPassword);
+    await expect(resetPage).not.toHaveURL(/\/users\/log_in\/?$/);
+
+    const replayURL = new URL(resetURL);
+    replayURL.searchParams.set("replay", "1");
+    const replayResponse = await recoveryPage.goto(replayURL.href);
+    expect(replayResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(recoveryPage);
+    }
+    await expect(recoveryPage.locator("#reset_password_form")).toHaveCount(0);
+    await expect(
+      recoveryPage.getByRole("link", { name: "Request new reset email", exact: true }),
+    ).toBeVisible();
+    await assertAuthAxe(recoveryPage, "used reset-link recovery");
+
+    const invalidURL = new URL("/users/reset-password/not-a-valid-token", baseURL).href;
+    const invalidResponse = await recoveryPage.goto(invalidURL);
+    expect(invalidResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(recoveryPage);
+    }
+    await expect(recoveryPage.locator("#reset_password_form")).toHaveCount(0);
+    await expect(
+      recoveryPage.getByRole("link", { name: "Request new reset email", exact: true }),
+    ).toBeVisible();
+    await assertAuthAxe(recoveryPage, "invalid reset-link recovery");
+    expect([...externalOrigins]).toEqual([]);
+  } finally {
+    await preResetContext.close();
+    await resetContext.close();
+    await recoveryContext.close();
   }
 });
 

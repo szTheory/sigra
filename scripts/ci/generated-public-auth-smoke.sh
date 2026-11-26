@@ -26,8 +26,8 @@ JOURNEY=""
 usage() {
   cat >&2 <<'USAGE'
 usage:
-  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|reactivation] tests/generated-public-auth.spec.ts
-  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--journey registration|confirmation|reset|reactivation] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|password-change|reactivation] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--journey registration|confirmation|reset|password-change|reactivation] tests/generated-public-auth.spec.ts
 USAGE
 }
 
@@ -70,7 +70,7 @@ if [[ "${SPEC}" != "tests/generated-public-auth.spec.ts" ]]; then
   usage
   exit 2
 fi
-if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|reactivation)$ ]]; then
+if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation)$ ]]; then
   echo "FAIL: unsupported journey: ${JOURNEY}" >&2
   usage
   exit 2
@@ -132,6 +132,7 @@ run_mode() (
   local app_dir="${run_root}/${app_name}"
   local fixture_email="reset-${run_id}@example.test"
   local fixture_password="CorrectHorseBatteryStaple123!"
+  local reset_completion_email="reset-completion-${run_id}@example.test"
   local reactivation_keep_email="keep-${run_id}@example.test"
   local reactivation_signout_email="signout-${run_id}@example.test"
   local reactivation_active_email="active-${run_id}@example.test"
@@ -167,6 +168,8 @@ run_mode() (
   export SIGRA_GENERATED_AUTH_DB="${db_name}"
   export SIGRA_GENERATED_AUTH_EMAIL="${fixture_email}"
   export SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}"
+  export SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL="${reset_completion_email}"
+  export SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD="${fixture_password}"
   export SIGRA_GENERATED_AUTH_RUN_ROOT="${run_root}"
   export SIGRA_GENERATED_AUTH_READY_FILE="${recovery_ready_file}"
   export SIGRA_GENERATED_AUTH_REACTIVATION_KEEP_EMAIL="${reactivation_keep_email}"
@@ -181,7 +184,7 @@ run_mode() (
     export SIGRA_GENERATED_AUTH_REACTIVATION="disabled"
   fi
 
-  if [[ -z "${journey}" || "${journey}" == "reset" ]]; then
+  if [[ -z "${journey}" || "${journey}" == "reset" || "${journey}" == "password-change" ]]; then
     recovery_enabled=true
   fi
 
@@ -432,6 +435,8 @@ run_mode() (
     SIGRA_GENERATED_AUTH_PASSKEYS="${passkeys}" \
     SIGRA_GENERATED_AUTH_EMAIL="${fixture_email}" \
     SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}" \
+    SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL="${reset_completion_email}" \
+    SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD="${fixture_password}" \
     SIGRA_GENERATED_AUTH_RUN_ID="${run_id}" \
     SIGRA_GENERATED_AUTH_JOURNEY="${journey}" \
     SIGRA_GENERATED_AUTH_REACTIVATION="${SIGRA_GENERATED_AUTH_REACTIVATION}" \
