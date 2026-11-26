@@ -127,7 +127,10 @@ defmodule Sigra.Install.GeneratorResetTest do
     test "handles unavailable token inline with normal sign-in after reset", %{raw: template} do
       assert template =~ "token_invalid?"
       assert template =~ "Reset link unavailable"
-      assert template =~ "reset_user_password(socket.assigns.token, password_params)"
+      assert template =~ "reset_user_password("
+      assert template =~ "Map.delete(password_params, \"token\")"
+      assert template =~ "name=\"user[token]\""
+      assert template =~ "action={~p\"/users/log_in?_action=password_reset\"}"
       assert template =~ "{:error, %Ecto.Changeset{} = changeset} ->"
       assert template =~ "redirect(to: ~p\"/users/log_in\")"
       refute template =~ "phx-trigger-action"
@@ -135,6 +138,26 @@ defmodule Sigra.Install.GeneratorResetTest do
 
     test "uses dgettext for i18n", %{raw: template} do
       assert template =~ ~s(dgettext("sigra")
+    end
+  end
+
+  describe "session_controller.ex reset fallback" do
+    setup do
+      %{raw: read_template("session_controller.ex")}
+    end
+
+    test "completes the LiveView form's native fallback with its signed token", %{raw: template} do
+      [reset_handlers, _rest] =
+        String.split(template, "<%= if organizations? do %>", parts: 2)
+
+      assert reset_handlers =~ ~s("_action" => "password_reset")
+
+      assert reset_handlers =~
+               "Auth.reset_user_password(token, Map.delete(user_params, \"token\"))"
+
+      assert reset_handlers =~ "redirect(to: ~p\"/users/log_in\")"
+      assert reset_handlers =~ "redirect(to: ~p\"/users/reset-password/\#{token}\")"
+      refute reset_handlers =~ "log_in_user"
     end
   end
 

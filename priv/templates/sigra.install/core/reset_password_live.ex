@@ -77,10 +77,14 @@ defmodule <%= web_module %>.ResetPasswordLive do
         :let={f}
         for={@form}
         id="reset_password_form"
+        action={~p"/users/log_in?_action=password_reset"}
+        method="post"
         phx-submit="reset"
         phx-change="validate"
         class="sigra-auth-stack sigra-auth-stack--4"
       >
+        <input type="hidden" name="user[token]" value={@token} />
+
         <p :if={@check_errors} class="sigra-auth-notice sigra-auth-notice--danger">
           {dgettext("sigra", "We couldn't reset your password. Check the highlighted fields and try again.")}
         </p>
@@ -184,7 +188,10 @@ defmodule <%= web_module %>.ResetPasswordLive do
   end
 
   def handle_event("reset", %{"user" => password_params}, socket) do
-    case <%= context_module %>.reset_user_password(socket.assigns.token, password_params) do
+    case <%= context_module %>.reset_user_password(
+           socket.assigns.token,
+           Map.delete(password_params, "token")
+         ) do
       {:ok, _user} ->
         {:noreply,
          socket
