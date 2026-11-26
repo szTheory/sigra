@@ -15,14 +15,14 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationController do
 
   alias SigraInstallGoldenTmp.Accounts, as: Auth
 
-  alias SigraInstallGoldenTmpWeb.UserAuth
-
-
   def new(conn, _params) do
-    render(conn, :new)
+    render(conn, :new, code: "", code_error: nil)
   end
 
-  def create(conn, %{"code" => code}) do
+  def create(conn, params) when is_map(params) do
+    code = Map.get(params, "code")
+    code_value = if is_binary(code) and String.valid?(code), do: code, else: ""
+
     case current_scope_user(conn) do
       nil ->
         sign_in_to_confirm(conn)
@@ -35,14 +35,20 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationController do
             |> redirect(to: ~p"/")
 
           {:error, :invalid_code} ->
-            conn
-            |> put_flash(:error, dgettext("sigra", "Invalid confirmation code. Please try again."))
-            |> render(:new)
+            render(conn, :new,
+              code: code_value,
+              code_error: dgettext("sigra", "Invalid confirmation code. Please try again.")
+            )
 
           {:error, :rate_limited} ->
-            conn
-            |> put_flash(:error, dgettext("sigra", "Too many attempts. Please wait a few minutes before trying again."))
-            |> render(:new)
+            render(conn, :new,
+              code: code_value,
+              code_error:
+                dgettext(
+                  "sigra",
+                  "Too many attempts. Please wait a few minutes before trying again."
+                )
+            )
 
           {:error, :already_confirmed} ->
             conn
@@ -52,46 +58,50 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationController do
     end
   end
 
+  def confirm(conn, %{"token" => token} = params) do
+    case current_scope_user(conn) do
+      nil ->
+        render(conn, :sign_in_required)
 
-  def confirm(conn, %{"token" => token, "enroll_passkey" => "1"}) do
-    case Auth.confirm_user(token) do
-      {:ok, user} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-        |> put_session(:user_return_to, passkey_bootstrap_return_to())
-        |> UserAuth.log_in_user(user, %{})
+      _user ->
+        assigns = [token: token]
 
-      {:error, :already_confirmed} ->
-        render(conn, :already_confirmed)
+        assigns = Keyword.put(assigns, :enroll_passkey, params["enroll_passkey"] == "1")
 
-      {:error, :token_expired} ->
-        render(conn, :expired)
-
-      {:error, :token_invalid} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired."))
-        |> redirect(to: ~p"/users/confirm")
+        render(conn, :confirmation_link, assigns)
     end
   end
 
+  def redeem(conn, %{"token" => token} = params) do
+    case current_scope_user(conn) do
+      nil ->
+        render(conn, :sign_in_required)
 
-  def confirm(conn, %{"token" => token}) do
-    case Auth.confirm_user(token) do
-      {:ok, _user} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-        |> redirect(to: ~p"/")
+      user ->
+        case Auth.confirm_user(token, user.id) do
+          {:ok, _user} ->
+            conn = put_flash(conn, :info, dgettext("sigra", "Your email has been confirmed."))
 
-      {:error, :already_confirmed} ->
-        render(conn, :already_confirmed)
 
-      {:error, :token_expired} ->
-        render(conn, :expired)
+            if params["enroll_passkey"] == "1" do
+              redirect(conn, to: passkey_bootstrap_return_to())
+            else
+              redirect(conn, to: ~p"/")
+            end
 
-      {:error, :token_invalid} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired."))
-        |> redirect(to: ~p"/users/confirm")
+
+          {:error, :account_mismatch} ->
+            render(conn, :account_mismatch)
+
+          {:error, :already_confirmed} ->
+            render(conn, :already_confirmed)
+
+          {:error, :token_expired} ->
+            render(conn, :expired)
+
+          {:error, :token_invalid} ->
+            render(conn, :expired)
+        end
     end
   end
 

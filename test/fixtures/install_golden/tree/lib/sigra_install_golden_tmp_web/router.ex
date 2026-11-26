@@ -47,6 +47,10 @@ defmodule SigraInstallGoldenTmpWeb.Router do
 
   # Sigra authentication
 
+  pipeline :sigra_token_page do
+    plug :put_secure_browser_headers, %{"referrer-policy" => "no-referrer"}
+  end
+
   pipeline :require_authenticated do
     plug :require_authenticated_user
     plug :check_account_active
@@ -94,7 +98,7 @@ defmodule SigraInstallGoldenTmpWeb.Router do
 
 
     scope "/users", SigraInstallGoldenTmpWeb do
-      pipe_through [:browser]
+      pipe_through [:browser, :sigra_token_page]
 
       live_session :sigra_confirmation,
         on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :mount_current_scope}] do
@@ -102,6 +106,14 @@ defmodule SigraInstallGoldenTmpWeb.Router do
     live "/confirm", ConfirmationLive
     live "/confirm/:token", ConfirmationLive, :confirm
       end
+    end
+
+
+
+    scope "/users", SigraInstallGoldenTmpWeb do
+      pipe_through [:browser, :sigra_token_page, :redirect_if_user_is_authenticated]
+
+    live "/reset-password/:token", ResetPasswordLive, :edit
     end
 
 
@@ -118,7 +130,6 @@ defmodule SigraInstallGoldenTmpWeb.Router do
 
 
     live "/reset-password", ResetPasswordLive, :new
-    live "/reset-password/:token", ResetPasswordLive, :edit
 
   end
 
@@ -154,7 +165,7 @@ defmodule SigraInstallGoldenTmpWeb.Router do
   # (signup branch) and signed-in visitors (accept / mismatch branch)
   # reach the same LiveView, which branches on `@branch` at mount.
   scope "/", SigraInstallGoldenTmpWeb do
-    pipe_through [:browser]
+    pipe_through [:browser, :sigra_token_page]
 
     live_session :invitations_public,
       on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :mount_current_scope}] do

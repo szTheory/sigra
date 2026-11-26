@@ -577,21 +577,59 @@ defmodule SigraInstallGoldenTmp.Accounts do
     )
   end
 
+  @doc "Confirms a signed link only when it belongs to the current user."
+  def confirm_user(signed_token, expected_user_id) when is_binary(signed_token) do
+    Sigra.Auth.confirm_user(Repo, signed_token,
+      user_schema: User,
+      user_token_schema: UserToken,
+      secret_key_base: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base),
+      confirmation_ttl: 48 * 60 * 60,
+      expected_user_id: expected_user_id
+    )
+  end
+
   @doc """
   Confirms a user by 6-digit code entry.
 
-  Rate-limited to 5 attempts per user per 15 minutes.
+  Uses the configured limiter and confirmation attempt window when present.
+  Without a configured limiter, code verification remains available without an attempt limit.
   """
-  def confirm_user_by_code(%User{} = user, code) when is_binary(code) do
-    # verify_confirmation_code/3 does NOT read :secret_key_base
-    # (codes are hashed and looked up directly, no signed token round-trip).
-    # Do not add it back unless the library signature changes.
-    Sigra.Auth.verify_confirmation_code(Repo, code,
-      user_id: user.id,
-      user_schema: User,
-      user_token_schema: UserToken
-    )
+  def confirm_user_by_code(%User{} = user, code) do
+    case normalize_confirmation_code(code) do
+      {:ok, normalized_code} ->
+        config = sigra_config()
+
+        # Code verification hashes and looks up the code directly; it does not
+        # need the host secret key. Account scope always comes from the user.
+        Sigra.Auth.verify_confirmation_code(Repo, normalized_code,
+          user_id: user.id,
+          user_schema: User,
+          user_token_schema: UserToken,
+          rate_limiter: Keyword.get(config.rate_limiting, :limiter),
+          max_code_attempts: Keyword.get(config.confirmation, :code_max_attempts, 5),
+          code_window_ms: Keyword.get(config.confirmation, :code_window_seconds, 900) * 1_000
+        )
+
+      :error ->
+        {:error, :invalid_code}
+    end
   end
+
+  defp normalize_confirmation_code(code) when is_binary(code) do
+    if String.valid?(code) do
+      normalized_code = String.replace(code, " ", "")
+
+      if Regex.match?(~r/\A[0-9]{6}\z/, normalized_code) do
+        {:ok, normalized_code}
+      else
+        :error
+      end
+    else
+      :error
+    end
+  end
+
+  defp normalize_confirmation_code(_code), do: :error
 
   ## Reset password
 
@@ -659,7 +697,8 @@ defmodule SigraInstallGoldenTmp.Accounts do
       nil
 
   """
-  def get_user_by_reset_password_token(signed_token) do
+  def get_user_by_reset_password_token(signed_token)
+      when is_binary(signed_token) and signed_token != "" do
     secret_key_base = SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base)
     reset_ttl = Keyword.get(sigra_config().token_ttl, :reset_password, 3_600)
 
@@ -679,12 +718,14 @@ defmodule SigraInstallGoldenTmp.Accounts do
     end
   end
 
+  def get_user_by_reset_password_token(_), do: nil
+
   @doc """
   Resets the user password.
 
   Uses `Sigra.Auth.reset_password/4` which verifies the HMAC-signed token,
-  updates the password, and invalidates all tokens (including sessions)
-  in a single transaction. The caller creates a new session after reset.
+  atomically consumes it with the password update, and revokes outstanding
+  tokens and generated sessions. The user must sign in normally afterward.
 
   ## Examples
 
@@ -701,6 +742,8 @@ defmodule SigraInstallGoldenTmp.Accounts do
       user_schema: User,
       changeset_fn: &User.password_changeset/2,
       reset_ttl: reset_ttl,
+      session_config: sigra_config(),
+      pubsub: SigraInstallGoldenTmp.PubSub,
       enterprise_auth_policy: SigraInstallGoldenTmp.Organizations
     )
   end
@@ -711,7 +754,7 @@ defmodule SigraInstallGoldenTmp.Accounts do
   # NOT call this from controllers; production flows must use the signed
   # token clause so security signals are preserved. Tokens
   # are invalidated in a single transaction so the caller can create a
-  # fresh session after reset.
+  # normal sign-in after reset.
   @doc false
   def reset_user_password(%User{} = user, attrs) do
     Ecto.Multi.new()
@@ -758,6 +801,7 @@ defmodule SigraInstallGoldenTmp.Accounts do
       magic_link: Keyword.get(runtime_config, :magic_link, Keyword.get(legacy_config, :magic_link, [])),
       reset: Keyword.get(runtime_config, :reset, Keyword.get(legacy_config, :reset, [])),
       rate_limiting: Keyword.get(runtime_config, :rate_limiting, Keyword.get(legacy_config, :rate_limiting, [])),
+      confirmation: Keyword.get(runtime_config, :confirmation, Keyword.get(legacy_config, :confirmation, [])),
       mfa: Keyword.get(runtime_config, :mfa, Keyword.get(legacy_config, :mfa, [])),
       passkeys:
         Keyword.get(runtime_config, :passkeys, Keyword.get(legacy_config, :passkeys, [])),
@@ -789,7 +833,7 @@ defmodule SigraInstallGoldenTmp.Accounts do
 
   @doc "Revoke all sessions for a user. Broadcasts PubSub disconnect."
   def revoke_all_sessions(user, opts \\ []) do
-    Sigra.Auth.delete_all_sessions(sigra_config(), user.id, Keyword.put(opts, :pubsub, SigraInstallGoldenTmpWeb.PubSub))
+    Sigra.Auth.delete_all_sessions(sigra_config(), user.id, Keyword.put(opts, :pubsub, SigraInstallGoldenTmp.PubSub))
   end
 
   @doc "Confirm sudo mode for a session."
