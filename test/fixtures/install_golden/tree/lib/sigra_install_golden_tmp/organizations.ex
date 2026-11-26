@@ -60,7 +60,10 @@ defmodule SigraInstallGoldenTmp.Organizations do
 
   @doc "Builds a signup changeset with the generated host User schema."
   def invitation_registration_changeset(attrs) do
-    SigraInstallGoldenTmp.Accounts.User.registration_changeset(attrs)
+    SigraInstallGoldenTmp.Accounts.User.registration_changeset(
+      %SigraInstallGoldenTmp.Accounts.User{},
+      attrs
+    )
   end
 
   @doc """
