@@ -42,7 +42,8 @@ defmodule <%= app_module %>.Organizations do
       invitation: <%= context_module %>.OrganizationInvitation,
       user: <%= context_module %>.<%= schema_alias %>,
       scope: <%= context_module %>.Scope
-    ]
+    ],
+    audit_schema: <%= context_module %>.AuditEvent
 
   @doc false
   def __sigra_org_config__ do

@@ -576,7 +576,8 @@ defmodule <%= context_module %> do
       user_schema: <%= schema_alias %>,
       user_token_schema: UserToken,
       secret_key_base: <%= web_module %>.Endpoint.config(:secret_key_base),
-      confirmation_ttl: 48 * 60 * 60
+      confirmation_ttl: 48 * 60 * 60,
+      audit_schema: <%= context_module %>.AuditEvent
     )
   end
 
@@ -587,7 +588,8 @@ defmodule <%= context_module %> do
       user_token_schema: UserToken,
       secret_key_base: <%= web_module %>.Endpoint.config(:secret_key_base),
       confirmation_ttl: 48 * 60 * 60,
-      expected_user_id: expected_user_id
+      expected_user_id: expected_user_id,
+      audit_schema: <%= context_module %>.AuditEvent
     )
   end
 
@@ -608,6 +610,7 @@ defmodule <%= context_module %> do
           user_id: user.id,
           user_schema: <%= schema_alias %>,
           user_token_schema: UserToken,
+          audit_schema: <%= context_module %>.AuditEvent,
           rate_limiter: Keyword.get(config.rate_limiting, :limiter),
           max_code_attempts: Keyword.get(config.confirmation, :code_max_attempts, 5),
           code_window_ms: Keyword.get(config.confirmation, :code_window_seconds, 900) * 1_000
@@ -745,6 +748,7 @@ defmodule <%= context_module %> do
       changeset_fn: &<%= schema_alias %>.password_changeset/2,
       reset_ttl: reset_ttl,
       session_config: sigra_config(),
+      audit_schema: <%= context_module %>.AuditEvent,
       pubsub: <%= app_module %>.PubSub<%= if organizations?, do: ",\n      enterprise_auth_policy: #{app_module}.Organizations", else: "" %>
     )
   end

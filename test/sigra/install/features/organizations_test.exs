@@ -361,6 +361,10 @@ defmodule Sigra.Install.Features.OrganizationsTest do
       defmodule #{context_module}.Scope do
         defstruct [:user, :active_organization, :membership, :impersonating_from]
       end
+
+      defmodule #{context_module}.AuditEvent do
+        defstruct [:action]
+      end
       """
 
       Code.compile_string(schemas_source)
@@ -392,6 +396,7 @@ defmodule Sigra.Install.Features.OrganizationsTest do
       config = mod.__sigra_org_config__()
       assert is_map(config)
       assert config.secret_key_base == "host-runtime-secret"
+      assert config.audit_schema == Module.concat([context_module, "AuditEvent"])
       assert config.emails_module == Module.concat([context_module, "Emails"])
 
       assert config.url_builder.("signed-token") ==

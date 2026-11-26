@@ -136,6 +136,27 @@ defmodule Sigra.Install.GeneratorResetTest do
       refute template =~ "phx-trigger-action"
     end
 
+    test "ignores forged password events without a valid reset-token form", %{raw: template} do
+      assert template =~
+               ~S|def handle_event("validate", %{"user" => user_params}, socket) when is_map(user_params) do|
+
+      assert template =~ ~S|def handle_event("validate", _params, socket), do: {:noreply, socket}|
+      assert template =~ ~S|def handle_event("reset", _params, socket), do: {:noreply, socket}|
+      assert template =~ "if reset_form_available?(socket) do"
+
+      assert template =~
+               "match?(%<%= context_module %>.<%= schema_alias %>{}, socket.assigns[:user])"
+
+      assert template =~ "is_binary(socket.assigns[:token])"
+    end
+
+    test "reset LiveView renders and parses with its fully qualified user schema" do
+      template_path = Path.join(@templates_dir, "reset_password_live.ex")
+      rendered = EEx.eval_file(template_path, @sample_assigns)
+
+      assert {:ok, _ast} = Code.string_to_quoted(rendered, file: template_path)
+    end
+
     test "uses dgettext for i18n", %{raw: template} do
       assert template =~ ~s(dgettext("sigra")
     end

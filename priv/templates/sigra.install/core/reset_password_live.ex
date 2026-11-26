@@ -168,43 +168,61 @@ defmodule <%= web_module %>.ResetPasswordLive do
     end
   end
 
-  def handle_event("validate", %{"user" => user_params}, socket) do
-    changeset =
-      socket.assigns.user
-      |> <%= context_module %>.change_user_password(user_params)
-      |> Map.put(:action, :validate)
+  def handle_event("validate", %{"user" => user_params}, socket) when is_map(user_params) do
+    if reset_form_available?(socket) do
+      changeset =
+        socket.assigns.user
+        |> <%= context_module %>.change_user_password(user_params)
+        |> Map.put(:action, :validate)
 
-    # Real-time password strength feedback
-    {strength, suggestions} =
-      case Map.get(user_params, "password", "") do
-        "" -> {nil, []}
-        password -> Sigra.PasswordPolicy.check_strength(password)
-      end
+      # Real-time password strength feedback
+      {strength, suggestions} =
+        case Map.get(user_params, "password", "") do
+          "" -> {nil, []}
+          password -> Sigra.PasswordPolicy.check_strength(password)
+        end
 
-    {:noreply,
-     socket
-     |> assign(password_strength: strength, password_suggestions: suggestions)
-     |> assign_form(changeset)}
+      {:noreply,
+       socket
+       |> assign(password_strength: strength, password_suggestions: suggestions)
+       |> assign_form(changeset)}
+    else
+      {:noreply, socket}
+    end
   end
 
-  def handle_event("reset", %{"user" => password_params}, socket) do
-    case <%= context_module %>.reset_user_password(
-           socket.assigns.token,
-           Map.delete(password_params, "token")
-         ) do
-      {:ok, _user} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
-         |> redirect(to: ~p"/users/log_in")}
+  def handle_event("validate", _params, socket), do: {:noreply, socket}
 
-      {:error, %Ecto.Changeset{} = changeset} ->
-        {:noreply, socket |> assign(check_errors: true) |> assign_form(changeset)}
+  def handle_event("reset", %{"user" => password_params}, socket) when is_map(password_params) do
+    if reset_form_available?(socket) do
+      case <%= context_module %>.reset_user_password(
+             socket.assigns.token,
+             Map.delete(password_params, "token")
+           ) do
+        {:ok, _user} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
+           |> redirect(to: ~p"/users/log_in")}
 
-      {:error, _reason} ->
-        {:noreply,
-         assign(socket, token_invalid?: true, form: nil, token: nil, user: nil)}
+        {:error, %Ecto.Changeset{} = changeset} ->
+          {:noreply, socket |> assign(check_errors: true) |> assign_form(changeset)}
+
+        {:error, _reason} ->
+          {:noreply,
+           assign(socket, token_invalid?: true, form: nil, token: nil, user: nil)}
+      end
+    else
+      {:noreply, socket}
     end
+  end
+
+  def handle_event("reset", _params, socket), do: {:noreply, socket}
+
+  defp reset_form_available?(socket) do
+    socket.assigns[:live_action] == :edit and
+      match?(%<%= context_module %>.<%= schema_alias %>{}, socket.assigns[:user]) and
+      is_binary(socket.assigns[:token]) and byte_size(socket.assigns[:token]) > 0
   end
 
   defp recovery_request_ack(socket) do

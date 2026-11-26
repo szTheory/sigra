@@ -166,30 +166,49 @@ defmodule <%= web_module %>.ConfirmationLive do
        form: form,
        link_form: link_form,
        code_error: nil,
+       enroll_passkey?: false,
        live_action: :new
      )}
   end
 
-  def handle_params(%{"token" => token}, _uri, socket)
+  def handle_params(%{"token" => token} = _params, _uri, socket)
       when is_binary(token) and byte_size(token) > 0 do
+<%= if passkeys? do %>
+    enroll_passkey? = Map.get(_params, "enroll_passkey") == "1"
+<% else %>
+    enroll_passkey? = false
+<% end %>
+
     case socket.assigns[:current_scope] do
       %{user: user} when not is_nil(user) ->
-        {:noreply, assign(socket, confirmation_token: token, live_action: :confirm)}
+        {:noreply,
+         assign(socket,
+           confirmation_token: token,
+           enroll_passkey?: enroll_passkey?,
+           live_action: :confirm
+         )}
 
       _ ->
-        {:noreply, assign(socket, confirmation_token: nil, live_action: :sign_in_required)}
+        {:noreply,
+         assign(socket,
+           confirmation_token: nil,
+           enroll_passkey?: false,
+           live_action: :sign_in_required
+         )}
     end
   end
 
   def handle_params(%{"token" => _token}, _uri, socket) do
-    invalid_confirmation_link_response(socket)
+    socket
+    |> assign(enroll_passkey?: false)
+    |> invalid_confirmation_link_response()
   end
 
   def handle_params(_params, _uri, socket) do
     {:noreply,
      socket
      |> clear_flash(:error)
-     |> assign(confirmation_token: nil, live_action: :new)}
+     |> assign(confirmation_token: nil, enroll_passkey?: false, live_action: :new)}
   end
 
   def handle_event("confirm_link", _params, socket) do
@@ -234,11 +253,20 @@ defmodule <%= web_module %>.ConfirmationLive do
     with_confirmation_user(socket, fn socket, user ->
       case Auth.confirm_user(token, user.id) do
         {:ok, _user} ->
-          {:noreply,
-           socket
-           |> clear_flash(:error)
-           |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-           |> assign(live_action: :confirmed)}
+          socket =
+            socket
+            |> clear_flash(:error)
+            |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
+
+<%= if passkeys? do %>
+          if socket.assigns[:enroll_passkey?] do
+            {:noreply, redirect(socket, to: passkey_bootstrap_return_to())}
+          else
+            {:noreply, assign(socket, live_action: :confirmed)}
+          end
+<% else %>
+          {:noreply, assign(socket, live_action: :confirmed)}
+<% end %>
 
         {:error, :account_mismatch} ->
           {:noreply, socket |> clear_flash(:error) |> assign(live_action: :account_mismatch)}
@@ -310,7 +338,7 @@ defmodule <%= web_module %>.ConfirmationLive do
     {:noreply,
      socket
      |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired."))
-     |> assign(live_action: :new)}
+     |> assign(confirmation_token: nil, enroll_passkey?: false, live_action: :new)}
   end
 
   defp with_confirmation_user(socket, callback) do
@@ -322,4 +350,11 @@ defmodule <%= web_module %>.ConfirmationLive do
         {:noreply, assign(socket, :live_action, :sign_in_required)}
     end
   end
+
+<%= if passkeys? do %>
+  defp passkey_bootstrap_return_to do
+    return_to = "/users/settings/mfa?bootstrap_passkey=1#passkeys"
+    "/users/sudo?return_to=#{URI.encode_www_form(return_to)}"
+  end
+<% end %>
 end

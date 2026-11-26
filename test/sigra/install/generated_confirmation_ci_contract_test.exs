@@ -100,6 +100,70 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     refute spec =~ "waitForTimeout"
   end
 
+  test "generated auth completion paths pass the host audit schema" do
+    auth_template = read("priv/templates/sigra.install/core/auth.ex")
+
+    signed_link =
+      auth_template
+      |> String.split("def confirm_user(signed_token)")
+      |> Enum.at(1)
+      |> String.split("def confirm_user(signed_token, expected_user_id)")
+      |> hd()
+
+    owner_link =
+      auth_template
+      |> String.split("def confirm_user(signed_token, expected_user_id)")
+      |> Enum.at(1)
+      |> String.split("def confirm_user_by_code")
+      |> hd()
+
+    code_confirmation =
+      auth_template
+      |> String.split("def confirm_user_by_code")
+      |> Enum.at(1)
+      |> String.split("defp normalize_confirmation_code")
+      |> hd()
+
+    reset_completion =
+      auth_template
+      |> String.split("def reset_user_password(signed_token, attrs)")
+      |> Enum.at(1)
+      |> String.split("# Legacy API accepting a user struct")
+      |> hd()
+
+    for wrapper <- [signed_link, owner_link, code_confirmation, reset_completion] do
+      assert wrapper =~ "audit_schema: <%= context_module %>.AuditEvent"
+    end
+  end
+
+  test "live confirmation preserves the passkey-enrollment intent after link redemption" do
+    live = read("priv/templates/sigra.install/core/confirmation_live.ex")
+
+    assert live =~ ~S|Map.get(_params, "enroll_passkey") == "1"|
+    assert live =~ "enroll_passkey?: enroll_passkey?"
+    assert live =~ "redirect(socket, to: passkey_bootstrap_return_to())"
+
+    assert live =~ ~S|return_to = "/users/settings/mfa?bootstrap_passkey=1#passkeys"|
+    assert live =~ "URI.encode_www_form(return_to)"
+
+    assert live =~ "assign(confirmation_token: nil, enroll_passkey?: false, live_action: :new)"
+  end
+
+  test "confirmation LiveView renders and parses with passkeys enabled and disabled" do
+    template = Path.join(@root, "priv/templates/sigra.install/core/confirmation_live.ex")
+
+    for passkeys? <- [true, false] do
+      rendered =
+        EEx.eval_file(template,
+          web_module: "MyAppWeb",
+          context_module: "MyApp.Accounts",
+          passkeys?: passkeys?
+        )
+
+      assert {:ok, _ast} = Code.string_to_quoted(rendered, file: template)
+    end
+  end
+
   test "required Phase 246 evidence dispatch is limited to its exact source branch" do
     workflow = committed_read(".github/workflows/ci.yml")
     inputs = section(workflow, "  workflow_dispatch:\n", "  schedule:\n")
