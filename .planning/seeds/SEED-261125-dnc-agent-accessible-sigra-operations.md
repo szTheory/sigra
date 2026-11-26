@@ -13,9 +13,9 @@ related:
 
 ## Why This Matters
 
-The owner wants Sigra to be easier for LLM agents to use when investigating and resolving support issues. A CLI, paired with an authenticated API if needed, could let an agent gather permitted diagnostics and help complete an operator task without forcing the work through a human-only interface. The useful product is the supported operator outcome, shaped by Sigra's jobs to be done and personas, rather than a generic collection of admin commands.
+The owner wants Sigra to be easier for LLM agents to use when investigating and resolving support issues. A gh-like CLI with a later authenticated API could let an agent gather permitted diagnostics and help complete an operator task without forcing the work through a human-only interface. The useful product is the supported operator outcome, shaped by Sigra's jobs to be done and personas, rather than a generic collection of admin commands.
 
-The current admin/operator experience should be brought to a good, reviewable place first. A support-investigation journey already provides a concrete starting point for deciding whether an agent is a new actor, a delegated operator, or both.
+The current admin/operator experience should be brought to a good, reviewable place first. The owner then proposed a gh-like CLI and an authenticated API so an authenticated LLM can diagnose and fix issues. Whether the CLI is local, calls a remote API, or supports both remains open. A support-investigation journey already provides a concrete starting point for deciding whether an agent is a new actor, a delegated operator, or both.
 
 ## When to Surface
 
@@ -25,7 +25,7 @@ The v1.54 Operator Catalog and CI Simplification work is currently a proposed ne
 
 ## Hypothesis to Explore
 
-An LLM agent could help an authorized Sigra operator investigate a support issue: establish the relevant identity and organization scope, gather permitted evidence, explain what it found, and either recommend a bounded fix or perform one when its grant allows. A CLI and an API are candidate interfaces to evaluate. The original idea used GitHub CLI as an analogy and mentioned JWT or OAuth as examples; neither the interface split nor the authentication mechanism is selected.
+An LLM agent could help an authorized Sigra operator investigate a support issue: establish the relevant identity and organization scope, gather permitted evidence, explain what it found, and either recommend a bounded fix or perform one when its grant allows. Explore a gh-like CLI and an authenticated API as candidate interfaces, following the operator UI work. The original idea used GitHub CLI as an analogy and mentioned JWT or OAuth as examples; neither the interface split nor the authentication mechanism is selected.
 
 ## Questions and Guardrails
 
@@ -45,6 +45,7 @@ This is a discovery seed, not an implementation request or an authorization to e
 - **Overlap finding:** No existing seed or backlog item covers an agent-accessible Sigra CLI/API. [SEED-009](SEED-009-admin-audit-active-filter-visibility.md) concerns visibility of applied admin filters and is only adjacent.
 - **Product-context finding:** The [v1.52 operator proposal](../research/2026-11-21-v1.52-operator-storybook-proposal.md) defines a Tasklane support investigation as a concrete review journey. The [admin persona-JTBD rubric](../../guides/reference/admin-persona-jtbd-rubric.md) distinguishes platform admin, support investigator, and org admin lenses from Phoenix adopter personas; preserve that distinction while deciding how an agent is authorized.
 - **Roadmap evidence:** [ROADMAP.md](../ROADMAP.md) lists v1.54 Operator Catalog and CI Simplification as a proposed next milestone. This seed is not scheduled by that proposal.
+- **Follow-up fan-out (2026-11-26):** Two read-only subagent passes checked seed placement/duplicates and product shape/roadmap context. Both found this seed is the single matching record and should remain dormant. The v1.52 owner review is still open with no feedback recorded ([271 owner-review evidence](../milestones/v1.52-phases/271-focused-verification-and-owner-review/271-OWNER-REVIEW.json)); v1.54 remains proposed. The CLI/API boundary and the agent's delegated permissions remain discovery questions.
 
 These findings establish where to resume the investigation. They do not validate demand, choose an interface, or settle security architecture.
 
@@ -55,6 +56,7 @@ These findings establish where to resume the investigation. They do not validate
 ## Breadcrumbs
 
 - [v1.52 Operator Storybook proposal](../research/2026-11-21-v1.52-operator-storybook-proposal.md)
+- [v1.52 owner-review evidence](../milestones/v1.52-phases/271-focused-verification-and-owner-review/271-OWNER-REVIEW.json)
 - [Admin persona-JTBD panel](../v1.42-PERSONA-JTBD-PANEL.md)
 - [Admin persona-JTBD rubric](../../guides/reference/admin-persona-jtbd-rubric.md)
 - [SEED-009 admin filter visibility](SEED-009-admin-audit-active-filter-visibility.md)
