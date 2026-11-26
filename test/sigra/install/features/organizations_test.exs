@@ -335,8 +335,8 @@ defmodule Sigra.Install.Features.OrganizationsTest do
           field :email, :string
         end
 
-        def registration_changeset(attrs) do
-          Ecto.Changeset.cast(%__MODULE__{}, attrs, [:email])
+        def registration_changeset(user, attrs) do
+          Ecto.Changeset.cast(user, attrs, [:email])
         end
       end
 
@@ -728,7 +728,8 @@ defmodule Sigra.Install.Features.OrganizationsTest do
       assert wrapper =~ ~S|url(~p"/invitations/#{signed_token}/accept")|
       assert wrapper =~ "Map.put(:emails_module, MyApp.Accounts.Emails)"
       assert wrapper =~ "&invitation_registration_changeset/1"
-      assert wrapper =~ "MyApp.Accounts.User.registration_changeset(attrs)"
+      assert wrapper =~ "MyApp.Accounts.User.registration_changeset("
+      assert wrapper =~ "%MyApp.Accounts.User{}"
 
       organizations_source = File.read!("lib/sigra/organizations.ex")
       assert organizations_source =~ "defoverridable __sigra_org_config__: 0"

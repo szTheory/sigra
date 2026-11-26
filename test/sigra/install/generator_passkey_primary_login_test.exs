@@ -132,13 +132,15 @@ defmodule Sigra.Install.GeneratorPasskeyPrimaryLoginTest do
       end
     end
 
-    test "confirmation controller logs in confirmed users through sudo-gated enrollment return" do
+    test "confirmation controller requires owner-bound redemption before passkey enrollment return" do
       content = read_core_template("confirmation_controller.ex")
 
       for expected <- [
-            "alias <%= web_module %>.UserAuth",
-            "put_session(:user_return_to",
-            "UserAuth.log_in_user(user, %{})",
+            ~s|def confirm(conn, %{"token" => token}|,
+            ~s|def redeem(conn, %{"token" => token}|,
+            "current_scope_user(conn)",
+            "render(conn, :confirmation_link, assigns)",
+            "Auth.confirm_user(token, user.id)",
             "passkey_bootstrap_return_to",
             "URI.encode_www_form(\"/users/settings/mfa?bootstrap_passkey=1#passkeys\")",
             "/users/settings/mfa?bootstrap_passkey=1#passkeys",
@@ -147,8 +149,8 @@ defmodule Sigra.Install.GeneratorPasskeyPrimaryLoginTest do
         assert content =~ expected
       end
 
-      refute content =~ "return_to.*UserAuth.log_in_user"
-      refute content =~ "UserAuth.log_in_user(user, %{\"return_to\""
+      refute content =~ "UserAuth.log_in_user(user, %{})"
+      refute content =~ "put_session(:user_return_to"
     end
   end
 

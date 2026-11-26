@@ -80,7 +80,9 @@ defmodule <%= web_module %>.ConfirmationHTML do
           method="post"
           class="sigra-auth-stack sigra-auth-stack--4"
         >
+<%= if passkeys? do %>
           <input :if={@enroll_passkey} type="hidden" name="enroll_passkey" value="1" />
+<% end %>
           <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
             {dgettext("sigra", "Confirm email")} <span aria-hidden="true">&rarr;</span>
           </.sigra_auth_button>

@@ -191,7 +191,7 @@ defmodule <%= web_module %>.ResetPasswordLive do
          |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
          |> redirect(to: ~p"/users/log_in")}
 
-      {:error, changeset} ->
+      {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, socket |> assign(check_errors: true) |> assign_form(changeset)}
 
       {:error, _reason} ->

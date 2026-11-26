@@ -58,20 +58,21 @@ defmodule <%= web_module %>.ConfirmationController do
     end
   end
 
-  def confirm(conn, %{"token" => token} = params) do
+  def confirm(conn, %{"token" => token}<%= if passkeys?, do: " = params", else: "" %>) do
     case current_scope_user(conn) do
       nil ->
         render(conn, :sign_in_required)
 
       _user ->
-        render(conn, :confirmation_link,
-          token: token,
-          enroll_passkey: params["enroll_passkey"] == "1"
-        )
+        assigns = [token: token]
+<%= if passkeys? do %>
+        assigns = Keyword.put(assigns, :enroll_passkey, params["enroll_passkey"] == "1")
+<% end %>
+        render(conn, :confirmation_link, assigns)
     end
   end
 
-  def redeem(conn, %{"token" => token} = params) do
+  def redeem(conn, %{"token" => token}<%= if passkeys?, do: " = params", else: "" %>) do
     case current_scope_user(conn) do
       nil ->
         render(conn, :sign_in_required)

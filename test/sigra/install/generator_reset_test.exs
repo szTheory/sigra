@@ -128,6 +128,7 @@ defmodule Sigra.Install.GeneratorResetTest do
       assert template =~ "token_invalid?"
       assert template =~ "Reset link unavailable"
       assert template =~ "reset_user_password(socket.assigns.token, password_params)"
+      assert template =~ "{:error, %Ecto.Changeset{} = changeset} ->"
       assert template =~ "redirect(to: ~p\"/users/log_in\")"
       refute template =~ "phx-trigger-action"
     end

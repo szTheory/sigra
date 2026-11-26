@@ -60,7 +60,10 @@ defmodule <%= app_module %>.Organizations do
 
   @doc "Builds a signup changeset with the generated host User schema."
   def invitation_registration_changeset(attrs) do
-    <%= context_module %>.<%= schema_alias %>.registration_changeset(attrs)
+    <%= context_module %>.<%= schema_alias %>.registration_changeset(
+      %<%= context_module %>.<%= schema_alias %>{},
+      attrs
+    )
   end
 
   @doc """
