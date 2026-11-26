@@ -133,9 +133,14 @@ async function assertAuthAxe(page: Page, state: string) {
     .include("main")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
+  const diagnostic = violations.map(({ id, impact, nodes }) => ({
+    id,
+    impact,
+    targets: nodes.flatMap((node) => node.target),
+  }));
   expect(
     violations,
-    `generated public auth ${state} axe violations: ${JSON.stringify(violations).slice(0, 2000)}`,
+    `generated public auth ${state} axe violations: ${JSON.stringify(diagnostic)}`,
   ).toHaveLength(0);
 }
 
