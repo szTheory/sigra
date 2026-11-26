@@ -59,9 +59,9 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordLive do
 
       <div :if={@token_invalid?} class="sigra-auth-stack sigra-auth-stack--6">
         <.header>
-          {dgettext("sigra", "Reset link expired")}
+          {dgettext("sigra", "Reset link unavailable")}
           <:subtitle>
-            {dgettext("sigra", "This password reset link has expired or was already used.")}
+            {dgettext("sigra", "This password reset link is no longer available. Request a new reset email to continue.")}
           </:subtitle>
         </.header>
 
@@ -77,13 +77,14 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordLive do
         :let={f}
         for={@form}
         id="reset_password_form"
-        phx-submit="reset"
-        phx-change="validate"
-        phx-trigger-action={@trigger_submit}
         action={~p"/users/log_in?_action=password_reset"}
         method="post"
+        phx-submit="reset"
+        phx-change="validate"
         class="sigra-auth-stack sigra-auth-stack--4"
       >
+        <input type="hidden" name="user[token]" value={@token} />
+
         <p :if={@check_errors} class="sigra-auth-notice sigra-auth-notice--danger">
           {dgettext("sigra", "We couldn't reset your password. Check the highlighted fields and try again.")}
         </p>
@@ -124,7 +125,7 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordLive do
   def mount(params, _session, socket) do
     socket =
       socket
-      |> assign(trigger_submit: false, check_errors: false)
+      |> assign(check_errors: false)
       |> assign(password_strength: nil, password_suggestions: [])
       |> assign(token_invalid?: false)
       |> assign(email_form: to_form(%{"email" => ""}, as: "user"))
@@ -187,15 +188,22 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordLive do
   end
 
   def handle_event("reset", %{"user" => password_params}, socket) do
-    case SigraInstallGoldenTmp.Accounts.reset_user_password(socket.assigns.user, password_params) do
+    case SigraInstallGoldenTmp.Accounts.reset_user_password(
+           socket.assigns.token,
+           Map.delete(password_params, "token")
+         ) do
       {:ok, _user} ->
         {:noreply,
          socket
          |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
-         |> assign(trigger_submit: true)}
+         |> redirect(to: ~p"/users/log_in")}
 
-      {:error, changeset} ->
+      {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, socket |> assign(check_errors: true) |> assign_form(changeset)}
+
+      {:error, _reason} ->
+        {:noreply,
+         assign(socket, token_invalid?: true, form: nil, token: nil, user: nil)}
     end
   end
 
