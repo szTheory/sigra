@@ -5,17 +5,17 @@ milestone_name: Generated Auth Proof
 current_phase: 274
 current_phase_name: Confirmation, Reset Completion, and Invitations
 current_plan: 6
-status: executing
-stopped_at: Completed 274-05-PLAN.md
-last_updated: "2026-11-26T05:23:08.107Z"
+status: verifying
+stopped_at: Completed 274-06-PLAN.md
+last_updated: "2026-11-26T07:15:38.248Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 274 execution started
-state_head: ae81f8cb0f1b791fc3f80a76c18585632e21f1d5
+state_head: ad4ee9168355330966b45bde6df81a2afaecd58a
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 12
-  completed_plans: 11
+  completed_plans: 12
   percent: 50
 ---
 
@@ -34,7 +34,7 @@ Phase: 274 (Confirmation, Reset Completion, and Invitations) — EXECUTING
 Current Plan: 6
 Total Plans in Phase: 6
 Plan: 6 of 6
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-25 — Phase 274 execution started
 
 Progress: [█████░░░░░] 50%
@@ -123,8 +123,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-26T05:22:53.914Z
-Stopped at: Completed 274-05-PLAN.md
+Last session: 2026-11-26T07:15:38.026Z
+Stopped at: Completed 274-06-PLAN.md
 Resume file: None
 
 ## Accumulated Context
@@ -367,6 +367,9 @@ Resume file: None
 - [Phase 274]: After invitation state changes, render the newly resolved branch without a duplicate generic flash.
 - [Phase 274]: Refresh only the nine plan-owned golden fixture paths from an isolated renderer, preserving the shared router admin edit.
 - [Phase 274]: Leave renderer drift outside Plan 274-05's allowlist for Plan 274-06 to inspect.
+- [Phase 274]: Keep local generated-host results and hosted CI statuses as separate evidence classes; this plan did not require launching hosted CI.
+- [Phase 274]: Add renderer-only fixture files only when source provenance and exact-byte parity support the complete installer golden check.
+- [Phase 274]: Keep the two spec-less product prohibition flags unresolved; deterministic form and rendered-state assertions do not resolve their unconfigured review disposition.
 
 ## Operator Review
 

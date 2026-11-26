@@ -166,6 +166,6 @@
     "generated_host_cleanup": "Each runner's cleanup path removed its temporary app and run-owned database; direct PostgreSQL lookup found none of the 23 receipt/probe database names.",
     "docker": "No Docker resources were created or removed; the existing shared project database container was left untouched.",
     "process_inventory": "The macOS process-list service denied pgrep/ps access. No process was stopped; runner traps and exact database absence checks are the cleanup evidence.",
-    "temporary_renderer_and_receipt_dirs": "Pending removal after this durable receipt is written; the detached parity clone already removed itself."
+    "temporary_renderer_and_receipt_dirs": "Removed the isolated renderer, all task-owned run-result folders and probe logs, disposable parity cache, and snapshot patches after saving the durable receipt; the detached parity clone removed itself."
   }
 }
