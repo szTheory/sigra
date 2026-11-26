@@ -4,18 +4,18 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 274
 current_phase_name: Confirmation, Reset Completion, and Invitations
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 274-03-PLAN.md
-last_updated: "2026-11-26T01:00:37.433Z"
+stopped_at: Completed 274-04-PLAN.md
+last_updated: "2026-11-26T04:50:05.026Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 274 execution started
-state_head: 2cf138a543155f8729c521ec9898877be459026c
+state_head: 32ac9a646075d28f65b7b58b3d286d1c966cc535
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 12
-  completed_plans: 9
+  completed_plans: 10
   percent: 50
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 ## Current Position
 
 Phase: 274 (Confirmation, Reset Completion, and Invitations) — EXECUTING
-Current Plan: 4
+Current Plan: 5
 Total Plans in Phase: 6
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 274 execution started
 
@@ -123,8 +123,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-26T01:00:37.035Z
-Stopped at: Completed 274-03-PLAN.md
+Last session: 2026-11-26T04:50:04.785Z
+Stopped at: Completed 274-04-PLAN.md
 Resume file: None
 
 ## Accumulated Context
@@ -212,6 +212,7 @@ Resume file: None
 | Phase 274 P01 | 90m | 3 tasks | 10 files |
 | Phase 274 P02 | 42min | 2 tasks | 14 files |
 | Phase 274 P03 | 56min | 3 tasks | 9 files |
+| Phase 274 P04 | 3h 47m | 3 tasks | 14 files |
 
 ## Decisions
 
@@ -360,6 +361,9 @@ Resume file: None
 - [Phase 274]: Preserve the existing HMAC envelope, email comparison policy, and compatible callback success values while claiming the current invitation row before writes.
 - [Phase 274]: Resolve generated invitation signing at runtime through the host endpoint and use Phoenix.VerifiedRoutes for the acceptance URL.
 - [Phase 274]: Serialize direct revocation with acceptance on the same invitation row and retain precise API errors.
+- [Phase 274]: Use the exact delivered invitation email and generated endpoint origin as the browser journey source of truth.
+- [Phase 274]: Keep invited email readonly and selectable, while preserving server-side identity binding.
+- [Phase 274]: After invitation state changes, render the newly resolved branch without a duplicate generic flash.
 
 ## Operator Review
 
