@@ -493,7 +493,7 @@ async function confirmationCredentialFromMailbox(
   return credential;
 }
 
-async function registerConfirmationAccount(page: Page, email: string) {
+async function registerConfirmationAccount(page: Page, email: string, enrollPasskey = false) {
   await page.goto("/users/register");
   if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
     await waitForLiveViewReady(page);
@@ -502,6 +502,11 @@ async function registerConfirmationAccount(page: Page, email: string) {
   const form = page.locator("#registration_form");
   await form.getByLabel("Email", { exact: true }).fill(email);
   await form.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  const passkeyEnrollment = form.locator('input[name="user[enroll_passkey]"]');
+  if (enrollPasskey) {
+    await expect(passkeyEnrollment).toBeVisible();
+    await passkeyEnrollment.check();
+  }
   await form.getByRole("button", { name: /Create an account/ }).click();
   await expect(page.getByRole("status")).toContainText(GENERIC_REGISTRATION_RESPONSE);
   await assertConfirmationMail(page, email);
@@ -910,7 +915,10 @@ test("@confirmation the delivered code remains correctable and its explicit link
     await confirmCode.click();
     await assertConfirmationSuccess(page, "confirmed email code success");
 
-    await registerConfirmationAccount(ownerPage, linkEmail);
+    const expectsPasskeyRedirect =
+      process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live" &&
+      process.env.SIGRA_GENERATED_AUTH_PASSKEYS === "on";
+    await registerConfirmationAccount(ownerPage, linkEmail, expectsPasskeyRedirect);
     await signInWithPassword(ownerPage, linkEmail, PASSWORD);
     const confirmationURL = await confirmationCredentialFromMailbox(ownerPage, linkEmail, "link");
     const generatedEndpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
@@ -920,6 +928,9 @@ test("@confirmation the delivered code remains correctable and its explicit link
     const trustedOrigin = new URL(generatedEndpointURL).origin;
     expect(new URL(confirmationURL).origin).toBe(trustedOrigin);
     expect(new URL(confirmationURL).port).toBe(new URL(baseURL).port);
+    expect(new URL(confirmationURL).searchParams.get("enroll_passkey")).toBe(
+      expectsPasskeyRedirect ? "1" : null,
+    );
 
     const anonymousExternal = watchExternalRequests(anonymousPage, trustedOrigin);
     const anonymousResponse = await anonymousPage.goto(confirmationURL);
@@ -974,6 +985,10 @@ test("@confirmation the delivered code remains correctable and its explicit link
       ),
     ).toBeVisible();
     await expect(otherPage.getByRole("button", { name: "Confirm email" })).toHaveCount(0);
+    if (expectsPasskeyRedirect) {
+      await expect(otherPage).toHaveURL(/\/users\/confirm\/[^/?#]+\?enroll_passkey=1$/);
+    }
+    await expect(otherPage).not.toHaveURL(/\/users\/sudo(?:[/?#]|$)/);
     await assertAuthAxe(otherPage, "mismatched confirmation-link recovery");
     expect([...otherExternal]).toEqual([]);
 
@@ -986,7 +1001,19 @@ test("@confirmation the delivered code remains correctable and its explicit link
     const linkForm = ownerPage.locator("#confirmation_link_form");
     await expect(linkForm.getByRole("button", { name: "Confirm email" })).toBeVisible();
     await linkForm.getByRole("button", { name: "Confirm email" }).click();
-    await assertConfirmationSuccess(ownerPage, "explicit confirmation-link success");
+    if (
+      process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live" &&
+      process.env.SIGRA_GENERATED_AUTH_PASSKEYS === "on"
+    ) {
+      await expect(ownerPage).toHaveURL(/\/users\/sudo\?return_to=/);
+      const sudoURL = new URL(ownerPage.url());
+      expect(sudoURL.pathname).toBe("/users/sudo");
+      expect(sudoURL.searchParams.get("return_to")).toBe(
+        "/users/settings/mfa?bootstrap_passkey=1#passkeys",
+      );
+    } else {
+      await assertConfirmationSuccess(ownerPage, "explicit confirmation-link success");
+    }
 
     const replayURL = new URL(confirmationURL);
     replayURL.searchParams.set("replay", "1");

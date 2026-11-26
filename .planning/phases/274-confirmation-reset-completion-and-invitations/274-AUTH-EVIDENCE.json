@@ -623,5 +623,60 @@
         "reason": "Confirmation limiter remains optional; hosts requiring an attempt bound configure it."
       }
     ]
+  },
+  "confirmation_passkey_redirect_followup": {
+    "evidence_type": "generated_host_browser",
+    "requirement": "AUTHUI-07",
+    "receipt": "274-CONFIRMATION-PASSKEY-REDIRECT.json",
+    "source_revision": "0c88936216007ac98a079975270f6ca5a16db2fc",
+    "source_working_tree": "dirty",
+    "runner_fingerprint_sha256": "7be0161ed024dbe668f439d9778f8931b36018ffd9884635ec166c789dd19039",
+    "implementation_template": "priv/templates/sigra.install/core/confirmation_live.ex",
+    "implementation_template_sha256": "878b4dba142fb4761f1778d001beb16985c185cc42f456a3c3fc02261a08aef4",
+    "normalized_golden_mirror": "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/confirmation_live.ex",
+    "normalized_golden_mirror_sha256": "7e1c69118b314e7f259555edc1b705354d82385ea99691ef31e155d4b7b7ae17",
+    "playwright_spec": "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+    "playwright_spec_sha256": "07c6ba17006be7b69a89f6ec28e52c3d38a07314673340ea16fa261d4779c6e1",
+    "selection": "scripts/ci/generated-public-auth-smoke.sh --core live --passkeys on --journey confirmation tests/generated-public-auth.spec.ts",
+    "assertions": [
+      "The registration opt-in is present on the delivered confirmation URL.",
+      "A mismatched signed-in account remains on recovery, does not redirect to sudo, and leaves the token redeemable.",
+      "The matching signed-in account confirms and is redirected to /users/sudo with the expected MFA bootstrap return target."
+    ],
+    "result": {
+      "failed_cases": 0,
+      "gate_reasons": [],
+      "passed_cases": 1,
+      "scenarios": [
+        {
+          "duration_seconds": 3.452,
+          "name": "confirmation_code",
+          "status": "pass"
+        }
+      ],
+      "skipped_cases": 0,
+      "status": "pass",
+      "tests": 1
+    },
+    "timings_seconds": {
+      "assets_seconds": 9.0,
+      "browser_seconds": 4.0,
+      "dependency_compile_and_install_seconds": 17.0,
+      "dependency_fetch_seconds": 3.0,
+      "fixture_setup_seconds": 0.0,
+      "generated_compile_seconds": 2.0,
+      "host_ready_seconds": 1.0,
+      "migrate_seconds": 2.0,
+      "reactivation_seed_seconds": 0.0
+    },
+    "runner_elapsed_seconds": 43.025,
+    "sandbox_note": "The local Chromium run required execution outside the workspace sandbox because macOS blocked its Mach bootstrap service.",
+    "cleanup": {
+      "generated_host_removed": true,
+      "run_owned_database_removed": true,
+      "temporary_clone_and_cache_removed": true,
+      "raw_junit_and_browser_output_retained": false,
+      "sanitized_receipt_retained": true
+    }
   }
 }

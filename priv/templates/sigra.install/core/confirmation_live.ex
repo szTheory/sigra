@@ -171,9 +171,9 @@ defmodule <%= web_module %>.ConfirmationLive do
      )}
   end
 
-  def handle_params(%{"token" => token} = _params, _uri, socket)
+  def handle_params(%{"token" => token} = params, _uri, socket)
       when is_binary(token) and byte_size(token) > 0 do
-    enroll_passkey? = <%= passkeys? %> and Map.get(_params, "enroll_passkey") == "1"
+    enroll_passkey? = <%= passkeys? %> and Map.get(params, "enroll_passkey") == "1"
 
     case socket.assigns[:current_scope] do
       %{user: user} when not is_nil(user) ->

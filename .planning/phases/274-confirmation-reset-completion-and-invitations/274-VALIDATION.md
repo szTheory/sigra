@@ -62,6 +62,16 @@ The plans also specify the quick preflight and observable failure for the comman
 
 After the review fixes, the focused generated-auth and installer contract suite passed 196 tests with 0 failures across confirmation, reset, organizations, auth UI, Core routes, and generator wiring. `mix test test/sigra/install/golden_diff_test.exs` passed 2 tests with 0 failures after the four generated mirrors were refreshed. The EEx templates rendered and parsed in both passkeys configurations; scoped `git diff --check` passed.
 
+The required prior-phase regression replay passed all 89 tests in the six referenced auth and installer contract files. It first exposed a stale assertion that expected the confirmation Playwright results under the former public path; the contract now checks for the run-scoped private output directory. The out-of-tree inventory contract also passed when invoked directly (6 tests). The replay used a task-local build and Hex cache; both were removed afterward. Hosted CI was not run.
+
+## Verification follow-up — passkey confirmation intent
+
+Goal-backward verification found that Plan 274-01's opt-in passkey enrollment destination had only source-contract coverage. The generated browser case now opts in through the registration form, follows the delivered URL, confirms a mismatched account stays on recovery without consuming the link, and confirms the matching owner is redirected to the sudo route with the expected MFA return target. The focused LiveView/passkeys-on generated-host run passed 1/1; the sanitized receipt and source hashes are in `274-CONFIRMATION-PASSKEY-REDIRECT.json` and `274-AUTH-EVIDENCE.json`.
+
+The first generated-host compile caught an underscored `_params` variable being read in the emitted LiveView. Renaming it to `params` removed the warning; the generated host then compiled with warnings as errors, and `mix test test/sigra/install/golden_diff_test.exs` passed 2 tests. The browser run completed in 43 seconds: dependency fetch 3s, dependency compile/install 17s, generated compile 2s, assets 9s, migrations 2s, host readiness 1s, and browser 4s. The run-owned host, database, and temporary checkout were removed. Chromium required execution outside the workspace sandbox because macOS blocked its Mach bootstrap service; no hosted CI was run.
+
+A read-only follow-up review of the changed LiveView template, normalized mirror, Playwright flow, and passkey CI contract found no issues.
+
 ## Evidence and dependencies
 
 - Wave 1 establishes generated confirmation and the scoped token-page route plug used by reset and invitations.
