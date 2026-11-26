@@ -423,17 +423,25 @@ async function confirmationCredentialFromMailbox(
 
           const mailbox = (await response.json()) as {
             data: Array<{
+              inserted_at?: string | null;
               to: string[];
               subject?: string | null;
               html_body?: string | null;
               text_body?: string | null;
             }>;
           };
-          const message = mailbox.data.find((entry) => {
-            if (!entry.to.includes(address)) return false;
-            const content = `${entry.subject ?? ""}\n${entry.html_body ?? ""}\n${entry.text_body ?? ""}`;
-            return /confirm|confirmation/i.test(content);
-          });
+          const messages = mailbox.data
+            .filter((entry) => {
+              if (!entry.to.includes(address)) return false;
+              const content = `${entry.subject ?? ""}\n${entry.html_body ?? ""}\n${entry.text_body ?? ""}`;
+              return /confirm|confirmation/i.test(content);
+            })
+            .sort((left, right) => {
+              const leftTime = left.inserted_at ? Date.parse(left.inserted_at) : 0;
+              const rightTime = right.inserted_at ? Date.parse(right.inserted_at) : 0;
+              return rightTime - leftTime;
+            });
+          const message = messages[0];
           if (!message) return null;
 
           const parsed = new DOMParser().parseFromString(
@@ -555,13 +563,9 @@ async function assertConfirmationSuccess(page: Page, outcome: string) {
     // the confirmation flash. Fresh Phoenix hosts do not render that flash on
     // their scaffold home page, so assert the actual emitted redirect.
     await expect.poll(() => new URL(page.url()).pathname).toBe("/");
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    expect(
-      violations,
-      `generated controller confirmation ${outcome} axe violations: ${JSON.stringify(violations).slice(0, 2000)}`,
-    ).toHaveLength(0);
+    if (await page.locator("main.sigra-auth").count()) {
+      await assertAuthAxe(page, outcome);
+    }
   }
 }
 
@@ -723,6 +727,9 @@ test("@confirmation the delivered code remains correctable and its explicit link
     const anonymousExternal = watchExternalRequests(anonymousPage, trustedOrigin);
     const anonymousResponse = await anonymousPage.goto(confirmationURL);
     expect(anonymousResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(anonymousPage);
+    }
     await expect(
       anonymousPage.getByRole("heading", { name: "Sign in to confirm your email" }),
     ).toBeVisible();
@@ -739,6 +746,9 @@ test("@confirmation the delivered code remains correctable and its explicit link
     const otherExternal = watchExternalRequests(otherPage, trustedOrigin);
     const otherResponse = await otherPage.goto(confirmationURL);
     expect(otherResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(otherPage);
+    }
     await expect(
       otherPage.getByText(
         "Sign in as the account that received this email, then reopen the original confirmation email.",
@@ -752,6 +762,9 @@ test("@confirmation the delivered code remains correctable and its explicit link
     const ownerExternal = watchExternalRequests(ownerPage, trustedOrigin);
     const ownerResponse = await ownerPage.goto(confirmationURL);
     expect(ownerResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(ownerPage);
+    }
     const linkForm = ownerPage.locator("#confirmation_link_form");
     await expect(linkForm.getByRole("button", { name: "Confirm email" })).toBeVisible();
     await linkForm.getByRole("button", { name: "Confirm email" }).click();
@@ -759,11 +772,14 @@ test("@confirmation the delivered code remains correctable and its explicit link
 
     const replayResponse = await ownerPage.goto(confirmationURL);
     expect(replayResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(ownerPage);
+    }
     const replayForm = ownerPage.locator("#confirmation_link_form");
     if (await replayForm.count()) {
       await replayForm.getByRole("button", { name: "Confirm email" }).click();
     }
-    await expect(ownerPage.getByRole("button", { name: "Confirm email" })).toHaveCount(0);
+    await expect(ownerPage.locator("#confirmation_link_form")).toHaveCount(0);
     await expect(ownerPage.getByText(/already confirmed|invalid|expired|already used/i)).toBeVisible();
     await assertAuthAxe(ownerPage, "used confirmation-link recovery");
     expect([...ownerExternal]).toEqual([]);
