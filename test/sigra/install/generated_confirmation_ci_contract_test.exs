@@ -141,6 +141,7 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
 
     assert live =~ ~S|Map.get(_params, "enroll_passkey") == "1"|
     assert live =~ "enroll_passkey?: enroll_passkey?"
+    assert live =~ "|> after_confirmation()"
     assert live =~ "redirect(socket, to: passkey_bootstrap_return_to())"
 
     assert live =~ ~S|return_to = "/users/settings/mfa?bootstrap_passkey=1#passkeys"|

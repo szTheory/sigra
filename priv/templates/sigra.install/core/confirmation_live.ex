@@ -173,11 +173,7 @@ defmodule <%= web_module %>.ConfirmationLive do
 
   def handle_params(%{"token" => token} = _params, _uri, socket)
       when is_binary(token) and byte_size(token) > 0 do
-<%= if passkeys? do %>
-    enroll_passkey? = Map.get(_params, "enroll_passkey") == "1"
-<% else %>
-    enroll_passkey? = false
-<% end %>
+    enroll_passkey? = <%= passkeys? %> and Map.get(_params, "enroll_passkey") == "1"
 
     case socket.assigns[:current_scope] do
       %{user: user} when not is_nil(user) ->
@@ -253,20 +249,11 @@ defmodule <%= web_module %>.ConfirmationLive do
     with_confirmation_user(socket, fn socket, user ->
       case Auth.confirm_user(token, user.id) do
         {:ok, _user} ->
-          socket =
-            socket
-            |> clear_flash(:error)
-            |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-
-<%= if passkeys? do %>
-          if socket.assigns[:enroll_passkey?] do
-            {:noreply, redirect(socket, to: passkey_bootstrap_return_to())}
-          else
-            {:noreply, assign(socket, live_action: :confirmed)}
-          end
-<% else %>
-          {:noreply, assign(socket, live_action: :confirmed)}
-<% end %>
+          {:noreply,
+           socket
+           |> clear_flash(:error)
+           |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
+           |> after_confirmation()}
 
         {:error, :account_mismatch} ->
           {:noreply, socket |> clear_flash(:error) |> assign(live_action: :account_mismatch)}
@@ -351,10 +338,16 @@ defmodule <%= web_module %>.ConfirmationLive do
     end
   end
 
-<%= if passkeys? do %>
+  defp after_confirmation(socket) do
+    if socket.assigns[:enroll_passkey?] do
+      redirect(socket, to: passkey_bootstrap_return_to())
+    else
+      assign(socket, live_action: :confirmed)
+    end
+  end
+
   defp passkey_bootstrap_return_to do
     return_to = "/users/settings/mfa?bootstrap_passkey=1#passkeys"
     "/users/sudo?return_to=#{URI.encode_www_form(return_to)}"
   end
-<% end %>
 end
