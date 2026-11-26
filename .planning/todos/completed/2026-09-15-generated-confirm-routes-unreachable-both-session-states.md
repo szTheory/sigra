@@ -1,11 +1,13 @@
 ---
 created: 2026-09-15T00:00:00.000Z
-status: pending
+status: completed
 title: Generated confirmation route cannot confirm in EITHER session state
+completed_at: 2026-11-26
+completion_evidence: .planning/phases/274-confirmation-reset-completion-and-invitations/274-AUTH-EVIDENCE.json
 area: auth
 severity: blocker
-disposition: fast-follow
-disposition_note: "Deliberately NOT pulled into v1.48 (CLEAN-BASELINE) — decided 2026-09-15. Must be scheduled as a fast-follow in the FIRST phase batch of the next milestone, not left to generic seed triggers."
+disposition: completed
+disposition_note: "Selected as a fast-follow on 2026-09-15 and completed with generated-host controller evidence in Phase 274 Plan 06."
 resolves_phase: 246
 source: downstream adopter field report, 2026-09-15 (relayed); verified locally at 160de093
 files:
@@ -113,8 +115,12 @@ Commits `6be7eff6b` (Phase 246: scoped generated confirmation source, #287) and 
 - Anonymous visitor: `create/2` (`priv/templates/sigra.install/core/confirmation_controller.ex:25-26`) and `resend/2` (`:94-95`) read `conn.assigns.current_scope.user`, and `fetch_current_scope` assigns `nil` for an anonymous visitor (`priv/templates/sigra.install/core/user_auth.ex:164-170`, `:191`), so these two actions appear to raise. The token link action `confirm/2` (`:52`, `:74`) reads no `current_scope` and so appears to work for an anonymous visitor only. The code path needs a session user (`confirm_user_by_code/2` scopes by `user_id`, as the Problem section explains), so for this flavor it appears unreachable in both session states.
 - No generated-host probe covers this flavor: the install-smoke probe and the Playwright spec drive the LiveView pages (`live(conn, "/users/confirm")`).
 
-A fix for the residual is the same shape as the Solution above, applied to the controller flavor, plus a generated-host check for it. It is not done here: Phase 259 ships zero bytes under `lib/` and `priv/`. This file stays pending, and the fast-follow disposition is unchanged.
+A fix for the residual is the same shape as the Solution above, applied to the controller flavor, plus a generated-host check for it. It was not done in Phase 259, which shipped zero bytes under `lib/` and `priv/`. The TODO remained pending at that time, and the fast-follow disposition was unchanged.
 
 ### The example host was repaired separately, and its row is example-host evidence only
 
 Plan 259-15 repaired `test/example` only: `live "/confirm"` now sits in `live_session :confirmation` on `:mount_current_scope` outside `redirect_if_user_is_authenticated`, `ConfirmationLive` reads the session user through a nil-safe lookup, an anonymous resend or code entry flashes and redirects to log in, and regression tests assert on `confirmed_at`. That anonymous behaviour (flash and redirect) differs from the generated page's in-place `:sign_in_required` render. The registry row `confirmation-resend` in `test/fixtures/brand/public-surfaces.json` is therefore example-host evidence only: it claims nothing about a generated host, neither the LiveView flavor (covered by the Phase 246 probe above) nor the non-live controller flavor (covered by nothing). The row keeps this path in its `todo` field because the residual above is still open.
+
+## Completed in Phase 274 Plan 06 — 2026-11-26
+
+The generated controller confirmation probe installs the non-live controller flavor and reaches the emitted router directly. It asserted `GET /users/confirm/:token` resolves to `:confirm` and `POST /users/confirm/:token` resolves to `:redeem`; anonymous and mismatched-owner requests left `confirmed_at` unchanged, the matching owner's explicit POST persisted `confirmed_at`, and replay preserved the consumed state. The focused generated-host probe completed 4 tests with 0 failures. The source-bound receipt is [274-AUTH-EVIDENCE.json](../../phases/274-confirmation-reset-completion-and-invitations/274-AUTH-EVIDENCE.json).
