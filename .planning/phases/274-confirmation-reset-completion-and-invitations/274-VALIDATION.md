@@ -1,15 +1,15 @@
 ---
 phase: "274"
 slug: "confirmation-reset-completion-and-invitations"
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-11-25"
 ---
 
 # Phase 274 Validation Strategy
 
-The verification map matches the executable plans. The final independent plan check passed all six plans and 16 tasks; all 11 locked decisions are covered. The path-resolution and failure-direction probes each reported 33 commands with zero blockers or warnings. No product tests, builds, or browser flows were run during planning. Runtime evidence is pending.
+The verification map matches the executable plans. The final independent plan check passed all six plans and 16 tasks; all 11 locked decisions are covered. The path-resolution and failure-direction probes each reported 33 commands with zero blockers or warnings. Execution evidence is recorded in the six plan summaries and `274-AUTH-EVIDENCE.json`; the final review-fix regression run also passed. Hosted CI was not run, so no hosted status is claimed.
 
 ## Planning-state preservation
 
@@ -32,7 +32,7 @@ Before GSD's planned-phase update, `.planning/state.json` was modified in the wo
 1. Check the scoped diff and source formatting, parse touched shell files, and run the task's focused installer, planning or library contract. Confirm exact Playwright selections with the task's `--list` command before running its browser check.
 2. On the affected wave, run the actual generated route or browser command on headless, run-owned hosts and record the expected selected cases. Use bounded readiness and mailbox polling.
 3. Run focused PostgreSQL transaction checks, the existing and expanded generated-host tests and the retained prior-phase proof. Copy only allowlisted golden files or auth router hunks from normalized isolated renders into the shared phase checkout and verify the scoped commits, including preservation of the router's unstaged admin hunk. After the scoped source and golden commits are present, run both golden gates on a clean detached clone of that exact committed tree. Review installer, compile, assets, fixture, host-ready and browser timing for repeated work and critical-path cost.
-4. Use the existing required GitHub lanes when authorized or record the missing exact-head result. Keep the local proof, browser matrix, PostgreSQL evidence and hosted results distinct. Any missing or skipped required case remains open.
+4. Plan 274-06 did not require hosted CI for acceptance; `274-AUTH-EVIDENCE.json` records `hosted_ci.status: not_run`. No hosted result is claimed. If a later delivery gate requires hosted checks, record the exact-head status separately; local passes do not substitute for a required GitHub status.
 5. Complete the phase code, security and Nyquist reviews before sealing. Keep the historical confirmation TODO pending until the controller-router and persisted `confirmed_at` receipts exist.
 
 ## Per-task verification map
@@ -41,22 +41,26 @@ The plans also specify the quick preflight and observable failure for the comman
 
 | Task | Wave | Requirement | Threat ref | Behavior | Evidence | Main automated check | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 274-01-01 | 1 | AUTHUI-07 | T-274-01, T-274-02, T-274-03 | LiveView explicit confirmation and persisted state | Generated request + database | `probe_root="$(mktemp -d /tmp/sigra-public-probe.XXXXXX)" && probe_id="$(basename "$probe_root" \| tr '[:upper:]' '[:lower:]' \| tr -dc 'a-z0-9')" && TMP_APP_DIR="$probe_root/$probe_id" GITHUB_WORKSPACE="$PWD" scripts/ci/install-smoke.sh` | Pending |
-| 274-01-02 | 1 | AUTHUI-07 | T-274-01, T-274-02, T-274-03 | Controller routed confirmation, safe GET, owner-only claim | Generated request + database | `probe_root="$(mktemp -d /tmp/sigra-public-probe.XXXXXX)" && probe_id="$(basename "$probe_root" \| tr '[:upper:]' '[:lower:]' \| tr -dc 'a-z0-9')" && SIGRA_INSTALL_SMOKE_CORE=controller TMP_APP_DIR="$probe_root/$probe_id" GITHUB_WORKSPACE="$PWD" scripts/ci/install-smoke.sh` | Pending |
-| 274-01-03 | 1 | AUTHUI-07 | T-274-04 | Wrong code, exact email value, configured or absent limiter | Generated request + contract | `probe_root="$(mktemp -d /tmp/sigra-public-probe.XXXXXX)" && probe_id="$(basename "$probe_root" \| tr '[:upper:]' '[:lower:]' \| tr -dc 'a-z0-9')" && SIGRA_INSTALL_SMOKE_CORE=controller TMP_APP_DIR="$probe_root/$probe_id" GITHUB_WORKSPACE="$PWD" scripts/ci/install-smoke.sh` | Pending |
-| 274-02-01 | 2 | AUTHUI-07 | T-274-05, T-274-06, T-274-07 | Rollback, single exact claim, credentials and sessions | Independent PostgreSQL connections + contract | `git diff --check HEAD && mix format --check-formatted lib/sigra/auth.ex test/sigra/auth_test.exs test/sigra/auth/reset_completion_atomicity_test.exs && mix test test/sigra/auth_test.exs test/sigra/auth/reset_completion_atomicity_test.exs` | Pending |
-| 274-02-02 | 2 | AUTHUI-07 | T-274-06, T-274-07, T-274-08 | Both emitted reset routes, controller feedback and smoke runner bindings | Focused installer contracts + shell parse | `git diff --check HEAD && bash -n scripts/ci/install-smoke.sh && mix format --check-formatted lib/sigra/install/features/core.ex && mix test test/sigra/install/features/core_test.exs test/sigra/install/generated_confirmation_ci_contract_test.exs` | Pending |
-| 274-03-01 | 2 | AUTHUI-07 | T-274-09, T-274-10 | One winner, revocation ordering and rollback | Independent PostgreSQL connections + contract | `git diff --check HEAD && mix format --check-formatted lib/sigra/organizations/invitations.ex test/sigra/organizations/invitations_test.exs test/sigra/organizations/invitation_claim_atomicity_test.exs && mix test test/sigra/organizations/invitations_test.exs test/sigra/organizations/invitation_claim_atomicity_test.exs` | Pending |
-| 274-03-02 | 2 | AUTHUI-07 | T-274-12 | Runtime wrapper options and host mail delivery contract | Installer + contract | `git diff --check HEAD && mix format --check-formatted lib/sigra/organizations.ex test/sigra/install/features/organizations_test.exs && mix test test/sigra/install/features/organizations_test.exs test/sigra/organizations/invitations_test.exs` | Pending |
-| 274-03-03 | 2 | AUTHUI-07 | T-274-12, T-274-15 | Committed Organizations wrapper mirror | Normalized render + exact-path shared-checkout commit | 274-03 Task 3 ancestry, path and byte-parity check | Pending |
-| 274-04-01 | 3 | AUTHUI-07 | T-274-01, T-274-02, T-274-03, T-274-04, T-274-13, T-274-14 | Confirmation paste, recovery, explicit action and axe | Fresh generated Chromium | `GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix --journey confirmation tests/generated-public-auth.spec.ts` | Pending |
-| 274-04-02 | 3 | AUTHUI-07 | T-274-05, T-274-06, T-274-07, T-274-08, T-274-13, T-274-14 | Reset correction, expired/used recovery, revocation, new sign-in, axe and matching adopter guide | Generated request + database + fresh Chromium + contract | 274-04 Task 2 preflight includes `test/sigra/auth/reset_completion_atomicity_test.exs`, followed by its separate LiveView/controller `scripts/ci/install-smoke.sh` commands<br>`GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix --journey password-change tests/generated-public-auth.spec.ts` | Pending |
-| 274-04-03 | 3 | AUTHUI-07 | T-274-09, T-274-11, T-274-12 | Actual generated invitation mail, anonymous signup, required-field/consent check, and fixture-matched rendered status/recovery copy assertions | Fresh generated Chromium + branch-level state assertions | `GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --core live --passkeys off --journey invitation tests/generated-public-auth.spec.ts` | Pending |
-| 274-05-01 | 4 | AUTHUI-07 | T-274-15 | Committed confirmation mirrors and auth router patch with the admin hunk preserved unstaged | Installer contracts + normalized render + scoped shared-checkout commit | 274-05 Task 1 focused installer tests and commit-path, byte-parity and unstaged-hunk checks | Pending |
-| 274-05-02 | 4 | AUTHUI-07 | T-274-15 | Committed reset and invitation mirrors | Installer contracts + normalized render + exact-path shared-checkout commit | 274-05 Task 2 focused installer tests and commit-path and byte-parity checks | Pending |
-| 274-06-01 | 5 | AUTHUI-07 | T-274-09, T-274-10, T-274-11, T-274-12, T-274-15, T-274-16 | Invitation identity, terminal states, axe, signup field/consent assertions, fixture-matched status/recovery copy, feature absence and committed mailer mirror | Fresh generated Chromium + sanitized branch-level state evidence + exact-path shared-checkout commit | `GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix --journey invitation tests/generated-public-auth.spec.ts`<br>`GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --core controller --passkeys off --organizations off --journey no-organizations tests/generated-public-auth.spec.ts`<br>274-06 Task 1 mailer ancestry, path and byte-parity check | Pending |
-| 274-06-02 | 5 | AUTHUI-07 | T-274-14, T-274-16, T-274-17 | Complete non-skipped exact-source matrix and CI results | Local and hosted CI + sanitized records | `GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts`<br>`mix test .planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs test/sigra/install/features/passkeys_js_test.exs test/sigra/install/generated_passkey_sign_in_ci_contract_test.exs test/sigra/plug/passkey_challenge_test.exs` | Pending |
-| 274-06-03 | 5 | AUTHUI-07 | T-274-01, T-274-02, T-274-15, T-274-16, T-274-18 | All four mirror commits present, whole-tree and stdout parity on committed phase sources, phase receipt and route TODO closure after persisted proof | Clean detached-clone ancestry and parity + evidence assertion | 274-06 Task 3 detached-clone command<br>`python3 -m json.tool .planning/phases/274-confirmation-reset-completion-and-invitations/274-AUTH-EVIDENCE.json >/dev/null`<br>`git diff --check HEAD && test -f .planning/todos/completed/2026-09-15-generated-confirm-routes-unreachable-both-session-states.md && test -f .planning/phases/274-confirmation-reset-completion-and-invitations/274-AUTH-EVIDENCE.json` | Pending |
+| 274-01-01 | 1 | AUTHUI-07 | T-274-01, T-274-02, T-274-03 | LiveView explicit confirmation and persisted state | Generated request + database | `probe_root="$(mktemp -d /tmp/sigra-public-probe.XXXXXX)" && probe_id="$(basename "$probe_root" \| tr '[:upper:]' '[:lower:]' \| tr -dc 'a-z0-9')" && TMP_APP_DIR="$probe_root/$probe_id" GITHUB_WORKSPACE="$PWD" scripts/ci/install-smoke.sh` | green |
+| 274-01-02 | 1 | AUTHUI-07 | T-274-01, T-274-02, T-274-03 | Controller routed confirmation, safe GET, owner-only claim | Generated request + database | `probe_root="$(mktemp -d /tmp/sigra-public-probe.XXXXXX)" && probe_id="$(basename "$probe_root" \| tr '[:upper:]' '[:lower:]' \| tr -dc 'a-z0-9')" && SIGRA_INSTALL_SMOKE_CORE=controller TMP_APP_DIR="$probe_root/$probe_id" GITHUB_WORKSPACE="$PWD" scripts/ci/install-smoke.sh` | green |
+| 274-01-03 | 1 | AUTHUI-07 | T-274-04 | Wrong code, exact email value, configured or absent limiter | Generated request + contract | `probe_root="$(mktemp -d /tmp/sigra-public-probe.XXXXXX)" && probe_id="$(basename "$probe_root" \| tr '[:upper:]' '[:lower:]' \| tr -dc 'a-z0-9')" && SIGRA_INSTALL_SMOKE_CORE=controller TMP_APP_DIR="$probe_root/$probe_id" GITHUB_WORKSPACE="$PWD" scripts/ci/install-smoke.sh` | green |
+| 274-02-01 | 2 | AUTHUI-07 | T-274-05, T-274-06, T-274-07 | Rollback, single exact claim, credentials and sessions | Independent PostgreSQL connections + contract | `git diff --check HEAD && mix format --check-formatted lib/sigra/auth.ex test/sigra/auth_test.exs test/sigra/auth/reset_completion_atomicity_test.exs && mix test test/sigra/auth_test.exs test/sigra/auth/reset_completion_atomicity_test.exs` | green |
+| 274-02-02 | 2 | AUTHUI-07 | T-274-06, T-274-07, T-274-08 | Both emitted reset routes, controller feedback and smoke runner bindings | Focused installer contracts + shell parse | `git diff --check HEAD && bash -n scripts/ci/install-smoke.sh && mix format --check-formatted lib/sigra/install/features/core.ex && mix test test/sigra/install/features/core_test.exs test/sigra/install/generated_confirmation_ci_contract_test.exs` | green |
+| 274-03-01 | 2 | AUTHUI-07 | T-274-09, T-274-10 | One winner, revocation ordering and rollback | Independent PostgreSQL connections + contract | `git diff --check HEAD && mix format --check-formatted lib/sigra/organizations/invitations.ex test/sigra/organizations/invitations_test.exs test/sigra/organizations/invitation_claim_atomicity_test.exs && mix test test/sigra/organizations/invitations_test.exs test/sigra/organizations/invitation_claim_atomicity_test.exs` | green |
+| 274-03-02 | 2 | AUTHUI-07 | T-274-12 | Runtime wrapper options and host mail delivery contract | Installer + contract | `git diff --check HEAD && mix format --check-formatted lib/sigra/organizations.ex test/sigra/install/features/organizations_test.exs && mix test test/sigra/install/features/organizations_test.exs test/sigra/organizations/invitations_test.exs` | green |
+| 274-03-03 | 2 | AUTHUI-07 | T-274-12, T-274-15 | Committed Organizations wrapper mirror | Normalized render + exact-path shared-checkout commit | 274-03 Task 3 ancestry, path and byte-parity check | green |
+| 274-04-01 | 3 | AUTHUI-07 | T-274-01, T-274-02, T-274-03, T-274-04, T-274-13, T-274-14 | Confirmation paste, recovery, explicit action and axe | Fresh generated Chromium | `GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix --journey confirmation tests/generated-public-auth.spec.ts` | green |
+| 274-04-02 | 3 | AUTHUI-07 | T-274-05, T-274-06, T-274-07, T-274-08, T-274-13, T-274-14 | Reset correction, expired/used recovery, revocation, new sign-in, axe and matching adopter guide | Generated request + database + fresh Chromium + contract | 274-04 Task 2 preflight includes `test/sigra/auth/reset_completion_atomicity_test.exs`, followed by its separate LiveView/controller `scripts/ci/install-smoke.sh` commands<br>`GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix --journey password-change tests/generated-public-auth.spec.ts` | green |
+| 274-04-03 | 3 | AUTHUI-07 | T-274-09, T-274-11, T-274-12 | Actual generated invitation mail, anonymous signup, required-field/consent check, and fixture-matched rendered status/recovery copy assertions | Fresh generated Chromium + branch-level state assertions | `GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --core live --passkeys off --journey invitation tests/generated-public-auth.spec.ts` | green |
+| 274-05-01 | 4 | AUTHUI-07 | T-274-15 | Committed confirmation mirrors and auth router patch with the admin hunk preserved unstaged | Installer contracts + normalized render + scoped shared-checkout commit | 274-05 Task 1 focused installer tests and commit-path, byte-parity and unstaged-hunk checks | green |
+| 274-05-02 | 4 | AUTHUI-07 | T-274-15 | Committed reset and invitation mirrors | Installer contracts + normalized render + exact-path shared-checkout commit | 274-05 Task 2 focused installer tests and commit-path and byte-parity checks | green |
+| 274-06-01 | 5 | AUTHUI-07 | T-274-09, T-274-10, T-274-11, T-274-12, T-274-15, T-274-16 | Invitation identity, terminal states, axe, signup field/consent assertions, fixture-matched status/recovery copy, feature absence and committed mailer mirror | Fresh generated Chromium + sanitized branch-level state evidence + exact-path shared-checkout commit | `GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix --journey invitation tests/generated-public-auth.spec.ts`<br>`GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --core controller --passkeys off --organizations off --journey no-organizations tests/generated-public-auth.spec.ts`<br>274-06 Task 1 mailer ancestry, path and byte-parity check | green |
+| 274-06-02 | 5 | AUTHUI-07 | T-274-14, T-274-16, T-274-17 | Complete non-skipped exact-source local matrix and sanitized results | Local generated matrix + sanitized records; hosted CI not run | `GITHUB_WORKSPACE="$PWD" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts`<br>`mix test .planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs test/sigra/install/features/passkeys_js_test.exs test/sigra/install/generated_passkey_sign_in_ci_contract_test.exs test/sigra/plug/passkey_challenge_test.exs` | green locally; hosted CI not run |
+| 274-06-03 | 5 | AUTHUI-07 | T-274-01, T-274-02, T-274-15, T-274-16, T-274-18 | All four mirror commits present, whole-tree and stdout parity on committed phase sources, phase receipt and route TODO closure after persisted proof | Clean detached-clone ancestry and parity + evidence assertion | 274-06 Task 3 detached-clone command<br>`python3 -m json.tool .planning/phases/274-confirmation-reset-completion-and-invitations/274-AUTH-EVIDENCE.json >/dev/null`<br>`git diff --check HEAD && test -f .planning/todos/completed/2026-09-15-generated-confirm-routes-unreachable-both-session-states.md && test -f .planning/phases/274-confirmation-reset-completion-and-invitations/274-AUTH-EVIDENCE.json` | green |
+
+## Final review-fix regression
+
+After the review fixes, the focused generated-auth and installer contract suite passed 196 tests with 0 failures across confirmation, reset, organizations, auth UI, Core routes, and generator wiring. `mix test test/sigra/install/golden_diff_test.exs` passed 2 tests with 0 failures after the four generated mirrors were refreshed. The EEx templates rendered and parsed in both passkeys configurations; scoped `git diff --check` passed.
 
 ## Evidence and dependencies
 
@@ -101,7 +105,23 @@ The edge probe's empty and encoding assumptions are flagged in Plan 01. The two 
 
 - [x] Every task has an automated verification command and a stated failure.
 - [x] The map identifies the applicable actual generated composition and persisted-state proof.
-- [ ] The focused contracts and both generated router modes have run.
-- [ ] The full applicable browser matrix, accessibility states and installer parity have verified.
-- [ ] Exact-source receipts and verification timing have been recorded.
-- [ ] Nyquist validation and phase reviews have completed.
+- [x] The focused contracts and both generated router modes have run.
+- [x] The full applicable browser matrix, accessibility states and installer parity have verified.
+- [x] Exact-source receipts and verification timing have been recorded.
+- [x] Nyquist validation is complete with no coverage gaps.
+- [x] Required security verification and code-review disposition are complete.
+
+## Validation Audit 2026-11-26
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
+
+## Security Follow-up Checks 2026-11-26
+
+- Candidate `bf2bfd0169a8741c12a8f2c58c432bdf5b52e29d` (`a20084cf2cfb14c48aade850c4af5e65e27f073a`) passed `mix sigra.fixture.rebless_golden --check` and the 2-test golden diff suite in a clean detached clone. The clone was clean before and after; isolated clone, Hex cache, and build paths were removed.
+- Rebless and golden diff use separate fresh build paths. Reusing one let the generated host's `idna 8.0.0` resolution contaminate the root test build, which expects locked `idna 7.1.0`.
+- The 196-test focused phase regression suite passed after the diagnostics fixes. Shell syntax, the confirmation browser test listing, the pre-existing-app sentinel guard, and scoped diff checks passed.
+- Final security audit closed all 19 threats for this candidate; the code-review disposition has zero open findings. Hosted CI was not run.
