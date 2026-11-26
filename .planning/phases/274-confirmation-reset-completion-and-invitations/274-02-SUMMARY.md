@@ -13,7 +13,7 @@ provides:
   - Mode-aware generated reset probe wiring for LiveView and controller Core installs.
 affects: [274-04, generated-auth, password-reset]
 
-commits: 4
+commits: 5
 plan_head_before: d5055a47641eebd193d0cb5d1a68b75fc3aaa094
 plan_head_after: 21a898ffa6b6c41ec8ce84cc05636f30b7960aae
 
@@ -102,7 +102,7 @@ status: complete
 - **Started:** 2026-11-25T22:52:41Z
 - **Completed:** 2026-11-25T23:34:46Z
 - **Tasks:** 2
-- **Files modified:** 14
+- **Files modified:** 15
 
 ## Accomplishments
 
@@ -123,6 +123,7 @@ status: complete
 
 1. **Task 1: Complete a signed reset through LiveView with an atomic claim** — `f9cb3b3a8` (test), `ee6120799` (fix).
 2. **Task 2: Complete a controller reset with accurate feedback and wire the mode-aware probe** — `17968d0dc` (test), `21a898ffa` (fix).
+3. **Follow-up: Preserve the signed reset form's native POST fallback** — `1e82058d1` (fix and generated-template contract).
 
 ## Files Created/Modified
 
@@ -130,6 +131,7 @@ status: complete
 - `priv/templates/sigra.install/core/auth.ex` — passes generated session and PubSub configuration and rejects empty lookup tokens.
 - `priv/templates/sigra.install/core/reset_password_live.ex` — submits the original token and returns to sign-in without automatic login.
 - `priv/templates/sigra.install/core/reset_password_controller.ex` and `reset_password_html.ex` — preserve correction state and render neutral recovery.
+- `priv/templates/sigra.install/core/session_controller.ex` — preserves the former reset form action as a working signed-token fallback for browsers without the LiveView client.
 - `lib/sigra/install/features/core.ex` — emits distinct request/token route scopes with the no-referrer pipeline.
 - `scripts/ci/generated-reset-password-probe.exs` and `scripts/ci/install-smoke.sh` — select and render the matching LiveView or controller probe.
 - `test/sigra/auth/reset_completion_atomicity_test.exs` and `test/sigra/auth_test.exs` — cover invalid credentials, rollback, single-use races, and session revocation.
@@ -153,6 +155,12 @@ status: complete
 
 - PostgreSQL reset tests initially held row locks through the outer SQL Sandbox transaction during fixture cleanup. Running the reset calls on explicit unboxed connections made the tests exercise committed transaction behavior and allowed scoped cleanup.
 - Raw EEx templates cannot be passed directly to `mix format`; Elixir source/test files were formatted, and generated probe variants were validated after EEx rendering.
+
+## Post-plan Compatibility Correction
+
+- The frozen route-helper ratchet found that moving LiveView reset completion to the signed-token event removed `/users/log_in?_action=password_reset`. That action was also the form's native POST fallback, so the route was restored with a controller handler that uses the same signed-token reset API and still requires ordinary sign-in.
+- The LiveView form now submits its signed token in the fallback request and removes it before calling the reset API from the LiveView event. The correction and regression contract are committed in `1e82058d138e560a5a233be4679ca835b781b979`.
+- Formatting and `git diff --check` passed. The reset generator, passkeys-off generator, and installer promotion checks passed 28 tests. The frozen-surface suite confirmed the route-helper category passes; its two remaining failures are unrelated existing admin CSS removals and the missing historical Phase 262 rename table.
 
 ## User Setup Required
 
