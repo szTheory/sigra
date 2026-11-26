@@ -1,5 +1,6 @@
 {
-  "model_profile": "balanced",
+  "model_profile": "adaptive",
+  "runtime": "codex",
   "commit_docs": true,
   "parallelization": true,
   "search_gitignored": false,
@@ -33,7 +34,8 @@
       "semver_or_public_api_break",
       "security_model_vs_owasp_doc",
       "generator_or_host_contract_output"
-    ]
+    ],
+    "use_worktrees": false
   },
   "sigra_defaults": {
     "audit_atomicity_doc": ".planning/AUDIT-ATOMICITY-DEFAULTS.md",
@@ -45,11 +47,25 @@
   "project_code": null,
   "phase_naming": "sequential",
   "agent_skills": {},
-  "resolve_model_ids": "omit",
   "mode": "yolo",
   "granularity": "fine",
-  "model_overrides": {
-    "gsd-executor": "claude-sonnet-4-6",
-    "gsd-code-fixer": "claude-sonnet-4-6"
+  "model_profile_overrides": {
+    "codex": {
+      "opus": "gpt-6.2-sol",
+      "sonnet": "gpt-6-luna",
+      "haiku": "gpt-6-luna"
+    },
+    "claude": {
+      "opus": "claude-opus-5-5",
+      "sonnet": "claude-sonnet-5-5",
+      "haiku": "claude-haiku-5-5"
+    }
+  },
+  "effort": {
+    "routing_tier_defaults": {
+      "light": "xhigh",
+      "standard": "xhigh",
+      "heavy": "high"
+    }
   }
 }

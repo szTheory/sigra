@@ -1,12 +1,33 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.53",
-  "phases": [],
+  "milestone": "v1.53 — Generated Auth Proof",
+  "phases": [
+    {
+      "number": "272",
+      "name": "Generated Auth Inventory and Sign-In",
+      "status": "complete"
+    },
+    {
+      "number": "273",
+      "name": "Registration, Reactivation, and Reset Requests",
+      "status": "complete"
+    },
+    {
+      "number": "274",
+      "name": "Confirmation, Reset Completion, and Invitations",
+      "status": "in_progress"
+    },
+    {
+      "number": "275",
+      "name": "Signed-In Security and Browser Evidence",
+      "status": "pending"
+    }
+  ],
   "next": {
-    "command": "$gsd-discuss-phase",
-    "label": "Discuss the first phase",
-    "reason": "Project initialized — plan your first phase"
+    "command": "$gsd-progress --next",
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 3 of 4 · 50% · ready to verify"
   },
-  "updated_at": "2026-11-22T18:11:03.521Z"
+  "updated_at": "2026-11-26T07:15:22.770Z"
 }
