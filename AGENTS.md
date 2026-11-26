@@ -25,6 +25,7 @@ Key constraints:
 - Before starting hosted CI or release/CD gates, run the closest relevant local checks first. Use `act` for jobs its local Docker/runtime setup can reproduce; otherwise run the exact repository commands and record any hosted-only gap. A local pass never substitutes for a required GitHub status.
 - Whenever CI is running or finishes, review measured job durations, the critical path, repeated work, and cache misses for evidence-backed speed or cost improvements that preserve coverage and security. Avoid speculative caches, concurrency, or weaker gates.
 - When using Docker, give project-owned containers, networks, and volumes descriptive project/purpose names or labels; track the resources created by the task and remove those resources when done. Remove an image only when it is uniquely owned by the task. Never use global prune commands or remove pre-existing/shared resources.
+- Track and clean up task-owned background processes and temporary resources after their last use. Inspect process identity and ownership before stopping anything; leave shared or unclear processes alone. See the [canonical verification policy](.planning/VERIFICATION-POLICY.md#ci-and-release-efficiency) and [process cleanup guidance](.planning/VERIFICATION-POLICY.md#task-owned-process-and-resource-cleanup).
 
 ## GitHub API usage
 

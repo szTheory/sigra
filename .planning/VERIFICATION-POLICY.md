@@ -93,5 +93,23 @@ This is settled. Do not re-open it per phase or re-ask the owner whether to auto
   that need not be. Never trade away coverage or quality for speed.
 - Put cheap consistency checks (format, lint, manifest/pin/hash checks, compile) ahead of the
   long suites so a trivial failure stops the run early.
+- Before a hosted CI or release gate, run the cheapest relevant checks and the closest exact local
+  commands. Use `act` only when that job's runtime, services, and permissions can be reproduced;
+  otherwise run the repository scripts or commands directly and record the hosted-only gap. `act`
+  does not prove GitHub event delivery, required-check wiring, protected environments, secrets,
+  artifact retention, or real publishing actions. Local success never replaces a required hosted
+  status.
 - When a loop of failures forms, step back and look for the bottleneck instead of retrying.
 - Findings go to a todo or seed with the measured cost; fix the cheap ones in the same change.
+- See the [2026-11-25 CI and release efficiency review](notes/2026-11-25-ci-release-efficiency-review.md)
+  for the latest measured comparison and the resulting documentation updates.
+
+## Task-owned process and resource cleanup
+
+Track background servers, fuzzers, benchmarks, test runners, temporary worktrees, and other
+long-lived resources started by the task. After their last use, stop or close them and verify they
+have exited or been removed. Before stopping a process, inspect its PID, command, working directory,
+and parent so only task-owned processes are stopped; leave shared or unclear processes alone and
+report them. Close database sessions and connections when their owning task exits. For Docker,
+follow the scoped [Docker Resource Lifecycle](METHODOLOGY.md#docker-resource-lifecycle): use
+project/purpose names or labels, remove only task-owned resources, and never use global prune.

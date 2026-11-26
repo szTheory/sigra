@@ -7,6 +7,8 @@ Before dispatching a hosted release gate, follow the [CI efficiency and release 
 
 ## Release Gate Matrix
 
+For the closest local command for each CI lane, see the [contributor CI overview](../CONTRIBUTING.md#ci-overview). Hosted release checks still provide evidence for GitHub event wiring, protected environments, artifact retention, and publishing actions.
+
 | Gate | Workflow/job or command | Ref rule | Required evidence | Waiver rule (only if not runnable on release ref) |
 |------|--------------------------|----------|-------------------|----------------------------------------------------|
 | Library tests | `CI` / `library_tests` | release tag | `Gate=library_tests`, run URL, run id, pass status | If unavailable on tag, record: `gate`, `reason`, `approver`, `evidence URL`, `expiry` |

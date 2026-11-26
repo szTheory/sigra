@@ -79,10 +79,10 @@ The following failures appear on a stock v1.40 checkout and are **not regression
 
 ## CI overview
 
-Before dispatching or waiting on a hosted CI gate, use the [CI efficiency and release preflight](MAINTAINING.md#ci-efficiency-and-release-preflight) guidance for cheap local checks, faithful `act` runs, measured runtime review, and Docker cleanup.
+Before dispatching or waiting on a hosted CI or release gate, use the [CI efficiency and release preflight](MAINTAINING.md#ci-efficiency-and-release-preflight) guidance for cheap local checks, suitable `act` runs, measured runtime review, and resource cleanup.
 
 - **Library/scaffold/golden parity** — `MIX_ENV=test mix ci` remains the literal local parity command for the nine-leg library, scaffold, and golden gate. `library_tests_shard` is the direct executor; `library_tests / Library tests` is its byte-stable terminal aggregate and protected check, not a second executor.
-- **Example + install matrix** — compiles the example app and runs installer smoke paths.
+- **Example + install matrix** — compiles the example app and runs installer smoke paths. The four-leg installer matrix has a dedicated local runner at `scripts/ci/install-matrix-local.sh`.
 - **Milestone verification gate** — `scripts/ci/milestone-verification-gate.sh` ensures completed milestone phases keep a verification report on disk.
 - **Installer milestone audit** — `scripts/ci/installer-milestone-audit.sh` (paths-filtered on pull requests) encodes critical installer integration checks (INT-01..INT-03).
 - **Playwright** — `example_playwright_shard` is the direct five-seam executor for `admin_behavior`, `admin_checkpoints`, `design_gallery`, `non_admin_smoke`, and `demo_showcase`. `example_playwright_smoke / Example Playwright smoke (full lifecycle)` reads those seam results as the terminal aggregate; it does not execute the browser seams itself. Curated admin checkpoint PNGs are collected under `test/example/priv/playwright/artifacts/admin-checkpoints/`.

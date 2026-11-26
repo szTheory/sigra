@@ -561,9 +561,13 @@ open doc/index.html            # macOS; xdg-open on Linux
 
 ## Running CI locally with `act` (Phase 10.1.1)
 
-`act` runs the `.github/workflows/ci.yml` workflow inside Docker containers
-that closely mirror the real GitHub Actions runner. It's the fastest way to
-iterate on CI changes without the push → wait → red-build loop.
+`act` runs selected `.github/workflows/ci.yml` jobs in local Docker containers.
+It is useful for fast iteration when a job's services, runtime, and permissions
+are reproducible locally, but it does not fully mirror GitHub-hosted runners or
+prove event delivery, required-check wiring, protected environments, secrets,
+artifact retention, or publishing actions. See the [maintainer CI and release
+preflight](../../MAINTAINING.md#ci-efficiency-and-release-preflight) and the
+[local CI command map](../../CONTRIBUTING.md#ci-overview) before choosing a job.
 
 ### One-time setup
 
@@ -572,9 +576,11 @@ brew install act            # requires Docker Desktop running
 docker pull --platform linux/arm64 catthehacker/ubuntu:act-20.04  # M-series macs
 ```
 
-An `.actrc` at the repo root pins `ubuntu-latest` (and `-20.04`, `-22.04`,
-`-24.04`) to `catthehacker/ubuntu:act-20.04`. **Do not change this without
-understanding the reason:** `erlef/setup-beam` only publishes arm64 Erlang/OTP
+An `.actrc` at the repo root maps `ubuntu-latest` and Ubuntu 20.04, 22.04, and
+24.04 labels to `catthehacker/ubuntu:act-20.04`. This is an OTP compatibility
+workaround, so `act` with this mapping does not prove parity with the labeled
+GitHub runner image. **Do not change this without understanding the reason:**
+`erlef/setup-beam` only publishes arm64 Erlang/OTP
 prebuilts for Ubuntu 20.04 (libssl1.1). Newer Ubuntu images (22/24) break the
 `:crypto` NIF with `libcrypto.so.1.1: cannot open shared object file`, which
 in turn breaks `mix local.rebar` (can't make HTTPS requests).
@@ -600,15 +606,16 @@ Restart whatever you stopped when the act run finishes.
 ```bash
 act -l                                        # list jobs
 act -j library_tests                          # run one job
-act -j example_playwright_smoke --reuse       # --reuse keeps container warm
+scripts/ci/install-matrix-local.sh            # run the four install_matrix legs
 act --graph                                   # draw the workflow graph
 act -j <job> --verbose                        # full stdout, not just grouped output
 ```
 
-`--reuse` is the big performance win — without it, act rebuilds the container
-and re-fetches deps on every run. With it, the second run skips `mix deps.get`,
-`npm ci`, and the chromium download entirely, dropping a full Playwright run
-from ~12 minutes to ~90 seconds.
+The install-matrix helper intentionally uses fresh containers and does not enable
+`--reuse`: reused containers can retain stale BEAM file handles and fail a later
+run with `ETXTBSY`. Do not add reuse to that helper without reproducing and
+resolving the failure. For other jobs, check their local runner behavior before
+using reuse; container reuse is not a general CI speed guarantee.
 
 ### Troubleshooting
 
