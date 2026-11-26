@@ -423,7 +423,7 @@ async function confirmationCredentialFromMailbox(
 
           const mailbox = (await response.json()) as {
             data: Array<{
-              inserted_at?: string | null;
+              sent_at?: string | null;
               to: string[];
               subject?: string | null;
               html_body?: string | null;
@@ -437,8 +437,8 @@ async function confirmationCredentialFromMailbox(
               return /confirm|confirmation/i.test(content);
             })
             .sort((left, right) => {
-              const leftTime = left.inserted_at ? Date.parse(left.inserted_at) : 0;
-              const rightTime = right.inserted_at ? Date.parse(right.inserted_at) : 0;
+              const leftTime = left.sent_at ? Date.parse(left.sent_at) : 0;
+              const rightTime = right.sent_at ? Date.parse(right.sent_at) : 0;
               return rightTime - leftTime;
             });
           const message = messages[0];
@@ -662,7 +662,6 @@ test("@confirmation the delivered code remains correctable and its explicit link
 
   const codeEmail = `confirmation-code-${runId}-${randomUUID()}@example.test`;
   const linkEmail = `confirmation-link-${runId}-${randomUUID()}@example.test`;
-  const otherEmail = `confirmation-other-${runId}-${randomUUID()}@example.test`;
   const anonymousContext = await browser.newContext({ baseURL });
   const anonymousPage = await anonymousContext.newPage();
   const otherContext = await browser.newContext({ baseURL });
@@ -710,6 +709,10 @@ test("@confirmation the delivered code remains correctable and its explicit link
     await codeInput.click();
     await codeInput.press("ControlOrMeta+V");
     await expect(codeInput).toHaveValue(emailedCode);
+    if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
+      await waitForLiveViewReady(page);
+      await expect(codeInput).toHaveValue(emailedCode);
+    }
     await confirmCode.click();
     await assertConfirmationSuccess(page, "confirmed email code success");
 
@@ -761,8 +764,7 @@ test("@confirmation the delivered code remains correctable and its explicit link
     await assertAuthAxe(anonymousPage, "anonymous confirmation-link recovery");
     expect([...anonymousExternal]).toEqual([]);
 
-    await registerConfirmationAccount(otherPage, otherEmail);
-    await signInWithPassword(otherPage, otherEmail, PASSWORD);
+    await signInWithPassword(otherPage, codeEmail, PASSWORD);
     const otherExternal = watchExternalRequests(otherPage, trustedOrigin);
     const otherResponse = await otherPage.goto(confirmationURL);
     expect(otherResponse?.headers()["referrer-policy"]).toBe("no-referrer");
@@ -792,7 +794,9 @@ test("@confirmation the delivered code remains correctable and its explicit link
     await linkForm.getByRole("button", { name: "Confirm email" }).click();
     await assertConfirmationSuccess(ownerPage, "explicit confirmation-link success");
 
-    const replayResponse = await ownerPage.goto(confirmationURL);
+    const replayURL = new URL(confirmationURL);
+    replayURL.searchParams.set("replay", "1");
+    const replayResponse = await ownerPage.goto(replayURL.href);
     expect(replayResponse?.headers()["referrer-policy"]).toBe("no-referrer");
     if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
       await waitForLiveViewReady(ownerPage);
@@ -802,7 +806,9 @@ test("@confirmation the delivered code remains correctable and its explicit link
       await replayForm.getByRole("button", { name: "Confirm email" }).click();
     }
     await expect(ownerPage.locator("#confirmation_link_form")).toHaveCount(0);
-    await expect(ownerPage.getByText(/already confirmed|invalid|expired|already used/i)).toBeVisible();
+    await expect(ownerPage.locator("main.sigra-auth")).toContainText(
+      /already confirmed|invalid|expired|already used/i,
+    );
     await assertAuthAxe(ownerPage, "used confirmation-link recovery");
     expect([...ownerExternal]).toEqual([]);
 
