@@ -875,15 +875,21 @@ defmodule SigraInstallGoldenTmp.Accounts.Emails do
     #{footer_text()}
     """
 
-    base_email(invitation.email)
-    |> subject(
-      dgettext("sigra", "%{inviter} invited you to join %{org}",
-        inviter: inviter_display,
-        org: org.name
+    email =
+      base_email(invitation.email)
+      |> subject(
+        dgettext("sigra", "%{inviter} invited you to join %{org}",
+          inviter: inviter_display,
+          org: org.name
+        )
       )
-    )
-    |> html_body(base_layout(html_content))
-    |> text_body(text_body)
+      |> html_body(base_layout(html_content))
+      |> text_body(text_body)
+
+    case SigraInstallGoldenTmp.Mailer.deliver(email) do
+      {:ok, _delivered} -> email
+      {:error, reason} -> {:error, reason}
+    end
   end
 
   defp inviter_display_name(inviter) do
