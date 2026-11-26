@@ -799,10 +799,30 @@ defmodule Sigra.Organizations do
 
   """
   @doc since: "0.4.0"
-  @spec add_member_multi(map(), map(), struct(), struct() | {:changes_key, atom()}, atom()) ::
-          Ecto.Multi.t()
+  @spec add_member_multi(
+          map(),
+          map(),
+          struct(),
+          struct() | {:changes_key, atom()},
+          atom() | {:changes_key, atom(), atom()}
+        ) :: Ecto.Multi.t()
   def add_member_multi(config, scope, org, user_ref, role) do
     membership_schema = config.schemas.membership
+
+    {audit_opts, role_resolver} =
+      case role do
+        {:changes_key, key, role_key} ->
+          resolver = fn changes -> Map.fetch!(Map.fetch!(changes, key), role_key) end
+
+          {
+            [metadata_resolver: fn changes -> %{role: changes |> resolver.() |> to_string()} end],
+            resolver
+          }
+
+        fixed_role ->
+          {[metadata: add_member_audit_metadata(user_ref, fixed_role)],
+           fn _changes -> fixed_role end}
+      end
 
     Multi.new()
     |> Multi.run(:add_member_resolve_user, fn _repo, changes ->
@@ -814,12 +834,11 @@ defmodule Sigra.Organizations do
 
       {:ok, user}
     end)
-    |> Multi.insert(:membership, fn %{add_member_resolve_user: user} ->
-      build_membership_changeset(membership_schema, org, user, role)
+    |> Multi.insert(:membership, fn changes ->
+      user = Map.fetch!(changes, :add_member_resolve_user)
+      build_membership_changeset(membership_schema, org, user, role_resolver.(changes))
     end)
-    |> append_audit(config, "organization.member_add", scope,
-      metadata: add_member_audit_metadata(user_ref, role)
-    )
+    |> append_audit(config, "organization.member_add", scope, audit_opts)
   end
 
   # Audit metadata built at Multi-construction time. For direct %User{}

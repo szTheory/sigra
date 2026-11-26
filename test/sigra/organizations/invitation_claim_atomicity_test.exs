@@ -401,7 +401,7 @@ defmodule Sigra.Organizations.InvitationClaimAtomicityTest do
   defp with_fixture(repo, fun) do
     fixture =
       Sandbox.unboxed_run(repo, fn ->
-        suffix = System.unique_integer([:positive])
+        suffix = Ecto.UUID.generate()
         email = "invitee-#{suffix}@example.test"
         inviter = repo.insert!(%User{email: "inviter-#{suffix}@example.test"})
         organization = repo.insert!(%Organization{name: "Org #{suffix}", slug: "org-#{suffix}"})

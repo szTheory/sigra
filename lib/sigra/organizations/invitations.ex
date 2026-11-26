@@ -219,27 +219,42 @@ defmodule Sigra.Organizations.Invitations do
     org = config.repo.get!(config.schemas.organization, inv.organization_id)
     inviter = config.repo.get!(config.schemas.user, inv.invited_by_id)
 
-    apply(config.emails_module, :organization_invitation, [inv, org, inviter, accept_url])
+    case apply(config.emails_module, :organization_invitation, [inv, org, inviter, accept_url]) do
+      {:error, reason} ->
+        report_invitation_delivery_failure(inv, delivery_failure_class(reason))
 
-    :telemetry.execute(
-      [:sigra, :invitation, :email_sent],
-      %{count: 1},
-      %{invitation_id: inv.id}
-    )
+      _delivered_email_or_ok ->
+        :telemetry.execute(
+          [:sigra, :invitation, :email_sent],
+          %{count: 1},
+          %{invitation_id: inv.id}
+        )
+    end
 
     :ok
   rescue
     e ->
-      Logger.warning("[Sigra] invitation email delivery failed: #{inspect(e)}")
-
-      :telemetry.execute(
-        [:sigra, :invitation, :email_delivery_failed],
-        %{count: 1},
-        %{invitation_id: Map.get(inv, :id), error: inspect(e)}
-      )
-
+      report_invitation_delivery_failure(inv, delivery_failure_class({:exception, e.__struct__}))
       :ok
   end
+
+  defp report_invitation_delivery_failure(invitation, failure_class) do
+    Logger.warning("[Sigra] invitation email delivery failed (#{inspect(failure_class)})")
+
+    :telemetry.execute(
+      [:sigra, :invitation, :email_delivery_failed],
+      %{count: 1},
+      %{invitation_id: Map.get(invitation, :id), reason: failure_class}
+    )
+
+    :ok
+  end
+
+  defp delivery_failure_class({:exception, module}) when is_atom(module), do: module
+  defp delivery_failure_class(reason) when is_atom(reason), do: reason
+  defp delivery_failure_class({reason, _details}) when is_atom(reason), do: reason
+  defp delivery_failure_class(%{__struct__: module}) when is_atom(module), do: module
+  defp delivery_failure_class(_reason), do: :returned_error
 
   defp build_accept_url(%{url_builder: nil}, _encoded_token) do
     raise """
@@ -297,7 +312,7 @@ defmodule Sigra.Organizations.Invitations do
     with {:ok, invitation, _bound_email} <- verify_and_load(config, signed_token),
          :ok <- assert_user_matches_invitation(current_user, invitation),
          {:ok, org} <- fetch_org(config, invitation),
-         {:ok, result} <- run_accept_multi(config, invitation, current_user, org) do
+         {:ok, result} <- run_accept_multi(config, invitation, current_user, org, signed_token) do
       {:ok, result}
     end
   end
@@ -343,7 +358,8 @@ defmodule Sigra.Organizations.Invitations do
     with {:ok, invitation, _bound_email} <- verify_and_load(config, signed_token),
          :ok <- assert_signup_email_matches(user_params, invitation.email),
          {:ok, org} <- fetch_org(config, invitation),
-         {:ok, result} <- run_accept_with_signup_multi(config, invitation, user_params, org) do
+         {:ok, result} <-
+           run_accept_with_signup_multi(config, invitation, user_params, org, signed_token) do
       {:ok, result}
     end
   end
@@ -502,6 +518,38 @@ defmodule Sigra.Organizations.Invitations do
     end
   end
 
+  defp claim_invitation(config, repo, verified_invitation, signed_token) do
+    schema = config.schemas.invitation
+
+    query =
+      from i in schema,
+        where:
+          i.id == ^verified_invitation.id and
+            i.hashed_token == ^verified_invitation.hashed_token and
+            i.organization_id == ^verified_invitation.organization_id,
+        lock: "FOR UPDATE"
+
+    case repo.one(query) do
+      nil ->
+        {:error, :invalid}
+
+      invitation ->
+        ttl_seconds = div(config.invitation_ttl, 1_000)
+
+        with {:ok, envelope} <-
+               Token.verify_invite_envelope(config.secret_key_base, signed_token, ttl_seconds),
+             :ok <- assert_claim_token_hash(envelope.hashed_token, invitation.hashed_token),
+             :ok <- assert_bound_email(envelope.bound_email, invitation.email),
+             :ok <- assert_pending_state(invitation) do
+          {:ok, invitation}
+        end
+    end
+  end
+
+  defp assert_claim_token_hash(envelope_hash, row_hash) do
+    if envelope_hash == row_hash, do: :ok, else: {:error, :invalid}
+  end
+
   defp assert_bound_email(bound_email, row_email) do
     if String.downcase(to_string(bound_email)) == String.downcase(to_string(row_email)) do
       :ok
@@ -564,20 +612,33 @@ defmodule Sigra.Organizations.Invitations do
     """
   end
 
-  defp run_accept_multi(config, invitation, user, org) do
+  defp run_accept_multi(config, invitation, user, org, signed_token) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
     user_scope = %{user: user, membership: nil, active_organization: org}
 
-    accept_changeset =
-      Ecto.Changeset.change(invitation, %{accepted_at: now, accepted_by_id: user.id})
-
     Multi.new()
+    |> Multi.run(:claim_invitation, fn repo, _changes ->
+      claim_invitation(config, repo, invitation, signed_token)
+    end)
     |> Multi.append(
-      Sigra.Organizations.add_member_multi(config, user_scope, org, user, invitation.role)
+      Sigra.Organizations.add_member_multi(
+        config,
+        user_scope,
+        org,
+        user,
+        {:changes_key, :claim_invitation, :role}
+      )
     )
-    |> Multi.update(:accept_invitation, accept_changeset)
+    |> Multi.update(:accept_invitation, fn changes ->
+      claimed_invitation = Map.fetch!(changes, :claim_invitation)
+      Ecto.Changeset.change(claimed_invitation, %{accepted_at: now, accepted_by_id: user.id})
+    end)
     |> append_audit(config, "organization.invitation.accepted", user_scope,
-      metadata: %{invitation_id: invitation.id, role: to_string(invitation.role)}
+      audit_multi_step: :invitation_acceptance_audit,
+      metadata_resolver: fn changes ->
+        claimed_invitation = Map.fetch!(changes, :claim_invitation)
+        %{invitation_id: claimed_invitation.id, role: to_string(claimed_invitation.role)}
+      end
     )
     |> config.repo.transact()
     |> case do
@@ -629,26 +690,25 @@ defmodule Sigra.Organizations.Invitations do
     end
   end
 
-  defp run_accept_with_signup_multi(config, invitation, user_params, org) do
+  defp run_accept_with_signup_multi(config, invitation, user_params, org, signed_token) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
-
-    # Force the registration email to the invitation email — belt-and-suspenders
-    # even though assert_signup_email_matches/2 already guarded against mismatch.
-    params_with_locked_email =
-      user_params
-      |> Enum.into(%{}, fn {k, v} -> {to_string(k), v} end)
-      |> Map.put("email", invitation.email)
-
-    register_opts = [changeset_fn: config.user_registration_changeset_fn]
-
-    accept_stamp_fn = fn %{confirm_user: user} ->
-      Ecto.Changeset.change(invitation, %{accepted_at: now, accepted_by_id: user.id})
-    end
 
     signup_scope = %{user: nil, membership: nil, active_organization: org}
 
     Multi.new()
-    |> Multi.append(Sigra.Auth.register_user_multi(params_with_locked_email, register_opts))
+    |> Multi.run(:claim_invitation, fn repo, _changes ->
+      claim_invitation(config, repo, invitation, signed_token)
+    end)
+    |> Multi.insert(:user, fn changes ->
+      claimed_invitation = Map.fetch!(changes, :claim_invitation)
+
+      params_with_locked_email =
+        user_params
+        |> Enum.into(%{}, fn {key, value} -> {to_string(key), value} end)
+        |> Map.put("email", claimed_invitation.email)
+
+      config.user_registration_changeset_fn.(params_with_locked_email)
+    end)
     |> Multi.run(:confirm_user, fn repo, %{user: user} ->
       repo.update(Ecto.Changeset.change(user, %{confirmed_at: now}))
     end)
@@ -658,16 +718,25 @@ defmodule Sigra.Organizations.Invitations do
         signup_scope,
         org,
         {:changes_key, :confirm_user},
-        invitation.role
+        {:changes_key, :claim_invitation, :role}
       )
     )
-    |> Multi.update(:accept_invitation, accept_stamp_fn)
+    |> Multi.update(:accept_invitation, fn changes ->
+      claimed_invitation = Map.fetch!(changes, :claim_invitation)
+      user = Map.fetch!(changes, :confirm_user)
+      Ecto.Changeset.change(claimed_invitation, %{accepted_at: now, accepted_by_id: user.id})
+    end)
     |> append_audit(config, "organization.invitation.accepted", signup_scope,
-      metadata: %{
-        invitation_id: invitation.id,
-        role: to_string(invitation.role),
-        path: "signup"
-      }
+      audit_multi_step: :invitation_acceptance_audit,
+      metadata_resolver: fn changes ->
+        claimed_invitation = Map.fetch!(changes, :claim_invitation)
+
+        %{
+          invitation_id: claimed_invitation.id,
+          role: to_string(claimed_invitation.role),
+          path: "signup"
+        }
+      end
     )
     |> config.repo.transact()
     |> case do
@@ -759,13 +828,28 @@ defmodule Sigra.Organizations.Invitations do
   defp do_revoke(config, invitation, actor_scope) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
     actor_id = get_in_scope(actor_scope, :user, :id)
+    schema = config.schemas.invitation
 
-    changeset =
-      invitation
-      |> Ecto.Changeset.change(%{revoked_at: now, revoked_by_id: actor_id})
+    query =
+      from i in schema,
+        where: i.id == ^invitation.id and i.organization_id == ^invitation.organization_id,
+        lock: "FOR UPDATE"
 
     Multi.new()
-    |> Multi.update(:invitation, changeset)
+    |> Multi.run(:invitation, fn repo, _changes ->
+      case repo.one(query) do
+        nil ->
+          {:error, :not_found}
+
+        %{accepted_at: nil, revoked_at: nil} = current_invitation ->
+          current_invitation
+          |> Ecto.Changeset.change(%{revoked_at: now, revoked_by_id: actor_id})
+          |> repo.update()
+
+        _current_invitation ->
+          {:error, :not_pending}
+      end
+    end)
     |> append_audit(config, "organization.invitation.revoked", actor_scope,
       metadata: %{invitation_id: invitation.id, email: invitation.email}
     )
@@ -835,12 +919,15 @@ defmodule Sigra.Organizations.Invitations do
   # ---------- helpers ----------
 
   defp append_audit(multi, config, action, scope, extra) do
-    audit_opts = [
-      repo: config.repo,
-      audit_schema: Map.get(config, :audit_schema),
-      actor_id: get_in_scope(scope, :user, :id),
-      metadata: Keyword.get(extra, :metadata, %{})
-    ]
+    audit_opts =
+      [
+        repo: config.repo,
+        audit_schema: Map.get(config, :audit_schema),
+        actor_id: get_in_scope(scope, :user, :id),
+        metadata: Keyword.get(extra, :metadata, %{}),
+        metadata_resolver: Keyword.get(extra, :metadata_resolver)
+      ]
+      |> Keyword.merge(Keyword.take(extra, [:audit_multi_step]))
 
     Sigra.Audit.log_multi_safe(multi, action, audit_opts)
   end

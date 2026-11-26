@@ -105,6 +105,11 @@ defmodule Sigra.Organizations.InvitationsTest do
       do: {:error, {:smtp_unavailable, "token=password"}}
   end
 
+  defmodule TestMultiRepo do
+    def insert(changeset, _opts), do: {:ok, changeset}
+    def update(changeset, _opts), do: {:ok, changeset}
+  end
+
   # ---------- Fixtures ----------
 
   setup :verify_on_exit!
@@ -1005,7 +1010,13 @@ defmodule Sigra.Organizations.InvitationsTest do
         assert hd(names) == :claim_invitation
         assert :accept_invitation in names
 
-        {:ok, %{claim_invitation: invitation, accept_invitation: invitation}}
+        {:ok,
+         %{
+           claim_invitation: invitation,
+           add_member_resolve_user: bob,
+           membership: %TestMembership{id: Ecto.UUID.generate(), role: :member},
+           accept_invitation: invitation
+         }}
       end)
 
       assert {:ok, _result} = Invitations.accept(config, encoded, bob)
@@ -1216,7 +1227,7 @@ defmodule Sigra.Organizations.InvitationsTest do
     test "Multi composition: :accept_invitation step present with accepted_at change" do
       org = build_org()
       bob = build_user(%{email: "bob@co.com"})
-      config = base_config()
+      config = base_config(%{audit_schema: Sigra.Test.AuditEvent})
 
       {encoded, hashed} = fresh_token_for(config, "bob@co.com")
 
@@ -1232,13 +1243,17 @@ defmodule Sigra.Organizations.InvitationsTest do
       |> expect(:get, fn TestOrg, _ -> org end)
       |> expect(:transact, fn %Ecto.Multi{} = multi ->
         ops = Ecto.Multi.to_list(multi)
+        names = Enum.map(ops, &elem(&1, 0))
+        assert :audit in names
+        assert :invitation_acceptance_audit in names
 
-        {_, {:update, cs, _}} =
+        {_, {:run, operation_fn}} =
           Enum.find(ops, fn
             {:accept_invitation, _} -> true
             _ -> false
           end)
 
+        {:ok, cs} = operation_fn.(TestMultiRepo, %{claim_invitation: inv})
         assert Map.has_key?(cs.changes, :accepted_at)
         assert cs.changes.accepted_by_id == bob.id
 
@@ -1329,16 +1344,19 @@ defmodule Sigra.Organizations.InvitationsTest do
       |> expect(:transact, fn %Ecto.Multi{} = multi ->
         names = Enum.map(Ecto.Multi.to_list(multi), fn {name, _} -> name end)
         assert :user in names
+        assert :claim_invitation in names
         assert :confirm_user in names
         assert :add_member_resolve_user in names
         assert :membership in names
         assert :accept_invitation in names
 
         user_idx = Enum.find_index(names, &(&1 == :user))
+        claim_idx = Enum.find_index(names, &(&1 == :claim_invitation))
         confirm_idx = Enum.find_index(names, &(&1 == :confirm_user))
         member_idx = Enum.find_index(names, &(&1 == :membership))
         accept_idx = Enum.find_index(names, &(&1 == :accept_invitation))
 
+        assert claim_idx < user_idx
         assert user_idx < confirm_idx
         assert confirm_idx < member_idx
         assert member_idx < accept_idx
@@ -1582,7 +1600,8 @@ defmodule Sigra.Organizations.InvitationsTest do
         # The locked-email belt-and-suspenders should force the registration
         # :user step's changeset email to the invitation email (lowercase).
         ops = Ecto.Multi.to_list(multi)
-        {_, {:insert, cs, _}} = Enum.find(ops, fn {name, _} -> name == :user end)
+        {_, {:run, operation_fn}} = Enum.find(ops, fn {name, _} -> name == :user end)
+        {:ok, cs} = operation_fn.(TestMultiRepo, %{claim_invitation: inv})
         assert cs.changes.email == "bob@co.com"
 
         {:ok,
