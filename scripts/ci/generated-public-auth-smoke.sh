@@ -308,6 +308,24 @@ run_mode() (
           content
         end
       File.write!(path, content)
+
+      endpoint_path = "config/config.exs"
+      endpoint_content = File.read!(endpoint_path)
+      old_endpoint_url = "url: [host: \"localhost\"]"
+      generated_endpoint_url = "url: [host: \"127.0.0.1\"]"
+      endpoint_content =
+        cond do
+          String.contains?(endpoint_content, old_endpoint_url) ->
+            String.replace(endpoint_content, old_endpoint_url, generated_endpoint_url, global: false)
+
+          String.contains?(endpoint_content, generated_endpoint_url) ->
+            endpoint_content
+
+          true ->
+            IO.puts(:stderr, "FAIL: generated Endpoint URL host setting was not found")
+            System.halt(1)
+        end
+      File.write!(endpoint_path, endpoint_content)
     '
   )
   db_configured=true
@@ -409,6 +427,7 @@ run_mode() (
     cd "${PLAYWRIGHT_DIR}"
     CI=true \
     SIGRA_EXAMPLE_URL="${base_url}" \
+    SIGRA_GENERATED_ENDPOINT_URL="${base_url}" \
     SIGRA_GENERATED_AUTH_CORE_MODE="${core}" \
     SIGRA_GENERATED_AUTH_PASSKEYS="${passkeys}" \
     SIGRA_GENERATED_AUTH_EMAIL="${fixture_email}" \

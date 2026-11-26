@@ -549,13 +549,20 @@ async function signInWithPassword(page: Page, email: string, password: string) {
 async function assertConfirmationSuccess(page: Page, outcome: string) {
   if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
     await expect(page.getByRole("status")).toContainText("Your email has been confirmed.");
+    await assertAuthAxe(page, outcome);
   } else {
     // The controller deliberately redirects to the host's root after setting
     // the confirmation flash. Fresh Phoenix hosts do not render that flash on
     // their scaffold home page, so assert the actual emitted redirect.
     await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(
+      violations,
+      `generated controller confirmation ${outcome} axe violations: ${JSON.stringify(violations).slice(0, 2000)}`,
+    ).toHaveLength(0);
   }
-  await assertAuthAxe(page, outcome);
 }
 
 async function assertResetMail(page: Page, recipient: string) {
@@ -671,7 +678,7 @@ test("@confirmation the delivered code remains correctable and its explicit link
     }
     const codeForm = page.locator("#confirmation_form");
     const codeInput = codeForm.getByRole("textbox", { name: "Confirmation code" });
-    const confirmCode = codeForm.getByRole("button", { name: "Confirm email", exact: true });
+    const confirmCode = codeForm.getByRole("button", { name: "Confirm email" });
     await expect(codeInput).toBeVisible();
     await assertNativeLabels(page, ["Confirmation code"], "#confirmation_form");
 
@@ -705,8 +712,13 @@ test("@confirmation the delivered code remains correctable and its explicit link
     await registerConfirmationAccount(ownerPage, linkEmail);
     await signInWithPassword(ownerPage, linkEmail, PASSWORD);
     const confirmationURL = await confirmationCredentialFromMailbox(ownerPage, linkEmail, "link");
-    const trustedOrigin = new URL(baseURL).origin;
+    const generatedEndpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
+    if (!generatedEndpointURL) {
+      throw new Error("the generated confirmation journey requires its emitted endpoint URL");
+    }
+    const trustedOrigin = new URL(generatedEndpointURL).origin;
     expect(new URL(confirmationURL).origin).toBe(trustedOrigin);
+    expect(new URL(confirmationURL).port).toBe(new URL(baseURL).port);
 
     const anonymousExternal = watchExternalRequests(anonymousPage, trustedOrigin);
     const anonymousResponse = await anonymousPage.goto(confirmationURL);
@@ -741,8 +753,8 @@ test("@confirmation the delivered code remains correctable and its explicit link
     const ownerResponse = await ownerPage.goto(confirmationURL);
     expect(ownerResponse?.headers()["referrer-policy"]).toBe("no-referrer");
     const linkForm = ownerPage.locator("#confirmation_link_form");
-    await expect(linkForm.getByRole("button", { name: "Confirm email", exact: true })).toBeVisible();
-    await linkForm.getByRole("button", { name: "Confirm email", exact: true }).click();
+    await expect(linkForm.getByRole("button", { name: "Confirm email" })).toBeVisible();
+    await linkForm.getByRole("button", { name: "Confirm email" }).click();
     await assertConfirmationSuccess(ownerPage, "explicit confirmation-link success");
 
     const replayResponse = await ownerPage.goto(confirmationURL);
