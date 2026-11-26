@@ -52,6 +52,8 @@ defmodule Sigra.Install.GeneratedTokenJourneysCiContractTest do
     assert job =~ "TMP_APP_DIR: /tmp/sigra_controller_confirmation_${{ github.run_id }}"
     assert job =~ "SIGRA_INSTALL_SMOKE_FOCUS: confirmation"
     assert script =~ "requires a unique sigra_controller_confirmation_* TMP_APP_DIR"
+    assert script =~ "for env <- [\"dev\", \"test\"]"
+    assert script =~ "port: String.to_integer(System.get_env(\"PGPORT\", \"5432\"))"
 
     assert probe =~
              "controller routes keep GET read-only and redeem only for the matching session"

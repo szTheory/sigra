@@ -178,6 +178,26 @@ mix phx.new "${TMP_APP_NAME}" \
 
 cd "${TMP_APP_DIR}"
 
+# Phoenix's generated Repo config omits `port`, so it ignores PGPORT when the
+# local project database uses a non-default port. Keep both smoke environments
+# pointed at the same task-owned PostgreSQL service; hosted CI defaults to 5432.
+elixir -e '
+  [app_name] = System.argv()
+  app_atom = String.to_atom(app_name)
+  app_module = Macro.camelize(app_name)
+  port_config = """
+
+  # Keep install-smoke connections on the configured local PostgreSQL port.
+  config #{inspect(app_atom)}, #{app_module}.Repo,
+    port: String.to_integer(System.get_env("PGPORT", "5432"))
+  """
+
+  for env <- ["dev", "test"] do
+    path = Path.join(["config", "#{env}.exs"])
+    File.write!(path, File.read!(path) <> port_config)
+  end
+' "${TMP_APP_NAME}"
+
 # Keep generated-host dependency writes inside the disposable app instead of
 # relying on a shared user cache that may have different ownership.
 export HEX_HOME="${TMP_APP_DIR}/.hex"
