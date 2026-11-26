@@ -33,7 +33,7 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert all_target =~ "RUN_CONFIRMATION=true"
     assert script =~ "if [[ \"${RUN_CONFIRMATION:-false}\" == \"true\" ]]"
     assert script =~ "--project=generated-host-chromium"
-    assert script =~ ~S|--output "${confirmation_output}"|
+    assert script =~ ~S|--output "${CONFIRMATION_OUTPUT}/test-results"|
     assert script =~ "private output directory created"
     assert script =~ "tests/generated-confirmation.spec.ts"
     assert confirmation_target =~ "RUN_CONFIRMATION=true"
@@ -72,7 +72,15 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert admin_smoke =~ "--reporter=list"
     assert admin_smoke =~ "PLAYWRIGHT_NO_COPY_PROMPT=1"
     assert admin_smoke =~ "sigra-admin-confirmation-playwright.XXXXXX"
-    assert admin_smoke =~ "rm -rf -- \"${confirmation_output}\""
+    assert admin_smoke =~ "rm -rf -- \"${CONFIRMATION_OUTPUT}\""
+    assert admin_smoke =~ "SIGRA_ADMIN_SMOKE_SHOW_RAW_DIAGNOSTICS=1"
+    assert admin_smoke =~ ~S|>"${confirmation_log}" 2>&1|
+
+    {existing_app_guard, _} =
+      :binary.match(install_smoke, "confirmation-only TMP_APP_DIR already exists")
+
+    {diagnostics_trap, _} = :binary.match(install_smoke, "DIAGNOSTICS_DIR=\"$(mktemp")
+    assert existing_app_guard < diagnostics_trap
 
     assert confirmation_browser_spec =~
              ~S|test.use({ screenshot: "off", trace: "off", video: "off" })|

@@ -115,6 +115,11 @@ if [[ "${TMP_APP_DIR}" == "${SIGRA_REPO}" || "${TMP_APP_DIR}" == "${SIGRA_REPO}/
   exit 1
 fi
 
+if [[ "${SMOKE_FOCUS}" == "confirmation" && -e "${TMP_APP_DIR}" ]]; then
+  echo "FAIL: confirmation-only TMP_APP_DIR already exists; refusing to reuse or remove it"
+  exit 1
+fi
+
 DIAGNOSTICS_DIR="$(mktemp -d "${TMP_APP_PARENT}/sigra-install-smoke-${TMP_APP_NAME}.XXXXXX")"
 cleanup_install_smoke() {
   local cleanup_status=$?
@@ -128,13 +133,6 @@ cleanup_install_smoke() {
   return "${cleanup_status}"
 }
 trap cleanup_install_smoke EXIT
-
-if [[ "${SMOKE_FOCUS}" == "confirmation" ]]; then
-  if [[ -e "${TMP_APP_DIR}" ]]; then
-    echo "FAIL: confirmation-only TMP_APP_DIR already exists; refusing to reuse or remove it"
-    exit 1
-  fi
-fi
 
 export PGUSER="${PGUSER:-postgres}"
 export PGPASSWORD="${PGPASSWORD:-postgres}"

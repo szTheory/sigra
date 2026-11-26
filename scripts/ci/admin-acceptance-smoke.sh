@@ -37,6 +37,7 @@ TEST_TARGET="all"
 PLAYWRIGHT_OUTPUT="test-results/generated-host"
 SERVER_LOG="${TMP_APP_DIR}/server.log"
 PLAYWRIGHT_SPEC="tests/admin-generated.spec.ts"
+CONFIRMATION_OUTPUT=""
 
 export PGUSER="${PGUSER:-postgres}"
 export PGPASSWORD="${PGPASSWORD:-postgres}"
@@ -85,6 +86,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 cleanup() {
+  if [[ -n "${CONFIRMATION_OUTPUT:-}" && -d "${CONFIRMATION_OUTPUT}" ]]; then
+    rm -rf -- "${CONFIRMATION_OUTPUT}"
+  fi
   stop_server
 }
 
@@ -628,7 +632,8 @@ fi
   fi
 
 if [[ "${RUN_CONFIRMATION:-false}" == "true" ]]; then
-  confirmation_output="$(mktemp -d "${TMPDIR:-/tmp}/sigra-admin-confirmation-playwright.XXXXXX")"
+  CONFIRMATION_OUTPUT="$(mktemp -d "${TMPDIR:-/tmp}/sigra-admin-confirmation-playwright.XXXXXX")"
+  confirmation_log="${CONFIRMATION_OUTPUT}/playwright.log"
   echo "==> admin-acceptance: configuration=passkeys-off; playwright=--project=generated-host-chromium --reporter=list; private output directory created"
   if (
     cd "${PLAYWRIGHT_DIR}"
@@ -637,14 +642,23 @@ if [[ "${RUN_CONFIRMATION:-false}" == "true" ]]; then
     SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
     npx playwright test \
       --project=generated-host-chromium \
-      --output "${confirmation_output}" \
+      --output "${CONFIRMATION_OUTPUT}/test-results" \
       --reporter=list \
-      tests/generated-confirmation.spec.ts
+      tests/generated-confirmation.spec.ts >"${confirmation_log}" 2>&1
   ); then
-    rm -rf -- "${confirmation_output}"
+    echo "==> admin-acceptance: generated confirmation browser journey passed"
+    rm -rf -- "${CONFIRMATION_OUTPUT}"
+    CONFIRMATION_OUTPUT=""
   else
     confirmation_status=$?
-    rm -rf -- "${confirmation_output}"
+    echo "FAIL: generated confirmation browser journey failed; CI diagnostics are withheld because they can contain live credentials." >&2
+    if [[ "${CI:-false}" != "true" && "${SIGRA_ADMIN_SMOKE_SHOW_RAW_DIAGNOSTICS:-0}" == "1" ]]; then
+      cat "${confirmation_log}" >&2
+    else
+      echo "For local debugging, rerun with SIGRA_ADMIN_SMOKE_SHOW_RAW_DIAGNOSTICS=1." >&2
+    fi
+    rm -rf -- "${CONFIRMATION_OUTPUT}"
+    CONFIRMATION_OUTPUT=""
     exit "${confirmation_status}"
   fi
 fi
