@@ -100,6 +100,11 @@ defmodule Sigra.Organizations.InvitationsTest do
     end
   end
 
+  defmodule TestEmailsErrorModule do
+    def organization_invitation(_inv, _org, _inviter, _url),
+      do: {:error, {:smtp_unavailable, "token=password"}}
+  end
+
   # ---------- Fixtures ----------
 
   setup :verify_on_exit!
@@ -198,6 +203,10 @@ defmodule Sigra.Organizations.InvitationsTest do
       },
       Map.drop(overrides, [:allow_rate_limiter?])
     )
+  end
+
+  def handle_delivery_failed(event, measurements, metadata, parent) do
+    send(parent, {:delivery_failed, event, measurements, metadata})
   end
 
   # ---------- create/2 ----------
@@ -630,6 +639,64 @@ defmodule Sigra.Organizations.InvitationsTest do
 
       assert_received {:email_sent, _inv, _org, _inviter, url}
       assert String.starts_with?(url, "https://example.com/invites/")
+    end
+
+    test "a returned mailer error is reported without exposing its details" do
+      owner = build_user()
+      org = build_org()
+      scope = owner_scope(owner, org)
+      config = base_config(%{emails_module: TestEmailsErrorModule})
+      inv_id = Ecto.UUID.generate()
+      handler_id = {__MODULE__, make_ref()}
+
+      :telemetry.attach(
+        handler_id,
+        [:sigra, :invitation, :email_delivery_failed],
+        &__MODULE__.handle_delivery_failed/4,
+        self()
+      )
+
+      on_exit(fn -> :telemetry.detach(handler_id) end)
+
+      Sigra.MockRepo
+      |> expect(:transact, fn _multi ->
+        {:ok,
+         %{
+           invitation: %TestInvitation{
+             id: inv_id,
+             email: "a@b.com",
+             role: :member,
+             organization_id: org.id,
+             invited_by_id: owner.id,
+             hashed_token: :crypto.hash(:sha256, "fake"),
+             expires_at: DateTime.utc_now() |> DateTime.add(7, :day) |> DateTime.truncate(:second)
+           },
+           revoke_prior: %{revoked_count: 0}
+         }}
+      end)
+      |> expect(:get!, fn TestOrg, _id -> org end)
+      |> expect(:get!, fn TestUser, _id -> owner end)
+
+      log =
+        capture_log(fn ->
+          assert {:ok, _} =
+                   Invitations.create(config, %{
+                     organization_id: org.id,
+                     email: "a@b.com",
+                     role: :member,
+                     invited_by_id: owner.id,
+                     actor: scope
+                   })
+        end)
+
+      assert_received {:delivery_failed, [:sigra, :invitation, :email_delivery_failed], _,
+                       metadata}
+
+      assert metadata.reason == :smtp_unavailable
+      refute Map.has_key?(metadata, :email)
+      refute Map.has_key?(metadata, :token)
+      refute log =~ "token=password"
+      assert log =~ "smtp_unavailable"
     end
 
     test "nil emails_module skips email delivery gracefully" do
