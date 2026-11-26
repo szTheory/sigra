@@ -162,6 +162,11 @@
     margin-inline: auto;
   }
 
+  .sigra-auth .sigra-auth-flow--invitation,
+  .sigra-auth .sigra-auth-flow--invitation * {
+    overflow-wrap: anywhere;
+  }
+
   .sigra-auth-flow--wide { width: min(100%, 42rem); }
 
   .sigra-auth-copy { margin: 0; }

@@ -4,7 +4,7 @@
   # (signup branch) and signed-in visitors (accept / mismatch branch)
   # reach the same LiveView, which branches on `@branch` at mount.
   scope "/", <%= web_module %> do
-    pipe_through [:browser]
+    pipe_through [:browser, :sigra_token_page]
 
     live_session :invitations_public,
       on_mount: [{<%= web_module %>.UserAuth, :mount_current_scope}] do

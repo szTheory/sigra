@@ -661,6 +661,73 @@ async function resetCredentialFromMailbox(page: Page, recipient: string) {
   return resetURL;
 }
 
+async function invitationCredentialFromMailbox(page: Page, recipient: string) {
+  let invitationURL: string | null = null;
+
+  await expect
+    .poll(
+      async () => {
+        invitationURL = await page.evaluate(async (address) => {
+          const response = await fetch("/dev/mailbox/json");
+          if (!response.ok) return null;
+
+          const mailbox = (await response.json()) as {
+            data: Array<{
+              sent_at?: string | null;
+              to: string[];
+              subject?: string | null;
+              html_body?: string | null;
+              text_body?: string | null;
+            }>;
+          };
+          const messages = mailbox.data
+            .filter((entry) => {
+              if (!entry.to.includes(address)) return false;
+              const content = `${entry.subject ?? ""}\n${entry.html_body ?? ""}\n${entry.text_body ?? ""}`;
+              return /invited to join|accept invitation/i.test(content);
+            })
+            .sort((left, right) => {
+              const leftTime = left.sent_at ? Date.parse(left.sent_at) : 0;
+              const rightTime = right.sent_at ? Date.parse(right.sent_at) : 0;
+              return rightTime - leftTime;
+            });
+          const message = messages[0];
+          if (!message) return null;
+
+          const parsed = new DOMParser().parseFromString(
+            message.html_body ?? "",
+            "text/html",
+          );
+          const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
+            try {
+              return new URL(
+                (node as HTMLAnchorElement).href,
+                window.location.origin,
+              ).pathname.startsWith("/invitations/");
+            } catch {
+              return false;
+            }
+          }) as HTMLAnchorElement | undefined;
+          return anchor ? new URL(anchor.href, window.location.origin).href : null;
+        }, recipient);
+
+        return invitationURL;
+      },
+      {
+        message: `Waiting for the generated invitation delivered to ${recipient}`,
+        intervals: [250, 500, 1_000, 2_000],
+        timeout: 30_000,
+      },
+    )
+    .not.toBeNull();
+
+  if (!invitationURL) {
+    throw new Error("No invitation link was delivered to the run-owned recipient");
+  }
+
+  return invitationURL;
+}
+
 async function openResetRequest(page: Page, keyboardActivation: boolean, testInfo: TestInfo) {
   await page.goto("/users/log_in");
   // Login is deliberately emitted as SessionController in both Core modes;
@@ -1258,6 +1325,170 @@ test("@password-change visitor corrects the delivered reset form and signs in af
     await preResetContext.close();
     await resetContext.close();
     await recoveryContext.close();
+  }
+});
+
+test("@invitation visitor copies the delivered address, corrects signup, and joins using only the invited identity", async ({
+  browser,
+}, testInfo) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  const endpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
+  const invitedEmail = process.env.SIGRA_GENERATED_AUTH_INVITATION_EMAIL;
+  if (!baseURL || !endpointURL || !runId || !invitedEmail) {
+    throw new Error("the generated invitation journey requires its run-owned host and invitee");
+  }
+
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  const staleContext = await browser.newContext({ baseURL });
+  const stalePage = await staleContext.newPage();
+  const acceptedContext = await browser.newContext({ baseURL });
+  const acceptedPage = await acceptedContext.newPage();
+  const invalidContext = await browser.newContext({ baseURL });
+  const invalidPage = await invalidContext.newPage();
+  const trustedOrigin = new URL(endpointURL).origin;
+
+  try {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/users/log_in");
+    const invitationURL = await invitationCredentialFromMailbox(page, invitedEmail);
+    expect(new URL(invitationURL).origin).toBe(trustedOrigin);
+    expect(new URL(invitationURL).port).toBe(new URL(baseURL).port);
+
+    const externalOrigins = watchExternalRequests(page, trustedOrigin);
+    const response = await page.goto(invitationURL);
+    const responsePath = response
+      ? new URL(response.url()).pathname.replace(/\/invitations\/[^/]+/, "/invitations/<token>")
+      : "no-response";
+    expect(
+      response?.headers()["referrer-policy"],
+      `invitation response status=${response?.status()}; path=${responsePath}`,
+    ).toBe("no-referrer");
+    await expect(page).toHaveURL(invitationURL);
+    expect(await page.evaluate(() => document.referrer)).toBe("");
+    await waitForLiveViewReady(page);
+    await expect(page.locator("#invitation-accept-signup")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Join Generated invitation/ })).toBeVisible();
+    await expect(page.locator("#invitation-accept-signup")).toContainText(invitedEmail);
+    await assertAuthAxe(page, "invitation signup");
+
+    const form = page.locator("#invitation-signup-form");
+    const emailInput = form.getByLabel("Email", { exact: true });
+    const passwordInput = form.getByLabel("Password", { exact: true });
+    const submit = form.getByRole("button", { name: /Create account & join/ });
+    await expect(emailInput).toHaveValue(invitedEmail);
+    await expect(emailInput).toHaveAttribute("readonly", "");
+    await expect(emailInput).not.toBeDisabled();
+    await assertNativeLabels(page, ["Email", "Password"], "#invitation-signup-form");
+    await assertUniqueIds(page);
+
+    const signupControls = await form.locator("input:not([type='hidden'])").evaluateAll((inputs) =>
+      inputs.map((input) => {
+        const element = input as HTMLInputElement;
+        return {
+          type: element.type,
+          name: element.name,
+          readOnly: element.readOnly,
+          disabled: element.disabled,
+        };
+      }),
+    );
+    expect(signupControls).toEqual([
+      { type: "email", name: "user[email]", readOnly: true, disabled: false },
+      { type: "password", name: "user[password]", readOnly: false, disabled: false },
+    ]);
+    await expect(form.locator("[name*='consent' i], [name*='marketing' i], [name*='promo' i]")).toHaveCount(0);
+    await expect(form.locator("[required]:not([name='user[password]'])")).toHaveCount(0);
+
+    await emailInput.focus();
+    await emailInput.press("ControlOrMeta+A");
+    await emailInput.press("ControlOrMeta+C");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitedEmail);
+
+    const staleExternalOrigins = watchExternalRequests(stalePage, trustedOrigin);
+    const staleResponse = await stalePage.goto(invitationURL);
+    expect(staleResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    await waitForLiveViewReady(stalePage);
+    await expect(stalePage.locator("#invitation-signup-form")).toBeVisible();
+
+    await passwordInput.fill("short");
+    await submit.press("Enter");
+    await expect(page).toHaveURL(invitationURL);
+    await expect(form).toBeVisible();
+    await expect(emailInput).toHaveValue(invitedEmail);
+    await expect(passwordInput).toHaveValue("short");
+    const passwordError = await passwordInput.evaluate((element) => {
+      const wrapper = element.closest(".fieldset") ?? element.closest("label")?.parentElement;
+      return wrapper?.textContent?.trim().replace(/\s+/g, " ") ?? "";
+    });
+    expect(passwordError.toLowerCase()).toMatch(/password|characters|length|at least/);
+    await assertAuthAxe(page, "rejected invitation password");
+    await assertPublicAuthReflow(page, "#invitation-signup-form", "Password", "Email");
+    await attachAuthScreenshot(testInfo, page, "invitation-signup-rejection");
+
+    await emailInput.focus();
+    await emailInput.press("ControlOrMeta+A");
+    await emailInput.press("ControlOrMeta+C");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitedEmail);
+
+    await passwordInput.fill(PASSWORD);
+    await submit.press("Enter");
+    await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+    await expect(page.getByRole("status")).toContainText("Welcome to Generated invitation");
+    await assertAuthAxe(page, "invitation signup success acknowledgement");
+    await attachAuthScreenshot(testInfo, page, "invitation-signup-success");
+    await signInWithPassword(page, invitedEmail, PASSWORD);
+    await expect(page).not.toHaveURL(/\/users\/log_in\/?$/);
+
+    // This page was still showing the original signup action when the first
+    // browser accepted the invitation. Its rejected submit must re-read the
+    // now-consumed row and replace the stale form with the terminal branch.
+    const staleForm = stalePage.locator("#invitation-signup-form");
+    await expect(staleForm.getByLabel("Email", { exact: true })).toHaveValue(invitedEmail);
+    await staleForm.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await staleForm.getByRole("button", { name: /Create account & join/ }).press("Enter");
+    await expect(stalePage.locator("#invitation-accept-already")).toBeVisible();
+    await expect(stalePage.locator("#invitation-signup-form")).toHaveCount(0);
+    await expect(stalePage.locator("#accept-invitation-button")).toHaveCount(0);
+    await expect(stalePage.locator("#invitation-accept-already")).toContainText(
+      "This invitation has already been accepted. Sign in to continue.",
+    );
+    await expect(stalePage.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute(
+      "href",
+      "/users/log_in",
+    );
+    await assertAuthAxe(stalePage, "stale invitation action recovery");
+    expect([...staleExternalOrigins]).toEqual([]);
+
+    const acceptedExternalOrigins = watchExternalRequests(acceptedPage, trustedOrigin);
+    const acceptedResponse = await acceptedPage.goto(invitationURL);
+    expect(acceptedResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    await waitForLiveViewReady(acceptedPage);
+    await expect(acceptedPage.locator("#invitation-accept-already")).toBeVisible();
+    await expect(acceptedPage.locator("#accept-invitation-button")).toHaveCount(0);
+    await assertAuthAxe(acceptedPage, "accepted invitation replay");
+    expect([...acceptedExternalOrigins]).toEqual([]);
+
+    const invalidURL = new URL(`/invitations/not-a-valid-token/accept`, baseURL).href;
+    const invalidExternalOrigins = watchExternalRequests(invalidPage, trustedOrigin);
+    const invalidResponse = await invalidPage.goto(invalidURL);
+    expect(invalidResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    await waitForLiveViewReady(invalidPage);
+    await expect(invalidPage.locator("#invitation-accept-invalid")).toBeVisible();
+    await expect(invalidPage.locator("#accept-invitation-button")).toHaveCount(0);
+    await expect(invalidPage.locator("#invitation-accept-invalid")).toContainText(
+      "Ask the person who invited you to send a new invitation.",
+    );
+    await assertAuthAxe(invalidPage, "invalid invitation recovery");
+    expect([...externalOrigins]).toEqual([]);
+    expect([...invalidExternalOrigins]).toEqual([]);
+  } finally {
+    await context.close();
+    await staleContext.close();
+    await acceptedContext.close();
+    await invalidContext.close();
   }
 });
 

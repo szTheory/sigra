@@ -27,7 +27,7 @@ usage() {
   cat >&2 <<'USAGE'
 usage:
   generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|password-change|reactivation] tests/generated-public-auth.spec.ts
-  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--journey registration|confirmation|reset|password-change|reactivation] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--journey registration|confirmation|reset|password-change|reactivation|invitation] tests/generated-public-auth.spec.ts
 USAGE
 }
 
@@ -70,7 +70,7 @@ if [[ "${SPEC}" != "tests/generated-public-auth.spec.ts" ]]; then
   usage
   exit 2
 fi
-if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation)$ ]]; then
+if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation|invitation)$ ]]; then
   echo "FAIL: unsupported journey: ${JOURNEY}" >&2
   usage
   exit 2
@@ -95,6 +95,10 @@ else
 fi
 if [[ -n "${JOURNEY}" && "${JOURNEY}" == "reactivation" && "${CORE}" == "controller" ]]; then
   echo "FAIL: reactivation is emitted only for LiveView installs" >&2
+  exit 2
+fi
+if [[ "${JOURNEY}" == "invitation" && ( "${MATRIX}" == "true" || "${CORE}" != "live" || "${PASSKEYS}" != "off" ) ]]; then
+  echo "FAIL: invitation is verified on a single LiveView install with passkeys off" >&2
   exit 2
 fi
 
@@ -136,6 +140,7 @@ run_mode() (
   local reactivation_keep_email="keep-${run_id}@example.test"
   local reactivation_signout_email="signout-${run_id}@example.test"
   local reactivation_active_email="active-${run_id}@example.test"
+  local invitation_email="invitation-${run_id}-accessibility-review@example.test"
   local reactivation_date_file="${run_root}/reactivation-date.txt"
   local fixture_started_at=""
   local fixture_elapsed=""
@@ -144,6 +149,7 @@ run_mode() (
   local browser_elapsed=""
   local recovery_ready_file="${run_root}/recovery-ready"
   local recovery_enabled=false
+  local invitation_enabled=false
   local recovery_log="${run_root}/recovery.log"
   local db_name="sigra_pa_${run_id}"
   local port
@@ -177,6 +183,7 @@ run_mode() (
   export SIGRA_GENERATED_AUTH_REACTIVATION_ACTIVE_EMAIL="${reactivation_active_email}"
   export SIGRA_GENERATED_AUTH_REACTIVATION_DATE_FILE="${reactivation_date_file}"
   export SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD="${fixture_password}"
+  export SIGRA_GENERATED_AUTH_INVITATION_EMAIL="${invitation_email}"
 
   if [[ "${core}" == "live" && ( -z "${journey}" || "${journey}" == "reactivation" ) ]]; then
     export SIGRA_GENERATED_AUTH_REACTIVATION="enabled"
@@ -186,6 +193,9 @@ run_mode() (
 
   if [[ -z "${journey}" || "${journey}" == "reset" || "${journey}" == "password-change" ]]; then
     recovery_enabled=true
+  fi
+  if [[ "${journey}" == "invitation" ]]; then
+    invitation_enabled=true
   fi
 
   export npm_config_cache
@@ -263,6 +273,7 @@ run_mode() (
     export SIGRA_GENERATED_AUTH_REACTIVATION_ACTIVE_EMAIL="${reactivation_active_email}"
     export SIGRA_GENERATED_AUTH_REACTIVATION_DATE_FILE="${reactivation_date_file}"
     export SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD="${fixture_password}"
+    export SIGRA_GENERATED_AUTH_INVITATION="$(if [[ "${invitation_enabled}" == "true" ]]; then printf enabled; else printf disabled; fi)"
     if [[ "${recovery_enabled}" == "true" ]]; then
       export SIGRA_GENERATED_AUTH_RECOVERY="enabled"
     else
@@ -308,7 +319,11 @@ run_mode() (
           endpoint = "config :sigra_public_auth, SigraPublicAuthWeb.Endpoint, server: true\n"
           content <> recovery <> endpoint
         else
-          content
+          if System.fetch_env!("SIGRA_GENERATED_AUTH_INVITATION") == "enabled" do
+            content <> "\nconfig :sigra_public_auth, SigraPublicAuthWeb.Endpoint, server: true\n"
+          else
+            content
+          end
         end
       File.write!(path, content)
 
@@ -385,6 +400,11 @@ run_mode() (
     active_host_log="${recovery_log}"
     (cd "${app_dir}" && MIX_ENV=dev PORT="${port}" mix run --no-halt "${SIGRA_REPO}/scripts/ci/generated-public-auth-recovery.exs") >"${recovery_log}" 2>&1 &
     server_pid=$!
+  elif [[ "${invitation_enabled}" == "true" ]]; then
+    echo "==> generated-public-auth: starting disposable host with real invitation fixture"
+    active_host_log="${recovery_log}"
+    (cd "${app_dir}" && MIX_ENV=dev PORT="${port}" SIGRA_PUBLIC_AUTH_PORT="${port}" mix run --no-halt "${SIGRA_REPO}/scripts/ci/generated-public-auth-invitations.exs") >"${recovery_log}" 2>&1 &
+    server_pid=$!
   else
     echo "==> generated-public-auth: starting fresh host"
     (cd "${app_dir}" && PHX_SERVER=true MIX_ENV=dev PORT="${port}" mix phx.server) >"${server_log}" 2>&1 &
@@ -394,9 +414,9 @@ run_mode() (
   local host_started_at="$(date +%s)"
   local ready=false
   while ((SECONDS < deadline)); do
-    if [[ "${recovery_enabled}" == "true" && ! -f "${recovery_ready_file}" ]]; then
+    if [[ ( "${recovery_enabled}" == "true" || "${invitation_enabled}" == "true" ) && ! -f "${recovery_ready_file}" ]]; then
       if ! kill -0 "${server_pid}" 2>/dev/null; then
-        echo "FAIL: generated recovery fixture exited before initialization" >&2
+        echo "FAIL: generated public-auth fixture exited before initialization" >&2
         tail -n 80 "${active_host_log}" >&2 || true
         return 1
       fi
@@ -444,6 +464,7 @@ run_mode() (
     SIGRA_GENERATED_AUTH_REACTIVATION_SIGNOUT_EMAIL="${reactivation_signout_email}" \
     SIGRA_GENERATED_AUTH_REACTIVATION_ACTIVE_EMAIL="${reactivation_active_email}" \
     SIGRA_GENERATED_AUTH_REACTIVATION_PASSWORD="${fixture_password}" \
+    SIGRA_GENERATED_AUTH_INVITATION_EMAIL="${invitation_email}" \
     SIGRA_GENERATED_AUTH_REACTIVATION_DATE="$(if [[ -f "${reactivation_date_file}" ]]; then cat "${reactivation_date_file}"; fi)" \
     PLAYWRIGHT_JUNIT_OUTPUT_FILE="${junit_output}" \
     PLAYWRIGHT_HTML_OUTPUT_DIR="${html_output}" \
