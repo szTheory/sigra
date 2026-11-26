@@ -883,6 +883,18 @@ jobs:
           # Fresh tmp_app includes Cloak.Vault; compile/boot needs a dummy key (same as admin-acceptance-smoke.sh).
           CLOAK_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
         run: scripts/ci/install-smoke.sh
+      - name: Run focused generated controller confirmation probe
+        if: needs.changes.outputs.docs_only != 'true'
+        env:
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+          TMP_APP_DIR: /tmp/sigra_controller_confirmation_${{ github.run_id }}
+          SIGRA_INSTALL_SMOKE_CORE: controller
+          SIGRA_INSTALL_SMOKE_FOCUS: confirmation
+          CLOAK_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+        run: scripts/ci/install-smoke.sh
       - name: Cache hit summary
         if: always()
         run: |
@@ -1586,6 +1598,7 @@ jobs:
           PGPASSWORD: postgres
           PGHOST: localhost
           GITHUB_WORKSPACE: ${{ github.workspace }}
+          SIGRA_GENERATED_AUTH_RESULTS_DIR: ${{ runner.temp }}/sigra-generated-public-auth-results
         run: scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts
       - name: Preserve generated-host smoke failures
         if: always()
@@ -1606,6 +1619,14 @@ jobs:
             fi
           fi
           [ "$failed" = "false" ]
+      - name: Upload sanitized generated public-auth results
+        if: always() && steps.playwright_browser_setup.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: generated-public-auth-results-${{ github.run_id }}
+          path: ${{ runner.temp }}/sigra-generated-public-auth-results/
+          retention-days: 7
+          if-no-files-found: warn
       - name: Collect curated generated-host admin screenshots
         if: always()
         working-directory: test/example/priv/playwright

@@ -20,6 +20,7 @@ source "${_ci_here}/lib/mix-deps-get-retry.sh"
 SIGRA_REPO="${GITHUB_WORKSPACE:-$(pwd)}"
 TMP_APP_DIR="${TMP_APP_DIR:-/tmp/tmp_app}"
 CORE_MODE="${SIGRA_INSTALL_SMOKE_CORE:-live}"
+SMOKE_FOCUS="${SIGRA_INSTALL_SMOKE_FOCUS:-full}"
 export SIGRA_INSTALL_SMOKE_CORE="${CORE_MODE}"
 
 case "${CORE_MODE}" in
@@ -29,6 +30,24 @@ case "${CORE_MODE}" in
     exit 1
     ;;
 esac
+
+case "${SMOKE_FOCUS}" in
+  full|confirmation) ;;
+  *)
+    echo "FAIL: SIGRA_INSTALL_SMOKE_FOCUS must be full or confirmation"
+    exit 1
+    ;;
+esac
+
+if [[ "${SMOKE_FOCUS}" == "confirmation" && "${CORE_MODE}" != "controller" ]]; then
+  echo "FAIL: confirmation-only install smoke requires SIGRA_INSTALL_SMOKE_CORE=controller"
+  exit 1
+fi
+
+if [[ "${SMOKE_FOCUS}" == "confirmation" && ! "$(basename "${TMP_APP_DIR}")" =~ ^sigra_controller_confirmation_[a-zA-Z0-9_-]+$ ]]; then
+  echo "FAIL: confirmation-only install smoke requires a unique sigra_controller_confirmation_* TMP_APP_DIR"
+  exit 1
+fi
 
 # mix phx.new infers the OTP app name from the path basename. Reject invalid
 # names and unsafe cleanup targets before the script removes an old temp app.
@@ -96,6 +115,24 @@ if [[ "${TMP_APP_DIR}" == "${SIGRA_REPO}" || "${TMP_APP_DIR}" == "${SIGRA_REPO}/
   exit 1
 fi
 
+if [[ "${SMOKE_FOCUS}" == "confirmation" ]]; then
+  if [[ -e "${TMP_APP_DIR}" ]]; then
+    echo "FAIL: confirmation-only TMP_APP_DIR already exists; refusing to reuse or remove it"
+    exit 1
+  fi
+  cleanup_confirmation_app() {
+    local cleanup_status=$?
+    trap - EXIT
+    if [[ -d "${TMP_APP_DIR}" ]]; then
+      (cd "${TMP_APP_DIR}" && MIX_ENV=test mix ecto.drop >/dev/null 2>&1) || true
+      (cd "${TMP_APP_DIR}" && MIX_ENV=dev mix ecto.drop >/dev/null 2>&1) || true
+      rm -rf -- "${TMP_APP_DIR}"
+    fi
+    return "${cleanup_status}"
+  }
+  trap cleanup_confirmation_app EXIT
+fi
+
 export PGUSER="${PGUSER:-postgres}"
 export PGPASSWORD="${PGPASSWORD:-postgres}"
 export PGHOST="${PGHOST:-localhost}"
@@ -127,7 +164,9 @@ echo "==> install-smoke: phx.new version OK (${PHX_NEW_RESOLVED})"
 
 echo "==> install-smoke: generating fresh Phoenix app at ${TMP_APP_DIR}"
 
-rm -rf "${TMP_APP_DIR}"
+if [[ "${SMOKE_FOCUS}" == "full" ]]; then
+  rm -rf "${TMP_APP_DIR}"
+fi
 cd "$(dirname "${TMP_APP_DIR}")"
 
 # mix archive.install phx_new MUST already be in place (installed by the CI
@@ -186,6 +225,29 @@ echo "==> install-smoke: creating + migrating fresh DB"
 mix ecto.drop || true
 mix ecto.create
 mix ecto.migrate
+
+if [[ "${SMOKE_FOCUS}" == "confirmation" ]]; then
+  echo "==> install-smoke: running the focused generated controller confirmation probe"
+  APP="$(basename "$(pwd)")"
+  APP_MODULE="$(elixir -e 'IO.write(Macro.camelize(hd(System.argv())))' "${APP}")"
+  CLOAK_KEY="${CLOAK_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}"
+  export CLOAK_KEY
+  MIX_ENV=test mix ecto.drop || true
+  elixir -e '
+    [probe_path, app_name] = System.argv()
+    app_module = Macro.camelize(app_name)
+    source = File.read!(probe_path)
+    rendered = EEx.eval_string(source,
+      app_module: app_module,
+      app_atom: inspect(String.to_atom(app_name)),
+      core_mode: System.fetch_env!("SIGRA_INSTALL_SMOKE_CORE")
+    )
+    File.write!("test/generated_confirmation_probe_test.exs", rendered)
+  ' "${SIGRA_REPO}/scripts/ci/generated-confirmation-probe.exs" "${APP}"
+  MIX_ENV=test mix test test/generated_confirmation_probe_test.exs
+  echo "==> install-smoke: focused controller confirmation probe passed"
+  exit 0
+fi
 
 APP="$(basename "$(pwd)")"
 WEB_LIB="lib/${APP}_web"

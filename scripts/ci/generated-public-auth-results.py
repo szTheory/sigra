@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Validate and sanitize a generated public-auth Playwright JUnit report."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+SCENARIOS = {
+    "confirmation_code": ("@confirmation", "the delivered code remains correctable"),
+    "registration": ("@registration", "first-time visitor recovers from a rejected submission"),
+    "reset_request": ("@reset", "visitor recovers from invalid email"),
+    "password_change": ("@password-change", "visitor corrects the delivered reset form"),
+    "reactivation_keep": ("@reactivation", "returning account can keep its account"),
+    "reactivation_signout": ("@reactivation", "keyboard sign-out ends the session"),
+    "reactivation_active": ("@reactivation", "active account recovery and deletion revoke"),
+    "invitation_signup": ("@invitation", "visitor copies the delivered address"),
+    "invitation_existing_account_switch": (
+        "@invitation",
+        "existing account switches from a mismatched session",
+    ),
+    "invitation_already_accepted": (
+        "@invitation",
+        "independently accepted delivery renders terminal sign-in recovery",
+    ),
+    "invitation_invalid": ("@invitation", "invalid link offers a new invitation"),
+    "invitation_expired": ("@invitation", "expired link offers an accurate resend recovery"),
+    "invitation_revoked": ("@invitation", "revoked link offers accurate recovery"),
+    "organizations_disabled": (
+        "@no-organizations",
+        "disabled host returns an uncached 404",
+    ),
+}
+
+FINGERPRINT_PATHS = (
+    "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+    "priv/templates/sigra.install/organizations/organizations.ex",
+    "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+    "scripts/ci/generated-public-auth-invitations.exs",
+    "scripts/ci/generated-public-auth-recovery.exs",
+    "scripts/ci/generated-public-auth-smoke.sh",
+    "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+)
+
+
+def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]:
+    if journey == "no-organizations":
+        return ["organizations_disabled"]
+    if journey == "invitation":
+        return [
+            "invitation_signup",
+            "invitation_existing_account_switch",
+            "invitation_already_accepted",
+            "invitation_invalid",
+            "invitation_expired",
+            "invitation_revoked",
+        ]
+    if journey:
+        matches = [key for key, (tag, _) in SCENARIOS.items() if tag == f"@{journey}"]
+        if journey == "reactivation" and core != "live":
+            return []
+        return matches
+
+    if organizations != "on":
+        return ["organizations_disabled"]
+
+    selected = [
+        "confirmation_code",
+        "registration",
+        "reset_request",
+        "password_change",
+        "invitation_signup",
+        "invitation_existing_account_switch",
+        "invitation_already_accepted",
+        "invitation_invalid",
+        "invitation_expired",
+        "invitation_revoked",
+    ]
+    if core == "live":
+        selected.extend(
+            ["reactivation_keep", "reactivation_signout", "reactivation_active"]
+        )
+    return selected
+
+
+def fingerprint(root: Path) -> str:
+    digest = hashlib.sha256()
+    for relative in FINGERPRINT_PATHS:
+        path = root / relative
+        if not path.is_file():
+            continue
+        digest.update(relative.encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def repository_revision(root: Path) -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def tree_is_dirty(root: Path) -> bool:
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain=v1", "--untracked-files=all"],
+            cwd=root,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return result.returncode != 0 or bool(result.stdout.strip())
+    except OSError:
+        return True
+
+
+def read_cases(path: Path) -> list[dict[str, object]]:
+    root = ET.parse(path).getroot()
+    cases = []
+    for node in root.iter("testcase"):
+        title = node.attrib.get("name", "")
+        outcome_nodes = [node.find("failure"), node.find("error")]
+        failures = [failure for failure in outcome_nodes if failure is not None]
+        case = {
+            "title": title,
+            "duration_seconds": max(0.0, float(node.attrib.get("time", "0") or 0)),
+            "skipped": node.find("skipped") is not None,
+            "failed": bool(failures),
+            "failure_summary": sanitize_failure(
+                " ".join(
+                    [
+                        str(failure.attrib.get("message", ""))
+                        + " "
+                        + str(failure.text or "")
+                        for failure in failures
+                    ]
+                )
+            ),
+        }
+        cases.append(case)
+    return cases
+
+
+def sanitize_failure(value: str) -> str:
+    value = value.splitlines()[0] if value else ""
+    value = re.sub(r"https?://[^\s\"'<>]+", "[url]", value)
+    value = re.sub(r"/invitations/[^/?\s]+", "/invitations/[token]", value)
+    value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[email]", value)
+    value = re.sub(r"CorrectHorseBatteryStaple123!", "[password]", value)
+    value = re.sub(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}\b", "[id]", value)
+    value = re.sub(r"\b[A-Za-z0-9_-]{16,}\b", "[credential]", value)
+    value = re.sub(
+        r"(?i)\b(authorization|cookie|password|token)(\s*[:=]\s*)[^\s,;]+",
+        r"\1\2[redacted]",
+        value,
+    )
+    return " ".join(value.split())[:300]
+
+
+def write_output(path: Path, payload: dict[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", delete=False
+    ) as handle:
+        temporary = Path(handle.name)
+        json.dump(payload, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    temporary.replace(path)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--junit", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--source-root", required=True, type=Path)
+    parser.add_argument("--core", required=True, choices=["live", "controller"])
+    parser.add_argument("--passkeys", required=True, choices=["on", "off"])
+    parser.add_argument("--organizations", required=True, choices=["on", "off"])
+    parser.add_argument("--journey", default="")
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--timing", action="append", default=[])
+    args = parser.parse_args()
+
+    started = time.monotonic()
+    reasons: list[str] = []
+    cases: list[dict[str, object]] = []
+    junit = args.junit
+    if not junit.is_file() or junit.stat().st_size == 0:
+        reasons.append("missing_or_empty_report")
+    else:
+        try:
+            cases = read_cases(junit)
+        except (ET.ParseError, OSError, ValueError):
+            reasons.append("invalid_report")
+    if not cases and "missing_or_empty_report" not in reasons and "invalid_report" not in reasons:
+        reasons.append("zero_selected_cases")
+
+    expected = selected_scenarios(args.core, args.organizations, args.journey)
+    stage_timings: dict[str, float] = {}
+    for item in args.timing:
+        name, separator, value = item.partition("=")
+        if separator and name and name.endswith("_seconds"):
+            try:
+                stage_timings[name] = max(0.0, round(float(value), 3))
+            except ValueError:
+                reasons.append("invalid_timing")
+        else:
+            reasons.append("invalid_timing")
+    observed: dict[str, dict[str, object]] = {}
+    for key in expected:
+        _, title_fragment = SCENARIOS[key]
+        matches = [case for case in cases if title_fragment in str(case["title"])]
+        if not matches:
+            reasons.append(f"missing_{key}")
+            continue
+        if len(matches) != 1:
+            reasons.append(f"duplicate_{key}")
+            continue
+        case = matches[0]
+        if case["skipped"]:
+            reasons.append(f"skipped_{key}")
+        if case["failed"]:
+            reasons.append(f"failed_{key}")
+        observed[key] = {
+            "status": "fail" if case["skipped"] or case["failed"] else "pass",
+            "duration_seconds": round(float(case["duration_seconds"]), 3),
+            **(
+                {"failure_summary": case["failure_summary"]}
+                if case["failed"] and case["failure_summary"]
+                else {}
+            ),
+        }
+
+    for case in cases:
+        if case["skipped"]:
+            reasons.append("unexpected_skipped_case")
+            break
+        if case["failed"]:
+            reasons.append("unexpected_failed_case")
+            break
+
+    reasons = list(dict.fromkeys(reasons))
+    payload = {
+        "schema_version": 1,
+        "evidence_type": "generated_host_browser",
+        "source": {
+            "revision": repository_revision(args.source_root),
+            "working_tree": "dirty" if tree_is_dirty(args.source_root) else "clean",
+            "fingerprint_sha256": fingerprint(args.source_root),
+            "fingerprint_scope": list(FINGERPRINT_PATHS),
+        },
+        "configuration": {
+            "core": args.core,
+            "passkeys": args.passkeys,
+            "organizations": args.organizations,
+            "journey": args.journey or "all-applicable",
+        },
+        "fixture": {
+            "kind": "fresh_generated_host",
+            "run_id": args.run_id,
+            "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+            "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+        },
+        "result": {
+            "status": "pass" if not reasons else "fail",
+            "tests": len(cases),
+            "passed_cases": sum(
+                1 for case in cases if not case["failed"] and not case["skipped"]
+            ),
+            "failed_cases": sum(1 for case in cases if case["failed"]),
+            "skipped_cases": sum(1 for case in cases if case["skipped"]),
+            "scenarios": [
+                {"name": key, **observed[key]}
+                for key in expected
+                if key in observed
+            ],
+            "gate_reasons": reasons,
+        },
+        "report": {
+            "format": "junit",
+            "duration_seconds": round(
+                sum(float(case["duration_seconds"]) for case in cases), 3
+            ),
+            "stage_timings_seconds": stage_timings,
+        },
+        "gate_duration_seconds": round(time.monotonic() - started, 3),
+    }
+    write_output(args.output, payload)
+    if reasons:
+        print("FAIL generated public-auth result gate: " + ", ".join(reasons), file=sys.stderr)
+        for key in expected:
+            scenario = observed.get(key)
+            if scenario and scenario.get("failure_summary"):
+                print(
+                    f"  {key}: {scenario['failure_summary']}",
+                    file=sys.stderr,
+                )
+        return 1
+    print(
+        f"PASS generated public-auth result gate: {len(observed)} required scenarios; "
+        f"sanitized={args.output}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
