@@ -16,7 +16,7 @@
     {
       "number": "274",
       "name": "Confirmation, Reset Completion, and Invitations",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "275",
@@ -26,8 +26,8 @@
   ],
   "next": {
     "command": "$gsd-progress --next",
-    "label": "Advance to the next step (verify)",
-    "reason": "Phase 3 of 4 · 50% · ready to verify"
+    "label": "Advance to the next step (plan phase 275)",
+    "reason": "Phase 4 of 4 — needs a plan"
   },
-  "updated_at": "2026-11-26T07:15:22.770Z"
+  "updated_at": "2026-11-26T15:31:17.814Z"
 }

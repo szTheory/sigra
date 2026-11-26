@@ -62,7 +62,7 @@ The plans also specify the quick preflight and observable failure for the comman
 
 After the review fixes, the focused generated-auth and installer contract suite passed 196 tests with 0 failures across confirmation, reset, organizations, auth UI, Core routes, and generator wiring. `mix test test/sigra/install/golden_diff_test.exs` passed 2 tests with 0 failures after the four generated mirrors were refreshed. The EEx templates rendered and parsed in both passkeys configurations; scoped `git diff --check` passed.
 
-The required prior-phase regression replay passed all 89 tests in the six referenced auth and installer contract files. It first exposed a stale assertion that expected the confirmation Playwright results under the former public path; the contract now checks for the run-scoped private output directory. The out-of-tree inventory contract also passed when invoked directly (6 tests). The replay used a task-local build and Hex cache; both were removed afterward. Hosted CI was not run.
+The required prior-phase regression replay passed all 89 tests in the six referenced auth and installer contract files after the final template fix (87.4 seconds, 0 failures). It first exposed a stale assertion that expected the confirmation Playwright results under the former public path; the contract now checks for the run-scoped private output directory. The out-of-tree inventory contract also passed when invoked directly (6 tests). The replay used a task-local Hex cache, which was removed afterward. Hosted CI was not run.
 
 ## Verification follow-up — passkey confirmation intent
 

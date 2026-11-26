@@ -32,7 +32,7 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 
 - [x] **Phase 272: Generated Auth Inventory and Sign-In** - Reconcile the current install surface and verify sign-in with passkeys off and on. (completed 2026-11-22)
 - [x] **Phase 273: Registration, Reactivation, and Reset Requests** - Verify how visitors create or recover an account and respond to rejection. (completed 2026-11-23)
-- [ ] **Phase 274: Confirmation, Reset Completion, and Invitations** - Verify host-issued token journeys and their recovery paths.
+- [x] **Phase 274: Confirmation, Reset Completion, and Invitations** - Verify host-issued token journeys and their recovery paths. (completed 2026-11-26)
 - [ ] **Phase 275: Signed-In Security and Browser Evidence** - Verify account security controls and close accessibility and CI evidence across the new generated-host journeys.
 
 ## Phase Details
@@ -89,7 +89,7 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 3. An invitee can open a host-issued invitation and follow the generated path appropriate to their account to join the intended organization. A signed-in account with a different email sees the account mismatch and a clear way to continue under the intended identity.
 4. Invalid, expired, or mismatched tokens are rejected where applicable, with feedback that reflects the failure, preserves account privacy, and offers a usable next action.
 
-**Plans**: 6/6 plans executed
+**Plans**: 6/6 plans complete
 **Wave 1**
 - [x] 274-01-PLAN.md
 
@@ -135,7 +135,7 @@ Out of scope are broad auth restyling, localization, unrelated email-client rend
 |-------|----------------|--------|-----------|
 | 272. Generated Auth Inventory and Sign-In | 3/3 | Complete    | 2026-11-22 |
 | 273. Registration, Reactivation, and Reset Requests | 3/3 | Complete    | 2026-11-23 |
-| 274. Confirmation, Reset Completion, and Invitations | 6/6 | In Progress | - |
+| 274. Confirmation, Reset Completion, and Invitations | 6/6 | Complete    | 2026-11-26 |
 | 275. Signed-In Security and Browser Evidence | 0/TBD | Not started | - |
 
 ## Proposed next milestones

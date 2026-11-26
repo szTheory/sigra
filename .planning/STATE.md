@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v1.53
 milestone_name: Generated Auth Proof
-current_phase: 274
-current_phase_name: Confirmation, Reset Completion, and Invitations
-current_plan: 6
-status: verifying
-stopped_at: Completed 274-06-PLAN.md
-last_updated: "2026-11-26T07:15:38.248Z"
-last_activity: 2026-11-25
-last_activity_desc: Phase 274 execution started
-state_head: ad4ee9168355330966b45bde6df81a2afaecd58a
+current_phase: 275
+current_phase_name: Signed-In Security and Browser Evidence
+current_plan: Not started
+status: planning
+stopped_at: Phase 274 complete, ready to plan Phase 275
+last_updated: "2026-11-26T15:31:17.802Z"
+last_activity: 2026-11-26
+last_activity_desc: Phase 274 complete, transitioned to Phase 275
+state_head: 30da2d8672f8be0f741691cacbc11ebf6feba4b0
 progress:
   total_phases: 4
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 12
   completed_plans: 12
-  percent: 50
+  percent: 75
 ---
 
 # Project State
@@ -30,14 +30,14 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 ## Current Position
 
-Phase: 274 (Confirmation, Reset Completion, and Invitations) — EXECUTING
-Current Plan: 6
+Phase: 275 — Signed-In Security and Browser Evidence
+Current Plan: Not started
 Total Plans in Phase: 6
 Plan: 6 of 6
-Status: Phase complete — ready for verification
-Last activity: 2026-11-25 — Phase 274 execution started
+Status: Ready to plan
+Last activity: 2026-11-26 — Phase 274 complete, transitioned to Phase 275
 
-Progress: [█████░░░░░] 50%
+Progress: [████████░░] 75%
 
 ## v1.53 Planning Context
 
@@ -124,7 +124,7 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 ## Session Continuity
 
 Last session: 2026-11-26T07:15:38.026Z
-Stopped at: Completed 274-06-PLAN.md
+Stopped at: Phase 274 complete, ready to plan Phase 275
 Resume file: None
 
 ## Accumulated Context

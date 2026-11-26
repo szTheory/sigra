@@ -678,5 +678,17 @@
       "raw_junit_and_browser_output_retained": false,
       "sanitized_receipt_retained": true
     }
+  },
+  "prior_phase_regression_followup": {
+    "evidence_type": "local_exunit_regression",
+    "source_revision": "30da2d8672f8be0f741691cacbc11ebf6feba4b0",
+    "command": "mix test .planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs test/sigra/install/features/passkeys_js_test.exs test/sigra/install/generated_passkey_sign_in_ci_contract_test.exs test/sigra/plug/passkey_challenge_test.exs test/sigra/install/auth_ui_contract_test.exs test/sigra/install/features/core_test.exs",
+    "result": {
+      "status": "pass",
+      "tests": 89,
+      "failures": 0
+    },
+    "elapsed_seconds": 87.4,
+    "hex_cache": "Task-local cache used and removed after the run."
   }
 }
