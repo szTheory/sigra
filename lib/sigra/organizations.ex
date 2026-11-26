@@ -275,6 +275,7 @@ defmodule Sigra.Organizations do
       plumbing.
       """
       def __sigra_org_config__, do: @sigra_org_config
+      defoverridable __sigra_org_config__: 0
 
       # Thin delegators
       def create_organization(scope, attrs),
@@ -328,21 +329,31 @@ defmodule Sigra.Organizations do
       # Phase 17 invitation lifecycle delegators (accept/accept_with_signup
       # land in Plan 17-05).
       def create_invitation(attrs),
-        do: Sigra.Organizations.Invitations.create(@sigra_org_config, attrs)
+        do: Sigra.Organizations.Invitations.create(__sigra_org_config__(), attrs)
 
       def revoke_invitation(invitation_id, actor_scope),
-        do: Sigra.Organizations.Invitations.revoke(@sigra_org_config, invitation_id, actor_scope)
+        do:
+          Sigra.Organizations.Invitations.revoke(
+            __sigra_org_config__(),
+            invitation_id,
+            actor_scope
+          )
 
       def list_pending_invitations(org),
-        do: Sigra.Organizations.Invitations.list_pending(@sigra_org_config, org)
+        do: Sigra.Organizations.Invitations.list_pending(__sigra_org_config__(), org)
 
       def accept_invitation(signed_token, current_user),
-        do: Sigra.Organizations.Invitations.accept(@sigra_org_config, signed_token, current_user)
+        do:
+          Sigra.Organizations.Invitations.accept(
+            __sigra_org_config__(),
+            signed_token,
+            current_user
+          )
 
       def accept_invitation_with_signup(signed_token, user_params),
         do:
           Sigra.Organizations.Invitations.accept_with_signup(
-            @sigra_org_config,
+            __sigra_org_config__(),
             signed_token,
             user_params
           )

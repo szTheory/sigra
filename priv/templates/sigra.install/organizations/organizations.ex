@@ -26,6 +26,10 @@ defmodule <%= app_module %>.Organizations do
 
   import Ecto.Query
 
+  use Phoenix.VerifiedRoutes,
+    endpoint: <%= web_module %>.Endpoint,
+    router: <%= web_module %>.Router
+
   alias <%= context_module %>.OrganizationAuthPolicy
   alias <%= context_module %>.OrganizationAuthPolicyExemption
   alias <%= repo_module %>
@@ -39,6 +43,25 @@ defmodule <%= app_module %>.Organizations do
       user: <%= context_module %>.<%= schema_alias %>,
       scope: <%= context_module %>.Scope
     ]
+
+  @doc false
+  def __sigra_org_config__ do
+    super()
+    |> Map.put(:secret_key_base, <%= web_module %>.Endpoint.config(:secret_key_base))
+    |> Map.put(:url_builder, &invitation_url/1)
+    |> Map.put(:emails_module, <%= context_module %>.Emails)
+    |> Map.put(:user_registration_changeset_fn, &invitation_registration_changeset/1)
+  end
+
+  @doc "Builds the host-verified absolute URL for an invitation token."
+  def invitation_url(signed_token) when is_binary(signed_token) do
+    url(~p"/invitations/#{signed_token}/accept")
+  end
+
+  @doc "Builds a signup changeset with the generated host User schema."
+  def invitation_registration_changeset(attrs) do
+    <%= context_module %>.<%= schema_alias %>.registration_changeset(attrs)
+  end
 
   @doc """
   Sets the active organization for the current request.
