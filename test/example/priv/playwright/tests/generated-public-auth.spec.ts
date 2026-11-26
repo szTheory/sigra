@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+// This suite handles emailed codes and signed URLs. Keep failure artifacts
+// off so reporters cannot retain a page state containing a live credential.
+test.use({ screenshot: "off", trace: "off", video: "off" });
+
 const GENERIC_REGISTRATION_RESPONSE =
   "If an account can be created for this email, check for any confirmation instructions, then sign in.";
 const GENERIC_RESET_RESPONSE =
@@ -857,7 +861,9 @@ test("@confirmation the delivered code remains correctable and its explicit link
     await registerConfirmationAccount(page, codeEmail);
     await signInWithPassword(page, codeEmail, PASSWORD);
     const emailedCode = await confirmationCredentialFromMailbox(page, codeEmail, "code");
-    expect(emailedCode).toMatch(/^[0-9](?: [0-9]){5}$/);
+    if (!/^[0-9](?: [0-9]){5}$/.test(emailedCode)) {
+      throw new Error("the confirmation email did not contain a grouped six-digit code");
+    }
 
     await page.goto("/users/confirm");
     if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
@@ -892,10 +898,14 @@ test("@confirmation the delivered code remains correctable and its explicit link
     await codeInput.fill("");
     await codeInput.click();
     await codeInput.press("ControlOrMeta+V");
-    await expect(codeInput).toHaveValue(emailedCode);
+    if ((await codeInput.inputValue()) !== emailedCode) {
+      throw new Error("pasting the delivered confirmation code did not populate the expected value");
+    }
     if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
       await waitForLiveViewReady(page);
-      await expect(codeInput).toHaveValue(emailedCode);
+      if ((await codeInput.inputValue()) !== emailedCode) {
+        throw new Error("the LiveView update changed the pasted confirmation code");
+      }
     }
     await confirmCode.click();
     await assertConfirmationSuccess(page, "confirmed email code success");

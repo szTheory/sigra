@@ -37,6 +37,8 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
 
     install_smoke = read("scripts/ci/install-smoke.sh")
     probe = read("scripts/ci/generated-confirmation-probe.exs")
+    public_auth_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+    playwright_config = read("test/example/priv/playwright/playwright.config.ts")
     auth_template = read("priv/templates/sigra.install/core/auth.ex")
     controller_template = read("priv/templates/sigra.install/core/confirmation_controller.ex")
     html_template = read("priv/templates/sigra.install/core/confirmation_html.ex")
@@ -46,6 +48,14 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert install_smoke =~ "test/generated_confirmation_probe_test.exs"
     assert install_smoke =~ "SIGRA_INSTALL_SMOKE_CORE"
     assert install_smoke =~ "app_atom: inspect(String.to_atom(app_name))"
+    assert install_smoke =~ "generated-confirmation-probe.log"
+
+    assert install_smoke =~
+             ~S|MIX_ENV=test mix test test/generated_confirmation_probe_test.exs >"${probe_log}" 2>&1|
+
+    assert install_smoke =~ "generated controller confirmation probe failed"
+    assert install_smoke =~ "CI diagnostics are withheld"
+    assert install_smoke =~ "SIGRA_INSTALL_SMOKE_SHOW_RAW_DIAGNOSTICS=1"
     assert install_smoke =~ "--no-live"
     assert install_smoke =~ "generated-reset-password-probe.exs"
     assert install_smoke =~ "test/generated_reset_password_probe_test.exs"
@@ -82,6 +92,14 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert recovery_probe =~ "assert email_contains?(reset_email, user.email"
     assert recovery_probe =~ "assert email_contains?(magic_email, user.email"
     assert probe =~ "Repo.get!(User, owner.id).confirmed_at"
+
+    assert public_auth_spec =~
+             "test.use({ screenshot: \"off\", trace: \"off\", video: \"off\" })"
+
+    refute public_auth_spec =~ "toHaveValue(emailedCode)"
+    refute public_auth_spec =~ "expect(emailedCode).toMatch"
+    assert public_auth_spec =~ "pasting the delivered confirmation code did not populate"
+    assert playwright_config =~ "name: 'generated-public-auth-chromium'"
   end
 
   test "the confirmation project cannot drift into general example browser lanes" do

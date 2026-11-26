@@ -264,8 +264,19 @@ if [[ "${SMOKE_FOCUS}" == "confirmation" ]]; then
     )
     File.write!("test/generated_confirmation_probe_test.exs", rendered)
   ' "${SIGRA_REPO}/scripts/ci/generated-confirmation-probe.exs" "${APP}"
-  MIX_ENV=test mix test test/generated_confirmation_probe_test.exs
-  echo "==> install-smoke: focused controller confirmation probe passed"
+  probe_log="${TMP_APP_DIR}/generated-confirmation-probe.log"
+  if MIX_ENV=test mix test test/generated_confirmation_probe_test.exs >"${probe_log}" 2>&1; then
+    echo "==> install-smoke: focused controller confirmation probe passed"
+  else
+    probe_status=$?
+    echo "FAIL: generated controller confirmation probe failed; CI diagnostics are withheld because they can contain live credentials." >&2
+    if [[ "${CI:-false}" != "true" && "${SIGRA_INSTALL_SMOKE_SHOW_RAW_DIAGNOSTICS:-0}" == "1" ]]; then
+      cat "${probe_log}" >&2
+    else
+      echo "For local debugging, rerun with SIGRA_INSTALL_SMOKE_SHOW_RAW_DIAGNOSTICS=1." >&2
+    fi
+    exit "${probe_status}"
+  fi
   exit 0
 fi
 
