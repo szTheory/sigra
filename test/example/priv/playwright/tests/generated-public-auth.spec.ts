@@ -730,9 +730,24 @@ test("@confirmation the delivered code remains correctable and its explicit link
     if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
       await waitForLiveViewReady(anonymousPage);
     }
-    await expect(
-      anonymousPage.getByRole("heading", { name: "Sign in to confirm your email" }),
-    ).toBeVisible();
+    const anonymousRouteState = await anonymousPage.evaluate(() => {
+      const pathname = window.location.pathname;
+      return {
+        path: /^\/users\/confirm\/[^/]+$/.test(pathname)
+          ? "/users/confirm/:token"
+          : pathname,
+        connected: Boolean(document.querySelector("[data-phx-session].phx-connected")),
+        heading: document.querySelector("main.sigra-auth h1")?.textContent?.trim() ?? "",
+      };
+    });
+    expect(
+      anonymousRouteState,
+      "anonymous token navigation should retain the token route and render recovery after LiveView connects",
+    ).toEqual({
+      path: "/users/confirm/:token",
+      connected: process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live",
+      heading: "Sign in to confirm your email",
+    });
     await expect(anonymousPage.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute(
       "href",
       "/users/log_in",
@@ -749,6 +764,8 @@ test("@confirmation the delivered code remains correctable and its explicit link
     if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
       await waitForLiveViewReady(otherPage);
     }
+    const mismatchForm = otherPage.locator("#confirmation_link_form");
+    await mismatchForm.getByRole("button", { name: "Confirm email" }).click();
     await expect(
       otherPage.getByText(
         "Sign in as the account that received this email, then reopen the original confirmation email.",
