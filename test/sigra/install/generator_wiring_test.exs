@@ -179,7 +179,7 @@ defmodule Sigra.Install.GeneratorWiringTest do
       content = render_template("auth.ex")
       assert content =~ "Sigra.Auth.reset_password(Repo, signed_token, attrs,"
       assert content =~ "session_config: sigra_config()"
-      assert content =~ "pubsub: MyAppWeb.PubSub"
+      assert content =~ "pubsub: MyApp.PubSub"
     end
 
     test "reset token lookup rejects non-binary and empty credentials before decoding" do
