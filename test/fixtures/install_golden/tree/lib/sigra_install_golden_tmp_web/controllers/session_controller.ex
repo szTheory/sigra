@@ -48,6 +48,38 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
     end
   end
 
+  # Keep the LiveView reset form usable without its JavaScript client. The
+  # signed token remains the sole credential for changing the password.
+  def create(conn, %{
+        "_action" => "password_reset",
+        "user" => %{"token" => token} = user_params
+      })
+      when is_binary(token) and token != "" do
+    case Auth.reset_user_password(token, Map.delete(user_params, "token")) do
+      {:ok, _user} ->
+        conn
+        |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
+        |> redirect(to: ~p"/users/log_in")
+
+      {:error, %Ecto.Changeset{}} ->
+        conn
+        |> put_flash(:error, dgettext("sigra", "We couldn't reset your password. Update the password fields and try again."))
+        |> redirect(to: ~p"/users/reset-password/#{token}")
+
+      {:error, _reason} ->
+        conn
+        |> put_flash(:info, dgettext("sigra", "This password reset link is no longer available. Request a new reset email to continue."))
+        |> redirect(to: ~p"/users/reset-password")
+    end
+  end
+
+  def create(conn, %{"_action" => "password_reset"}) do
+    conn
+    |> put_flash(:info, dgettext("sigra", "This password reset link is no longer available. Request a new reset email to continue."))
+    |> redirect(to: ~p"/users/reset-password")
+  end
+
+
   def create(conn, %{"_action" => "enterprise", "user" => %{"email" => email}}) do
     if Auth.enterprise_sign_in_enabled?() do
       case SigraInstallGoldenTmp.Organizations.discover_enterprise_connection(email) do
