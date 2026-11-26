@@ -115,10 +115,11 @@ status: complete
 
 ## Plan 274-06 Mirror Handoff
 
-- phase274_org_render_revision: 9c8ef06f0aa4203c54fb747c5baa3548f9f9511f
-- phase274_org_commit: 2cf138a543155f8729c521ec9898877be459026c
+- phase274_org_render_revision: 080b6deb538cc74fc1fdec55d055a47a19303fb2
+- phase274_org_commit: b10c5a23a93c7ee5a31463159ae448607736eec4
 - phase274_org_fixture: test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp/organizations.ex
-- The exact committed file passed the ancestry, allowlist, whitespace, and byte-parity checks before the temporary renderer was removed.
+- Prior render provenance: revision 9c8ef06f0aa4203c54fb747c5baa3548f9f9511f, mirror commit 2cf138a543155f8729c521ec9898877be459026c.
+- The corrected file passed the ancestry, exact-path allowlist, whitespace, and byte-parity checks against a detached render at the current source revision. The render changed 10 golden files; only the Organizations wrapper was copied here, leaving the remaining golden refresh to Plan 274-05.
 
 ## Files Created/Modified
 
@@ -162,6 +163,13 @@ status: complete
 
 - Hex initially tried to persist its registry under the user-level ~/.hex path, outside the writable project roots. Re-ran the detached render with a temporary HEX_HOME under /private/tmp; locked dependency resolution and the normalized writer then completed.
 - Generated compile-contract tests continue to emit warnings for unrelated auth-policy methods absent from their test stub modules. The focused suite passed; these stub warnings were outside this plan's changes.
+
+## Follow-up Host Contract Correction
+
+- Full-suite execution exposed generated host contract mismatches: the generated User registration changeset takes a User struct and attributes, the reset LiveView error clause needed to match only changesets, and the passkeys-off confirmation controller/HTML needed to omit passkey-only bindings and fields.
+- Corrected those contracts and updated the passkey-primary-login regression expectation for owner-bound confirmation redemption in commit `080b6deb5`.
+- Re-rendered the Organizations wrapper at `080b6deb538cc74fc1fdec55d055a47a19303fb2` and committed only that exact fixture path in `b10c5a23a93c7ee5a31463159ae448607736eec4`; `git show | cmp`, ancestry, exact-path, and `git diff-tree --check` all passed.
+- Follow-up verification passed formatting checks and focused generated organizations, reset, passkey-primary, passkeys-opt-out, vault-promotion, and invitation contracts (125 tests across the final combined run, plus separate opt-out and vault-promotion checks).
 
 ## User Setup Required
 
