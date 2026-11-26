@@ -3,8 +3,14 @@ unless Mix.env() == :dev do
 end
 
 run_id = System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ID")
+fixture_started_at = System.monotonic_time(:millisecond)
 expected_db = System.fetch_env!("SIGRA_GENERATED_AUTH_DB")
 invited_email = System.fetch_env!("SIGRA_GENERATED_AUTH_INVITATION_EMAIL")
+existing_invitation_email = System.fetch_env!("SIGRA_GENERATED_AUTH_EXISTING_INVITATION_EMAIL")
+accepted_invitation_email = System.fetch_env!("SIGRA_GENERATED_AUTH_ACCEPTED_INVITATION_EMAIL")
+expired_invitation_email = System.fetch_env!("SIGRA_GENERATED_AUTH_EXPIRED_INVITATION_EMAIL")
+revoked_invitation_email = System.fetch_env!("SIGRA_GENERATED_AUTH_REVOKED_INVITATION_EMAIL")
+inviter_email = System.fetch_env!("SIGRA_GENERATED_AUTH_INVITER_EMAIL")
 expected_port = System.fetch_env!("SIGRA_PUBLIC_AUTH_PORT") |> String.to_integer()
 run_root = Path.expand(System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ROOT"))
 ready_file = Path.expand(System.fetch_env!("SIGRA_GENERATED_AUTH_READY_FILE"))
@@ -13,7 +19,27 @@ ready_relative = Path.relative_to(ready_file, run_root)
 
 unless Regex.match?(~r/\Asigrapublicauth[a-z0-9]+\z/, run_id) and
          Regex.match?(~r/\Asigra_pa_[a-z0-9]+\z/, expected_db) and
-         Regex.match?(~r/\Ainvitation-[a-z0-9]+-accessibility-review@example\.test\z/, invited_email) and
+         Regex.match?(
+           ~r/\Ainvitation-[a-z0-9]+-accessibility-review@example\.test\z/,
+           invited_email
+         ) and
+         Regex.match?(
+           ~r/\Aexisting-invitation-[a-z0-9]+@example\.test\z/,
+           existing_invitation_email
+         ) and
+         Regex.match?(
+           ~r/\Aaccepted-invitation-[a-z0-9]+@example\.test\z/,
+           accepted_invitation_email
+         ) and
+         Regex.match?(
+           ~r/\Aexpired-invitation-[a-z0-9]+@example\.test\z/,
+           expired_invitation_email
+         ) and
+         Regex.match?(
+           ~r/\Arevoked-invitation-[a-z0-9]+@example\.test\z/,
+           revoked_invitation_email
+         ) and
+         Regex.match?(~r/\Ainviter-[a-z0-9]+@example\.test\z/, inviter_email) and
          expected_port in 1..65_535 and
          ready_relative not in [".."] and
          not String.starts_with?(ready_relative, "../") do
@@ -21,6 +47,7 @@ unless Regex.match?(~r/\Asigrapublicauth[a-z0-9]+\z/, run_id) and
 end
 
 alias SigraPublicAuth.Accounts
+alias SigraPublicAuth.Accounts.User
 alias SigraPublicAuth.Organizations
 alias SigraPublicAuth.Repo
 alias SigraPublicAuthWeb.Endpoint
@@ -39,6 +66,7 @@ end
 
 expected_host = "127.0.0.1"
 expected_base_url = "http://#{expected_host}:#{expected_port}"
+
 unless Endpoint.url() == expected_base_url do
   raise "generated invitation endpoint does not match its run-owned host and port"
 end
@@ -46,7 +74,7 @@ end
 {:ok, inviter} =
   Accounts.register_user(
     %{
-      "email" => "inviter-#{run_id}@example.test",
+      "email" => inviter_email,
       "password" => "CorrectHorseBatteryStaple123!"
     },
     []
@@ -67,6 +95,28 @@ end
 inviter_scope = Scope.for_user(inviter)
 actor = %Scope{inviter_scope | active_organization: organization, membership: membership}
 
+{:ok, existing_user} =
+  Accounts.register_user(
+    %{
+      "email" => existing_invitation_email,
+      "password" => "CorrectHorseBatteryStaple123!"
+    },
+    []
+  )
+
+Repo.update!(User.confirm_changeset(existing_user))
+
+{:ok, accepted_user} =
+  Accounts.register_user(
+    %{
+      "email" => accepted_invitation_email,
+      "password" => "CorrectHorseBatteryStaple123!"
+    },
+    []
+  )
+
+accepted_user = Repo.update!(User.confirm_changeset(accepted_user))
+
 :ok =
   :telemetry.attach_many(
     "generated-public-auth-invitation-#{run_id}",
@@ -81,39 +131,65 @@ actor = %Scope{inviter_scope | active_organization: organization, membership: me
     self()
   )
 
-{:ok, invitation} =
-  Organizations.create_invitation(%{
-    actor: actor,
-    organization_id: organization.id,
-    email: invited_email,
-    role: :member,
-    invited_by_id: inviter.id
-  })
+create_and_confirm_delivery = fn recipient ->
+  {:ok, invitation} =
+    Organizations.create_invitation(%{
+      actor: actor,
+      organization_id: organization.id,
+      email: recipient,
+      role: :member,
+      invited_by_id: inviter.id
+    })
 
-encoded_token = Map.fetch!(invitation, :__encoded_token__)
-invitation_url = Organizations.invitation_url(encoded_token)
-parsed_invitation_url = URI.parse(invitation_url)
+  encoded_token = Map.fetch!(invitation, :__encoded_token__)
+  invitation_url = Organizations.invitation_url(encoded_token)
+  parsed_invitation_url = URI.parse(invitation_url)
 
-unless parsed_invitation_url.scheme == "http" and parsed_invitation_url.host == expected_host and
-         parsed_invitation_url.port == expected_port and
-         String.starts_with?(parsed_invitation_url.path || "", "/invitations/") do
-  raise "generated invitation URL does not match its run-owned endpoint"
+  unless parsed_invitation_url.scheme == "http" and parsed_invitation_url.host == expected_host and
+           parsed_invitation_url.port == expected_port and
+           String.starts_with?(parsed_invitation_url.path || "", "/invitations/") do
+    raise "generated invitation URL does not match its run-owned endpoint"
+  end
+
+  receive do
+    {:generated_invitation_delivery, [:sigra, :invitation, :email_sent], %{invitation_id: id}}
+    when id == invitation.id ->
+      :ok
+
+    {:generated_invitation_delivery, [:sigra, :invitation, :email_delivery_failed], metadata} ->
+      raise "generated invitation email delivery failed: #{inspect(Map.get(metadata, :reason))}"
+
+    {:generated_invitation_delivery, [:sigra, :invitation, :email_skipped], metadata} ->
+      raise "generated invitation email delivery was skipped: #{inspect(Map.get(metadata, :reason))}"
+  after
+    15_000 ->
+      raise "generated invitation email delivery was not confirmed before the fixture deadline"
+  end
+
+  invitation
 end
 
-receive do
-  {:generated_invitation_delivery, [:sigra, :invitation, :email_sent], %{invitation_id: id}}
-  when id == invitation.id ->
-    :ok
+_signup_invitation = create_and_confirm_delivery.(invited_email)
+_existing_invitation = create_and_confirm_delivery.(existing_invitation_email)
+accepted_invitation = create_and_confirm_delivery.(accepted_invitation_email)
+expired_invitation = create_and_confirm_delivery.(expired_invitation_email)
+revoked_invitation = create_and_confirm_delivery.(revoked_invitation_email)
 
-  {:generated_invitation_delivery, [:sigra, :invitation, :email_delivery_failed], metadata} ->
-    raise "generated invitation email delivery failed: #{inspect(Map.get(metadata, :reason))}"
+{:ok, _acceptance} =
+  Organizations.accept_invitation(
+    Map.fetch!(accepted_invitation, :__encoded_token__),
+    accepted_user
+  )
 
-  {:generated_invitation_delivery, [:sigra, :invitation, :email_skipped], metadata} ->
-    raise "generated invitation email delivery was skipped: #{inspect(Map.get(metadata, :reason))}"
-after
-  15_000 ->
-    raise "generated invitation email delivery was not confirmed before the fixture deadline"
-end
+expired_at = DateTime.utc_now() |> DateTime.add(-1, :day) |> DateTime.truncate(:second)
+Repo.update!(Ecto.Changeset.change(expired_invitation, expires_at: expired_at))
+
+{:ok, _revoked_invitation} = Organizations.revoke_invitation(revoked_invitation.id, actor)
 
 File.write!(ready_file, "ready\n")
-IO.puts("generated-invitation: delivery ready for run-owned recipient")
+
+fixture_seconds = div(System.monotonic_time(:millisecond) - fixture_started_at, 1_000)
+
+IO.puts(
+  "generated-invitation: delivered and persisted signup, existing, accepted, expired, and revoked fixtures for run #{run_id}; fixture_setup_seconds=#{fixture_seconds}"
+)

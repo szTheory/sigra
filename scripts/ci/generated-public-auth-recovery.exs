@@ -3,6 +3,7 @@ unless Mix.env() == :dev do
 end
 
 run_id = System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ID")
+fixture_started_at = System.monotonic_time(:millisecond)
 expected_db = System.fetch_env!("SIGRA_GENERATED_AUTH_DB")
 fixture_email = System.fetch_env!("SIGRA_GENERATED_AUTH_EMAIL")
 fixture_password = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORD")
@@ -38,14 +39,20 @@ unless Keyword.get(configured_recovery, :host_id) == host_id and
 end
 
 GeneratedRecoveryDispatcher.setup_table()
-{:ok, user} = Accounts.register_user(%{"email" => fixture_email, "password" => fixture_password}, [])
+
+{:ok, user} =
+  Accounts.register_user(%{"email" => fixture_email, "password" => fixture_password}, [])
+
 confirmed_user = Repo.update!(User.confirm_changeset(user))
 
 {:ok, reset_completion_user} =
-  Accounts.register_user(%{
-    "email" => reset_completion_email,
-    "password" => reset_completion_password
-  }, [])
+  Accounts.register_user(
+    %{
+      "email" => reset_completion_email,
+      "password" => reset_completion_password
+    },
+    []
+  )
 
 confirmed_reset_completion_user = Repo.update!(User.confirm_changeset(reset_completion_user))
 
@@ -113,5 +120,11 @@ defmodule SigraPublicAuth.GeneratedPublicAuthRecoveryWorker do
 end
 
 {:ok, _worker} = SigraPublicAuth.GeneratedPublicAuthRecoveryWorker.start_link()
+
+if System.fetch_env!("SIGRA_GENERATED_AUTH_INVITATION") == "enabled" do
+  Code.require_file(Path.join(__DIR__, "generated-public-auth-invitations.exs"))
+end
+
 File.write!(ready_file, "ready\n")
-IO.puts("generated-recovery: fixture ready")
+fixture_seconds = div(System.monotonic_time(:millisecond) - fixture_started_at, 1_000)
+IO.puts("generated-recovery: fixture ready; fixture_setup_seconds=#{fixture_seconds}")

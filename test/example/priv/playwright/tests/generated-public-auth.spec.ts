@@ -728,6 +728,47 @@ async function invitationCredentialFromMailbox(page: Page, recipient: string) {
   return invitationURL;
 }
 
+async function assertInvitationSignupBranch(page: Page, recipient: string) {
+  const section = page.locator("#invitation-accept-signup");
+  await expect(section).toBeVisible();
+  await expect(section).toContainText("Create your account to accept.");
+  await expect(section).toContainText("Already have an account for this address?");
+  await expect(section).toContainText("After signing in as");
+
+  const form = section.locator("#invitation-signup-form");
+  const emailInput = form.getByLabel("Email", { exact: true });
+  const passwordInput = form.getByLabel("Password", { exact: true });
+  await expect(emailInput).toHaveValue(recipient);
+  await expect(emailInput).toHaveAttribute("readonly", "");
+  await expect(emailInput).not.toBeDisabled();
+  await expect(passwordInput).toBeVisible();
+  await assertNativeLabels(page, ["Email", "Password"], "#invitation-signup-form");
+  await assertUniqueIds(page);
+
+  const controls = await form.locator("input:not([type='hidden'])").evaluateAll((inputs) =>
+    inputs.map((input) => {
+      const element = input as HTMLInputElement;
+      return {
+        type: element.type,
+        name: element.name,
+        readOnly: element.readOnly,
+        disabled: element.disabled,
+      };
+    }),
+  );
+  expect(controls).toEqual([
+    { type: "email", name: "user[email]", readOnly: true, disabled: false },
+    { type: "password", name: "user[password]", readOnly: false, disabled: false },
+  ]);
+  await expect(form.locator("[name*='consent' i], [name*='marketing' i], [name*='promo' i]")).toHaveCount(0);
+  await expect(form.locator("[required]:not([name='user[password]'])")).toHaveCount(0);
+  await expect(section.getByRole("link", { name: `Sign in as ${recipient}`, exact: true })).toHaveAttribute(
+    "href",
+    "/users/log_in",
+  );
+  return { form, emailInput, passwordInput };
+}
+
 async function openResetRequest(page: Page, keyboardActivation: boolean, testInfo: TestInfo) {
   await page.goto("/users/log_in");
   // Login is deliberately emitted as SessionController in both Core modes;
@@ -1345,8 +1386,6 @@ test("@invitation visitor copies the delivered address, corrects signup, and joi
   const stalePage = await staleContext.newPage();
   const acceptedContext = await browser.newContext({ baseURL });
   const acceptedPage = await acceptedContext.newPage();
-  const invalidContext = await browser.newContext({ baseURL });
-  const invalidPage = await invalidContext.newPage();
   const trustedOrigin = new URL(endpointURL).origin;
 
   try {
@@ -1368,38 +1407,12 @@ test("@invitation visitor copies the delivered address, corrects signup, and joi
     await expect(page).toHaveURL(invitationURL);
     expect(await page.evaluate(() => document.referrer)).toBe("");
     await waitForLiveViewReady(page);
-    await expect(page.locator("#invitation-accept-signup")).toBeVisible();
     await expect(page.getByRole("heading", { name: /Join Generated invitation/ })).toBeVisible();
     await expect(page.locator("#invitation-accept-signup")).toContainText(invitedEmail);
+    const { form, emailInput, passwordInput } = await assertInvitationSignupBranch(page, invitedEmail);
     await assertAuthAxe(page, "invitation signup");
 
-    const form = page.locator("#invitation-signup-form");
-    const emailInput = form.getByLabel("Email", { exact: true });
-    const passwordInput = form.getByLabel("Password", { exact: true });
     const submit = form.getByRole("button", { name: /Create account & join/ });
-    await expect(emailInput).toHaveValue(invitedEmail);
-    await expect(emailInput).toHaveAttribute("readonly", "");
-    await expect(emailInput).not.toBeDisabled();
-    await assertNativeLabels(page, ["Email", "Password"], "#invitation-signup-form");
-    await assertUniqueIds(page);
-
-    const signupControls = await form.locator("input:not([type='hidden'])").evaluateAll((inputs) =>
-      inputs.map((input) => {
-        const element = input as HTMLInputElement;
-        return {
-          type: element.type,
-          name: element.name,
-          readOnly: element.readOnly,
-          disabled: element.disabled,
-        };
-      }),
-    );
-    expect(signupControls).toEqual([
-      { type: "email", name: "user[email]", readOnly: true, disabled: false },
-      { type: "password", name: "user[password]", readOnly: false, disabled: false },
-    ]);
-    await expect(form.locator("[name*='consent' i], [name*='marketing' i], [name*='promo' i]")).toHaveCount(0);
-    await expect(form.locator("[required]:not([name='user[password]'])")).toHaveCount(0);
 
     await emailInput.focus();
     await emailInput.press("ControlOrMeta+A");
@@ -1471,25 +1484,271 @@ test("@invitation visitor copies the delivered address, corrects signup, and joi
     await assertAuthAxe(acceptedPage, "accepted invitation replay");
     expect([...acceptedExternalOrigins]).toEqual([]);
 
-    const invalidURL = new URL(`/invitations/not-a-valid-token/accept`, baseURL).href;
-    const invalidExternalOrigins = watchExternalRequests(invalidPage, trustedOrigin);
-    const invalidResponse = await invalidPage.goto(invalidURL);
-    expect(invalidResponse?.headers()["referrer-policy"]).toBe("no-referrer");
-    await waitForLiveViewReady(invalidPage);
-    await expect(invalidPage.locator("#invitation-accept-invalid")).toBeVisible();
-    await expect(invalidPage.locator("#accept-invitation-button")).toHaveCount(0);
-    await expect(invalidPage.locator("#invitation-accept-invalid")).toContainText(
-      "Ask the person who invited you to send a new invitation.",
-    );
-    await assertAuthAxe(invalidPage, "invalid invitation recovery");
     expect([...externalOrigins]).toEqual([]);
-    expect([...invalidExternalOrigins]).toEqual([]);
   } finally {
     await context.close();
     await staleContext.close();
     await acceptedContext.close();
-    await invalidContext.close();
   }
+});
+
+test("@invitation independently accepted delivery renders terminal sign-in recovery", async ({
+  page,
+}) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  const endpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
+  const acceptedEmail = process.env.SIGRA_GENERATED_AUTH_ACCEPTED_INVITATION_EMAIL;
+  if (!baseURL || !endpointURL || !acceptedEmail) {
+    throw new Error("the accepted-invitation journey requires its run-owned delivered credential");
+  }
+
+  const trustedOrigin = new URL(endpointURL).origin;
+  const externalOrigins = watchExternalRequests(page, trustedOrigin);
+  await page.goto("/users/log_in");
+  const invitationURL = await invitationCredentialFromMailbox(page, acceptedEmail);
+  expect(new URL(invitationURL).origin).toBe(trustedOrigin);
+  const response = await page.goto(invitationURL);
+  expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
+  expect(await page.evaluate(() => document.referrer)).toBe("");
+  await waitForLiveViewReady(page);
+
+  const branch = page.locator("#invitation-accept-already");
+  await expect(branch).toBeVisible();
+  await expect(branch).toContainText("This invitation has already been accepted.");
+  await expect(page.locator("#accept-invitation-button, #invitation-signup-form")).toHaveCount(0);
+  const nextAction = branch.getByRole("link", { name: "Sign in", exact: true });
+  await expect(nextAction).toHaveAttribute("href", "/users/log_in");
+  await nextAction.focus();
+  await expect(nextAction).toBeFocused();
+  await assertAuthAxe(page, "already accepted invitation recovery");
+  await assertUniqueIds(page);
+  expect([...externalOrigins]).toEqual([]);
+});
+
+test("@invitation invalid link offers a new invitation without acceptance controls", async ({
+  page,
+}) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  const endpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
+  if (!baseURL || !endpointURL) {
+    throw new Error("the invalid-invitation journey requires its run-owned host");
+  }
+
+  const trustedOrigin = new URL(endpointURL).origin;
+  const externalOrigins = watchExternalRequests(page, trustedOrigin);
+  const invalidURL = new URL("/invitations/not-a-valid-token/accept", baseURL).href;
+  const response = await page.goto(invalidURL);
+  expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
+  await waitForLiveViewReady(page);
+  const branch = page.locator("#invitation-accept-invalid");
+  await expect(branch).toBeVisible();
+  await expect(branch).toContainText("Ask the person who invited you to send a new invitation.");
+  await expect(page.locator("#accept-invitation-button, #invitation-signup-form")).toHaveCount(0);
+  const nextAction = branch.getByRole("link", { name: "Sign in", exact: true });
+  await expect(nextAction).toHaveAttribute("href", "/users/log_in");
+  await nextAction.focus();
+  await expect(nextAction).toBeFocused();
+  await assertAuthAxe(page, "invalid invitation recovery");
+  await assertUniqueIds(page);
+  expect([...externalOrigins]).toEqual([]);
+});
+
+test("@invitation existing account switches from a mismatched session and accepts the original delivered link", async ({
+  browser,
+}, testInfo) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  const endpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
+  const existingEmail = process.env.SIGRA_GENERATED_AUTH_EXISTING_INVITATION_EMAIL;
+  const inviterEmail = process.env.SIGRA_GENERATED_AUTH_INVITER_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_INVITATION_PASSWORD;
+  if (!baseURL || !endpointURL || !existingEmail || !inviterEmail || !password) {
+    throw new Error("the existing-account invitation journey requires its run-owned identities");
+  }
+
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const trustedOrigin = new URL(endpointURL).origin;
+  const externalOrigins = watchExternalRequests(page, trustedOrigin);
+
+  try {
+    await page.goto("/users/log_in");
+    const invitationURL = await invitationCredentialFromMailbox(page, existingEmail);
+    expect(new URL(invitationURL).origin).toBe(trustedOrigin);
+    expect(new URL(invitationURL).port).toBe(new URL(baseURL).port);
+
+    await signInWithPassword(page, inviterEmail, password);
+    const mismatchResponse = await page.goto(invitationURL);
+    expect(mismatchResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    await expect(page).toHaveURL(invitationURL);
+    expect(await page.evaluate(() => document.referrer)).toBe("");
+    await waitForLiveViewReady(page);
+
+    const mismatch = page.locator("#invitation-accept-mismatch");
+    await expect(mismatch).toBeVisible();
+    await expect(mismatch).toContainText(`This invitation was sent to ${existingEmail}.`);
+    await expect(mismatch).toContainText(`You are signed in as ${inviterEmail}.`);
+    await expect(page.locator("#accept-invitation-button")).toHaveCount(0);
+    await expect(page.locator("#invitation-signup-form")).toHaveCount(0);
+    await assertAuthAxe(page, "mismatched invitation account");
+    await assertUniqueIds(page);
+
+    const signOut = mismatch.getByRole("link", {
+      name: "Sign out and switch account",
+      exact: true,
+    });
+    await signOut.focus();
+    await expect(signOut).toBeFocused();
+    const logoutRequest = page.waitForRequest(
+      (request) => new URL(request.url()).pathname === "/users/log_out",
+    );
+    await signOut.click();
+    const logoutSubmission = await logoutRequest;
+    expect(logoutSubmission.method()).toBe("POST");
+    expect(new URLSearchParams(logoutSubmission.postData() ?? "").get("_method")).toBe("delete");
+    await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+
+    // Reopening the same delivered URL anonymously must still show the
+    // original invitation; the mismatched session did not consume it.
+    const anonymousResponse = await page.goto(invitationURL);
+    expect(anonymousResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    await waitForLiveViewReady(page);
+    const anonymousBranch = await assertInvitationSignupBranch(page, existingEmail);
+    await assertAuthAxe(page, "existing invitee anonymous recovery");
+    await anonymousBranch.emailInput.focus();
+    await anonymousBranch.emailInput.press("ControlOrMeta+A");
+    await anonymousBranch.emailInput.press("ControlOrMeta+C");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(existingEmail);
+    await attachAuthScreenshot(testInfo, page, "existing-invitation-anonymous-recovery");
+
+    await signInWithPassword(page, existingEmail, password);
+    const acceptedResponse = await page.goto(invitationURL);
+    expect(acceptedResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+    expect(await page.evaluate(() => document.referrer)).toBe("");
+    await waitForLiveViewReady(page);
+    const acceptBranch = page.locator("#invitation-accept-accept");
+    await expect(acceptBranch).toBeVisible();
+    await expect(acceptBranch).toContainText(`invited ${existingEmail}`);
+    await expect(page.locator("#invitation-signup-form")).toHaveCount(0);
+    await expect(page.locator("#accept-invitation-button")).toBeVisible();
+    await assertAuthAxe(page, "existing invitee accept action");
+    await assertUniqueIds(page);
+
+    await page.getByRole("button", { name: /Accept & join Generated invitation/ }).click();
+    await expect(page).toHaveURL(/\/organizations\/invite-proof\/members\/?$/);
+    await expect(page.getByText(/Members \(/)).toBeVisible();
+    await expect(page.getByText(existingEmail, { exact: true })).toBeVisible();
+    expect([...externalOrigins]).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("@invitation expired link offers an accurate resend recovery", async ({
+  page,
+}) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  const endpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
+  const expiredEmail = process.env.SIGRA_GENERATED_AUTH_EXPIRED_INVITATION_EMAIL;
+  if (!baseURL || !endpointURL || !expiredEmail) {
+    throw new Error("the expired-invitation journey requires its run-owned state fixture");
+  }
+
+  const trustedOrigin = new URL(endpointURL).origin;
+  const externalOrigins = watchExternalRequests(page, trustedOrigin);
+  await page.goto("/users/log_in");
+
+  const expiredURL = await invitationCredentialFromMailbox(page, expiredEmail);
+  expect(new URL(expiredURL).origin).toBe(trustedOrigin);
+  const expiredResponse = await page.goto(expiredURL);
+  expect(expiredResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+  await waitForLiveViewReady(page);
+  const expiredBranch = page.locator("#invitation-accept-expired");
+  await expect(expiredBranch).toBeVisible();
+  await expect(expiredBranch.getByRole("heading", { name: "Invitation expired", exact: true })).toBeVisible();
+  await expect(expiredBranch).toContainText(
+    "This invitation has expired. Ask the person who invited you to send a new one.",
+  );
+  await expect(page.locator("#accept-invitation-button, #invitation-signup-form")).toHaveCount(0);
+  await expect(expiredBranch.locator("a, button")).toHaveCount(0);
+  await assertAuthAxe(page, "expired invitation recovery");
+  await assertUniqueIds(page);
+  expect([...externalOrigins]).toEqual([]);
+});
+
+test("@invitation revoked link offers accurate recovery without acceptance controls", async ({
+  page,
+}) => {
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  const endpointURL = process.env.SIGRA_GENERATED_ENDPOINT_URL;
+  const revokedEmail = process.env.SIGRA_GENERATED_AUTH_REVOKED_INVITATION_EMAIL;
+  if (!baseURL || !endpointURL || !revokedEmail) {
+    throw new Error("the revoked-invitation journey requires its run-owned state fixture");
+  }
+
+  const trustedOrigin = new URL(endpointURL).origin;
+  const externalOrigins = watchExternalRequests(page, trustedOrigin);
+  await page.goto("/users/log_in");
+  const revokedURL = await invitationCredentialFromMailbox(page, revokedEmail);
+  expect(new URL(revokedURL).origin).toBe(trustedOrigin);
+  const revokedResponse = await page.goto(revokedURL);
+  expect(revokedResponse?.headers()["referrer-policy"]).toBe("no-referrer");
+  await waitForLiveViewReady(page);
+  const revokedBranch = page.locator("#invitation-accept-revoked");
+  await expect(revokedBranch).toBeVisible();
+  await expect(
+    revokedBranch.getByRole("heading", { name: "Invitation no longer valid", exact: true }),
+  ).toBeVisible();
+  await expect(revokedBranch).toContainText(
+    "This invitation is no longer available. Ask the person who invited you whether you should receive a new invitation.",
+  );
+  await expect(revokedBranch).not.toContainText("has expired");
+  await expect(page.locator("#accept-invitation-button, #invitation-signup-form")).toHaveCount(0);
+  await expect(revokedBranch.locator("a, button")).toHaveCount(0);
+  await assertAuthAxe(page, "revoked invitation recovery");
+  await assertUniqueIds(page);
+  expect([...externalOrigins]).toEqual([]);
+});
+
+test("@no-organizations disabled host returns an uncached 404 without invitation UI or fixtures", async ({
+  page,
+}) => {
+  if (
+    process.env.SIGRA_GENERATED_AUTH_CORE_MODE !== "controller" ||
+    process.env.SIGRA_GENERATED_AUTH_PASSKEYS !== "off" ||
+    process.env.SIGRA_GENERATED_AUTH_ORGANIZATIONS !== "off" ||
+    process.env.SIGRA_GENERATED_AUTH_INVITATION !== "disabled"
+  ) {
+    throw new Error("the no-organizations proof requires its controller/passkeys-off feature-off host");
+  }
+
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  if (!baseURL) {
+    throw new Error("the no-organizations journey requires its run-owned host");
+  }
+
+  const externalOrigins = watchExternalRequests(page, new URL(baseURL).origin);
+  await page.goto("/users/log_in");
+  const absence = await page.evaluate(async () => {
+    const response = await fetch("/invitations/not-a-valid-token/accept", {
+      cache: "no-store",
+      credentials: "same-origin",
+      redirect: "manual",
+    });
+    return {
+      status: response.status,
+      responseType: response.type,
+      url: response.url,
+      body: await response.text(),
+    };
+  });
+
+  expect(absence.status).toBe(404);
+  expect(absence.responseType).toBe("basic");
+  expect(new URL(absence.url).pathname).toBe("/invitations/not-a-valid-token/accept");
+  expect(absence.body).not.toMatch(/invitation-accept-(signup|accept|mismatch|invalid|expired|revoked|already)/);
+  expect(absence.body).not.toContain("Create your account to accept.");
+  expect([...externalOrigins]).toEqual([]);
 });
 
 test("@reactivation returning account can keep its account from the scheduled notice", async ({
