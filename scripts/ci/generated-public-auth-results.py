@@ -25,6 +25,10 @@ SCENARIOS = {
         "@settings-password",
         "signed-in user proves current-password change and session boundaries",
     ),
+    "settings_sessions": (
+        "@settings-sessions",
+        "signed-in user revokes only the selected session",
+    ),
     "passwordless_step_up": (
         "@passwordless-step-up",
         "passwordless user proves the account and current session by email",
@@ -59,6 +63,7 @@ FINGERPRINT_PATHS = (
     "priv/templates/sigra.install/organizations/organizations.ex",
     "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
     "priv/templates/sigra.install/core/settings_live.ex",
+    "priv/templates/sigra.install/core/session_live.ex",
     "priv/templates/sigra.install/core/session_controller.ex",
     "priv/templates/sigra.install/core/sudo_controller.ex",
     "priv/templates/sigra.install/core/sudo_html.ex",
@@ -89,11 +94,13 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
         matches = [key for key, (tag, _) in SCENARIOS.items() if tag == f"@{journey}"]
         if journey == "reactivation" and core != "live":
             return []
-        if journey == "settings-email" and core != "live":
-            return []
-        if journey == "settings-password" and core != "live":
-            return []
-        if journey in {"passwordless-step-up", "first-password"} and core != "live":
+        if journey in {
+            "settings-email",
+            "settings-password",
+            "settings-sessions",
+            "passwordless-step-up",
+            "first-password",
+        } and core != "live":
             return []
         return matches
 
@@ -120,6 +127,7 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
                 "reactivation_active",
                 "settings_email",
                 "settings_password",
+                "settings_sessions",
             ]
         )
     return selected

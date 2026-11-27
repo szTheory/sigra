@@ -388,6 +388,44 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     refute browser_spec =~ "waitForTimeout"
   end
 
+  test "generated session revocation is owner-scoped and checks the initiating session" do
+    auth_template = read("priv/templates/sigra.install/core/auth.ex")
+    session_template = read("priv/templates/sigra.install/core/session_live.ex")
+    runner = read("scripts/ci/generated-public-auth-smoke.sh")
+    result_gate = read("scripts/ci/generated-public-auth-results.py")
+    browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+
+    assert auth_template =~ ~S|def revoke_session(hashed_token, opts \\ [])|
+    assert auth_template =~ "Sigra.Auth.revoke_session(sigra_config(), hashed_token, opts)"
+    assert session_template =~ "with_active_current_session(socket, fn ->"
+
+    assert session_template =~
+             "Auth.active_session?(user.id, socket.assigns.current_hashed_token)"
+
+    assert session_template =~ "Auth.active_session?(user.id, hashed_token)"
+
+    assert session_template =~
+             "Auth.revoke_session(hashed_token, session_audit_opts(user, socket))"
+
+    assert session_template =~ "user_id: user.id"
+    assert session_template =~ "Base.url_decode64(encoded_token, padding: false)"
+    assert session_template =~ "This session is no longer active."
+    assert runner =~ "settings-sessions"
+    assert runner =~ "@settings-sessions"
+    assert result_gate =~ "@settings-sessions"
+    assert result_gate =~ "priv/templates/sigra.install/core/session_live.ex"
+
+    assert browser_spec =~
+             "@settings-sessions signed-in user revokes only the selected session"
+
+    assert browser_spec =~ "unrelated account session remains active"
+
+    assert browser_spec =~
+             "the generated session journey requires its run-owned confirmed accounts"
+
+    refute browser_spec =~ "waitForTimeout"
+  end
+
   test "required Phase 246 evidence dispatch is limited to its exact source branch" do
     workflow = committed_read(".github/workflows/ci.yml")
     inputs = section(workflow, "  workflow_dispatch:\n", "  schedule:\n")

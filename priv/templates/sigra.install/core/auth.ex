@@ -853,8 +853,8 @@ defmodule <%= context_module %> do
   end
 
   @doc "Revoke a specific session by its hashed token."
-  def revoke_session(hashed_token) do
-    Sigra.Auth.revoke_session(sigra_config(), hashed_token)
+  def revoke_session(hashed_token, opts \\ []) do
+    Sigra.Auth.revoke_session(sigra_config(), hashed_token, opts)
   end
 
   @doc "Revoke all sessions for a user. Broadcasts PubSub disconnect."

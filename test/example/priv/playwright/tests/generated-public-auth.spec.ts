@@ -1623,6 +1623,89 @@ test("@settings-email signed-in user confirms a pending email change through hos
   }
 });
 
+test("@settings-sessions signed-in user revokes only the selected session", async ({
+  browser,
+  page,
+}) => {
+  const ownerEmail = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL;
+  const unrelatedEmail = process.env.SIGRA_GENERATED_AUTH_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_PASSWORD;
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  if (!ownerEmail || !unrelatedEmail || !password || !baseURL) {
+    throw new Error("the generated session journey requires its run-owned confirmed accounts");
+  }
+
+  const selectedContext = await browser.newContext({ baseURL });
+  const selectedPage = await selectedContext.newPage();
+  const unrelatedContext = await browser.newContext({ baseURL });
+  const unrelatedPage = await unrelatedContext.newPage();
+
+  try {
+    await signInWithPassword(page, ownerEmail, password);
+    await signInWithPassword(selectedPage, ownerEmail, password);
+    await signInWithPassword(unrelatedPage, unrelatedEmail, password);
+
+    await page.goto("/users/settings");
+    await waitForLiveViewReady(page, "after signing in to the initiating owner session");
+    const sessionsLink = page.getByRole("link", { name: "Active sessions", exact: true });
+    await sessionsLink.focus();
+    await expect(sessionsLink).toBeFocused();
+    await sessionsLink.press("Enter");
+    await expect(page).toHaveURL(/\/users\/sessions\/?$/);
+    await waitForLiveViewReady(page, "after keyboard navigation to owner sessions");
+    await expect(page.getByRole("heading", { name: "Active Sessions", exact: true })).toBeVisible();
+
+    const sessions = page.locator("div.sigra-auth-section.sigra-auth-split");
+    await expect(sessions).toHaveCount(2);
+    const initiatingSession = sessions.filter({
+      has: page.getByText("This device", { exact: true }),
+    });
+    const selectedSession = sessions.filter({
+      hasNot: page.getByText("This device", { exact: true }),
+    });
+    await expect(initiatingSession).toHaveCount(1);
+    await expect(selectedSession).toHaveCount(1);
+    const revokeSelectedSession = selectedSession.getByRole("button", {
+      name: "Revoke session",
+      exact: true,
+    });
+    await revokeSelectedSession.focus();
+    await expect(revokeSelectedSession).toBeFocused();
+    await revokeSelectedSession.press("Enter");
+
+    await expect(sessions).toHaveCount(1);
+    await expect(initiatingSession).toHaveCount(1);
+    await expect(page.getByRole("status")).toContainText("Session revoked.");
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "owner session after selected-session revocation");
+
+    await selectedPage.goto("/users/settings");
+    await expect(selectedPage).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(selectedPage.locator("#login_form")).toBeVisible();
+
+    await page.goto("/users/settings");
+    await waitForLiveViewReady(page, "initiating owner session remains active");
+    await expect(page.getByRole("heading", { name: "Account Settings", exact: true })).toBeVisible();
+    await unrelatedPage.goto("/users/settings");
+    await waitForLiveViewReady(unrelatedPage, "unrelated account session remains active");
+    await expect(unrelatedPage.getByRole("heading", { name: "Account Settings", exact: true })).toBeVisible();
+    await unrelatedPage.goto("/users/sessions");
+    await waitForLiveViewReady(unrelatedPage, "unrelated account session listing");
+    const unrelatedSessions = unrelatedPage.locator("div.sigra-auth-section.sigra-auth-split");
+    await expect(unrelatedSessions).toHaveCount(1);
+    await expect(
+      unrelatedSessions.filter({
+        has: unrelatedPage.getByText("This device", { exact: true }),
+      }),
+    ).toHaveCount(1);
+    await assertUniqueIds(unrelatedPage);
+    await assertAuthAxe(unrelatedPage, "unrelated account session remains active");
+  } finally {
+    await selectedContext.close();
+    await unrelatedContext.close();
+  }
+});
+
 test("@settings-password signed-in user proves current-password change and session boundaries", async ({
   browser,
   page,

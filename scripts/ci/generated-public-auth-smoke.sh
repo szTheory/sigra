@@ -27,8 +27,8 @@ ORGANIZATIONS="on"
 usage() {
   cat >&2 <<'USAGE'
 usage:
-  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|passwordless-step-up|first-password] tests/generated-public-auth.spec.ts
-  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--organizations on|off] [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|passwordless-step-up|first-password|no-organizations] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|passwordless-step-up|first-password] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--organizations on|off] [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|passwordless-step-up|first-password|no-organizations] tests/generated-public-auth.spec.ts
 USAGE
 }
 
@@ -76,7 +76,7 @@ if [[ "${SPEC}" != "tests/generated-public-auth.spec.ts" ]]; then
   usage
   exit 2
 fi
-if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|passwordless-step-up|first-password|no-organizations)$ ]]; then
+if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|passwordless-step-up|first-password|no-organizations)$ ]]; then
   echo "FAIL: unsupported journey: ${JOURNEY}" >&2
   usage
   exit 2
@@ -108,7 +108,7 @@ if [[ -n "${JOURNEY}" && "${JOURNEY}" == "reactivation" && "${CORE}" == "control
   echo "FAIL: reactivation is emitted only for LiveView installs" >&2
   exit 2
 fi
-if [[ "${JOURNEY}" =~ ^(settings-email|settings-password|passwordless-step-up|first-password)$ && "${CORE}" != "live" ]]; then
+if [[ "${JOURNEY}" =~ ^(settings-email|settings-password|settings-sessions|passwordless-step-up|first-password)$ && "${CORE}" != "live" ]]; then
   echo "FAIL: signed-in settings journeys are emitted only for LiveView installs" >&2
   exit 2
 fi
@@ -238,7 +238,7 @@ run_mode() (
     export SIGRA_GENERATED_AUTH_REACTIVATION="disabled"
   fi
 
-  if [[ -z "${journey}" || "${journey}" == "confirmation" || "${journey}" == "reset" || "${journey}" == "password-change" || "${journey}" == "settings-email" || "${journey}" == "settings-password" || "${journey}" == "passwordless-step-up" || "${journey}" == "first-password" ]]; then
+  if [[ -z "${journey}" || "${journey}" == "confirmation" || "${journey}" == "reset" || "${journey}" == "password-change" || "${journey}" == "settings-email" || "${journey}" == "settings-password" || "${journey}" == "settings-sessions" || "${journey}" == "passwordless-step-up" || "${journey}" == "first-password" ]]; then
     recovery_enabled=true
   fi
   if [[ "${organizations}" == "on" && ( -z "${journey}" || "${journey}" == "invitation" ) ]]; then
@@ -258,7 +258,7 @@ run_mode() (
   if [[ -n "${journey}" ]]; then
     grep_args+=(--grep "@${journey}")
   elif [[ "${core}" == "live" ]]; then
-    grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@reactivation|@invitation|@settings-email|@settings-password|@passwordless-step-up|@first-password')
+    grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@reactivation|@invitation|@settings-email|@settings-password|@settings-sessions|@@passwordless-step-up|@first-password')
   else
     grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@invitation')
   fi
