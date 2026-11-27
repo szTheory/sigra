@@ -282,11 +282,28 @@ defmodule Example.Accounts do
     user = Repo.get(User, user_id)
     ttl = recovery_token_ttl(context)
 
-    not is_nil(token) and not is_nil(user) and user.email == to and is_nil(user.deleted_at) and
+    not is_nil(token) and not is_nil(user) and user.email == to and
+      recovery_account_eligible?(user, context) and
       DateTime.diff(DateTime.utc_now(), token.inserted_at, :second) <= ttl
   end
 
   defp recovery_delivery_current?(_), do: false
+
+  defp recovery_account_eligible?(user, "magic_link") do
+    case {Map.get(user, :deleted_at), Map.get(user, :scheduled_deletion_at)} do
+      {nil, _scheduled_at} ->
+        true
+
+      {deleted_at, %DateTime{} = scheduled_at} when not is_nil(deleted_at) ->
+        DateTime.compare(scheduled_at, DateTime.utc_now()) == :gt
+
+      _ ->
+        false
+    end
+  end
+
+  defp recovery_account_eligible?(user, _context),
+    do: is_nil(Map.get(user, :deleted_at))
 
   defp recovery_token_ttl("magic_link"),
     do: Keyword.get(sigra_config().magic_link, :ttl, 600)
@@ -306,10 +323,7 @@ defmodule Example.Accounts do
       auth_opts = [enterprise_auth_policy: Example.Organizations]
 
       authorize_fun = fn user, _token_record ->
-        case Sigra.EnterpriseAuthPolicy.password_login_allowed?(auth_opts, user) do
-          :allow -> :ok
-          _ -> {:error, :invalid}
-        end
+        authorize_magic_link(user, auth_opts)
       end
 
       SigraAuth.verify_magic_link(Repo, token,
@@ -320,6 +334,17 @@ defmodule Example.Accounts do
         authorize_fun: authorize_fun,
         enterprise_auth_policy: Example.Organizations
       )
+    else
+      {:error, :invalid}
+    end
+  end
+
+  defp authorize_magic_link(user, auth_opts) do
+    if recovery_account_eligible?(user, "magic_link") do
+      case Sigra.EnterpriseAuthPolicy.password_login_allowed?(auth_opts, user) do
+        :allow -> :ok
+        _ -> {:error, :invalid}
+      end
     else
       {:error, :invalid}
     end

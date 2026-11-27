@@ -1836,7 +1836,9 @@ test("@settings-deletion passwordless user confirms deletion and keeps the recov
     await expect(page.getByRole("status")).toContainText("Your account is scheduled for deletion");
     await page.goto("/users/settings");
     await expect(page).toHaveURL(/\/users\/log_in\/?$/);
-    await expect(page.locator("#login_form")).toBeVisible();
+    const signInRecoveryForm = page.locator("#magic_link_form");
+    await expect(signInRecoveryForm).toBeVisible();
+    await expect(signInRecoveryForm.getByLabel("Email for sign-in link", { exact: true })).toBeVisible();
 
     await signInWithMagicLink(page, email);
     await expect(page).toHaveURL(/\/users\/reactivation\/?$/);

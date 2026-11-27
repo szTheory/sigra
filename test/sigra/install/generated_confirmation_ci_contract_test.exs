@@ -432,6 +432,10 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     runner = read("scripts/ci/generated-public-auth-smoke.sh")
     result_gate = read("scripts/ci/generated-public-auth-results.py")
     browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+    example_accounts = read("test/example/lib/example/accounts.ex")
+
+    golden_accounts =
+      read("test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp/accounts.ex")
 
     schedule =
       auth_template
@@ -460,6 +464,13 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert browser_spec =~ "stale owner session requires its own proof"
     assert browser_spec =~ "canceled account deletion confirmation"
     assert browser_spec =~ "account restored through the grace-period recovery path"
+
+    for source <- [auth_template, example_accounts, golden_accounts] do
+      assert source =~ "recovery_account_eligible?(user, context)"
+      assert source =~ "DateTime.compare(scheduled_at, DateTime.utc_now()) == :gt"
+      assert source =~ "recovery_account_eligible?(user, \"magic_link\")"
+    end
+
     refute browser_spec =~ "waitForTimeout"
   end
 
