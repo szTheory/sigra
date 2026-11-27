@@ -96,6 +96,8 @@ Passwordless users have no password. To let them add one (so they can log in wit
 
 The generated passwordless-account flow sends a one-time email link bound to both the account and the signed-in session. The link expires after ten minutes, must be opened in that same browser, and requires an explicit confirmation submit; merely opening it does not redeem the proof. It returns the user to settings. Configured MFA remains required by the authenticated routes. Existing password accounts keep the password-based sudo form.
 
+The first-password form appears only while proof is fresh. Submission checks the current owner session, passwordless eligibility, and proof freshness again while the account row is locked. A stale or revoked session must repeat email proof, and an account that already has a password retains its credentials.
+
 ## Sudo mode
 
 Sudo mode elevates a normal session for a short window (default 15 minutes) after the user re-confirms their password. Guard any destructive action with it:

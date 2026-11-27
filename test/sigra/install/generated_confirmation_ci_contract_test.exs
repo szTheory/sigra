@@ -360,6 +360,34 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     refute browser_spec =~ "waitForTimeout"
   end
 
+  test "first-password mutations recheck eligibility and fresh session proof" do
+    auth_template = read("priv/templates/sigra.install/core/auth.ex")
+    settings_template = read("priv/templates/sigra.install/core/settings_live.ex")
+    runner = read("scripts/ci/generated-public-auth-smoke.sh")
+    result_gate = read("scripts/ci/generated-public-auth-results.py")
+    browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+
+    assert auth_template =~ "not sudo_session_fresh?(user.id, hashed_token)"
+    assert auth_template =~ "Repo.rollback(:ineligible)"
+    assert auth_template =~ "lock: \"FOR UPDATE\""
+    assert auth_template =~ "changeset_fn: &<%= schema_alias %>.password_changeset/2"
+    refute auth_template =~ "changeset_fn: &<%= schema_alias %>.password_changeset/3"
+    assert settings_template =~ "session_hash: socket.assigns.current_session_hash"
+    assert settings_template =~ "with_active_current_session(socket, fn ->"
+    assert settings_template =~ "Auth.set_password(user, attrs,"
+    assert settings_template =~ "Auth.get_user!(user.id)"
+    assert settings_template =~ "password_setup_authorized?: false"
+    assert runner =~ "first-password"
+    assert result_gate =~ "first_password"
+
+    assert browser_spec =~
+             "@first-password eligible passwordless user sets a first password after fresh proof"
+
+    assert browser_spec =~ "Password set successfully."
+    assert browser_spec =~ "Your session has ended."
+    refute browser_spec =~ "waitForTimeout"
+  end
+
   test "required Phase 246 evidence dispatch is limited to its exact source branch" do
     workflow = committed_read(".github/workflows/ci.yml")
     inputs = section(workflow, "  workflow_dispatch:\n", "  schedule:\n")

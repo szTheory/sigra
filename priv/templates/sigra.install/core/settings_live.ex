@@ -316,21 +316,50 @@ defmodule <%= web_module %>.SettingsLive do
     user = socket.assigns.current_scope.user
     attrs = Map.take(params, ["password", "password_confirmation"])
 
-    case Auth.set_password(user, attrs) do
-      {:ok, _user} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, dgettext("sigra", "Password set successfully. You can now sign in with email and password."))
-         |> assign(
-           has_password?: true,
-           password_form: to_form(%{}, as: "password")
-         )}
+    with_active_current_session(socket, fn ->
+      case Auth.set_password(user, attrs,
+             scope: socket.assigns.current_scope,
+             session_hash: socket.assigns.current_session_hash
+           ) do
+        {:ok, updated_user} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Password set successfully. You can now sign in with email and password."))
+           |> assign(
+             current_scope: %{socket.assigns.current_scope | user: updated_user},
+             has_password?: true,
+             password_setup_authorized?: false,
+             password_form: to_form(%{}, as: "password")
+           )}
 
-      {:error, changeset} ->
-        {:noreply,
-         socket
-         |> assign(password_form: to_form(changeset, as: "password"))}
-    end
+        {:error, :reauthentication_required} ->
+          {:noreply,
+           socket
+           |> put_flash(:error, dgettext("sigra", "Verify your email again before setting a password."))
+           |> assign(password_setup_authorized?: false)}
+
+        {:error, :ineligible} ->
+          updated_user = Auth.get_user!(user.id)
+
+          {:noreply,
+           socket
+           |> put_flash(:error, dgettext("sigra", "A password is already set for this account."))
+           |> assign(
+             current_scope: %{socket.assigns.current_scope | user: updated_user},
+             has_password?: true,
+             password_setup_authorized?: false
+           )}
+
+        {:error, :impersonation_forbidden} ->
+          {:noreply,
+           put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+
+        {:error, changeset} ->
+          {:noreply,
+           socket
+           |> assign(password_form: to_form(changeset, as: "password"))}
+      end
+    end)
   end
 
   def handle_event("confirm_delete", _params, socket) do

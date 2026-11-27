@@ -1531,10 +1531,44 @@ defmodule <%= context_module %> do
 
   Requires sudo mode. Returns `{:ok, user}` or `{:error, changeset}`.
   """
-  def set_password(user, attrs) do
-    Sigra.Auth.set_password(sigra_config(), user, attrs,
-      changeset_fn: &<%= schema_alias %>.password_changeset/3
-    )
+  def set_password(user, attrs, opts \\ []) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.password_set"),
+         true <- current_owner_scope?(user, opts),
+         hashed_token when is_binary(hashed_token) <- Keyword.get(opts, :session_hash) do
+      Repo.transaction(fn ->
+        current_user =
+          Repo.one(
+            from(account in <%= schema_alias %>,
+              where: account.id == ^user.id,
+              lock: "FOR UPDATE"
+            )
+          )
+
+        cond do
+          is_nil(current_user) or not is_nil(current_user.hashed_password) ->
+            Repo.rollback(:ineligible)
+
+          not sudo_session_fresh?(user.id, hashed_token) ->
+            Repo.rollback(:reauthentication_required)
+
+          true ->
+            case Sigra.Auth.set_password(sigra_config(), current_user, attrs,
+                   changeset_fn: &<%= schema_alias %>.password_changeset/2,
+                   scope: extract_scope(opts)
+                 ) do
+              {:ok, updated_user} -> updated_user
+              {:error, reason} -> Repo.rollback(reason)
+            end
+        end
+      end)
+      |> case do
+        {:ok, updated_user} -> {:ok, updated_user}
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      {:error, :impersonation_forbidden} -> {:error, :impersonation_forbidden}
+      _ -> {:error, :reauthentication_required}
+    end
   end
 
   @doc """

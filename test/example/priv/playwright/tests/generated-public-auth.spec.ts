@@ -663,44 +663,53 @@ async function magicLinkCredentialFromMailbox(
   return credential;
 }
 
-async function sudoEmailLinkCredentialFromMailbox(page: Page, recipient: string) {
+async function sudoEmailLinksInMailbox(page: Page, recipient: string) {
+  return page.evaluate(async (address) => {
+    const response = await fetch("/dev/mailbox/json");
+    if (!response.ok) return [];
+
+    const mailbox = (await response.json()) as {
+      data: Array<{
+        to: string[];
+        subject?: string | null;
+        html_body?: string | null;
+      }>;
+    };
+    return mailbox.data
+      .filter(
+        (entry) =>
+          entry.to.includes(address) && entry.subject === "Confirm your account session",
+      )
+      .flatMap((entry) => {
+        const parsed = new DOMParser().parseFromString(entry.html_body ?? "", "text/html");
+        const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
+          try {
+            return new URL(
+              (node as HTMLAnchorElement).href,
+              window.location.origin,
+            ).pathname.startsWith("/users/sudo/confirm/");
+          } catch {
+            return false;
+          }
+        }) as HTMLAnchorElement | undefined;
+
+        return anchor ? [new URL(anchor.href, window.location.origin).href] : [];
+      });
+  }, recipient);
+}
+
+async function sudoEmailLinkCredentialFromMailbox(
+  page: Page,
+  recipient: string,
+  exclude: string[] = [],
+) {
   let credential: string | null = null;
 
   await expect
     .poll(
       async () => {
-        credential = await page.evaluate(async (address) => {
-          const response = await fetch("/dev/mailbox/json");
-          if (!response.ok) return null;
-
-          const mailbox = (await response.json()) as {
-            data: Array<{
-              to: string[];
-              subject?: string | null;
-              html_body?: string | null;
-            }>;
-          };
-          const message = mailbox.data
-            .filter(
-              (entry) =>
-                entry.to.includes(address) && entry.subject === "Confirm your account session",
-            )
-            .at(-1);
-          if (!message?.html_body) return null;
-
-          const parsed = new DOMParser().parseFromString(message.html_body, "text/html");
-          const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
-            try {
-              return new URL((node as HTMLAnchorElement).href, window.location.origin).pathname.startsWith(
-                "/users/sudo/confirm/",
-              );
-            } catch {
-              return false;
-            }
-          }) as HTMLAnchorElement | undefined;
-
-          return anchor ? new URL(anchor.href, window.location.origin).href : null;
-        }, recipient);
+        const credentials = await sudoEmailLinksInMailbox(page, recipient);
+        credential = credentials.find((url) => !exclude.includes(url)) ?? null;
 
         return credential !== null;
       },
@@ -1803,6 +1812,7 @@ test("@passwordless-step-up passwordless user proves the account and current ses
     await expect(page).toHaveURL(/\/users\/sudo\?/);
     await expect(page.getByRole("heading", { name: "Verify your email", exact: true })).toBeVisible();
     const sendLink = page.getByRole("button", { name: "Send verification link", exact: true });
+    const previousVerificationURLs = await sudoEmailLinksInMailbox(page, email);
     await assertUniqueIds(page);
     await assertAuthAxe(page, "passwordless email step-up request");
     await sendLink.focus();
@@ -1812,7 +1822,11 @@ test("@passwordless-step-up passwordless user proves the account and current ses
     await assertUniqueIds(page);
     await assertAuthAxe(page, "passwordless email step-up sent");
 
-    const verificationURL = await sudoEmailLinkCredentialFromMailbox(page, email);
+    const verificationURL = await sudoEmailLinkCredentialFromMailbox(
+      page,
+      email,
+      previousVerificationURLs,
+    );
     const invalidURL = new URL(verificationURL);
     invalidURL.pathname = `${invalidURL.pathname}invalid`;
     await page.goto(invalidURL.toString());
@@ -1862,6 +1876,179 @@ test("@passwordless-step-up passwordless user proves the account and current ses
     await expect(secondPage).not.toHaveURL(/\/users\/log_in(?:\?.*)?$/);
     await assertUniqueIds(page);
     await assertAuthAxe(page, "passwordless settings after email proof");
+  } finally {
+    await secondContext.close();
+  }
+});
+
+test("@first-password eligible passwordless user sets a first password after fresh proof", async ({
+  browser,
+  page,
+}) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL;
+  if (!email) throw new Error("the generated first-password journey requires its run-owned passwordless fixture");
+
+  await signInWithMagicLink(page, email);
+  const passwordSection = page.locator("section#password");
+  await expect(
+    passwordSection.getByRole("link", {
+      name: "Verify email to set a password",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(passwordSection.locator("form")).toHaveCount(0);
+
+  const secondContext = await browser.newContext();
+  const secondPage = await secondContext.newPage();
+  const newPassword = "FirstPasswordFromEmail123!";
+  try {
+    await signInWithMagicLink(secondPage, email);
+
+    const verifyEmail = passwordSection.getByRole("link", {
+      name: "Verify email to set a password",
+      exact: true,
+    });
+    await verifyEmail.focus();
+    await verifyEmail.press("Enter");
+    await expect(page).toHaveURL(/\/users\/sudo\?/);
+    const sendLink = page.getByRole("button", { name: "Send verification link", exact: true });
+    const previousVerificationURLs = await sudoEmailLinksInMailbox(page, email);
+    await sendLink.focus();
+    await sendLink.press("Enter");
+    await expect(page.getByRole("status")).toContainText("We sent a verification link to your email.");
+    const verificationURL = await sudoEmailLinkCredentialFromMailbox(
+      page,
+      email,
+      previousVerificationURLs,
+    );
+
+    await page.goto(verificationURL);
+    const confirmLink = page.getByRole("button", { name: "Confirm email and continue", exact: true });
+    await confirmLink.focus();
+    await confirmLink.press("Enter");
+    await expect(page).toHaveURL(/\/users\/settings\/?$/);
+    await waitForLiveViewReady(page, "after first-password email proof");
+    await expect(passwordSection.locator("form")).toBeVisible();
+
+    // The page was opened before proof. Revoking its session must prevent the
+    // later password mutation even though its form and LiveView are still open.
+    await secondPage.goto("/users/sessions");
+    await waitForLiveViewReady(secondPage, "to revoke the previously verified session");
+    const sessions = secondPage
+      .locator("div.sigra-auth-section.sigra-auth-split")
+      .filter({
+        has: secondPage.getByRole("button", { name: "Revoke session", exact: true }),
+      });
+    const initialSessionCount = await sessions.count();
+    expect(initialSessionCount).toBeGreaterThan(1);
+    const ownerSession = sessions.filter({
+      hasNot: secondPage.getByText("This device", { exact: true }),
+    });
+    await expect(ownerSession).toHaveCount(initialSessionCount - 1);
+    const revokeOwnerSession = ownerSession
+      .first()
+      .getByRole("button", { name: "Revoke session", exact: true });
+    await revokeOwnerSession.focus();
+    await revokeOwnerSession.press("Enter");
+    await expect(sessions).toHaveCount(initialSessionCount - 1);
+    await expect(secondPage.getByRole("status")).toContainText("Session revoked.");
+
+    const newPasswordInput = passwordSection.getByLabel("New password", { exact: true });
+    const confirmationInput = passwordSection.getByLabel("Confirm new password", { exact: true });
+    const setPassword = passwordSection.getByRole("button", { name: "Set a password", exact: true });
+    await newPasswordInput.fill(newPassword);
+    await confirmationInput.fill(newPassword);
+    await setPassword.press("Enter");
+    await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(page.getByRole("alert")).toContainText("Your session has ended.");
+    expect(await passwordSection.count()).toBe(0);
+
+    // The surviving account session still sees an eligible passwordless user;
+    // it must repeat email proof before making the first-password change.
+    await secondPage.goto("/users/settings");
+    await waitForLiveViewReady(secondPage, "after the first session was revoked");
+    const survivingPasswordSection = secondPage.locator("section#password");
+    await expect(
+      survivingPasswordSection.getByRole("link", {
+        name: "Verify email to set a password",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(survivingPasswordSection.locator("form")).toHaveCount(0);
+
+    const secondVerifyEmail = survivingPasswordSection.getByRole("link", {
+      name: "Verify email to set a password",
+      exact: true,
+    });
+    await secondVerifyEmail.focus();
+    await secondVerifyEmail.press("Enter");
+    const secondSendLink = secondPage.getByRole("button", {
+      name: "Send verification link",
+      exact: true,
+    });
+    const previousSecondVerificationURLs = await sudoEmailLinksInMailbox(secondPage, email);
+    await secondSendLink.focus();
+    await secondSendLink.press("Enter");
+    await expect(secondPage.getByRole("status")).toContainText("We sent a verification link to your email.");
+    const secondVerificationURL = await sudoEmailLinkCredentialFromMailbox(
+      secondPage,
+      email,
+      previousSecondVerificationURLs,
+    );
+    await secondPage.goto(secondVerificationURL);
+    const secondConfirmLink = secondPage.getByRole("button", {
+      name: "Confirm email and continue",
+      exact: true,
+    });
+    await secondConfirmLink.focus();
+    await secondConfirmLink.press("Enter");
+    await expect(secondPage).toHaveURL(/\/users\/settings\/?$/);
+    await waitForLiveViewReady(secondPage, "after re-verifying the active account session");
+
+    const verifiedPasswordSection = secondPage.locator("section#password");
+    const passwordForm = verifiedPasswordSection.locator("form");
+    const firstPasswordInput = passwordForm.getByLabel("New password", { exact: true });
+    const confirmPasswordInput = passwordForm.getByLabel("Confirm new password", { exact: true });
+    const submitPassword = passwordForm.getByRole("button", { name: "Set a password", exact: true });
+    await assertNativeLabels(secondPage, ["New password", "Confirm new password"], "section#password form");
+    await submitPassword.focus();
+    await submitPassword.press("Enter");
+    await expect(firstPasswordInput).toBeFocused();
+    expect(await firstPasswordInput.evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
+    await assertInputReferences(secondPage, "section#password form");
+    await assertUniqueIds(secondPage);
+    await assertAuthAxe(secondPage, "untouched first-password form");
+
+    await firstPasswordInput.fill(newPassword);
+    await confirmPasswordInput.fill("DifferentFirstPassword123!");
+    await submitPassword.press("Enter");
+    await expect(passwordForm).toContainText("does not match password");
+    await assertInputReferences(secondPage, "section#password form");
+    await assertUniqueIds(secondPage);
+    await assertAuthAxe(secondPage, "correctable first-password confirmation");
+
+    await confirmPasswordInput.fill(newPassword);
+    await submitPassword.press("Enter");
+    await expect(secondPage.getByRole("status")).toContainText("Password set successfully.");
+    await expect(verifiedPasswordSection.getByLabel("Current password", { exact: true })).toBeVisible();
+    await expect(verifiedPasswordSection.getByRole("link", { name: "Verify email to set a password" })).toHaveCount(0);
+    await assertUniqueIds(secondPage);
+    await assertAuthAxe(secondPage, "first password saved");
+
+    const passwordContext = await browser.newContext();
+    const passwordPage = await passwordContext.newPage();
+    try {
+      await signInWithPassword(passwordPage, email, newPassword);
+      await passwordPage.goto("/users/settings");
+      await waitForLiveViewReady(passwordPage, "after signing in with the new first password");
+      const persistedPasswordSection = passwordPage.locator("section#password");
+      await expect(persistedPasswordSection.getByLabel("Current password", { exact: true })).toBeVisible();
+      await expect(persistedPasswordSection.getByRole("link", { name: "Verify email to set a password" })).toHaveCount(0);
+      await assertUniqueIds(passwordPage);
+      await assertAuthAxe(passwordPage, "ordinary sign-in after setting first password");
+    } finally {
+      await passwordContext.close();
+    }
   } finally {
     await secondContext.close();
   }
