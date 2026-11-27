@@ -20,11 +20,11 @@
 ### Token and Authenticated Flows
 
 - [x] **AUTHUI-07**: A visitor can complete generated confirmation, password-reset completion, and invitation acceptance using host-issued tokens; invalid, expired, or mismatched tokens produce an accurate message and a usable recovery path.
-- [ ] **AUTHUI-08**: An authenticated user can exercise generated account settings, MFA, backup-code, passkey, session, and destructive-account controls with required reauthentication and authorization enforced and the resulting state made clear.
+- [x] **AUTHUI-08**: An authenticated user can exercise generated account settings, MFA, backup-code, passkey, session, and destructive-account controls with required reauthentication and authorization enforced and the resulting state made clear.
 
 ### Browser Evidence Quality
 
-- [ ] **PROOF-04**: Browser checks cover keyboard and accessible form relationships, reject duplicate DOM IDs, and run targeted axe scans after meaningful interaction on each generated auth surface added by this milestone.
+- [x] **PROOF-04**: Browser checks cover keyboard and accessible form relationships, reject duplicate DOM IDs, and run targeted axe scans after meaningful interaction on each generated auth surface added by this milestone.
 - [ ] **PROOF-05**: Generated-host auth browser specs run in the owned pull-request/push CI lane with deterministic token/mailbox setup, role-based selectors or stable hooks, LiveView readiness, and no fixed sleeps.
 
 ## Future Requirements
@@ -56,8 +56,8 @@ Each v1 requirement has one delivery phase. [Roadmap](ROADMAP.md#phase-details)
 | AUTHUI-05 | Phase 272 | Complete |
 | AUTHUI-06 | Phase 273 | Complete |
 | AUTHUI-07 | Phase 274 | Complete |
-| AUTHUI-08 | Phase 275 | Pending |
-| PROOF-04 | Phase 275 | Pending |
+| AUTHUI-08 | Phase 275 | Complete |
+| PROOF-04 | Phase 275 | Complete |
 | PROOF-05 | Phase 275 | Pending |
 
 **Coverage:**

@@ -4,19 +4,19 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 275
 current_phase_name: Signed-In Security and Browser Evidence
-current_plan: Not started
+current_plan: 3
 status: executing
-stopped_at: Phase 275 plans verified and ready to execute
-last_updated: "2026-11-27T00:54:42.011Z"
+stopped_at: Completed 275-02-PLAN.md
+last_updated: "2026-11-27T05:31:13.012Z"
 last_activity: 2026-11-26
-last_activity_desc: Phase 275 planning complete
-state_head: a4457fede3de834653050c80f5279d9951a17d89
+last_activity_desc: Phase 275 execution started
+state_head: d827469efadc844df0a2b753192c1737058cd90e
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 17
-  completed_plans: 12
-  percent: 71
+  completed_plans: 14
+  percent: 75
 ---
 
 # Project State
@@ -26,18 +26,18 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 274 — Confirmation, Reset Completion, and Invitations
+**Current focus:** Phase 275 — Signed-In Security and Browser Evidence
 
 ## Current Position
 
-Phase: 275 (Signed-In Security and Browser Evidence) — READY TO EXECUTE
-Current Plan: Not started
+Phase: 275 (Signed-In Security and Browser Evidence) — EXECUTING
+Current Plan: 3
 Total Plans in Phase: 5
-Plan: 0 of 5
+Plan: 3 of 5
 Status: Ready to execute
-Last activity: 2026-11-26 — Phase 275 planning complete
+Last activity: 2026-11-26 — Phase 275 execution started
 
-Progress: [███████░░░] 71%
+Progress: [████████░░] 75%
 
 ## v1.53 Planning Context
 
@@ -123,9 +123,9 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-27T00:44:21.914Z
-Stopped at: Phase 275 plans verified and ready to execute
-Resume file: .planning/phases/275-signed-in-security-and-browser-evidence/275-01-PLAN.md
+Last session: 2026-11-27T05:31:12.643Z
+Stopped at: Completed 275-02-PLAN.md
+Resume file: None
 
 ## Accumulated Context
 
@@ -214,6 +214,8 @@ Resume file: .planning/phases/275-signed-in-security-and-browser-evidence/275-01
 | Phase 274 P03 | 56min | 3 tasks | 9 files |
 | Phase 274 P04 | 3h 47m | 3 tasks | 14 files |
 | Phase 274 P05 | 11m | 2 tasks | 11 files |
+| Phase 275 P01 | 170min | 2 tasks | 8 files |
+| Phase 275 P02 | 56min | 2 tasks | 12 files |
 
 ## Decisions
 
@@ -370,6 +372,12 @@ Resume file: .planning/phases/275-signed-in-security-and-browser-evidence/275-01
 - [Phase 274]: Keep local generated-host results and hosted CI statuses as separate evidence classes; this plan did not require launching hosted CI.
 - [Phase 274]: Add renderer-only fixture files only when source provenance and exact-byte parity support the complete installer golden check.
 - [Phase 274]: Keep the two spec-less product prohibition flags unresolved; deterministic form and rendered-state assertions do not resolve their unconfigured review disposition.
+- [Phase 275]: Recheck signed-in session against Sigra store before each sensitive settings event.
+- [Phase 275]: Bind email-change confirmation to the current signed-in user and reject impersonation.
+- [Phase 275]: Use the existing two-argument password changeset callback and atom-keyed input map.
+- [Phase 275]: Use short-lived, single-use email step-up bound to the current account and browser session, followed by deliberate POST confirmation.
+- [Phase 275]: Keep existing password sudo and MFA requirements intact; recheck first-password eligibility and proof at the write boundary.
+- [Phase 275]: Retain sanitized browser receipts and keep local generated-host proof distinct from hosted CI evidence.
 
 ## Operator Review
 
