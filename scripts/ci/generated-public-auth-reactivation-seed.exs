@@ -47,6 +47,24 @@ defmodule SigraPublicAuth.GeneratedReactivationSeed do
 
     confirmed
   end
+
+  def schedule_deletion_with_password_proof(user, password) do
+    accounts = SigraPublicAuth.Accounts
+    raw_token = accounts.generate_user_session_token(user)
+    {session_user, session} = accounts.get_user_and_session_by_token(raw_token)
+
+    unless session_user.id == user.id and
+             Sigra.Crypto.verify_password(password, session_user.hashed_password) do
+      raise "generated reactivation fixture password proof failed"
+    end
+
+    :ok = accounts.confirm_sudo(session.hashed_token)
+
+    accounts.schedule_deletion(user,
+      scope: SigraPublicAuth.Accounts.Scope.for_user(user),
+      session_hash: session.hashed_token
+    )
+  end
 end
 
 keep_user = SigraPublicAuth.GeneratedReactivationSeed.confirmed_account(keep_email, password)
@@ -56,8 +74,17 @@ signout_user =
 
 active_user = SigraPublicAuth.GeneratedReactivationSeed.confirmed_account(active_email, password)
 
-{:ok, keep_scheduled, keep_date} = Accounts.schedule_deletion(keep_user)
-{:ok, signout_scheduled, signout_date} = Accounts.schedule_deletion(signout_user)
+{:ok, keep_scheduled, keep_date} =
+  SigraPublicAuth.GeneratedReactivationSeed.schedule_deletion_with_password_proof(
+    keep_user,
+    password
+  )
+
+{:ok, signout_scheduled, signout_date} =
+  SigraPublicAuth.GeneratedReactivationSeed.schedule_deletion_with_password_proof(
+    signout_user,
+    password
+  )
 
 unless Accounts.deletion_scheduled?(keep_scheduled) and
          Accounts.deletion_scheduled?(signout_scheduled) and
