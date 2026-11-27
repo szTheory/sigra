@@ -315,13 +315,97 @@ async function assertAuthAxe(page: Page, state: string) {
   throw new Error(`generated public auth ${state} axe violations=${violations.length}`);
 }
 
+type AuthStatusContrast = {
+  target: "role=status";
+  foreground: string;
+  background: string;
+  ratio: number;
+};
+
+async function restoredStatusContrast(page: Page): Promise<AuthStatusContrast> {
+  return page.getByRole("status").evaluate((element) => {
+    type Color = { r: number; g: number; b: number; a: number };
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("restored status color could not be measured");
+
+    const parseColor = (value: string): Color => {
+      if (!CSS.supports("color", value)) {
+        throw new Error("restored status color could not be measured");
+      }
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, alpha] = context.getImageData(0, 0, 1, 1).data;
+      return { r, g, b, a: alpha / 255 };
+    };
+
+    const over = (top: Color, bottom: Color): Color => {
+      const alpha = top.a + bottom.a * (1 - top.a);
+      if (alpha === 0) return { r: 0, g: 0, b: 0, a: 0 };
+      return {
+        r: (top.r * top.a + bottom.r * bottom.a * (1 - top.a)) / alpha,
+        g: (top.g * top.a + bottom.g * bottom.a * (1 - top.a)) / alpha,
+        b: (top.b * top.a + bottom.b * bottom.a * (1 - top.a)) / alpha,
+        a: alpha,
+      };
+    };
+
+    const toHex = ({ r, g, b }: Color) =>
+      `#${[r, g, b]
+        .map((channel) => Math.round(channel).toString(16).padStart(2, "0"))
+        .join("")}`;
+    const luminance = ({ r, g, b }: Color) => {
+      const linear = (channel: number) => {
+        const normalized = channel / 255;
+        return normalized <= 0.04045
+          ? normalized / 12.92
+          : ((normalized + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    };
+
+    const foreground = parseColor(getComputedStyle(element).color);
+    const ancestors: Element[] = [];
+    for (let current: Element | null = element; current; current = current.parentElement) {
+      ancestors.push(current);
+    }
+    let background: Color = { r: 255, g: 255, b: 255, a: 1 };
+    for (const ancestor of ancestors.reverse()) {
+      background = over(parseColor(getComputedStyle(ancestor).backgroundColor), background);
+    }
+
+    const foregroundLuminance = luminance(foreground);
+    const backgroundLuminance = luminance(background);
+    const [lighter, darker] =
+      foregroundLuminance >= backgroundLuminance
+        ? [foregroundLuminance, backgroundLuminance]
+        : [backgroundLuminance, foregroundLuminance];
+
+    return {
+      target: "role=status" as const,
+      foreground: toHex(foreground),
+      background: toHex(background),
+      ratio: Math.round(((lighter + 0.05) / (darker + 0.05)) * 1000) / 1000,
+    };
+  });
+}
+
 test("@axe-diagnostics safe contrast failures report only structural measurements", async ({ page }) => {
   const syntheticEmail = "contrast-regression@example.test";
   const syntheticToken = "contrast-regression-sensitive-token-value";
   await page.setContent(`
-    <style>main { color: #888888; background: #ffffff; }</style>
-    <main><p id="${syntheticToken}" data-session="${syntheticToken}">${syntheticEmail} ${syntheticToken}</p></main>
+    <style>main { color: oklch(0.62 0 0); background: oklch(0.99 0 0); }</style>
+    <main><p id="${syntheticToken}" data-session="${syntheticToken}" role="status">${syntheticEmail} ${syntheticToken}</p></main>
   `);
+
+  const measuredLowContrast = await restoredStatusContrast(page);
+  if (measuredLowContrast.ratio >= 4.5) {
+    throw new Error("synthetic low-contrast page did not produce a failing measured pair");
+  }
 
   let failure: unknown;
   try {
@@ -367,8 +451,12 @@ test("@axe-diagnostics safe contrast failures report only structural measurement
   }
 
   await page.setContent(
-    '<style>main { color: #111111; background: #ffffff; }</style><main><p>Readable text</p></main>',
+    '<style>main { color: #111111; background: #ffffff; }</style><main><p role="status">Readable text</p></main>',
   );
+  const measuredHighContrast = await restoredStatusContrast(page);
+  if (measuredHighContrast.ratio < 4.5) {
+    throw new Error("synthetic high-contrast page did not produce a passing measured pair");
+  }
   await assertAuthAxe(page, RESTORED_SETTINGS_STATE);
 });
 
@@ -2060,7 +2148,36 @@ test("@settings-deletion passwordless user confirms deletion and keeps the recov
       "Account deletion cancelled. Your account is active again.",
     );
     await assertUniqueIds(page);
-    await assertAuthAxe(page, "account restored through the grace-period recovery path");
+    const initialContrast = await restoredStatusContrast(page);
+    expect(initialContrast.ratio, JSON.stringify(initialContrast)).toBeGreaterThanOrEqual(4.5);
+    await assertAuthAxe(page, RESTORED_SETTINGS_STATE);
+    const themeCases = [
+      { theme: "light", colorScheme: "light" },
+      { theme: "dark", colorScheme: "dark" },
+      { theme: "system", colorScheme: "light" },
+      { theme: "system", colorScheme: "dark" },
+    ] as const;
+    const authRoot = page.locator("main.sigra-auth");
+    await expect(authRoot).toHaveCount(1);
+    for (const { theme, colorScheme } of themeCases) {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await authRoot.evaluate((root, value) => root.setAttribute("data-theme", value), theme);
+      await page.waitForFunction(
+        () =>
+          document
+            .getAnimations()
+            .every((animation) => animation.playState !== "running" && animation.playState !== "pending"),
+        undefined,
+        { timeout: 2_000 },
+      );
+      const contrast = await restoredStatusContrast(page);
+      expect(
+        contrast.ratio,
+        JSON.stringify({ theme, colorScheme, ...contrast }),
+      ).toBeGreaterThanOrEqual(4.5);
+      await assertUniqueIds(page);
+      await assertAuthAxe(page, RESTORED_SETTINGS_STATE);
+    }
   } finally {
     await secondContext.close();
   }

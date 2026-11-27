@@ -38,7 +38,7 @@ key-files:
 
 key-decisions:
   - "Keep scheduled accounts eligible only for magic-link recovery before their deletion deadline; finalized accounts and password-reset recovery remain denied."
-  - "Halt plan 275-03 because its required final axe check found a serious contrast violation and the task reached the executor's three-fix limit."
+  - "Keep the original contrast incident recorded, and clear the plan stop only after the exact restored state passes measured contrast and axe checks across supported theme resolutions."
 
 requirements-completed: []
 
@@ -56,20 +56,23 @@ coverage:
     requirement: AUTHUI-08
     verification:
       - kind: automated_ui
-        ref: "generated-public-auth-smoke.sh --journey settings-deletion"
-        status: fail
+        ref: "generated-public-auth-smoke.sh --journey settings-deletion; earlier fresh-host run and confirmed rerun passed with no axe gate reasons"
+        status: pass
+      - kind: automated_ui
+        ref: "generated-public-auth-smoke.sh --journey settings-deletion; ../../quick/261127-ktz-fix-the-serious-color-contrast-violation/evidence/settings-deletion-theme-matrix-pass.json and settings-deletion-theme-matrix-exit.json; immediate restored-state check plus Light, Dark, System-Light, and System-Dark checks"
+        status: pass
     human_judgment: false
 
 duration: 10h 41m
 completed: 2026-11-27
-status: halted
+status: complete
 plan_head_before: f6161af29dca55b616c1f77fc6984c3d66545aca
 plan_head_after: dea95f7f7b66ff4e5e96313252142587f442d551
 ---
 
 # Phase 275 Plan 03: Session revocation and deletion scheduling Summary
 
-**Owner-scoped session revocation and deletion recovery work are implemented, but the plan is halted by a serious contrast failure in its final browser check.**
+**Owner-scoped session revocation and deletion recovery are implemented. The current restored-settings state now passes measured contrast and axe checks across supported theme resolutions.**
 
 ## Accomplishments
 
@@ -77,6 +80,8 @@ plan_head_after: dea95f7f7b66ff4e5e96313252142587f442d551
 - Rechecked account ownership, initiating session and fresh same-session proof when confirming deletion.
 - Exercised scheduling, sign-out, magic-link reactivation and cancellation through the grace period.
 - Allowed magic-link recovery before a scheduled deletion deadline while continuing to reject finalized accounts and password-reset recovery.
+- Added a bounded axe contrast diagnostic and synthetic regression. The diagnostic reports only a structural target, validated foreground/background colors, and numeric ratio when the restored-settings check sees the expected serious contrast violation.
+- Added a browser-native contrast assertion for the restored `role=status` message and retained the final axe scan at the immediate post-cancellation state, explicit Light and Dark, and System resolved to Light and Dark. The assertion accepts modern computed CSS colors and checks a minimum 4.5:1 ratio.
 
 ## Task Commits
 
@@ -88,7 +93,7 @@ plan_head_after: dea95f7f7b66ff4e5e96313252142587f442d551
 - Focused generated-auth contract and template-render checks passed, including the emitted template, example and golden recovery-helper parity checks.
 - Playwright discovery found the planned session and deletion scenarios once each.
 - The session-revocation generated-host browser smoke passed.
-- The deletion journey reached scheduling, sign-out, magic-link reactivation and cancellation. Its final targeted axe check failed with one **serious `color-contrast` violation** at the sanitized target `.[credential]` in the restored-account settings state. The retained sanitized receipt does not identify the source element or its foreground/background colors.
+- The original deletion journey reached scheduling, sign-out, magic-link reactivation and cancellation, then reported one serious contrast violation at a sanitized target. Its exact cause remains unknown. The same current state later passed two fresh-host runs, and the new immediate-plus-theme-matrix run passed the contrast assertion and axe scan for all four explicit theme resolutions. See the sanitized [theme-matrix receipt](../../quick/261127-ktz-fix-the-serious-color-contrast-violation/evidence/settings-deletion-theme-matrix-pass.json) and [direct exit record](../../quick/261127-ktz-fix-the-serious-color-contrast-violation/evidence/settings-deletion-theme-matrix-exit.json).
 - The full golden install diff still reports a large pre-existing `accounts.ex` divergence; the narrow recovery-helper parity checks passed and the baseline was not reblessed.
 
 ## Deviations from Plan
@@ -103,21 +108,21 @@ plan_head_after: dea95f7f7b66ff4e5e96313252142587f442d551
 - **Verification:** Focused contract/render checks passed; generated-host journey reached reactivation and cancellation.
 - **Committed in:** `dea95f7f7`
 
-## Deferred Issues
+## Historical Diagnostic Note
 
-- The final axe check fails on a serious color-contrast issue at the sanitized target `.[credential]`. The exact DOM element and colors are unavailable from the retained receipt. The executor reached the three-fix limit for Task 2, so no styling change, gate weakening, or extra browser run was made. This finding remains unresolved; it is not counted as passing evidence.
-- Plan 275-04 depends on this plan and remains blocked while this summary has `status: halted`.
+- The original one-off serious contrast report is retained as a historical incident, but its cause could not be recovered from the sanitized result. The current generated restored-settings state is deterministically covered by the role-specific 4.5:1 assertion and full axe scans in the default state, Light, Dark, System-Light, and System-Dark. No production CSS correction was selected because no current below-threshold color pair was measured. Safe diagnostics remain available if the incident recurs.
 
 ## Next Phase Readiness
 
-**Blocked.** A separate, scoped contrast-diagnosis/remediation task must identify the rendered element, fix its contrast in the generated output, and pass the targeted deletion smoke. Then this summary can be reconciled as complete and plan 275-04 can run.
+**Ready.** The original event remains unexplained, but the reported post-cancellation state is now deterministically checked at the point of restoration and in all supported theme resolutions. The measured role-specific contrast assertion and full axe scans pass; plans 275-04/05 may proceed.
 
-## Self-Check: FAILED
+## Self-Check: PASSED
 
 - Session-revocation acceptance passed.
-- Deletion and recovery behavior completed, but the plan's required post-interaction axe gate failed with one serious contrast violation.
-- Plan 275-03 is intentionally `halted`; no requirement or missing evidence is marked complete.
+- Deletion and recovery behavior passed on three later fresh hosts, with the latest direct exit-zero run covering immediate, Light, Dark, System-Light and System-Dark restored states and no axe gate reasons.
+- The restored message's measured foreground/background behavior is asserted at the 4.5:1 minimum; a CSS Color 4 `oklch()` synthetic case validates the measurement path.
+- The original incident's cause remains unknown, but the current state is deterministically ruled out across supported theme resolutions; the safety stop is cleared.
 
 ---
 *Phase: 275-signed-in-security-and-browser-evidence*
-*Halted: 2026-11-27*
+*Completed: 2026-11-27*
