@@ -255,6 +255,45 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert ownership =~ "generated_admin_playwright_smoke"
   end
 
+  test "generated settings mutations recheck sessions and preserve password-change proof" do
+    auth_template = read("priv/templates/sigra.install/core/auth.ex")
+
+    change_password =
+      section(
+        auth_template,
+        "  def change_password(user, current_password",
+        "  @doc \"\"\"\n  Set a password"
+      )
+
+    session_template = read("priv/templates/sigra.install/core/session_live.ex")
+    settings_template = read("priv/templates/sigra.install/core/settings_live.ex")
+    runner = read("scripts/ci/generated-public-auth-smoke.sh")
+    result_gate = read("scripts/ci/generated-public-auth-results.py")
+    browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+
+    assert auth_template =~ "def active_session?(user_id, hashed_token)"
+    assert auth_template =~ "account.email_change_confirm"
+    assert auth_template =~ "Keyword.delete(opts, :expected_user_id)"
+    assert change_password =~ "changeset_fn: &<%= schema_alias %>.password_changeset/2"
+    refute change_password =~ "changeset_fn: &<%= schema_alias %>.password_changeset/3"
+    assert session_template =~ "<.sigra_auth_page flash={@flash}>"
+    assert settings_template =~ "current_session_hash: current_session_hash(session)"
+    assert settings_template =~ "Auth.active_session?(user_id, hashed_token)"
+    assert settings_template =~ "except_token: socket.assigns.current_session_hash"
+    assert settings_template =~ "password: params[\"password\"]"
+    assert settings_template =~ "password_confirmation: params[\"password_confirmation\"]"
+    assert settings_template =~ "{:error, :invalid_password}"
+    assert settings_template =~ "Your session has ended. Sign in again."
+    assert runner =~ "settings-password"
+    assert result_gate =~ "\"settings_password\":"
+
+    assert browser_spec =~
+             "@settings-password signed-in user proves current-password change and session boundaries"
+
+    assert browser_spec =~ "emailChangeDeliveryCount(page, deniedEmail)"
+    assert browser_spec =~ "toBe(0)"
+  end
+
   test "required Phase 246 evidence dispatch is limited to its exact source branch" do
     workflow = committed_read(".github/workflows/ci.yml")
     inputs = section(workflow, "  workflow_dispatch:\n", "  schedule:\n")

@@ -572,6 +572,22 @@ async function emailChangeCredentialFromMailbox(page: Page, recipient: string) {
   return credential;
 }
 
+async function emailChangeDeliveryCount(page: Page, recipient: string) {
+  return page.evaluate(async (address) => {
+    const response = await fetch("/dev/mailbox/json");
+    if (!response.ok) throw new Error("the local mailbox could not be read");
+
+    const mailbox = (await response.json()) as {
+      data: Array<{ to: string[]; subject?: string | null }>;
+    };
+
+    return mailbox.data.filter(
+      (entry) =>
+        entry.to.includes(address) && entry.subject === "Confirm your new email address",
+    ).length;
+  }, recipient);
+}
+
 async function registerConfirmationAccount(page: Page, email: string, enrollPasskey = false) {
   await page.goto("/users/register");
   if (process.env.SIGRA_GENERATED_AUTH_CORE_MODE === "live") {
@@ -1419,6 +1435,164 @@ test("@settings-email signed-in user confirms a pending email change through hos
     await assertAuthAxe(verifiedPage, "confirmed email change");
   } finally {
     await verifiedContext.close();
+  }
+});
+
+test("@settings-password signed-in user proves current-password change and session boundaries", async ({
+  browser,
+  page,
+}) => {
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
+  const email = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL;
+  const oldPassword = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD;
+  if (!runId || !email || !oldPassword) {
+    throw new Error("the generated password settings journey requires its run-owned confirmed fixture");
+  }
+
+  const newPassword = "NewCorrectHorseBatteryStaple123!";
+  const deniedEmail = `ended-session-${runId}@example.test`;
+
+  await page.goto("/users/settings");
+  await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+  const loginForm = await revealPasswordLoginForm(page);
+  await loginForm.getByLabel("Email", { exact: true }).fill(email);
+  await loginForm.getByLabel("Password", { exact: true }).fill(oldPassword);
+  await loginForm
+    .getByRole("button", { name: "Sign in with password", exact: true })
+    .press("Enter");
+  await expect(page).toHaveURL(/\/users\/settings\/?$/);
+  await waitForLiveViewReady(page);
+
+  const secondContext = await browser.newContext();
+  const secondPage = await secondContext.newPage();
+  try {
+    await signInWithPassword(secondPage, email, oldPassword);
+    await secondPage.goto("/users/sessions");
+    await waitForLiveViewReady(secondPage);
+    await expect(secondPage.getByRole("heading", { name: "Active Sessions", exact: true })).toBeVisible();
+
+    const sessions = secondPage
+      .locator("div.sigra-auth-section.sigra-auth-split")
+      .filter({
+        has: secondPage.getByRole("button", { name: "Revoke session", exact: true }),
+      });
+    const initialSessionCount = await sessions.count();
+    expect(initialSessionCount).toBeGreaterThan(1);
+    await expect(
+      sessions.filter({ has: secondPage.getByText("This device", { exact: true }) }),
+    ).toHaveCount(1);
+    const endedSession = sessions.filter({
+      hasNot: secondPage.getByText("This device", { exact: true }),
+    });
+    await expect(endedSession).toHaveCount(initialSessionCount - 1);
+    while ((await endedSession.count()) > 0) {
+      const beforeRevokeCount = await sessions.count();
+      const revokeSession = endedSession
+        .first()
+        .getByRole("button", { name: "Revoke session", exact: true });
+      await revokeSession.focus();
+      await expect(revokeSession).toBeFocused();
+      await revokeSession.press("Enter");
+      await expect(sessions).toHaveCount(beforeRevokeCount - 1);
+      await expect(
+        sessions.filter({ has: secondPage.getByText("This device", { exact: true }) }),
+      ).toHaveCount(1);
+      await expect(secondPage.getByRole("status")).toContainText("Session revoked.");
+    }
+
+    const staleEmailForm = page.locator("section#email form");
+    await staleEmailForm.getByLabel("New email", { exact: true }).fill(deniedEmail);
+    await staleEmailForm.getByRole("button", { name: "Update email", exact: true }).press("Enter");
+    await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(page.getByRole("alert")).toContainText("Your session has ended.");
+    expect(await emailChangeDeliveryCount(page, deniedEmail)).toBe(0);
+
+    await secondPage.goto("/users/settings");
+    await waitForLiveViewReady(secondPage);
+    const passwordSection = secondPage.locator("section#password");
+    const passwordForm = passwordSection.locator("form");
+    const currentPasswordInput = passwordForm.getByLabel("Current password", { exact: true });
+    const newPasswordInput = passwordForm.getByLabel("New password", { exact: true });
+    const confirmPasswordInput = passwordForm.getByLabel("Confirm new password", { exact: true });
+    const changePassword = passwordForm.getByRole("button", { name: "Change password", exact: true });
+
+    await assertNativeLabels(
+      secondPage,
+      ["Current password", "New password", "Confirm new password"],
+      "section#password form",
+    );
+    await changePassword.focus();
+    await changePassword.press("Enter");
+    await expect(currentPasswordInput).toBeFocused();
+    expect(
+      await currentPasswordInput.evaluate((input: HTMLInputElement) => input.validity.valueMissing),
+    ).toBe(true);
+
+    await currentPasswordInput.fill("IncorrectCurrentPassword123!");
+    await newPasswordInput.fill(newPassword);
+    await confirmPasswordInput.fill(newPassword);
+    await changePassword.press("Enter");
+    await expect(secondPage.getByRole("alert")).toContainText("Current password is incorrect.");
+    await assertInputReferences(secondPage, "section#password form");
+    await assertUniqueIds(secondPage);
+    await assertAuthAxe(secondPage, "rejected current-password change");
+
+    const oldPasswordContext = await browser.newContext();
+    const oldPasswordPage = await oldPasswordContext.newPage();
+    try {
+      await signInWithPassword(oldPasswordPage, email, oldPassword);
+      await oldPasswordPage.goto("/users/settings");
+      await waitForLiveViewReady(oldPasswordPage);
+      await expect(oldPasswordPage.locator("section#email")).toContainText(`Current email: ${email}`);
+    } finally {
+      await oldPasswordContext.close();
+    }
+
+    await secondPage.goto("/users/settings");
+    if (new URL(secondPage.url()).pathname === "/users/log_in") {
+      await signInWithPassword(secondPage, email, oldPassword);
+      await secondPage.goto("/users/settings");
+    }
+    await waitForLiveViewReady(secondPage);
+
+    await currentPasswordInput.fill(oldPassword);
+    await newPasswordInput.fill(newPassword);
+    await confirmPasswordInput.fill(newPassword);
+    await changePassword.click();
+    await expect(secondPage).toHaveURL(/\/users\/settings\/?$/);
+    await expect(currentPasswordInput).toHaveValue("");
+    await expect(newPasswordInput).toHaveValue("");
+    await expect(confirmPasswordInput).toHaveValue("");
+    await expect(secondPage.getByRole("heading", { name: "Account Settings", exact: true })).toBeVisible();
+    await assertUniqueIds(secondPage);
+    await assertAuthAxe(secondPage, "accepted current-password change");
+
+    await page.goto("/users/settings");
+    await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(page.getByRole("alert")).toBeVisible();
+
+    const newPasswordContext = await browser.newContext();
+    const newPasswordPage = await newPasswordContext.newPage();
+    try {
+      await signInWithPassword(newPasswordPage, email, newPassword);
+      await newPasswordPage.goto("/users/settings");
+      await waitForLiveViewReady(newPasswordPage);
+      await expect(newPasswordPage.locator("section#email")).toContainText(`Current email: ${email}`);
+    } finally {
+      await newPasswordContext.close();
+    }
+
+    await page.goto("/users/log_in");
+    const rejectedLogin = await revealPasswordLoginForm(page);
+    await rejectedLogin.getByLabel("Email", { exact: true }).fill(email);
+    await rejectedLogin.getByLabel("Password", { exact: true }).fill(oldPassword);
+    await rejectedLogin
+      .getByRole("button", { name: "Sign in with password", exact: true })
+      .press("Enter");
+    await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(page.getByRole("alert")).toBeVisible();
+  } finally {
+    await secondContext.close();
   }
 });
 

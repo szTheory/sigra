@@ -504,6 +504,25 @@ defmodule <%= context_module %> do
 
   def get_user_and_session_by_token(_), do: nil
 
+  @doc "Check whether a hashed session is still active for the given user."
+  def active_session?(user_id, hashed_token) when is_binary(hashed_token) do
+    config = sigra_config()
+    session_config = config.session
+    store = Keyword.fetch!(session_config, :store)
+
+    store_opts = [
+      repo: config.repo,
+      session_schema: Keyword.fetch!(session_config, :session_schema)
+    ]
+
+    case store.fetch(hashed_token, store_opts) do
+      {:ok, %{user_id: ^user_id}} -> true
+      _ -> false
+    end
+  end
+
+  def active_session?(_user_id, _hashed_token), do: false
+
   @doc """
   Deletes the session identified by the given raw token from
   Sigra's canonical `user_sessions` store. Idempotent — missing
@@ -1312,13 +1331,28 @@ defmodule <%= context_module %> do
   Returns `{:ok, user}` or `:error`.
   """
   def confirm_email_change(encoded_token, opts \\ []) do
-    Sigra.Auth.confirm_email_change(sigra_config(), encoded_token,
-      Keyword.merge([
-        user_token_schema: UserToken,
-        user_schema: <%= schema_alias %>,
-        session_store: Sigra.SessionStores.Ecto
-      ], opts)
-    )
+    expected_user_id = Keyword.get(opts, :expected_user_id)
+
+    with {:ok, query} <- UserToken.verify_email_token_query(encoded_token, "change:"),
+         %<%= schema_alias %>{} = user <- Repo.one(query),
+         true <- is_nil(expected_user_id) or user.id == expected_user_id,
+         :ok <- forbid_sensitive_operation(opts, user, "account.email_change_confirm") do
+      Sigra.Auth.confirm_email_change(
+        sigra_config(),
+        encoded_token,
+        Keyword.merge(
+          [
+            user_token_schema: UserToken,
+            user_schema: <%= schema_alias %>,
+            session_store: Sigra.SessionStores.Ecto
+          ],
+          Keyword.delete(opts, :expected_user_id)
+        )
+      )
+    else
+      {:error, :impersonation_forbidden} -> {:error, :impersonation_forbidden}
+      _ -> :error
+    end
   end
 
   @doc """
@@ -1351,7 +1385,7 @@ defmodule <%= context_module %> do
   def change_password(user, current_password, attrs, opts \\ []) do
     with :ok <- forbid_sensitive_operation(opts, user, "account.password_change") do
       Sigra.Auth.change_password(sigra_config(), user, current_password, attrs,
-        Keyword.merge([changeset_fn: &<%= schema_alias %>.password_changeset/3], opts)
+        Keyword.merge([changeset_fn: &<%= schema_alias %>.password_changeset/2], opts)
       )
     end
   end

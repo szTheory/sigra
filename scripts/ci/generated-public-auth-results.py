@@ -21,6 +21,10 @@ SCENARIOS = {
     "reset_request": ("@reset", "visitor recovers from invalid email"),
     "password_change": ("@password-change", "visitor corrects the delivered reset form"),
     "settings_email": ("@settings-email", "signed-in user confirms a pending email change"),
+    "settings_password": (
+        "@settings-password",
+        "signed-in user proves current-password change and session boundaries",
+    ),
     "reactivation_keep": ("@reactivation", "returning account can keep its account"),
     "reactivation_signout": ("@reactivation", "keyboard sign-out ends the session"),
     "reactivation_active": ("@reactivation", "active account recovery and deletion revoke"),
@@ -74,6 +78,8 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
             return []
         if journey == "settings-email" and core != "live":
             return []
+        if journey == "settings-password" and core != "live":
+            return []
         return matches
 
     if organizations != "on":
@@ -98,6 +104,7 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
                 "reactivation_signout",
                 "reactivation_active",
                 "settings_email",
+                "settings_password",
             ]
         )
     return selected
