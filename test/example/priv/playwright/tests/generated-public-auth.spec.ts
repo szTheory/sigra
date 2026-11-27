@@ -153,21 +153,224 @@ async function assertInputReferences(page: Page, formSelector: string) {
   }
 }
 
-async function assertAuthAxe(page: Page, state: string) {
-  const { violations } = await new AxeBuilder({ page })
-    .include("main")
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
-  const diagnostic = violations.map(({ id, impact, nodes }) => ({
-    id,
-    impact,
-    targets: nodes.flatMap((node) => node.target),
-  }));
-  expect(
-    violations,
-    `generated public auth ${state} axe violations: ${JSON.stringify(diagnostic)}`,
-  ).toHaveLength(0);
+const RESTORED_SETTINGS_STATE =
+  "account restored through the grace-period recovery path";
+
+const SAFE_CONTRAST_TAGS = new Set([
+  "a",
+  "article",
+  "button",
+  "div",
+  "fieldset",
+  "footer",
+  "form",
+  "h1",
+  "h2",
+  "h3",
+  "header",
+  "input",
+  "label",
+  "legend",
+  "li",
+  "main",
+  "nav",
+  "ol",
+  "option",
+  "p",
+  "section",
+  "select",
+  "small",
+  "span",
+  "strong",
+  "summary",
+  "table",
+  "tbody",
+  "td",
+  "textarea",
+  "th",
+  "thead",
+  "tr",
+  "ul",
+]);
+
+type SafeContrastDiagnostic = {
+  target: string;
+  foreground: string;
+  background: string;
+  ratio: number;
+};
+
+async function safeStructuralTarget(
+  page: Page,
+  axeTarget: unknown,
+): Promise<string | null> {
+  if (
+    !Array.isArray(axeTarget) ||
+    axeTarget.length !== 1 ||
+    typeof axeTarget[0] !== "string" ||
+    axeTarget[0].length === 0 ||
+    axeTarget[0].length > 512
+  ) {
+    return null;
+  }
+
+  try {
+    return await page.evaluate(({ selector, allowedTags }) => {
+      let matches: NodeListOf<Element>;
+      try {
+        matches = document.querySelectorAll(selector);
+      } catch {
+        return null;
+      }
+      if (matches.length !== 1) return null;
+
+      const element = matches[0];
+      const root = element.closest("main");
+      if (!root || !root.contains(element)) return null;
+
+      const path: string[] = [];
+      let current: Element | null = element;
+      while (current) {
+        const tag = current.tagName.toLowerCase();
+        if (!allowedTags.includes(tag)) return null;
+        const parent = current.parentElement;
+        const index = parent ? Array.from(parent.children).indexOf(current) + 1 : 1;
+        if (index < 1) return null;
+        path.unshift(`${tag}[${index}]`);
+        if (current === root) break;
+        current = parent;
+        if (path.length > 8) return null;
+      }
+
+      if (path[0] !== `main[${Array.from(root.parentElement?.children ?? []).indexOf(root) + 1}]`) {
+        return null;
+      }
+      const result = path.join(">");
+      return result.length <= 120 ? result : null;
+    }, { selector: axeTarget[0], allowedTags: [...SAFE_CONTRAST_TAGS] });
+  } catch {
+    return null;
+  }
 }
+
+async function safeContrastDiagnostic(
+  page: Page,
+  violation: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"][number],
+): Promise<SafeContrastDiagnostic | null> {
+  for (const node of violation.nodes) {
+    const target = await safeStructuralTarget(page, node.target);
+    if (!target) continue;
+
+    const checks = [...node.any, ...node.all, ...node.none];
+    for (const check of checks) {
+      const data = check.data as Record<string, unknown> | undefined;
+      const foreground = data?.fgColor;
+      const background = data?.bgColor;
+      const ratio = data?.contrastRatio;
+      if (
+        typeof foreground === "string" &&
+        /^#[0-9a-f]{6}$/i.test(foreground) &&
+        typeof background === "string" &&
+        /^#[0-9a-f]{6}$/i.test(background) &&
+        typeof ratio === "number" &&
+        Number.isFinite(ratio) &&
+        ratio >= 1 &&
+        ratio <= 21
+      ) {
+        return { target, foreground, background, ratio };
+      }
+    }
+  }
+
+  return null;
+}
+
+async function assertAuthAxe(page: Page, state: string) {
+  let violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"];
+  try {
+    ({ violations } = await new AxeBuilder({ page })
+      .include("main")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze());
+  } catch {
+    throw new Error(`generated public auth ${state} axe scan failed safely`);
+  }
+  if (violations.length === 0) return;
+
+  if (
+    state === RESTORED_SETTINGS_STATE &&
+    violations.length === 1 &&
+    violations[0].id === "color-contrast" &&
+    violations[0].impact === "serious"
+  ) {
+    const diagnostic = await safeContrastDiagnostic(page, violations[0]);
+    if (!diagnostic) {
+      throw new Error("generated public auth restored account axe diagnostic unavailable");
+    }
+    throw new Error(
+      `generated public auth ${state} axe violations=1 rule=color-contrast impact=serious contrast=${JSON.stringify(diagnostic)}`,
+    );
+  }
+
+  throw new Error(`generated public auth ${state} axe violations=${violations.length}`);
+}
+
+test("@axe-diagnostics safe contrast failures report only structural measurements", async ({ page }) => {
+  const syntheticEmail = "contrast-regression@example.test";
+  const syntheticToken = "contrast-regression-sensitive-token-value";
+  await page.setContent(`
+    <style>main { color: #888888; background: #ffffff; }</style>
+    <main><p id="${syntheticToken}" data-session="${syntheticToken}">${syntheticEmail} ${syntheticToken}</p></main>
+  `);
+
+  let failure: unknown;
+  try {
+    await assertAuthAxe(page, RESTORED_SETTINGS_STATE);
+  } catch (error) {
+    failure = error;
+  }
+  if (!(failure instanceof Error)) {
+    throw new Error("synthetic low-contrast page did not fail the axe gate");
+  }
+
+  const line = failure.message.split("\n", 1)[0];
+  if (line.length >= 300) throw new Error("safe axe diagnostic exceeded its output bound");
+  if (
+    !line.startsWith(
+      `generated public auth ${RESTORED_SETTINGS_STATE} axe violations=1 rule=color-contrast impact=serious contrast=`,
+    )
+  ) {
+    throw new Error("synthetic contrast failure did not produce the expected safe diagnostic");
+  }
+
+  let diagnostic: SafeContrastDiagnostic;
+  try {
+    diagnostic = JSON.parse(line.split("contrast=", 2)[1]) as SafeContrastDiagnostic;
+  } catch {
+    throw new Error("safe contrast diagnostic was not valid JSON");
+  }
+  if (
+    Object.keys(diagnostic).sort().join(",") !== "background,foreground,ratio,target" ||
+    !/^(?:[a-z][a-z0-9-]{0,11}\[\d+\])(?:>(?:[a-z][a-z0-9-]{0,11}\[\d+\])){0,7}$/.test(
+      diagnostic.target,
+    ) ||
+    !/^#[0-9a-f]{6}$/i.test(diagnostic.foreground) ||
+    !/^#[0-9a-f]{6}$/i.test(diagnostic.background) ||
+    typeof diagnostic.ratio !== "number" ||
+    diagnostic.ratio <= 1 ||
+    diagnostic.ratio >= 4.5
+  ) {
+    throw new Error("safe contrast diagnostic omitted its structural target or measured colors");
+  }
+  if (line.includes(syntheticEmail) || line.includes(syntheticToken)) {
+    throw new Error("safe contrast diagnostic exposed synthetic sensitive content");
+  }
+
+  await page.setContent(
+    '<style>main { color: #111111; background: #ffffff; }</style><main><p>Readable text</p></main>',
+  );
+  await assertAuthAxe(page, RESTORED_SETTINGS_STATE);
+});
 
 async function attachAuthScreenshot(testInfo: TestInfo, page: Page, name: string) {
   if (process.env.SIGRA_GENERATED_AUTH_CAPTURE_SCREENSHOTS !== "1") return;
