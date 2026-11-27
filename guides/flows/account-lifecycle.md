@@ -78,13 +78,13 @@ Sensitive — requires **current password** in addition to the new one:
 
 ## Set password (OAuth-only users)
 
-Users who signed up via Google/GitHub have no password. To let them add one (so they can log in without the provider), use `set_password/4` — gated by sudo mode:
+Passwordless users have no password. To let them add one (so they can log in without their existing provider or magic-link flow), use `set_password/4` after proving ownership of the account and the active browser session:
 
     def handle_event("set_password", %{"user" => params}, socket) do
       user = socket.assigns.current_scope.user
 
-      unless sudo_mode?(socket.assigns.current_scope.session) do
-        # Redirect to sudo confirmation first
+      unless recent_sudo_proof?(socket.assigns.current_scope.session) do
+        # Redirect to account and current-session verification first
         {:noreply, redirect(socket, to: ~p"/users/sudo?return_to=/users/settings/password")}
       else
         case Sigra.Auth.set_password(config(), user, params, changeset_fn: &User.password_changeset/2) do
@@ -93,6 +93,8 @@ Users who signed up via Google/GitHub have no password. To let them add one (so 
         end
       end
     end
+
+The generated passwordless-account flow sends a one-time email link bound to both the account and the signed-in session. The link expires after ten minutes, must be opened in that same browser, and requires an explicit confirmation submit; merely opening it does not redeem the proof. It returns the user to settings. Configured MFA remains required by the authenticated routes. Existing password accounts keep the password-based sudo form.
 
 ## Sudo mode
 

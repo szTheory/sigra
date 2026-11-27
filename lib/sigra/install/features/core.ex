@@ -467,6 +467,17 @@ defmodule Sigra.Install.Features.Core do
 
           get "/sudo", Auth.SudoController, :new
           post "/sudo", Auth.SudoController, :create
+          post "/sudo/email-link", Auth.SudoController, :email_link
+    """
+
+    sudo_email_confirmation_routes = """
+
+        scope "/users", #{web_module} do
+          pipe_through [:browser, :sigra_token_page, :require_authenticated]
+
+          get "/sudo/confirm/:token", Auth.SudoController, :confirm
+          post "/sudo/confirm", Auth.SudoController, :confirm_email
+        end
     """
 
     mfa_challenge_routes =
@@ -599,6 +610,8 @@ defmodule Sigra.Install.Features.Core do
         delete "/log_out", SessionController, :delete
     #{session_management_routes}#{sudo_routes}#{account_lifecycle_routes}
       end
+
+    #{sudo_email_confirmation_routes}
 
       scope "/users", #{web_module} do
         pipe_through [:browser, :require_auth_settings_capability, :require_authenticated, :require_sudo]

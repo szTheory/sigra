@@ -572,6 +572,182 @@ async function emailChangeCredentialFromMailbox(page: Page, recipient: string) {
   return credential;
 }
 
+async function magicLinksInMailbox(page: Page, recipient: string) {
+  return page.evaluate(async (address) => {
+    const response = await fetch("/dev/mailbox/json");
+    if (!response.ok) return [];
+
+    const mailbox = (await response.json()) as {
+      data: Array<{
+        to: string[];
+        subject?: string | null;
+        html_body?: string | null;
+      }>;
+    };
+    return mailbox.data
+      .filter((entry) => entry.to.includes(address) && entry.subject?.startsWith("Log in to "))
+      .flatMap((entry) => {
+        const parsed = new DOMParser().parseFromString(entry.html_body ?? "", "text/html");
+        const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
+          try {
+            return new URL((node as HTMLAnchorElement).href, window.location.origin).pathname.startsWith(
+              "/users/log_in/",
+            );
+          } catch {
+            return false;
+          }
+        }) as HTMLAnchorElement | undefined;
+
+        return anchor ? [new URL(anchor.href, window.location.origin).href] : [];
+      });
+  }, recipient);
+}
+
+async function magicLinkCredentialFromMailbox(
+  page: Page,
+  recipient: string,
+  exclude: string[] = [],
+) {
+  let credential: string | null = null;
+
+  await expect
+    .poll(
+      async () => {
+        credential = await page.evaluate(async ({ address, excludedURLs }) => {
+          const response = await fetch("/dev/mailbox/json");
+          if (!response.ok) return null;
+
+          const mailbox = (await response.json()) as {
+            data: Array<{
+              sent_at?: string | null;
+              to: string[];
+              subject?: string | null;
+              html_body?: string | null;
+            }>;
+          };
+          const credentials = mailbox.data
+            .filter((entry) => entry.to.includes(address) && entry.subject?.startsWith("Log in to "))
+            .flatMap((entry) => {
+              const parsed = new DOMParser().parseFromString(entry.html_body ?? "", "text/html");
+              const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
+                try {
+                  return new URL(
+                    (node as HTMLAnchorElement).href,
+                    window.location.origin,
+                  ).pathname.startsWith("/users/log_in/");
+                } catch {
+                  return false;
+                }
+              }) as HTMLAnchorElement | undefined;
+
+              return anchor ? [new URL(anchor.href, window.location.origin).href] : [];
+            });
+
+          return credentials.find((url) => !excludedURLs.includes(url)) ?? null;
+        }, { address: recipient, excludedURLs: exclude });
+
+        return credential !== null;
+      },
+      {
+        message: "the generated host delivers a sign-in link to the passwordless fixture",
+        intervals: [250, 500, 1_000, 2_000],
+        timeout: 30_000,
+      },
+    )
+    .toBe(true);
+
+  if (!credential) {
+    throw new Error("No sign-in link was delivered to the run-owned passwordless account");
+  }
+
+  return credential;
+}
+
+async function sudoEmailLinkCredentialFromMailbox(page: Page, recipient: string) {
+  let credential: string | null = null;
+
+  await expect
+    .poll(
+      async () => {
+        credential = await page.evaluate(async (address) => {
+          const response = await fetch("/dev/mailbox/json");
+          if (!response.ok) return null;
+
+          const mailbox = (await response.json()) as {
+            data: Array<{
+              to: string[];
+              subject?: string | null;
+              html_body?: string | null;
+            }>;
+          };
+          const message = mailbox.data
+            .filter(
+              (entry) =>
+                entry.to.includes(address) && entry.subject === "Confirm your account session",
+            )
+            .at(-1);
+          if (!message?.html_body) return null;
+
+          const parsed = new DOMParser().parseFromString(message.html_body, "text/html");
+          const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
+            try {
+              return new URL((node as HTMLAnchorElement).href, window.location.origin).pathname.startsWith(
+                "/users/sudo/confirm/",
+              );
+            } catch {
+              return false;
+            }
+          }) as HTMLAnchorElement | undefined;
+
+          return anchor ? new URL(anchor.href, window.location.origin).href : null;
+        }, recipient);
+
+        return credential !== null;
+      },
+      {
+        message: "the generated host delivers a session-bound verification link",
+        intervals: [250, 500, 1_000, 2_000],
+        timeout: 30_000,
+      },
+    )
+    .toBe(true);
+
+  if (!credential) {
+    throw new Error("No email verification link was delivered to the run-owned account");
+  }
+
+  return credential;
+}
+
+async function signInWithMagicLink(page: Page, email: string) {
+  await page.goto("/users/log_in");
+  await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+  const previousCredentials = await magicLinksInMailbox(page, email);
+
+  const form = page.locator("#magic_link_form");
+  if (!(await form.isVisible())) {
+    const disclosure = page.locator("details.sigra-auth-disclosure").filter({ has: form });
+    const summary = disclosure.locator(":scope > summary");
+    await summary.focus();
+    await summary.press("Enter");
+    await expect(disclosure).toHaveAttribute("open", "");
+  }
+
+  const emailInput = form.getByLabel("Email for sign-in link", { exact: true });
+  const submit = form.getByRole("button", { name: "Email me a sign-in link", exact: true });
+  await assertNativeLabels(page, ["Email for sign-in link"], "#magic_link_form");
+  await emailInput.fill(email);
+  await submit.press("Enter");
+  await expect(page.getByRole("status")).toContainText("If your email is registered, you will receive a magic link shortly.");
+
+  const credential = await magicLinkCredentialFromMailbox(page, email, previousCredentials);
+  await page.goto(credential);
+  await expect(page).not.toHaveURL(/\/users\/log_in(?:\?.*)?$/);
+  await page.goto("/users/settings");
+  await expect(page).not.toHaveURL(/\/users\/log_in(?:\?.*)?$/);
+  await waitForLiveViewReady(page, "after passwordless magic-link sign-in to account settings");
+}
+
 async function emailChangeDeliveryCount(page: Page, recipient: string) {
   return page.evaluate(async (address) => {
     const response = await fetch("/dev/mailbox/json");
@@ -1591,6 +1767,101 @@ test("@settings-password signed-in user proves current-password change and sessi
       .press("Enter");
     await expect(page).toHaveURL(/\/users\/log_in\/?$/);
     await expect(page.getByRole("alert")).toBeVisible();
+  } finally {
+    await secondContext.close();
+  }
+});
+
+test("@passwordless-step-up passwordless user proves the account and current session by email", async ({
+  browser,
+  page,
+}) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL;
+  if (!email) throw new Error("the generated step-up journey requires its run-owned passwordless fixture");
+
+  await signInWithMagicLink(page, email);
+  const passwordSection = page.locator("section#password");
+  const verifyEmail = passwordSection.getByRole("link", {
+    name: "Verify email to set a password",
+    exact: true,
+  });
+  await expect(verifyEmail).toBeVisible();
+  await expect(passwordSection.locator("form")).toHaveCount(0);
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "passwordless settings before email proof");
+
+  const secondContext = await browser.newContext();
+  const secondPage = await secondContext.newPage();
+  try {
+    await signInWithMagicLink(secondPage, email);
+    await secondPage.goto("/users/settings");
+    await waitForLiveViewReady(secondPage, "second account session before email proof");
+
+    // A fresh account session must be taken through the same explicit flow.
+    await verifyEmail.focus();
+    await verifyEmail.press("Enter");
+    await expect(page).toHaveURL(/\/users\/sudo\?/);
+    await expect(page.getByRole("heading", { name: "Verify your email", exact: true })).toBeVisible();
+    const sendLink = page.getByRole("button", { name: "Send verification link", exact: true });
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "passwordless email step-up request");
+    await sendLink.focus();
+    await expect(sendLink).toBeFocused();
+    await sendLink.press("Enter");
+    await expect(page.getByRole("status")).toContainText("We sent a verification link to your email.");
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "passwordless email step-up sent");
+
+    const verificationURL = await sudoEmailLinkCredentialFromMailbox(page, email);
+    const invalidURL = new URL(verificationURL);
+    invalidURL.pathname = `${invalidURL.pathname}invalid`;
+    await page.goto(invalidURL.toString());
+    const invalidConfirm = page.getByRole("button", { name: "Confirm email and continue", exact: true });
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "unredeemed step-up confirmation page");
+    await invalidConfirm.focus();
+    await invalidConfirm.press("Enter");
+    await expect(page).toHaveURL(/\/users\/sudo(?:\?|$)/);
+    await expect(page.getByRole("alert")).toContainText("invalid, expired, or no longer matches this session");
+    await expect(passwordSection.locator("form")).toHaveCount(0);
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "rejected invalid step-up proof");
+
+    // The same email link cannot elevate a different active session, even for
+    // the same account. Its failed attempt does not consume the owner's proof.
+    await secondPage.goto(verificationURL);
+    const otherSessionConfirm = secondPage.getByRole("button", {
+      name: "Confirm email and continue",
+      exact: true,
+    });
+    await otherSessionConfirm.focus();
+    await otherSessionConfirm.press("Enter");
+    await expect(secondPage).toHaveURL(/\/users\/sudo(?:\?|$)/);
+    await expect(secondPage.getByRole("alert")).toContainText("no longer matches this session");
+    await secondPage.goto("/users/settings");
+    await waitForLiveViewReady(secondPage, "second account session remains passwordless");
+    await expect(
+      secondPage.locator("section#password").getByRole("link", {
+        name: "Verify email to set a password",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(secondPage.locator("section#password form")).toHaveCount(0);
+
+    await page.goto(verificationURL);
+    const ownerConfirm = page.getByRole("button", {
+      name: "Confirm email and continue",
+      exact: true,
+    });
+    await ownerConfirm.focus();
+    await ownerConfirm.press("Enter");
+    await expect(page).toHaveURL(/\/users\/settings\/?$/);
+    await waitForLiveViewReady(page, "after account-bound email step-up");
+    await expect(page.getByRole("status")).toContainText("Email verified.");
+    await expect(page.locator("section#password form")).toBeVisible();
+    await expect(secondPage).not.toHaveURL(/\/users\/log_in(?:\?.*)?$/);
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "passwordless settings after email proof");
   } finally {
     await secondContext.close();
   }

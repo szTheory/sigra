@@ -277,7 +277,8 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert change_password =~ "changeset_fn: &<%= schema_alias %>.password_changeset/2"
     refute change_password =~ "changeset_fn: &<%= schema_alias %>.password_changeset/3"
     assert session_template =~ "<.sigra_auth_page flash={@flash}>"
-    assert settings_template =~ "current_session_hash: current_session_hash(session)"
+    assert settings_template =~ "current_session_hash = current_session_hash(session)"
+    assert settings_template =~ "current_session_hash: current_session_hash,"
     assert settings_template =~ "Auth.active_session?(user_id, hashed_token)"
     assert settings_template =~ "except_token: socket.assigns.current_session_hash"
     assert settings_template =~ "password: params[\"password\"]"
@@ -292,6 +293,71 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
 
     assert browser_spec =~ "emailChangeDeliveryCount(page, deniedEmail)"
     assert browser_spec =~ "toBe(0)"
+  end
+
+  test "passwordless sudo email links are single-use, session-bound, and MFA-gated" do
+    auth_template = read("priv/templates/sigra.install/core/auth.ex")
+    settings_template = read("priv/templates/sigra.install/core/settings_live.ex")
+    sudo_controller = read("priv/templates/sigra.install/core/sudo_controller.ex")
+    sudo_html = read("priv/templates/sigra.install/core/sudo_html.ex")
+    session_controller = read("priv/templates/sigra.install/core/session_controller.ex")
+    email_template = read("priv/templates/sigra.install/core/emails.ex")
+    delivery_worker = read("lib/sigra/workers/email_delivery.ex")
+    core_feature = read("lib/sigra/install/features/core.ex")
+    runner = read("scripts/ci/generated-public-auth-smoke.sh")
+    result_gate = read("scripts/ci/generated-public-auth-results.py")
+    browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+
+    assert auth_template =~ "@sudo_email_link_ttl_seconds 600"
+    assert auth_template =~ "def request_sudo_email_link(user, %Sigra.Session{} = session"
+
+    assert auth_template =~
+             "def confirm_sudo_email_link(encoded_token, user, %Sigra.Session{} = session"
+
+    assert auth_template =~ "sudo_email_link:"
+    assert auth_template =~ "Base.url_encode64(hashed_token, padding: false)"
+    assert auth_template =~ "token.user_id == ^user.id"
+    assert auth_template =~ "token.context == ^context"
+    assert auth_template =~ "token.sent_to == ^user.email"
+    assert auth_template =~ "token.inserted_at > ago(@sudo_email_link_ttl_seconds, \"second\")"
+    assert auth_template =~ "lock: \"FOR UPDATE\""
+    assert auth_template =~ "Repo.delete!(token_record)"
+    assert auth_template =~ "def sudo_session_fresh?(user_id, hashed_token)"
+    assert auth_template =~ "age >= 0 and age <= window"
+    assert auth_template =~ "is_nil(current_user.hashed_password)"
+    assert auth_template =~ "current_owner_scope?(user, opts)"
+
+    assert settings_template =~ "password_setup_authorized?:"
+    assert settings_template =~ "Auth.sudo_session_fresh?(user.id, current_session_hash)"
+    assert settings_template =~ "Verify email to set a password"
+    assert sudo_controller =~ "GET remains read-only"
+    assert sudo_controller =~ "<%= context_module %>.confirm_sudo_email_link"
+    assert sudo_controller =~ "<%= context_module %>.request_sudo_email_link"
+    assert sudo_controller =~ "safe_return_to"
+    assert sudo_html =~ "Send verification link"
+    assert sudo_html =~ "Confirm email and continue"
+    assert core_feature =~ "post \"/sudo/email-link\", Auth.SudoController, :email_link"
+    assert core_feature =~ "get \"/sudo/confirm/:token\", Auth.SudoController, :confirm"
+    assert core_feature =~ "post \"/sudo/confirm\", Auth.SudoController, :confirm_email"
+    assert core_feature =~ "pipe_through [:browser, :sigra_token_page, :require_authenticated]"
+    assert core_feature =~ "plug :require_mfa"
+
+    # Ordinary magic-link sign-in still takes its MFA-pending branch, while the
+    # new account step-up consumes its own context instead of signing in anew.
+    assert session_controller =~ "if Auth.mfa_enabled?(user) do"
+    assert session_controller =~ "type: :mfa_pending"
+    assert email_template =~ "def sudo_email_link_email(user, url)"
+    assert email_template =~ "does not sign you in on another device"
+    assert delivery_worker =~ "sudo_email_link"
+    assert runner =~ "passwordless-step-up"
+    assert runner =~ "SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL"
+    assert result_gate =~ "passwordless_step_up"
+
+    assert browser_spec =~
+             "@passwordless-step-up passwordless user proves the account and current session by email"
+
+    assert browser_spec =~ "no longer matches this session"
+    refute browser_spec =~ "waitForTimeout"
   end
 
   test "required Phase 246 evidence dispatch is limited to its exact source branch" do

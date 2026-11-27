@@ -1,4 +1,6 @@
 defmodule <%= context_module %> do
+  @sudo_email_link_ttl_seconds 600
+
   @moduledoc """
   The authentication context.
 
@@ -865,6 +867,140 @@ defmodule <%= context_module %> do
     Sigra.Auth.confirm_sudo(sigra_config(), hashed_token)
   end
 
+  @doc "Send a short-lived email link that confirms the current passwordless session."
+  def request_sudo_email_link(user, session, return_to, opts \\ [])
+
+  def request_sudo_email_link(user, %Sigra.Session{} = session, return_to, opts)
+      when is_binary(return_to) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.password_set_reauthentication"),
+         true <- current_owner_scope?(user, opts),
+         true <- valid_step_up_session?(user, session),
+         %<%= schema_alias %>{hashed_password: nil} = current_user <- Repo.get(<%= schema_alias %>, user.id) do
+      context = sudo_email_link_context(session.hashed_token)
+      Repo.delete_all(from(token in UserToken, where: token.user_id == ^current_user.id and token.context == ^context))
+
+      {encoded_token, token_record} = UserToken.build_email_token(current_user, context)
+
+      case Repo.insert(token_record) do
+        {:ok, _token_record} ->
+          url =
+            <%= web_module %>.Endpoint.url() <>
+              "/users/sudo/confirm/#{encoded_token}?return_to=#{URI.encode_www_form(return_to)}"
+
+          email = <%= context_module %>.Emails.sudo_email_link_email(current_user, url)
+
+          case Sigra.Delivery.deliver(
+                 :sudo_email_link,
+                 %{
+                   user_id: current_user.id,
+                   to: current_user.email,
+                   subject: email.subject,
+                   body: %{html: email.html_body, text: email.text_body},
+                   url: url
+                 },
+                 delivery_opts()
+               ) do
+            {:ok, _delivery} -> :ok
+            {:error, _reason} ->
+              Repo.delete(token_record)
+              {:error, :delivery_failed}
+          end
+
+        {:error, _changeset} ->
+          {:error, :delivery_failed}
+      end
+    else
+      {:error, _reason} = error -> error
+      _ -> {:error, :invalid_session}
+    end
+  end
+
+  def request_sudo_email_link(_user, _session, _return_to, _opts),
+    do: {:error, :invalid_session}
+
+  @doc "Confirm an email link for the current passwordless account and session."
+  def confirm_sudo_email_link(encoded_token, user, session, opts \\ [])
+
+  def confirm_sudo_email_link(encoded_token, user, %Sigra.Session{} = session, opts)
+      when is_binary(encoded_token) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.password_set_reauthentication"),
+         true <- current_owner_scope?(user, opts),
+         true <- valid_step_up_session?(user, session),
+         {:ok, raw_token} <- Base.url_decode64(encoded_token, padding: false) do
+      token_hash = Sigra.Token.hash_token(raw_token)
+      context = sudo_email_link_context(session.hashed_token)
+
+      Repo.transaction(fn ->
+        token_record =
+          Repo.one(
+            from(token in UserToken,
+              where: token.token == ^token_hash,
+              where: token.context == ^context,
+              where: token.user_id == ^user.id,
+              where: token.sent_to == ^user.email,
+              where: token.inserted_at > ago(@sudo_email_link_ttl_seconds, "second"),
+              lock: "FOR UPDATE"
+            )
+          )
+
+        current_user = Repo.get(<%= schema_alias %>, user.id)
+
+        if token_record && current_user && is_nil(current_user.hashed_password) &&
+             token_record.sent_to == current_user.email && valid_step_up_session?(current_user, session) do
+          case SigraAuth.confirm_sudo(sigra_config(), session.hashed_token, user_id: current_user.id) do
+            :ok ->
+              Repo.delete!(token_record)
+              current_user
+
+            {:ok, _session} ->
+              Repo.delete!(token_record)
+              current_user
+
+            _ ->
+              Repo.rollback(:invalid)
+          end
+        else
+          Repo.rollback(:invalid)
+        end
+      end)
+      |> case do
+        {:ok, current_user} -> {:ok, current_user}
+        {:error, _reason} -> {:error, :invalid}
+      end
+    else
+      {:error, :impersonation_forbidden} -> {:error, :impersonation_forbidden}
+      _ -> {:error, :invalid}
+    end
+  end
+
+  def confirm_sudo_email_link(_encoded_token, _user, _session, _opts),
+    do: {:error, :invalid}
+
+  @doc "Checks current-session sudo freshness against the configured window."
+  def sudo_session_fresh?(user_id, hashed_token) when is_binary(hashed_token) do
+    config = sigra_config()
+    session_config = config.session
+    store = Keyword.fetch!(session_config, :store)
+    window = min(Keyword.get(session_config, :sudo_timeout, 300), 300)
+
+    store_opts = [
+      repo: config.repo,
+      session_schema: Keyword.fetch!(session_config, :session_schema)
+    ]
+
+    case store.fetch(hashed_token, store_opts) do
+      {:ok, %{user_id: ^user_id, type: type, sudo_at: %DateTime{} = sudo_at}}
+      when type in [:standard, :remember_me] ->
+        age = DateTime.diff(DateTime.utc_now(), sudo_at, :second)
+        age >= 0 and age <= window
+
+      _ ->
+        false
+    end
+  end
+
+  def sudo_session_fresh?(_user_id, _hashed_token), do: false
+
   @doc "Check if user is locked out."
   def locked?(user) do
     Sigra.Lockout.locked?(user, lockout_opts())
@@ -1514,4 +1650,26 @@ defmodule <%= context_module %> do
   defp extract_scope(opts) when is_list(opts), do: Keyword.get(opts, :scope)
   defp extract_scope(%{} = opts), do: Map.get(opts, :scope)
   defp extract_scope(_other), do: nil
+
+  defp current_owner_scope?(user, opts) do
+    case extract_scope(opts) do
+      %{user: %{id: id}, impersonating_from: nil} -> id == user.id
+      _ -> false
+    end
+  end
+
+  defp valid_step_up_session?(user, %Sigra.Session{
+         user_id: user_id,
+         hashed_token: hashed_token,
+         type: type
+       })
+       when user_id == user.id and type in [:standard, :remember_me] and is_binary(hashed_token) do
+    active_session?(user.id, hashed_token)
+  end
+
+  defp valid_step_up_session?(_user, _session), do: false
+
+  defp sudo_email_link_context(hashed_token) do
+    "sudo_email_link:" <> Base.url_encode64(hashed_token, padding: false)
+  end
 end

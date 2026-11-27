@@ -27,8 +27,8 @@ ORGANIZATIONS="on"
 usage() {
   cat >&2 <<'USAGE'
 usage:
-  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password] tests/generated-public-auth.spec.ts
-  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--organizations on|off] [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|no-organizations] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|passwordless-step-up|first-password] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--organizations on|off] [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|passwordless-step-up|first-password|no-organizations] tests/generated-public-auth.spec.ts
 USAGE
 }
 
@@ -76,7 +76,7 @@ if [[ "${SPEC}" != "tests/generated-public-auth.spec.ts" ]]; then
   usage
   exit 2
 fi
-if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|no-organizations)$ ]]; then
+if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|passwordless-step-up|first-password|no-organizations)$ ]]; then
   echo "FAIL: unsupported journey: ${JOURNEY}" >&2
   usage
   exit 2
@@ -108,11 +108,7 @@ if [[ -n "${JOURNEY}" && "${JOURNEY}" == "reactivation" && "${CORE}" == "control
   echo "FAIL: reactivation is emitted only for LiveView installs" >&2
   exit 2
 fi
-if [[ "${JOURNEY}" == "settings-email" && "${CORE}" != "live" ]]; then
-  echo "FAIL: signed-in settings journeys are emitted only for LiveView installs" >&2
-  exit 2
-fi
-if [[ "${JOURNEY}" == "settings-password" && "${CORE}" != "live" ]]; then
+if [[ "${JOURNEY}" =~ ^(settings-email|settings-password|passwordless-step-up|first-password)$ && "${CORE}" != "live" ]]; then
   echo "FAIL: signed-in settings journeys are emitted only for LiveView installs" >&2
   exit 2
 fi
@@ -165,6 +161,7 @@ run_mode() (
   local fixture_email="reset-${run_id}@example.test"
   local fixture_password="CorrectHorseBatteryStaple123!"
   local reset_completion_email="reset-completion-${run_id}@example.test"
+  local passwordless_email="passwordless-${run_id}@example.test"
   local reactivation_keep_email="keep-${run_id}@example.test"
   local reactivation_signout_email="signout-${run_id}@example.test"
   local reactivation_active_email="active-${run_id}@example.test"
@@ -219,6 +216,7 @@ run_mode() (
   export SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}"
   export SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL="${reset_completion_email}"
   export SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD="${fixture_password}"
+  export SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL="${passwordless_email}"
   export SIGRA_GENERATED_AUTH_RUN_ROOT="${run_root}"
   export SIGRA_GENERATED_AUTH_READY_FILE="${recovery_ready_file}"
   export SIGRA_GENERATED_AUTH_REACTIVATION_KEEP_EMAIL="${reactivation_keep_email}"
@@ -240,7 +238,7 @@ run_mode() (
     export SIGRA_GENERATED_AUTH_REACTIVATION="disabled"
   fi
 
-  if [[ -z "${journey}" || "${journey}" == "confirmation" || "${journey}" == "reset" || "${journey}" == "password-change" || "${journey}" == "settings-email" || "${journey}" == "settings-password" ]]; then
+  if [[ -z "${journey}" || "${journey}" == "confirmation" || "${journey}" == "reset" || "${journey}" == "password-change" || "${journey}" == "settings-email" || "${journey}" == "settings-password" || "${journey}" == "passwordless-step-up" || "${journey}" == "first-password" ]]; then
     recovery_enabled=true
   fi
   if [[ "${organizations}" == "on" && ( -z "${journey}" || "${journey}" == "invitation" ) ]]; then
@@ -260,7 +258,7 @@ run_mode() (
   if [[ -n "${journey}" ]]; then
     grep_args+=(--grep "@${journey}")
   elif [[ "${core}" == "live" ]]; then
-    grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@reactivation|@invitation|@settings-email|@settings-password')
+    grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@reactivation|@invitation|@settings-email|@settings-password|@passwordless-step-up|@first-password')
   else
     grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@invitation')
   fi
@@ -462,6 +460,32 @@ run_mode() (
     echo "==> generated-public-auth: reactivation fixtures ready; scheduled_date=${scheduled_date}; seed_seconds=${fixture_elapsed}"
   fi
 
+  local passwordless_seed_elapsed=0
+  if [[ "${core}" == "live" && ( -z "${journey}" || "${journey}" == "passwordless-step-up" || "${journey}" == "first-password" ) ]]; then
+    echo "==> generated-public-auth: seeding a confirmed passwordless account"
+    fixture_started_at="$(date +%s)"
+    (
+      cd "${app_dir}"
+      MIX_ENV=dev mix run -e '
+        alias SigraPublicAuth.Accounts
+        alias SigraPublicAuth.Accounts.User
+        alias SigraPublicAuth.Repo
+
+        email = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL")
+        password = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORD")
+        {:ok, user} = Accounts.register_user(%{"email" => email, "password" => password}, [])
+        confirmed_user = Repo.update!(User.confirm_changeset(user))
+        passwordless_user = Repo.update!(Ecto.Changeset.change(confirmed_user, hashed_password: nil))
+
+        unless passwordless_user.email == email and is_nil(passwordless_user.hashed_password) and not is_nil(passwordless_user.confirmed_at) do
+          raise "passwordless generated-host fixture was not confirmed"
+        end
+      '
+    )
+    passwordless_seed_elapsed="$(( $(date +%s) - fixture_started_at ))"
+    echo "==> generated-public-auth: passwordless fixture ready; seed_seconds=${passwordless_seed_elapsed}"
+  fi
+
   local active_host_log="${server_log}"
   if [[ "${recovery_enabled}" == "true" ]]; then
     echo "==> generated-public-auth: starting disposable host with local recovery fixture"
@@ -530,6 +554,7 @@ run_mode() (
     SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}" \
     SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL="${reset_completion_email}" \
     SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD="${fixture_password}" \
+    SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL="${passwordless_email}" \
     SIGRA_GENERATED_AUTH_RUN_ID="${run_id}" \
     SIGRA_GENERATED_AUTH_JOURNEY="${journey}" \
     SIGRA_GENERATED_AUTH_REACTIVATION="${SIGRA_GENERATED_AUTH_REACTIVATION}" \
@@ -577,6 +602,7 @@ run_mode() (
     --timing "migrate_seconds=${migrate_elapsed}" \
     --timing "fixture_setup_seconds=${fixtures_elapsed}" \
     --timing "reactivation_seed_seconds=${seed_elapsed}" \
+    --timing "passwordless_seed_seconds=${passwordless_seed_elapsed}" \
     --timing "host_ready_seconds=${host_ready_elapsed}" \
     --timing "browser_seconds=${browser_elapsed}"
   result_gate_status=$?

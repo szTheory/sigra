@@ -25,6 +25,14 @@ SCENARIOS = {
         "@settings-password",
         "signed-in user proves current-password change and session boundaries",
     ),
+    "passwordless_step_up": (
+        "@passwordless-step-up",
+        "passwordless user proves the account and current session by email",
+    ),
+    "first_password": (
+        "@first-password",
+        "eligible passwordless user sets a first password after fresh proof",
+    ),
     "reactivation_keep": ("@reactivation", "returning account can keep its account"),
     "reactivation_signout": ("@reactivation", "keyboard sign-out ends the session"),
     "reactivation_active": ("@reactivation", "active account recovery and deletion revoke"),
@@ -51,6 +59,11 @@ FINGERPRINT_PATHS = (
     "priv/templates/sigra.install/organizations/organizations.ex",
     "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
     "priv/templates/sigra.install/core/settings_live.ex",
+    "priv/templates/sigra.install/core/session_controller.ex",
+    "priv/templates/sigra.install/core/sudo_controller.ex",
+    "priv/templates/sigra.install/core/sudo_html.ex",
+    "priv/templates/sigra.install/core/emails.ex",
+    "lib/sigra/workers/email_delivery.ex",
     "priv/templates/sigra.install/core/auth.ex",
     "lib/sigra/install/features/core.ex",
     "scripts/ci/generated-public-auth-invitations.exs",
@@ -79,6 +92,8 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
         if journey == "settings-email" and core != "live":
             return []
         if journey == "settings-password" and core != "live":
+            return []
+        if journey in {"passwordless-step-up", "first-password"} and core != "live":
             return []
         return matches
 
@@ -178,6 +193,8 @@ def sanitize_failure(value: str) -> str:
     value = value.splitlines()[0] if value else ""
     value = re.sub(r"https?://[^\s\"'<>]+", "[url]", value)
     value = re.sub(r"/invitations/[^/?\s]+", "/invitations/[token]", value)
+    value = re.sub(r"/users/sudo/confirm/[^/?\s]+", "/users/sudo/confirm/[token]", value)
+    value = re.sub(r"/users/log_in/[^/?\s]+", "/users/log_in/[token]", value)
     value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[email]", value)
     value = re.sub(r"CorrectHorseBatteryStaple123!", "[password]", value)
     value = re.sub(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}\b", "[id]", value)

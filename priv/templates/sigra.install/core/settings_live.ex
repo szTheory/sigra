@@ -22,6 +22,7 @@ defmodule <%= web_module %>.SettingsLive do
   def mount(_params, session, socket) do
     user = socket.assigns.current_scope.user
     deletion_status = Auth.deletion_status(user)
+    current_session_hash = current_session_hash(session)
 
     {:ok,
      assign(socket,
@@ -30,8 +31,10 @@ defmodule <%= web_module %>.SettingsLive do
        deletion_status: deletion_status,
        scheduled_deletion_date: scheduled_deletion_date(user),
        has_password?: user.hashed_password != nil,
+       password_setup_authorized?:
+         is_nil(user.hashed_password) and Auth.sudo_session_fresh?(user.id, current_session_hash),
        force_password_change?: Auth.must_change_password?(user),
-       current_session_hash: current_session_hash(session),
+       current_session_hash: current_session_hash,
        email_form: to_form(%{"email" => ""}, as: "email"),
        password_form: to_form(%{}, as: "password")
      )}
@@ -153,25 +156,34 @@ defmodule <%= web_module %>.SettingsLive do
             </.form>
           <%% else %>
             <p class="sigra-auth-copy sigra-auth-copy--muted">
-              {dgettext("sigra", "You signed in with a social provider. Set a password to enable email login.")}
+              {dgettext("sigra", "You signed in without a password. Verify your email to set one for email login.")}
             </p>
-            <.form for={@password_form} phx-submit="set_password" class="sigra-auth-stack sigra-auth-stack--4">
-              <.input
-                field={@password_form[:password]}
-                type="password"
-                label={dgettext("sigra", "New password")}
-                autocomplete="new-password"
-                required
-              />
-              <.input
-                field={@password_form[:password_confirmation]}
-                type="password"
-                label={dgettext("sigra", "Confirm new password")}
-                autocomplete="new-password"
-                required
-              />
-              <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary">{dgettext("sigra", "Set a password")}</.sigra_auth_button>
-            </.form>
+            <%%= if @password_setup_authorized? do %>
+              <.form for={@password_form} phx-submit="set_password" class="sigra-auth-stack sigra-auth-stack--4">
+                <.input
+                  field={@password_form[:password]}
+                  type="password"
+                  label={dgettext("sigra", "New password")}
+                  autocomplete="new-password"
+                  required
+                />
+                <.input
+                  field={@password_form[:password_confirmation]}
+                  type="password"
+                  label={dgettext("sigra", "Confirm new password")}
+                  autocomplete="new-password"
+                  required
+                />
+                <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary">{dgettext("sigra", "Set a password")}</.sigra_auth_button>
+              </.form>
+            <%% else %>
+              <.link
+                href={~p"/users/sudo?#{%{return_to: "/users/settings"}}"}
+                class="sigra-auth-action sigra-auth-action--secondary"
+              >
+                {dgettext("sigra", "Verify email to set a password")}
+              </.link>
+            <%% end %>
           <%% end %>
         </section>
 
