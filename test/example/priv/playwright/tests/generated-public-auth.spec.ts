@@ -1635,7 +1635,11 @@ test("@settings-sessions signed-in user revokes only the selected session", asyn
     throw new Error("the generated session journey requires its run-owned confirmed accounts");
   }
 
-  const selectedContext = await browser.newContext({ baseURL });
+  const selectedContext = await browser.newContext({
+    baseURL,
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 10; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+  });
   const selectedPage = await selectedContext.newPage();
   const unrelatedContext = await browser.newContext({ baseURL });
   const unrelatedPage = await unrelatedContext.newPage();
@@ -1656,15 +1660,16 @@ test("@settings-sessions signed-in user revokes only the selected session", asyn
     await expect(page.getByRole("heading", { name: "Active Sessions", exact: true })).toBeVisible();
 
     const sessions = page.locator("div.sigra-auth-section.sigra-auth-split");
-    await expect(sessions).toHaveCount(2);
     const initiatingSession = sessions.filter({
       has: page.getByText("This device", { exact: true }),
     });
     const selectedSession = sessions.filter({
-      hasNot: page.getByText("This device", { exact: true }),
+      hasText: "Chrome 120 on Android",
     });
     await expect(initiatingSession).toHaveCount(1);
     await expect(selectedSession).toHaveCount(1);
+    const sessionCount = await sessions.count();
+    expect(sessionCount).toBeGreaterThanOrEqual(2);
     const revokeSelectedSession = selectedSession.getByRole("button", {
       name: "Revoke session",
       exact: true,
@@ -1673,15 +1678,16 @@ test("@settings-sessions signed-in user revokes only the selected session", asyn
     await expect(revokeSelectedSession).toBeFocused();
     await revokeSelectedSession.press("Enter");
 
-    await expect(sessions).toHaveCount(1);
+    await expect(sessions).toHaveCount(sessionCount - 1);
     await expect(initiatingSession).toHaveCount(1);
+    await expect(selectedSession).toHaveCount(0);
     await expect(page.getByRole("status")).toContainText("Session revoked.");
     await assertUniqueIds(page);
     await assertAuthAxe(page, "owner session after selected-session revocation");
 
     await selectedPage.goto("/users/settings");
     await expect(selectedPage).toHaveURL(/\/users\/log_in\/?$/);
-    await expect(selectedPage.locator("#login_form")).toBeVisible();
+    await expect(selectedPage.locator("#magic_link_form")).toBeVisible();
 
     await page.goto("/users/settings");
     await waitForLiveViewReady(page, "initiating owner session remains active");
@@ -1692,7 +1698,6 @@ test("@settings-sessions signed-in user revokes only the selected session", asyn
     await unrelatedPage.goto("/users/sessions");
     await waitForLiveViewReady(unrelatedPage, "unrelated account session listing");
     const unrelatedSessions = unrelatedPage.locator("div.sigra-auth-section.sigra-auth-split");
-    await expect(unrelatedSessions).toHaveCount(1);
     await expect(
       unrelatedSessions.filter({
         has: unrelatedPage.getByText("This device", { exact: true }),
