@@ -365,31 +365,42 @@ defmodule <%= web_module %>.SettingsLive do
   def handle_event("confirm_delete", _params, socket) do
     user = socket.assigns.current_scope.user
 
-    case Auth.schedule_deletion(user, scope: socket.assigns.current_scope) do
-      {:ok, _updated_user, scheduled_date} ->
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           dgettext(
-             "sigra",
-             "Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options.",
-             date: scheduled_date
+    with_active_current_session(socket, fn ->
+      case Auth.schedule_deletion(user,
+             scope: socket.assigns.current_scope,
+             session_hash: socket.assigns.current_session_hash
+           ) do
+        {:ok, _updated_user, scheduled_date} ->
+          {:noreply,
+           socket
+           |> put_flash(
+             :info,
+             dgettext(
+               "sigra",
+               "Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options.",
+               date: scheduled_date
+             )
            )
-         )
-         |> redirect(to: ~p"/users/log_in")}
+           |> redirect(to: ~p"/users/log_in")}
 
-      {:error, reason} ->
-        message =
-          case reason do
-            :already_scheduled -> dgettext("sigra", "Your account is already scheduled for deletion.")
-            :cooldown -> dgettext("sigra", "You recently cancelled a deletion request. Please wait before requesting again.")
-            :impersonation_forbidden -> dgettext("sigra", "You can't delete an account while impersonating.")
-            _ -> dgettext("sigra", "Something went wrong while processing your request. Please try again.")
-          end
+        {:error, :reauthentication_required} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Confirm your identity to continue. Review the deletion request when you return."))
+           |> redirect(to: ~p"/users/sudo?#{%{return_to: "/users/settings"}}")}
 
-        {:noreply, socket |> put_flash(:error, message)}
-    end
+        {:error, reason} ->
+          message =
+            case reason do
+              :already_scheduled -> dgettext("sigra", "Your account is already scheduled for deletion.")
+              :cooldown -> dgettext("sigra", "You recently cancelled a deletion request. Please wait before requesting again.")
+              :impersonation_forbidden -> dgettext("sigra", "You can't delete an account while impersonating.")
+              _ -> dgettext("sigra", "Something went wrong while processing your request. Please try again.")
+            end
+
+          {:noreply, socket |> put_flash(:error, message)}
+      end
+    end)
   end
 
   def handle_event("cancel_deletion", _params, socket) do

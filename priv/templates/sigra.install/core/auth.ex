@@ -1577,7 +1577,10 @@ defmodule <%= context_module %> do
   Returns `{:ok, user, scheduled_date}` or `{:error, reason}`.
   """
   def schedule_deletion(user, opts \\ []) do
-    with :ok <- forbid_sensitive_operation(opts, user, "account.deletion_schedule") do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.deletion_schedule"),
+         true <- current_owner_scope?(user, opts),
+         hashed_token when is_binary(hashed_token) <- Keyword.get(opts, :session_hash),
+         true <- sudo_session_fresh?(user.id, hashed_token) do
       Sigra.Auth.schedule_deletion(sigra_config(), user,
         Keyword.merge(
           [
@@ -1588,6 +1591,9 @@ defmodule <%= context_module %> do
           opts
         )
       )
+    else
+      {:error, :impersonation_forbidden} -> {:error, :impersonation_forbidden}
+      _ -> {:error, :reauthentication_required}
     end
   end
 

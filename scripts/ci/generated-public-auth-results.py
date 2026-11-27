@@ -29,6 +29,10 @@ SCENARIOS = {
         "@settings-sessions",
         "signed-in user revokes only the selected session",
     ),
+    "settings_deletion": (
+        "@settings-deletion",
+        "passwordless user confirms deletion and keeps the recovery path",
+    ),
     "passwordless_step_up": (
         "@passwordless-step-up",
         "passwordless user proves the account and current session by email",
@@ -98,6 +102,7 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
             "settings-email",
             "settings-password",
             "settings-sessions",
+            "settings-deletion",
             "passwordless-step-up",
             "first-password",
         } and core != "live":
@@ -128,6 +133,7 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
                 "settings_email",
                 "settings_password",
                 "settings_sessions",
+                "settings_deletion",
             ]
         )
     return selected

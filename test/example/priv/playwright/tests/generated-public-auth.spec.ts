@@ -1706,6 +1706,156 @@ test("@settings-sessions signed-in user revokes only the selected session", asyn
   }
 });
 
+test("@settings-deletion passwordless user confirms deletion and keeps the recovery path", async ({
+  browser,
+  page,
+}) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL;
+  const baseURL = process.env.SIGRA_EXAMPLE_URL;
+  if (!email || !baseURL) {
+    throw new Error("the generated deletion journey requires its run-owned passwordless fixture");
+  }
+
+  const secondContext = await browser.newContext({ baseURL });
+  const secondPage = await secondContext.newPage();
+  try {
+    await signInWithMagicLink(page, email);
+    await signInWithMagicLink(secondPage, email);
+    await secondPage.goto("/users/settings");
+    await waitForLiveViewReady(secondPage, "second passwordless session before deletion proof");
+
+    const deleteButton = page.getByRole("button", { name: "Delete my account", exact: true });
+    await expect(deleteButton).toBeVisible();
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "passwordless account settings before deletion");
+
+    page.once("dialog", async (dialog) => {
+      expect(dialog.message()).toContain("all sessions will be signed out");
+      await dialog.dismiss();
+    });
+    await deleteButton.focus();
+    await expect(deleteButton).toBeFocused();
+    await deleteButton.press("Enter");
+    await expect(page).toHaveURL(/\/users\/settings\/?$/);
+    await expect(deleteButton).toBeFocused();
+    await expect(deleteButton).toBeVisible();
+    await assertAuthAxe(page, "canceled account deletion confirmation");
+
+    const verifySecondSession = secondPage.locator("section#password").getByRole("link", {
+      name: "Verify email to set a password",
+      exact: true,
+    });
+    const previousSecondProof = await sudoEmailLinksInMailbox(secondPage, email);
+    await verifySecondSession.focus();
+    await expect(verifySecondSession).toBeFocused();
+    await verifySecondSession.press("Enter");
+    await expect(secondPage).toHaveURL(/\/users\/sudo\?/);
+    const sendSecondProof = secondPage.getByRole("button", {
+      name: "Send verification link",
+      exact: true,
+    });
+    await sendSecondProof.focus();
+    await sendSecondProof.press("Enter");
+    await expect(secondPage.getByRole("status")).toContainText(
+      "We sent a verification link to your email.",
+    );
+    const secondVerificationURL = await sudoEmailLinkCredentialFromMailbox(
+      secondPage,
+      email,
+      previousSecondProof,
+    );
+    await secondPage.goto(secondVerificationURL);
+    const confirmSecondProof = secondPage.getByRole("button", {
+      name: "Confirm email and continue",
+      exact: true,
+    });
+    await confirmSecondProof.focus();
+    await confirmSecondProof.press("Enter");
+    await expect(secondPage).toHaveURL(/\/users\/settings\/?$/);
+    await waitForLiveViewReady(secondPage, "after proving the second browser session");
+    await expect(secondPage.getByRole("status")).toContainText("Email verified.");
+
+    // The first settings LiveView is still open, but the email proof belongs
+    // only to the second browser session. Its destructive action must recheck
+    // the current session at the mutation boundary.
+    page.once("dialog", async (dialog) => {
+      expect(dialog.message()).toContain("all sessions will be signed out");
+      await dialog.accept();
+    });
+    await deleteButton.focus();
+    await deleteButton.press("Enter");
+    await expect(page).toHaveURL(/\/users\/sudo\?/);
+    await expect(page.getByRole("heading", { name: "Verify your email", exact: true })).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("Confirm your identity to continue.");
+    await expect(secondPage).toHaveURL(/\/users\/settings\/?$/);
+    await expect(secondPage.getByRole("heading", { name: "Account Settings", exact: true })).toBeVisible();
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "stale owner session requires its own proof");
+
+    const previousOwnerProof = await sudoEmailLinksInMailbox(page, email);
+    const sendOwnerProof = page.getByRole("button", { name: "Send verification link", exact: true });
+    await sendOwnerProof.focus();
+    await sendOwnerProof.press("Enter");
+    await expect(page.getByRole("status")).toContainText("We sent a verification link to your email.");
+    const ownerVerificationURL = await sudoEmailLinkCredentialFromMailbox(
+      page,
+      email,
+      previousOwnerProof,
+    );
+    await page.goto(ownerVerificationURL);
+    const confirmOwnerProof = page.getByRole("button", {
+      name: "Confirm email and continue",
+      exact: true,
+    });
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "owner-session email proof confirmation");
+    await confirmOwnerProof.focus();
+    await confirmOwnerProof.press("Enter");
+    await expect(page).toHaveURL(/\/users\/settings\/?$/);
+    await waitForLiveViewReady(page, "after proving the owner browser session");
+    await expect(page.getByRole("status")).toContainText("Email verified.");
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "settings after owner-session email proof");
+
+    const confirmedDeleteButton = page.getByRole("button", {
+      name: "Delete my account",
+      exact: true,
+    });
+    page.once("dialog", async (dialog) => {
+      expect(dialog.message()).toContain("all sessions will be signed out");
+      await dialog.accept();
+    });
+    await confirmedDeleteButton.focus();
+    await confirmedDeleteButton.press("Enter");
+    await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(page.getByRole("status")).toContainText("Your account is scheduled for deletion");
+    await page.goto("/users/settings");
+    await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+    await expect(page.locator("#login_form")).toBeVisible();
+
+    await signInWithMagicLink(page, email);
+    await expect(page).toHaveURL(/\/users\/reactivation\/?$/);
+    await waitForLiveViewReady(page, "scheduled passwordless account recovery");
+    await expect(
+      page.getByRole("heading", { name: "Your account is scheduled for deletion", exact: true }),
+    ).toBeVisible();
+    const keepAccount = page.getByRole("button", {
+      name: "Cancel deletion and keep my account",
+      exact: true,
+    });
+    await keepAccount.focus();
+    await keepAccount.press("Enter");
+    await expect(page).toHaveURL(/\/users\/settings\/?$/);
+    await expect(page.getByRole("status")).toContainText(
+      "Account deletion cancelled. Your account is active again.",
+    );
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "account restored through the grace-period recovery path");
+  } finally {
+    await secondContext.close();
+  }
+});
+
 test("@settings-password signed-in user proves current-password change and session boundaries", async ({
   browser,
   page,

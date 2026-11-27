@@ -426,6 +426,43 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     refute browser_spec =~ "waitForTimeout"
   end
 
+  test "deletion scheduling requires fresh owner-session proof and retains recovery" do
+    auth_template = read("priv/templates/sigra.install/core/auth.ex")
+    settings_template = read("priv/templates/sigra.install/core/settings_live.ex")
+    runner = read("scripts/ci/generated-public-auth-smoke.sh")
+    result_gate = read("scripts/ci/generated-public-auth-results.py")
+    browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+
+    schedule =
+      auth_template
+      |> String.split("def schedule_deletion(user, opts")
+      |> Enum.at(1)
+      |> String.split("def cancel_deletion(user, opts")
+      |> hd()
+
+    assert schedule =~ "current_owner_scope?(user, opts)"
+    assert schedule =~ "Keyword.get(opts, :session_hash)"
+    assert schedule =~ "sudo_session_fresh?(user.id, hashed_token)"
+    assert schedule =~ "{:error, :reauthentication_required}"
+    assert settings_template =~ "with_active_current_session(socket, fn ->"
+    assert settings_template =~ "Auth.schedule_deletion(user,"
+    assert settings_template =~ "session_hash: socket.assigns.current_session_hash"
+    assert settings_template =~ ~S|~p"/users/sudo?#{%{return_to: "/users/settings"}}"|
+    assert settings_template =~ "Review the deletion request when you return."
+    assert runner =~ "settings-deletion"
+    assert runner =~ "SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL"
+    assert result_gate =~ "@settings-deletion"
+    assert result_gate =~ "settings_deletion"
+
+    assert browser_spec =~
+             "@settings-deletion passwordless user confirms deletion and keeps the recovery path"
+
+    assert browser_spec =~ "stale owner session requires its own proof"
+    assert browser_spec =~ "canceled account deletion confirmation"
+    assert browser_spec =~ "account restored through the grace-period recovery path"
+    refute browser_spec =~ "waitForTimeout"
+  end
+
   test "required Phase 246 evidence dispatch is limited to its exact source branch" do
     workflow = committed_read(".github/workflows/ci.yml")
     inputs = section(workflow, "  workflow_dispatch:\n", "  schedule:\n")
