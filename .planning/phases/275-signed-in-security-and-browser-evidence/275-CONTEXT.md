@@ -33,6 +33,8 @@ Deliver AUTHUI-08, PROOF-04, and PROOF-05 through fresh generated-host evidence 
 - **D-08:** Extend the existing PR/push CI owner and fresh-host runner. Reuse each compatible install for public and signed-in journeys where setup and isolation allow, keeping existing login, confirmation, and public auth evidence. Use disposable run-owned state, host-issued credentials, a local test mailbox, and deterministic fixture timestamps. Require the expected case set for each applicable mode, reject missing, duplicate, unexpectedly skipped, or failed cases, and bind sanitized results to the tested source, install composition and runner invocation. Keep hosted and local outcomes distinct.
 - **D-09:** Before full browser and CI runs, reconcile case ownership, static syntax and generated-copy parity, validate the result parser and scoped test discovery, and verify one small fresh-host run through setup, readiness, evidence and cleanup. Use the existing stage timings to identify duplicated setup or a timeout risk before changing the matrix, budgets, or infrastructure. Prefer the current Playwright, axe, and installer tooling.
 
+- **D-10:** The owner approved generated email-link reauthentication for passwordless accounts. Reuse local mail delivery and preserve configured MFA. Apply the explicit step-up to the existing authenticated account and session, with a safe return to settings. Keep ordinary magic-link sign-in behavior intact. Cover passwordless first-password setup and privileged settings recovery through the fresh generated host.
+
 </decisions>
 
 <canonical_refs>

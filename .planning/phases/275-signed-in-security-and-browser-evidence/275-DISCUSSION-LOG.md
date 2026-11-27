@@ -27,3 +27,7 @@ The owner asked to apply the coherent recommendations after fan-out. The review 
 ## Independent challenge
 
 The challenge confirmed that the emitted sudo controller only verifies a password, so a passwordless account needs an explicit supported proof decision and usable recovery. It confirmed the need for mutation-time freshness, owner-scoped session revocation, and separate evidence claims for controller MFA and LiveView settings. The review also surfaced a deferred finalization code path in `lib/sigra/auth.ex`. Keep scheduling evidence distinct from finalization evidence and investigate the finalization path if the covered journey depends on it.
+
+## Planning decision
+
+The owner selected generated email-link reauthentication for passwordless accounts, with existing mail delivery and configured MFA preserved. This resolves the generated password-only sudo form limitation for Phase 275.
