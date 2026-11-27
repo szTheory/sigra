@@ -454,7 +454,10 @@ defmodule Sigra.Install.Features.Core do
       if live? do
         """
 
+            live_session :sigra_session_management,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
             live "/sessions", Auth.SessionLive, :index
+            end
         """
       else
         ""
@@ -485,6 +488,23 @@ defmodule Sigra.Install.Features.Core do
         """
 
             live "/settings/mfa", MFASettingsLive
+        """
+      else
+        ""
+      end
+
+    email_change_confirmation_routes =
+      if live? do
+        """
+
+          scope "/users", #{web_module} do
+            pipe_through [:browser, :sigra_token_page, :require_authenticated]
+
+            live_session :sigra_email_change_confirmation,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
+              live "/settings/confirm-email", SettingsLive, :confirm_email
+            end
+          end
         """
       else
         ""
@@ -556,6 +576,8 @@ defmodule Sigra.Install.Features.Core do
       end
 
     #{optional_scope_confirmation_routes}
+
+    #{email_change_confirmation_routes}
 
     #{reset_token_scope}
 

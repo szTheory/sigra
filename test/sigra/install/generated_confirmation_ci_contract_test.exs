@@ -188,7 +188,7 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
   test "live confirmation preserves the passkey-enrollment intent after link redemption" do
     live = read("priv/templates/sigra.install/core/confirmation_live.ex")
 
-    assert live =~ ~S|Map.get(_params, "enroll_passkey") == "1"|
+    assert live =~ ~S|Map.get(params, "enroll_passkey") == "1"|
     assert live =~ "enroll_passkey?: enroll_passkey?"
     assert live =~ "|> after_confirmation()"
     assert live =~ "redirect(socket, to: passkey_bootstrap_return_to())"
@@ -212,6 +212,47 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
 
       assert {:ok, _ast} = Code.string_to_quoted(rendered, file: template)
     end
+  end
+
+  test "generated settings email changes use delivered owner-protected confirmation links" do
+    auth_template = read("priv/templates/sigra.install/core/auth.ex")
+    settings_template = read("priv/templates/sigra.install/core/settings_live.ex")
+    email_template = read("priv/templates/sigra.install/core/emails.ex")
+    core_feature = read("lib/sigra/install/features/core.ex")
+    runner = read("scripts/ci/generated-public-auth-smoke.sh")
+    result_gate = read("scripts/ci/generated-public-auth-results.py")
+    ownership = read("test/example/priv/playwright/spec-ownership.json")
+    browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+
+    assert auth_template =~ "def request_email_change(user, new_email, opts \\\\ [])"
+    assert auth_template =~ "account.email_change_request"
+    assert auth_template =~ "account.email_change_cancel"
+    assert auth_template =~ "Sigra.Delivery.deliver("
+    assert auth_template =~ ":email_change_confirmation"
+    assert auth_template =~ "Emails.email_change_confirmation_email(updated_user, new_email, url)"
+    assert email_template =~ "def email_change_confirmation_email(_user, new_email, url)"
+
+    assert settings_template =~
+             "Auth.request_email_change(user, new_email, scope: socket.assigns.current_scope)"
+
+    assert settings_template =~
+             "Auth.cancel_email_change(user, scope: socket.assigns.current_scope)"
+
+    assert settings_template =~ "pending_email_change?: false"
+    assert settings_template =~ "Security settings"
+    assert settings_template =~ "Active sessions"
+    assert settings_template =~ ~S|<.link href={~p"/users/settings/mfa"}>|
+    assert settings_template =~ ~S|<.link href={~p"/users/sessions"}>|
+    assert settings_template =~ "You can't change account security settings while impersonating."
+    assert core_feature =~ "/settings/confirm-email"
+    assert core_feature =~ "SettingsLive, :confirm_email"
+    assert core_feature =~ "live_session :sigra_session_management"
+    assert runner =~ "settings-email"
+    assert runner =~ "signed-in settings journeys are emitted only for LiveView installs"
+    assert result_gate =~ "\"settings_email\": (\"@settings-email\""
+    assert browser_spec =~ "@settings-email signed-in user confirms a pending email change"
+    assert ownership =~ "generated-public-auth.spec.ts"
+    assert ownership =~ "generated_admin_playwright_smoke"
   end
 
   test "required Phase 246 evidence dispatch is limited to its exact source branch" do

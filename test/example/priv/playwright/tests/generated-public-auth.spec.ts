@@ -12,10 +12,17 @@ const GENERIC_RESET_RESPONSE =
   "If your email is in our system, you will receive reset instructions shortly.";
 const PASSWORD = "CorrectHorseBatteryStaple123!";
 
-async function waitForLiveViewReady(page: Page) {
-  await page.locator("[data-phx-session].phx-connected").waitFor({
-    state: "attached",
-  });
+async function waitForLiveViewReady(page: Page, context?: string) {
+  try {
+    await page.locator("[data-phx-session].phx-connected").waitFor({
+      state: "attached",
+    });
+  } catch (error) {
+    if (!context) throw error;
+    throw new Error(
+      `LiveView was not ready at ${new URL(page.url()).pathname} (${context}): ${String(error)}`,
+    );
+  }
 }
 
 async function blockLiveViewEvent(page: Page, eventName: string) {
@@ -129,6 +136,20 @@ async function assertNativeLabels(
       count: 1,
       associated: true,
     });
+  }
+}
+
+async function assertInputReferences(page: Page, formSelector: string) {
+  const references = await page.locator(`${formSelector} input`).evaluateAll((inputs) =>
+    inputs.flatMap((input) =>
+      [input.getAttribute("aria-describedby"), input.getAttribute("aria-errormessage")]
+        .filter((value): value is string => Boolean(value))
+        .flatMap((value) => value.split(/\s+/)),
+    ),
+  );
+
+  for (const reference of references) {
+    await expect(page.locator(`[id="${reference}"]`), `accessible reference ${reference}`).toHaveCount(1);
   }
 }
 
@@ -488,6 +509,64 @@ async function confirmationCredentialFromMailbox(
 
   if (!credential) {
     throw new Error(`No ${kind} confirmation credential found for the run-owned recipient`);
+  }
+
+  return credential;
+}
+
+async function emailChangeCredentialFromMailbox(page: Page, recipient: string) {
+  let credential: string | null = null;
+
+  await expect
+    .poll(
+      async () => {
+        credential = await page.evaluate(async (address) => {
+          const response = await fetch("/dev/mailbox/json");
+          if (!response.ok) return null;
+
+          const mailbox = (await response.json()) as {
+            data: Array<{
+              to: string[];
+              subject?: string | null;
+              html_body?: string | null;
+            }>;
+          };
+          const message = mailbox.data
+            .filter(
+              (entry) =>
+                entry.to.includes(address) &&
+                entry.subject === "Confirm your new email address",
+            )
+            .at(-1);
+          if (!message?.html_body) return null;
+
+          const parsed = new DOMParser().parseFromString(message.html_body, "text/html");
+          const anchor = Array.from(parsed.querySelectorAll("a[href]")).find((node) => {
+            try {
+              return (
+                new URL((node as HTMLAnchorElement).href, window.location.origin).pathname ===
+                "/users/settings/confirm-email"
+              );
+            } catch {
+              return false;
+            }
+          }) as HTMLAnchorElement | undefined;
+
+          return anchor ? new URL(anchor.href, window.location.origin).href : null;
+        }, recipient);
+
+        return credential !== null;
+      },
+      {
+        message: "the generated host delivers an email-change confirmation to the new address",
+        intervals: [250, 500, 1_000, 2_000],
+        timeout: 30_000,
+      },
+    )
+    .toBe(true);
+
+  if (!credential) {
+    throw new Error("No email-change confirmation link found for the run-owned recipient");
   }
 
   return credential;
@@ -1250,6 +1329,96 @@ test("@reset visitor recovers from invalid email and receives equivalent local-d
   } finally {
     await knownContext.close();
     await unknownContext.close();
+  }
+});
+
+test("@settings-email signed-in user confirms a pending email change through host mail", async ({
+  browser,
+  page,
+}) => {
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
+  const email = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD;
+  if (!runId || !email || !password) {
+    throw new Error("the generated settings journey requires its run-owned confirmed fixture");
+  }
+
+  const newEmail = `settings-${runId}@example.test`;
+
+  // Begin with the protected route so the ordinary sign-in path returns to settings.
+  await page.goto("/users/settings");
+  await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+  const loginForm = await revealPasswordLoginForm(page);
+  await loginForm.getByLabel("Email", { exact: true }).fill(email);
+  await loginForm.getByLabel("Password", { exact: true }).fill(password);
+  await loginForm
+    .getByRole("button", { name: "Sign in with password", exact: true })
+    .press("Enter");
+  await expect(page).toHaveURL(/\/users\/settings\/?$/);
+  await waitForLiveViewReady(page, "after sign-in to account settings");
+  await expect(page.getByRole("heading", { name: "Account Settings", exact: true })).toBeVisible();
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "signed-in account settings");
+
+  const securityLink = page.getByRole("link", { name: "Security settings", exact: true });
+  const sessionsLink = page.getByRole("link", { name: "Active sessions", exact: true });
+  await expect(securityLink).toHaveAttribute("href", "/users/settings/mfa");
+  await expect(sessionsLink).toHaveAttribute("href", "/users/sessions");
+  await sessionsLink.focus();
+  await expect(sessionsLink).toBeFocused();
+  await sessionsLink.press("Enter");
+  await expect(page).toHaveURL(/\/users\/sessions\/?$/);
+  await waitForLiveViewReady(page, "after keyboard navigation to active sessions");
+  await expect(page.getByRole("heading", { name: "Active Sessions", exact: true })).toBeVisible();
+  await page.goto("/users/settings");
+  await waitForLiveViewReady(page, "after returning to account settings");
+
+  const emailSection = page.locator("section#email");
+  const emailForm = emailSection.locator("form");
+  const newEmailInput = emailForm.getByLabel("New email", { exact: true });
+  const updateEmail = emailForm.getByRole("button", { name: "Update email", exact: true });
+  await assertNativeLabels(page, ["New email"], "section#email form");
+  await updateEmail.focus();
+  await updateEmail.press("Enter");
+  await expect(newEmailInput).toBeFocused();
+  expect(await newEmailInput.evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
+
+  await newEmailInput.fill("not-an-email");
+  await updateEmail.press("Enter");
+  await expect(newEmailInput).toBeFocused();
+  expect(await newEmailInput.evaluate((input: HTMLInputElement) => input.validity.typeMismatch)).toBe(true);
+  await assertInputReferences(page, "section#email form");
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "correctable email change address");
+
+  await newEmailInput.fill(newEmail);
+  await updateEmail.press("Enter");
+  await expect(page.getByRole("status")).toContainText("We sent a confirmation link to");
+  await expect(emailSection).toContainText(`Current email: ${email}`);
+  await expect(emailSection).toContainText(`Changing to: ${newEmail}`);
+  await expect(emailSection).toContainText("awaiting confirmation");
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "pending email change");
+
+  const confirmationURL = await emailChangeCredentialFromMailbox(page, newEmail);
+  const confirmationURLValue = new URL(confirmationURL);
+  expect(confirmationURLValue.pathname).toBe("/users/settings/confirm-email");
+  await page.goto(confirmationURL);
+  await expect(page.getByRole("status")).toContainText("Your email has been updated.");
+
+  const verifiedContext = await browser.newContext();
+  const verifiedPage = await verifiedContext.newPage();
+  try {
+    await signInWithPassword(verifiedPage, newEmail, password);
+    await verifiedPage.goto("/users/settings");
+    await waitForLiveViewReady(verifiedPage, "after signing in with the confirmed email");
+    const verifiedEmailSection = verifiedPage.locator("section#email");
+    await expect(verifiedEmailSection).toContainText(`Current email: ${newEmail}`);
+    await expect(verifiedEmailSection).not.toContainText("awaiting confirmation");
+    await assertUniqueIds(verifiedPage);
+    await assertAuthAxe(verifiedPage, "confirmed email change");
+  } finally {
+    await verifiedContext.close();
   }
 });
 

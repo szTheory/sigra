@@ -1268,11 +1268,42 @@ defmodule <%= context_module %> do
 
   Returns `{:ok, user, encoded_token}` or `{:error, changeset}`.
   """
-  def request_email_change(user, new_email) do
-    Sigra.Auth.request_email_change(sigra_config(), user, new_email,
-      changeset_fn: &<%= schema_alias %>.pending_email_changeset/2,
-      user_token_schema: UserToken
-    )
+  def request_email_change(user, new_email, opts \\ []) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.email_change_request"),
+         {:ok, updated_user, token} <-
+           Sigra.Auth.request_email_change(
+             sigra_config(),
+             user,
+             new_email,
+             Keyword.merge(
+               [
+                 changeset_fn: &<%= schema_alias %>.pending_email_changeset/2,
+                 user_token_schema: UserToken
+               ],
+               opts
+             )
+           ) do
+      url =
+        <%= web_module %>.Endpoint.url() <>
+          "/users/settings/confirm-email?token=#{URI.encode_www_form(token)}"
+
+      email = <%= context_module %>.Emails.email_change_confirmation_email(updated_user, new_email, url)
+
+      Sigra.Delivery.deliver(
+        :email_change_confirmation,
+        %{
+          user_id: user.id,
+          to: new_email,
+          subject: email.subject,
+          body: %{html: email.html_body, text: email.text_body},
+          token: token,
+          url: url
+        },
+        delivery_opts()
+      )
+
+      {:ok, updated_user, token}
+    end
   end
 
   @doc """
@@ -1295,11 +1326,20 @@ defmodule <%= context_module %> do
 
   Returns `{:ok, user}` or `{:error, changeset}`.
   """
-  def cancel_email_change(user) do
-    Sigra.Auth.cancel_email_change(sigra_config(), user,
-      changeset_fn: &<%= schema_alias %>.pending_email_changeset/2,
-      user_token_schema: UserToken
-    )
+  def cancel_email_change(user, opts \\ []) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.email_change_cancel") do
+      Sigra.Auth.cancel_email_change(
+        sigra_config(),
+        user,
+        Keyword.merge(
+          [
+            changeset_fn: &<%= schema_alias %>.pending_email_changeset/2,
+            user_token_schema: UserToken
+          ],
+          opts
+        )
+      )
+    end
   end
 
   @doc """

@@ -20,6 +20,7 @@ SCENARIOS = {
     "registration": ("@registration", "first-time visitor recovers from a rejected submission"),
     "reset_request": ("@reset", "visitor recovers from invalid email"),
     "password_change": ("@password-change", "visitor corrects the delivered reset form"),
+    "settings_email": ("@settings-email", "signed-in user confirms a pending email change"),
     "reactivation_keep": ("@reactivation", "returning account can keep its account"),
     "reactivation_signout": ("@reactivation", "keyboard sign-out ends the session"),
     "reactivation_active": ("@reactivation", "active account recovery and deletion revoke"),
@@ -45,6 +46,9 @@ FINGERPRINT_PATHS = (
     "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
     "priv/templates/sigra.install/organizations/organizations.ex",
     "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+    "priv/templates/sigra.install/core/settings_live.ex",
+    "priv/templates/sigra.install/core/auth.ex",
+    "lib/sigra/install/features/core.ex",
     "scripts/ci/generated-public-auth-invitations.exs",
     "scripts/ci/generated-public-auth-recovery.exs",
     "scripts/ci/generated-public-auth-smoke.sh",
@@ -68,6 +72,8 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
         matches = [key for key, (tag, _) in SCENARIOS.items() if tag == f"@{journey}"]
         if journey == "reactivation" and core != "live":
             return []
+        if journey == "settings-email" and core != "live":
+            return []
         return matches
 
     if organizations != "on":
@@ -87,7 +93,12 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
     ]
     if core == "live":
         selected.extend(
-            ["reactivation_keep", "reactivation_signout", "reactivation_active"]
+            [
+                "reactivation_keep",
+                "reactivation_signout",
+                "reactivation_active",
+                "settings_email",
+            ]
         )
     return selected
 

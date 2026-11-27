@@ -38,10 +38,14 @@ defmodule <%= web_module %>.SettingsLive do
 
   def handle_params(%{"token" => token}, _uri, %{assigns: %{live_action: :confirm_email}} = socket) do
     case Auth.confirm_email_change(token) do
-      {:ok, _user} ->
+      {:ok, user} ->
         {:noreply,
          socket
          |> put_flash(:info, dgettext("sigra", "Your email has been updated."))
+         |> assign(
+           current_scope: %{socket.assigns.current_scope | user: user},
+           pending_email_change?: false
+         )
          |> push_navigate(to: ~p"/users/settings")}
 
       :error ->
@@ -62,6 +66,11 @@ defmodule <%= web_module %>.SettingsLive do
         {dgettext("sigra", "Account Settings")}
         <:subtitle>{dgettext("sigra", "Manage your email, password, and account.")}</:subtitle>
       </.header>
+
+      <nav aria-label={dgettext("sigra", "Account security navigation")} class="sigra-auth-cluster">
+        <.link href={~p"/users/settings/mfa"}>{dgettext("sigra", "Security settings")}</.link>
+        <.link href={~p"/users/sessions"}>{dgettext("sigra", "Active sessions")}</.link>
+      </nav>
 
       <div
         :if={@force_password_change?}
@@ -191,7 +200,7 @@ defmodule <%= web_module %>.SettingsLive do
   def handle_event("request_email_change", %{"email" => %{"email" => new_email}}, socket) do
     user = socket.assigns.current_scope.user
 
-    case Auth.request_email_change(user, new_email) do
+    case Auth.request_email_change(user, new_email, scope: socket.assigns.current_scope) do
       {:ok, updated_user, _token} ->
         {:noreply,
          socket
@@ -200,6 +209,10 @@ defmodule <%= web_module %>.SettingsLive do
            current_scope: %{socket.assigns.current_scope | user: updated_user},
            pending_email_change?: true
          )}
+
+      {:error, :impersonation_forbidden} ->
+        {:noreply,
+         put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
 
       {:error, changeset} ->
         {:noreply,
@@ -211,7 +224,7 @@ defmodule <%= web_module %>.SettingsLive do
   def handle_event("cancel_email_change", _params, socket) do
     user = socket.assigns.current_scope.user
 
-    case Auth.cancel_email_change(user) do
+    case Auth.cancel_email_change(user, scope: socket.assigns.current_scope) do
       {:ok, updated_user} ->
         {:noreply,
          socket
@@ -220,6 +233,10 @@ defmodule <%= web_module %>.SettingsLive do
            current_scope: %{socket.assigns.current_scope | user: updated_user},
            pending_email_change?: false
          )}
+
+      {:error, :impersonation_forbidden} ->
+        {:noreply,
+         put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
 
       {:error, _changeset} ->
         {:noreply,
