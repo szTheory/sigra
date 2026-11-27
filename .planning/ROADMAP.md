@@ -120,10 +120,10 @@ Phoenix adopters can see what the installer emits and rely on browser evidence f
 4. With a keyboard, a user can perform the first obvious action on each newly covered surface and reach relevant errors and recovery controls. Browser checks verify accessible form relationships and unique DOM IDs, and targeted axe scans run after meaningful interaction on each surface.
 5. The owned pull-request/push CI lane runs the retained and new generated-host auth browser specs, with evidence tied to the tested fresh install and configuration. Tests use deterministic host-issued tokens and a test mailbox, role-based selectors or stable hooks, and LiveView readiness without fixed sleeps.
 
-**Plans**: 2/5 plans executed
+**Plans**: 3/5 plans executed
 - [x] 275-01-PLAN.md
 - [x] 275-02-PLAN.md
-- [ ] 275-03-PLAN.md
+- [x] 275-03-PLAN.md
 - [ ] 275-04-PLAN.md
 - [ ] 275-05-PLAN.md
 
@@ -147,7 +147,7 @@ Out of scope are broad auth restyling, localization, unrelated email-client rend
 | 272. Generated Auth Inventory and Sign-In | 3/3 | Complete    | 2026-11-22 |
 | 273. Registration, Reactivation, and Reset Requests | 3/3 | Complete    | 2026-11-23 |
 | 274. Confirmation, Reset Completion, and Invitations | 6/6 | Complete    | 2026-11-26 |
-| 275. Signed-In Security and Browser Evidence | 2/5 | In Progress | - |
+| 275. Signed-In Security and Browser Evidence | 3/5 | In Progress | - |
 
 ## Proposed next milestones
 
