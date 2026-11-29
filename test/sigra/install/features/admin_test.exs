@@ -81,7 +81,12 @@ defmodule Sigra.Install.Features.AdminTest do
   describe "injections/1" do
     test "owns the admin router, layout, and error-handler wiring" do
       injections =
-        Admin.injections(otp_app: :my_app, web_module: "MyAppWeb", app_module: "MyApp")
+        Admin.injections(
+          otp_app: :my_app,
+          web_module: "MyAppWeb",
+          app_module: "MyApp",
+          organizations?: true
+        )
 
       assert Enum.map(injections, & &1.target) == [
                "lib/my_app_web/router.ex",
@@ -180,7 +185,8 @@ defmodule Sigra.Install.Features.AdminTest do
       otp_app: :my_app,
       web_module: "MyAppWeb",
       app_module: "MyApp",
-      context_module: "MyApp.Accounts"
+      context_module: "MyApp.Accounts",
+      organizations?: true
     ]
 
     test "mounts UsersIndexLive in global admin live_session" do
@@ -203,6 +209,16 @@ defmodule Sigra.Install.Features.AdminTest do
                ~s|live "/users/:id", Elixir.Sigra.Admin.Live.UserShowLive, :show|
     end
 
+    test "keeps global admin in no-organizations installs and omits organization routes" do
+      content = render_router_template(Keyword.put(@router_binding, :organizations?, false))
+
+      assert content =~ ~s|live "/admin", Elixir.Sigra.Admin.Live.IndexLive, :index|
+      assert content =~ "organizations: nil"
+      refute content =~ "pipeline :admin_organization"
+      refute content =~ ~s|scope "/admin/organizations/:org"|
+      refute content =~ "MyApp.Organizations"
+    end
+
     test "preserves existing mounts (no regression on audit or admin index lines)" do
       content = render_router_template()
 
@@ -220,10 +236,10 @@ defmodule Sigra.Install.Features.AdminTest do
       assert content =~ ~s|live "/users/:id/audit", Elixir.Sigra.Admin.Live.AuditUserLive, :show|
     end
 
-    defp render_router_template do
+    defp render_router_template(binding \\ @router_binding) do
       "priv/templates/sigra.install/admin/router_injection.ex"
       |> File.read!()
-      |> EEx.eval_string(@router_binding)
+      |> EEx.eval_string(binding)
     end
   end
 

@@ -21,13 +21,13 @@
     {
       "number": "275",
       "name": "Signed-In Security and Browser Evidence",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "next": {
     "command": "$gsd-progress --next",
-    "label": "Advance to the next step (plan phase 275)",
-    "reason": "Phase 4 of 4 — needs a plan"
+    "label": "Review the local reconciliation checkpoint before resuming Phase 275",
+    "reason": "Branch reconcile/v1.52-v1.53-local preserves the mixed Storybook and generated-auth work; review its scope before preparing a source ref for PROOF-05"
   },
-  "updated_at": "2026-11-26T15:31:17.814Z"
+  "updated_at": "2026-11-29T22:59:13Z"
 }

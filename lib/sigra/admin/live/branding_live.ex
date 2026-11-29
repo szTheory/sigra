@@ -515,11 +515,12 @@ defmodule Sigra.Admin.Live.BrandingLive do
         <label class="sg-field-label" for={@id}>{@label}</label>
         <.field_help :if={@help} id={@help_id} label={@label}>{@help}</.field_help>
       </span>
-      <select id={@id} class="sg-select" name={"branding[#{@name}]"}>
-        <option :for={{value, label} <- @options} value={value} selected={@value == value}>
-          {label}
-        </option>
-      </select>
+      <.native_select
+        id={@id}
+        name={"branding[#{@name}]"}
+        value={@value}
+        options={Enum.map(@options, fn {value, label} -> {label, value} end)}
+      />
     </div>
     """
   end

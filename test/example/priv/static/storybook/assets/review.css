@@ -1,0 +1,236 @@
+button:has(#psb-colormode-dropdown):has(+ #sigra-storybook-color-mode) {
+  display: none !important;
+}
+
+#sigra-storybook-color-mode {
+  display: flex;
+  gap: 2px;
+  margin: -4px 0 -4px auto;
+  padding: 2px;
+  border: 1px solid var(--psb-color-input);
+  border-radius: 10px;
+  background: var(--psb-color-background);
+  font: 500 0.8125rem/1 system-ui, sans-serif;
+}
+
+#sigra-storybook-color-mode label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 40px;
+  padding-inline: 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--psb-color-muted-foreground);
+}
+
+#sigra-storybook-color-mode input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+#sigra-storybook-color-mode label:hover {
+  background: var(--psb-color-accent);
+  color: var(--psb-color-accent-foreground);
+}
+
+#sigra-storybook-color-mode label:has(input:checked) {
+  background: var(--psb-color-accent);
+  color: var(--psb-color-primary);
+  font-weight: 650;
+}
+
+#sigra-storybook-color-mode label:has(input:focus-visible) {
+  outline: 2px solid var(--psb-color-ring);
+  outline-offset: -2px;
+}
+
+.sigra-story-navigation {
+  color: var(--psb-color-muted-foreground);
+  font: 500 0.8125rem/1.35 system-ui, sans-serif;
+}
+
+.sigra-story-breadcrumb {
+  margin-block-end: 12px;
+}
+
+#psb-main:has(.sigra-story-breadcrumb) #psb-breadcrumb-icon ~ * {
+  display: none;
+}
+
+.sigra-story-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sigra-story-breadcrumb li + li::before {
+  content: "/" / "";
+  margin-inline-end: 6px;
+  color: var(--psb-color-muted-foreground);
+}
+
+.sigra-story-breadcrumb [aria-current="page"] {
+  color: var(--psb-color-foreground);
+}
+
+.sigra-story-breadcrumb a {
+  color: var(--psb-color-foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--psb-color-border);
+  text-underline-offset: 0.2em;
+}
+
+.sigra-story-breadcrumb a:hover {
+  color: var(--psb-color-primary);
+  text-decoration-color: currentColor;
+}
+
+.sigra-folder-index {
+  max-width: 42rem;
+  color: var(--psb-color-foreground);
+}
+
+.sigra-folder-index h1 {
+  margin-block: 0 16px;
+  color: var(--psb-color-primary);
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+
+.sigra-folder-index ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--psb-color-border);
+}
+
+.sigra-folder-index li {
+  border-block-end: 1px solid var(--psb-color-border);
+}
+
+.sigra-folder-index a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: var(--psb-color-foreground);
+  text-decoration: none;
+}
+
+.sigra-folder-index a:hover {
+  background: var(--psb-color-accent);
+  color: var(--psb-color-primary);
+  text-decoration: underline;
+}
+
+.sigra-folder-index a:focus-visible,
+.sigra-story-breadcrumb a:focus-visible {
+  outline: 2px solid var(--psb-color-ring);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.sigra-folder-index a span {
+  color: var(--psb-color-muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.sigra-story-peers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin-block-end: 16px;
+  padding: 2px;
+  border: 1px solid var(--psb-color-border);
+  border-radius: 10px;
+  background: var(--psb-color-background);
+}
+
+.sigra-story-peers a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  color: var(--psb-color-foreground);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.sigra-story-peers a:hover,
+.sigra-story-peers [aria-current] {
+  background: var(--psb-color-accent);
+}
+
+.sigra-story-peers [aria-current] {
+  color: var(--psb-color-primary);
+  font-weight: 650;
+}
+
+.sigra-story-peers a:focus-visible {
+  outline: 2px solid var(--psb-color-ring);
+  outline-offset: -2px;
+}
+
+.tasklane-review-guide {
+  max-width: 72ch;
+  color: var(--psb-color-foreground);
+  font: 400 1rem/1.6 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.tasklane-review-guide section + section {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--psb-color-border);
+}
+
+.tasklane-review-guide h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.tasklane-review-guide p,
+.tasklane-review-guide ul,
+.tasklane-review-guide ol,
+.tasklane-review-guide nav {
+  margin-block: 0.5rem 0.75rem;
+}
+
+.tasklane-review-guide ul,
+.tasklane-review-guide ol {
+  padding-inline-start: 1.5em;
+}
+
+.tasklane-review-guide ul {
+  list-style: disc;
+}
+
+.tasklane-review-guide ol {
+  list-style: decimal;
+}
+
+.tasklane-review-guide a {
+  color: var(--psb-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sg-primitive-preview {
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding-block: var(--sg-space-4);
+  background: var(--sg-color-subtle);
+}

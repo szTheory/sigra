@@ -10,49 +10,63 @@ defmodule ExampleWeb.Storybook.ReviewRoutes do
       {iframe_session_name, iframe_session_options, iframe_route_options} =
         apply(ExampleWeb.Storybook.Review, :iframe_route_contract!, [])
 
-      session_options =
-        Keyword.put(session_options, :on_mount, [
-          {ExampleWeb.UserAuth, :ensure_authenticated},
-          {ExampleWeb.Storybook.Review, :ensure_global_admin},
-          PhoenixStorybook.Mount
-        ])
-
       iframe_session_options =
-        iframe_session_options
-        |> Keyword.put(:root_layout, {ExampleWeb.Layouts, :root})
-        |> Keyword.put(:on_mount, [
-          {ExampleWeb.UserAuth, :ensure_authenticated},
-          {ExampleWeb.Storybook.Review, :ensure_global_admin},
-          PhoenixStorybook.Mount
-        ])
+        Keyword.put(iframe_session_options, :root_layout, {ExampleWeb.Layouts, :storybook_root})
 
       quote do
-        pipeline :storybook_assets_browser do
+        @storybook_review_redirects %{
+          ["storybook", "support_investigation"] => "/storybook/user_flows/support_investigation",
+          ["storybook", "areas", "support_controls"] => "/storybook/screens/users/dense_results",
+          ["storybook", "areas", "user_health", "rejected_request"] =>
+            "/storybook/screens/users/invalid_link",
+          ["storybook", "areas", "users_filter_panel", "rejected_request"] =>
+            "/storybook/screens/users/invalid_link"
+        }
+
+        defp redirect_old_storybook_review(%{method: "GET", path_info: path} = conn, _opts) do
+          case Map.fetch(@storybook_review_redirects, path) do
+            {:ok, destination} ->
+              conn
+              |> Phoenix.Controller.redirect(to: destination)
+              |> Plug.Conn.halt()
+
+            :error ->
+              conn
+          end
+        end
+
+        defp redirect_old_storybook_review(conn, _opts), do: conn
+
+        pipeline :storybook_browser do
           plug :fetch_session
           plug :fetch_live_flash
           plug :protect_from_forgery
           plug :put_secure_browser_headers
-          plug :fetch_current_scope
+          plug :redirect_old_storybook_review
+        end
+
+        pipeline :storybook_review_static do
+          plug Plug.Static,
+            at: "/storybook/assets",
+            from: {:example, "priv/static/storybook/assets"},
+            only: ~w(review.css review.js),
+            headers: [{"cross-origin-resource-policy", "same-origin"}]
         end
 
         pipeline :storybook_assets_static do
           plug Plug.Static,
-            at: "/admin/storybook/assets",
+            at: "/storybook/assets",
             from: :phoenix_storybook,
             only: ~w(css fonts favicon),
             gzip: true
         end
 
-        scope "/admin/storybook", alias: false, as: false do
-          pipe_through [
-            :storybook_assets_browser,
-            :require_authenticated,
-            :admin_global,
-            :storybook_assets_static
-          ]
+        scope "/storybook", alias: false, as: false do
+          pipe_through [:storybook_review_static, :storybook_browser, :storybook_assets_static]
 
           get "/assets/js-:md5", PhoenixStorybook.JSAssets, :js, as: :storybook_asset
           get "/assets/iframejs-:md5", PhoenixStorybook.JSAssets, :iframejs, as: :storybook_asset
+          get "/assets/catalog.json", ExampleWeb.Storybook.CatalogController, :index
 
           get "/assets/*asset",
               PhoenixStorybook.AssetNotFoundController,
@@ -60,8 +74,8 @@ defmodule ExampleWeb.Storybook.ReviewRoutes do
               as: :storybook_asset
         end
 
-        scope "/admin/storybook", alias: false, as: false do
-          pipe_through [:browser, :require_authenticated, :admin_global]
+        scope "/storybook", alias: false, as: false do
+          pipe_through :storybook_browser
 
           live_session unquote(iframe_session_name),
                        unquote(Macro.escape(iframe_session_options)) do
@@ -94,11 +108,11 @@ if Application.compile_env(:example, :storybook_review, false) do
     @moduledoc false
 
     @expected_version "1.5.0"
-    @root_path "/admin/storybook"
+    @root_path "/storybook"
     @assets_path "#{@root_path}/assets"
     @live_socket_path "/live"
-    @session_name :admin_storybook
-    @iframe_session_name :admin_storybook_iframe
+    @session_name :storybook_review
+    @iframe_session_name :storybook_review_iframe
 
     Code.ensure_loaded!(PhoenixStorybook.Router)
 
@@ -123,10 +137,22 @@ if Application.compile_env(:example, :storybook_review, false) do
     use PhoenixStorybook,
       otp_app: :example,
       content_path: Path.dirname(__ENV__.file),
+      css_path: "/storybook/assets/review.css",
+      js_path: "/storybook/assets/review.js",
+      color_mode: true,
+      color_mode_sandbox_light_class: "sg-storybook-light",
+      color_mode_sandbox_dark_class: "sg-storybook-dark",
       compilation_mode: :eager
 
     @doc false
-    def route_contract!, do: route_options_contract!(@session_name, :root)
+    def route_contract! do
+      {name, session, route} = route_options_contract!(@session_name, :root)
+
+      session =
+        Keyword.update!(session, :on_mount, &[&1, ExampleWeb.Storybook.FolderIndex])
+
+      {name, session, route}
+    end
 
     @doc false
     def iframe_route_contract!,
@@ -154,22 +180,6 @@ if Application.compile_env(:example, :storybook_review, false) do
     rescue
       error ->
         raise "Phoenix Storybook route contract mismatch for #{@expected_version}: #{Exception.message(error)}"
-    end
-
-    @doc false
-    def on_mount(:ensure_global_admin, params, session, socket) do
-      case Sigra.LiveView.AdminScope.on_mount(
-             [mode: :global, policy: Example.SigraAdminPolicy, login_path: "/users/log_in"],
-             params,
-             session,
-             socket
-           ) do
-        {:cont, socket} ->
-          {:cont, socket}
-
-        {:halt, socket} ->
-          redirect_for_denial(socket)
-      end
     end
 
     defp validate_route_options!(
@@ -220,32 +230,6 @@ if Application.compile_env(:example, :storybook_review, false) do
 
     defp raise_contract_error!(message) do
       raise "Phoenix Storybook route contract mismatch for #{@expected_version}: #{message}"
-    end
-
-    defp redirect_for_denial(socket) do
-      if socket.assigns[:sigra_redirect_to] do
-        socket = clear_admin_sentinels(socket)
-        {:halt, Phoenix.LiveView.redirect(socket, to: "/users/log_in")}
-      else
-        socket =
-          socket
-          |> clear_admin_sentinels()
-          |> Phoenix.LiveView.put_flash(:error, "You don't have access to that admin area.")
-          |> Phoenix.LiveView.redirect(to: "/app")
-
-        {:halt, socket}
-      end
-    end
-
-    defp clear_admin_sentinels(socket) do
-      assigns =
-        Map.drop(socket.assigns, [
-          :sigra_redirect_to,
-          :sigra_admin_forbidden,
-          :sigra_not_found
-        ])
-
-      %{socket | assigns: assigns}
     end
   end
 end

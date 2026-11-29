@@ -72,7 +72,7 @@
     {"id":"gap-public-recovery","severity":"high","surfaces":["registration","reactivation","password-reset request"],"status":"not covered by current sign-in browser slices","follow_up":"Phase 273 / AUTHUI-06; see pending W-3 record for generated-host coverage boundary."},
     {"id":"gap-token-acceptance","severity":"high","surfaces":["password-reset completion","invitation acceptance token branches","invalid/expired/mismatched token feedback"],"status":"source/contract evidence only beyond retained confirmation journey","follow_up":"Phase 274 / AUTHUI-07; retain current confirmation proof and add token-bound generated-host fixtures there."},
     {"id":"gap-authenticated-controls","severity":"high","surfaces":["MFA enrollment and backup codes","passkey enrollment ceremony","session revocation","destructive account actions","signed-in/sudo settings branches"],"status":"not proven by passkey options request or sign-in cancellation fixture","follow_up":"Phase 275 / AUTHUI-08. A request/cancellation case is not evidence of successful WebAuthn enrollment."},
-    {"id":"gap-org-disabled-admin","severity":"medium","surfaces":["organization-scoped admin routes when --no-organizations is combined with default --admin"],"status":"rendered route topology remains independent; no fresh compile/browser proof for this combination","follow_up":"Reconcile as part of Phase 275 admin access-boundary coverage before claiming the option combination is runtime-supported."},
+    {"id":"gap-org-disabled-admin","severity":"medium","surfaces":["organization-scoped admin routes when --no-organizations is combined with default --admin"],"status":"resolved in Phase 275: the generated no-organizations host keeps global admin available and omits organization-admin routes; the fresh-host browser matrix passes.","follow_up":"No route-code follow-up remains. Hosted PR/push CI is tracked separately under PROOF-05 and is not claimed by this local receipt."},
     {"id":"gap-enterprise-provider","severity":"medium","surfaces":["organization SSO and separately generated OAuth/provider integrations"],"status":"installer source exposes SSO route/controller seam; provider-specific login journeys are not emitted by the core installer","follow_up":"Out of Phase 272 scope; require a separately scoped provider integration record before making provider behavior claims."}
   ],
   "evidence_classes": ["generated_host_browser", "source_contract", "example_app", "http_only"],
@@ -216,6 +216,20 @@
         {"name":"enrollment requests real passkey options from the served MFA settings page","status":"pass"},
         {"name":"generated passkey hooks complete real browser registration and authentication with a virtual authenticator","status":"pass"}
       ]}
+    },
+    {
+      "id":"AUTH-ADMIN-NO-ORGANIZATIONS-275",
+      "type":"generated_host_browser",
+      "producer":"275-05",
+      "source":{"revision":"a4bb73dcbb3c2073574ef21f75f595be11982e1b","working_tree":"dirty","fingerprint_sha256":"cebd9cb5d9d067cb27ab5cfd6c09a3bb26a6ddf64630d2b7388330acb21d3fda","provenance":".planning/phases/275-signed-in-security-and-browser-evidence/275-05-SUMMARY.md#Local-Matrix"},
+      "proof_location":"test/example/priv/playwright/tests/generated-public-auth.spec.ts#@no-organizations",
+      "command":"GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts",
+      "selection":"controller / passkeys off / organizations off / @no-organizations",
+      "install_invocation":"mix sigra.install Accounts User users --yes --no-live --no-passkeys --no-organizations (admin remains default-on)",
+      "configuration":{"core":"controller","live":false,"api":false,"jwt":false,"organizations":false,"passkeys":false,"admin":true},
+      "fixture":{"kind":"fresh_generated_host","identity":"Run-owned confirmed synthetic account with a persisted platform-admin grant; runner removes the generated host and database."},
+      "claim":"A platform admin can sign in and reach global /admin without Organizations; the organization-admin path responds 404.",
+      "result":{"status":"pass","exit_code":0,"passed_cases":1,"failed_cases":0,"skipped_cases":0,"receipt":".planning/phases/275-signed-in-security-and-browser-evidence/evidence/275-05/generated-public-auth-controller-off-organizations-off-sigrapublicauthcontrollerofforganizationsoffrrtyun.json"}
     }
   ]
 }

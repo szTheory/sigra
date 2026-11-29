@@ -1193,14 +1193,14 @@ test.describe("admin theme switch", () => {
           `.sg-brand-mark__image--${shownTheme}`,
         );
         const lockup = document.querySelector(".sg-brand-mark__lockup");
-        const section = document.querySelector(".sg-brand-mark__section");
+        const scope = document.querySelector(".sg-admin-topbar .sg-scope-pill");
         const topbar = document.querySelector(".sg-admin-topbar");
-        if (!image || !lockup || !section || !topbar) {
-          throw new Error("Expected the admin lockup, label, and topbar");
+        if (!image || !lockup || !scope || !topbar) {
+          throw new Error("Expected the admin lockup, scope label, and topbar");
         }
 
         const imageRect = image.getBoundingClientRect();
-        const sectionRect = section.getBoundingClientRect();
+        const scopeRect = scope.getBoundingClientRect();
         const topbarRect = topbar.getBoundingClientRect();
         const paintedWidth = Math.min(
           imageRect.width,
@@ -1212,7 +1212,7 @@ test.describe("admin theme switch", () => {
         return {
           paintedWidth,
           T: (paintedWidth * 150) / 2305.3,
-          gapAdmin: sectionRect.left - (imageRect.left + paintedWidth),
+          gapScope: scopeRect.left - (imageRect.left + paintedWidth),
           gapTop: paintedTop - topbarRect.top,
           gapBottom: topbarRect.bottom - (paintedTop + paintedHeight),
           gapLeft: imageRect.left,
@@ -1226,7 +1226,7 @@ test.describe("admin theme switch", () => {
       // 0.25px covers 12.53px contract clearance vs 12.49px minimum after 1/64px snapping.
       const minimumGap = 2 * geometry.T - 0.25;
       for (const [name, gap] of [
-        ["Admin label", geometry.gapAdmin],
+        ["scope label", geometry.gapScope],
         ["topbar top", geometry.gapTop],
         ["topbar bottom", geometry.gapBottom],
         ["viewport left", geometry.gapLeft],
@@ -1509,7 +1509,7 @@ test.describe("admin theme switch", () => {
     }
   });
 
-  // UI Considerations: the topbar (96px lockup, Admin label, scope switcher,
+  // UI Considerations: the topbar (96px lockup, scope switcher,
   // theme switch) must fit the smallest supported phone widths.
   test("topbar does not overflow at 375 and 390 wide", async ({ page }) => {
     await logInAsPlatformAdmin(page);

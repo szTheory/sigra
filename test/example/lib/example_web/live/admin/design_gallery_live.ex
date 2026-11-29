@@ -664,7 +664,9 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                             <span class="sg-muted sg-text-sm sg-truncate" title="alice@example.test">
                               alice@example.test
                             </span>
-                            <code class="sg-code" data-sg-off-token-spacing-audit-only>user_188_alice</code>
+                            <code class="sg-code" data-sg-off-token-spacing-audit-only>
+                              user_188_alice
+                            </code>
                           </div>
                         </td>
                         <td>
@@ -699,13 +701,21 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                             <span class="sg-muted sg-text-sm sg-truncate" title="bob@example.test">
                               bob@example.test
                             </span>
-                            <code class="sg-code" data-sg-off-token-spacing-audit-only>user_188_bob</code>
+                            <code class="sg-code" data-sg-off-token-spacing-audit-only>
+                              user_188_bob
+                            </code>
                           </div>
                         </td>
                         <td>
                           <%!-- Unsecured row: No MFA (warn). --%>
                           <div class="sg-cluster sg-cluster--2">
-                            <span class="sg-status-pill" data-tone="warn" data-sg-off-token-spacing-audit-only>No MFA</span>
+                            <span
+                              class="sg-status-pill"
+                              data-tone="warn"
+                              data-sg-off-token-spacing-audit-only
+                            >
+                              No MFA
+                            </span>
                           </div>
                         </td>
                         <td>
@@ -775,7 +785,13 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                     </div>
                     <%!-- Unsecured row: No MFA (warn). --%>
                     <div class="sg-cluster sg-cluster--2">
-                      <span class="sg-status-pill" data-tone="warn" data-sg-off-token-spacing-audit-only>No MFA</span>
+                      <span
+                        class="sg-status-pill"
+                        data-tone="warn"
+                        data-sg-off-token-spacing-audit-only
+                      >
+                        No MFA
+                      </span>
                     </div>
                     <dl class="sg-kv">
                       <div>
@@ -855,11 +871,21 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                       <tr data-tone="info">
                         <td>
                           <span class="sg-text-sm">2026-01-15 14:00</span>
-                          <code class="sg-code" data-sg-off-token-spacing-audit-only>evt_188_login</code>
+                          <code class="sg-code" data-sg-off-token-spacing-audit-only>
+                            evt_188_login
+                          </code>
                         </td>
                         <td>
-                          <span class="sg-status-pill" data-tone="info" data-sg-off-token-spacing-audit-only>Impersonation</span>
-                          <code class="sg-code" data-sg-off-token-spacing-audit-only>admin.impersonation.start</code>
+                          <span
+                            class="sg-status-pill"
+                            data-tone="info"
+                            data-sg-off-token-spacing-audit-only
+                          >
+                            Impersonation
+                          </span>
+                          <code class="sg-code" data-sg-off-token-spacing-audit-only>
+                            admin.impersonation.start
+                          </code>
                         </td>
                         <td>
                           <span>admin@example.test acting as alice@example.test</span>
@@ -975,7 +1001,9 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                 <article class="sg-list-row sg-stack sg-stack--2">
                   <div class="sg-cluster sg-cluster--between">
                     <span class="sg-strong">alice@example.test</span>
-                    <span class="sg-status-pill" data-tone="info" data-sg-off-token-spacing-audit-only>Owner</span>
+                    <span class="sg-status-pill" data-tone="info" data-sg-off-token-spacing-audit-only>
+                      Owner
+                    </span>
                   </div>
                   <span class="sg-muted sg-text-sm">Joined 2026-01-02</span>
                 </article>
@@ -1005,7 +1033,9 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                 <article class="sg-list-row sg-stack sg-stack--2" data-tone="warn">
                   <div class="sg-cluster sg-cluster--between">
                     <span class="sg-strong">new.admin@example.test</span>
-                    <span class="sg-status-pill" data-tone="warn" data-sg-off-token-spacing-audit-only>Pending</span>
+                    <span class="sg-status-pill" data-tone="warn" data-sg-off-token-spacing-audit-only>
+                      Pending
+                    </span>
                   </div>
                   <span class="sg-muted sg-text-sm">Invited 2026-01-12</span>
                 </article>
@@ -1039,8 +1069,12 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                 <span class="sg-muted sg-text-sm">alice@example.test</span>
                 <code class="sg-code" data-sg-off-token-spacing-audit-only>user_188_alice</code>
                 <div class="sg-cluster sg-cluster--2">
-                  <span class="sg-status-pill" data-tone="ok" data-sg-off-token-spacing-audit-only>Active</span>
-                  <span class="sg-status-pill" data-tone="info" data-sg-off-token-spacing-audit-only>MFA enabled</span>
+                  <span class="sg-status-pill" data-tone="ok" data-sg-off-token-spacing-audit-only>
+                    Active
+                  </span>
+                  <span class="sg-status-pill" data-tone="info" data-sg-off-token-spacing-audit-only>
+                    MFA enabled
+                  </span>
                 </div>
                 <dl class="sg-summary-facts">
                   <div>
@@ -1094,19 +1128,22 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                 </section>
                 <section class="sg-detail-panel sg-stack sg-stack--3">
                   <h3 class="sg-section-heading">Recent Audit</h3>
-                  <.audit_row row={
-                    %{
-                      id: "evt_188_login",
-                      inserted_at: ~N[2026-01-15 14:00:00],
-                      action: "auth.login.success",
-                      action_label: "Login",
-                      action_badge: nil,
-                      actor_label: "alice@example.test",
-                      effective_user_label: "alice@example.test",
-                      actor_summary: "alice@example.test",
-                      outcome: "success"
+                  <.audit_row
+                    row={
+                      %{
+                        id: "evt_188_login",
+                        inserted_at: ~N[2026-01-15 14:00:00],
+                        action: "auth.login.success",
+                        action_label: "Login",
+                        action_badge: nil,
+                        actor_label: "alice@example.test",
+                        effective_user_label: "alice@example.test",
+                        actor_summary: "alice@example.test",
+                        outcome: "success"
+                      }
                     }
-                  } data-sg-off-token-spacing-audit-only />
+                    data-sg-off-token-spacing-audit-only
+                  />
                 </section>
               </div>
               <div data-testid="mg-10-zero">
@@ -1223,7 +1260,6 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
       <section class="sg-stack sg-stack--4">
         <h2 class="sg-section-heading">Page Composites</h2>
         <div class="sg-stack sg-stack--6">
-
           <%!-- board-cfg-overview — Overview archetype; see index_live.ex + admin-design-contract.md Overview Archetype --%>
           <section id="board-cfg-overview" class="sg-stack sg-stack--4">
             <header class="sg-page-header">
@@ -1280,7 +1316,12 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                 <div class="sg-search-row">
                   <label class="sg-field" for="cfg-users-search">
                     <span class="sg-field-label">Search</span>
-                    <input id="cfg-users-search" class="sg-input" value="" placeholder="Email, user id, or name" />
+                    <input
+                      id="cfg-users-search"
+                      class="sg-input"
+                      value=""
+                      placeholder="Email, user id, or name"
+                    />
                   </label>
                   <button type="button" class="sg-btn sg-btn--primary">Search</button>
                   <a href="?" class="sg-btn sg-btn--ghost">Clear</a>
@@ -1305,9 +1346,13 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
               <h2 class="sg-section-heading">Identity</h2>
               <div class="sg-stack sg-stack--2">
                 <span class="sg-strong">Alice Admin</span>
-                <code class="sg-code" data-sg-off-token-spacing-audit-only>alice@demo.tasklane.test</code>
+                <code class="sg-code" data-sg-off-token-spacing-audit-only>
+                  alice@demo.tasklane.test
+                </code>
                 <div class="sg-cluster sg-cluster--2">
-                  <span class="sg-status-pill" data-tone="info" data-sg-off-token-spacing-audit-only>MFA enabled</span>
+                  <span class="sg-status-pill" data-tone="info" data-sg-off-token-spacing-audit-only>
+                    MFA enabled
+                  </span>
                 </div>
               </div>
             </article>
@@ -1317,7 +1362,9 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                 <article class="sg-list-row sg-stack sg-stack--2">
                   <div class="sg-cluster sg-cluster--between">
                     <span class="sg-strong">Chrome on macOS</span>
-                    <span class="sg-status-pill" data-tone="ok" data-sg-off-token-spacing-audit-only>Current</span>
+                    <span class="sg-status-pill" data-tone="ok" data-sg-off-token-spacing-audit-only>
+                      Current
+                    </span>
                   </div>
                   <span class="sg-muted sg-text-sm">Last seen today</span>
                 </article>
@@ -1434,7 +1481,6 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
               />
             </div>
           </section>
-
         </div>
       </section>
 
@@ -1676,13 +1722,19 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
       <section class="sg-stack sg-stack--4" data-sg-off-token-spacing-audit-only>
         <h2 class="sg-section-heading">Auto-Fix Test Fixture</h2>
         <div id="board-autofix-seed" class="sg-card sg-stack sg-stack--3">
-          <p class="sg-muted sg-text-sm">board-autofix-seed (deliberately clunky — SC-4 test fixture)</p>
+          <p class="sg-muted sg-text-sm">
+            board-autofix-seed (deliberately clunky — SC-4 test fixture)
+          </p>
           <%!-- Off-token spacing: 13px is not on --sg-space-* scale (steps: 1-8, 10, 12) --%>
           <div class="sg-stack sg-stack--3" style="border-radius: 13px">
-            <p class="sg-muted sg-text-xs">Test card: off-scale border-radius (13px, not on --sg-radius-* scale)</p>
+            <p class="sg-muted sg-text-xs">
+              Test card: off-scale border-radius (13px, not on --sg-radius-* scale)
+            </p>
             <div class="sg-cluster sg-cluster--2">
               <%!-- Ember misuse: .sg-ember outside reserved selected/ownership context --%>
-              <span class="sg-status-pill sg-ember" data-sg-ember-reserved-for-audit-only>Intentional misuse fixture</span>
+              <span class="sg-status-pill sg-ember" data-sg-ember-reserved-for-audit-only>
+                Intentional misuse fixture
+              </span>
             </div>
             <p class="sg-copy">SAVE CHANGES</p>
           </div>
@@ -1694,7 +1746,6 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
           </div>
         </div>
       </section>
-
     </section>
     """
   end

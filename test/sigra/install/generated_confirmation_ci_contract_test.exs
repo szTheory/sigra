@@ -199,6 +199,20 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert live =~ "assign(confirmation_token: nil, enroll_passkey?: false, live_action: :new)"
   end
 
+  test "generated MFA settings mounts the authenticated scope in LiveView processes" do
+    core = read("lib/sigra/install/features/core.ex")
+
+    generated_router =
+      read("test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex")
+
+    assert core =~ "live_session :sigra_mfa_settings"
+    assert core =~ ~S|on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do|
+    assert generated_router =~ "live_session :sigra_mfa_settings"
+
+    assert generated_router =~
+             "on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do"
+  end
+
   test "confirmation LiveView renders and parses with passkeys enabled and disabled" do
     template = Path.join(@root, "priv/templates/sigra.install/core/confirmation_live.ex")
 
@@ -342,15 +356,18 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert core_feature =~ "pipe_through [:browser, :sigra_token_page, :require_authenticated]"
     assert core_feature =~ "plug :require_mfa"
 
-    # Ordinary magic-link sign-in still takes its MFA-pending branch, while the
-    # new account step-up consumes its own context instead of signing in anew.
+    # Password and magic-link sign-in both enter an MFA-pending session, while
+    # the account step-up consumes its own context instead of signing in anew.
     assert session_controller =~ "if Auth.mfa_enabled?(user) do"
     assert session_controller =~ "type: :mfa_pending"
+    assert session_controller =~ "put_session(:mfa_remember_me, remember_me)"
     assert email_template =~ "def sudo_email_link_email(user, url)"
     assert email_template =~ "does not sign you in on another device"
     assert delivery_worker =~ "sudo_email_link"
     assert runner =~ "passwordless-step-up"
-    assert runner =~ "SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL"
+    assert runner =~ "SIGRA_GENERATED_AUTH_PASSWORDLESS_STEP_UP_EMAIL"
+    assert runner =~ "SIGRA_GENERATED_AUTH_FIRST_PASSWORD_EMAIL"
+    assert runner =~ "SIGRA_GENERATED_AUTH_DELETION_EMAIL"
     assert result_gate =~ "passwordless_step_up"
 
     assert browser_spec =~
@@ -454,7 +471,7 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert settings_template =~ ~S|~p"/users/sudo?#{%{return_to: "/users/settings"}}"|
     assert settings_template =~ "Review the deletion request when you return."
     assert runner =~ "settings-deletion"
-    assert runner =~ "SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL"
+    assert runner =~ "SIGRA_GENERATED_AUTH_DELETION_EMAIL"
     assert result_gate =~ "@settings-deletion"
     assert result_gate =~ "settings_deletion"
 
@@ -472,6 +489,138 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     end
 
     refute browser_spec =~ "waitForTimeout"
+  end
+
+  test "generated MFA journeys use scoped authenticated paths and expose backup recovery" do
+    mfa_settings = read("priv/templates/sigra.install/core/mfa_settings_live.ex")
+    mfa_challenge = read("priv/templates/sigra.install/core/mfa_challenge_live.ex")
+    mfa_controller = read("priv/templates/sigra.install/core/mfa_challenge_controller.ex")
+    core_feature = read("lib/sigra/install/features/core.ex")
+    session_controller = read("priv/templates/sigra.install/core/session_controller.ex")
+    passkey_routes = read("priv/templates/sigra.install/passkeys/router_injection.ex")
+    runner = read("scripts/ci/generated-public-auth-smoke.sh")
+    recovery_fixtures = read("scripts/ci/generated-public-auth-recovery.exs")
+    results = read("scripts/ci/generated-public-auth-results.py")
+    browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+
+    assert mfa_settings =~ "def mount(_params, session, socket) do"
+    assert mfa_settings =~ "current_session_hash: current_session_hash"
+    assert mfa_settings =~ "<.sigra_auth_page flash={@flash}>"
+    assert mfa_settings =~ "Auth.active_session?(user_id, hashed_token)"
+    assert mfa_settings =~ "defp with_active_current_session(socket, fun) do"
+    assert mfa_settings =~ "Auth.mfa_disable(user, code, scope: socket.assigns.current_scope)"
+    assert mfa_settings =~ "Auth.mfa_regenerate_backup_codes(user, {:totp, code}"
+    assert mfa_challenge =~ "action={~p\"/users/mfa\"}"
+    assert mfa_challenge =~ "name=\"mfa[method]\" value=\"backup\""
+    assert mfa_controller =~ "Auth.complete_mfa_verification(user, old_session"
+    assert mfa_controller =~ "old_session.user_id == scope.user.id"
+
+    assert mfa_controller =~
+             "UserAuth.put_user_session_token(upgraded_session.token, remember_me: remember_me)"
+
+    assert session_controller =~ "Auth.mfa_enabled?(user)"
+    assert core_feature =~ "live_session :sigra_mfa_challenge"
+
+    assert core_feature =~
+             "pipe_through [:browser, :require_auth_settings_capability, :require_authenticated, :require_sudo]"
+
+    assert mfa_controller =~ "!match?(%{type: :mfa_pending}, conn.private[:sigra_session])"
+    assert session_controller =~ "Auth.complete_mfa_verification(user, old_session"
+
+    assert passkey_routes =~
+             "pipe_through [:browser, :require_passkeys_capability, :require_authenticated, :require_sudo]"
+
+    assert mfa_challenge =~ "@passkey_count == 0 and @active_method == \"totp\""
+    assert mfa_challenge =~ "<.sigra_auth_page flash={@flash}>"
+    assert mfa_challenge =~ "phx-click=\"show_backup\""
+    assert mfa_challenge =~ "id=\"mfa_backup_form\""
+    assert runner =~ "settings-mfa"
+    assert runner =~ "settings-passkeys"
+    assert runner =~ "controller-mfa"
+    assert runner =~ "SIGRA_GENERATED_AUTH_MFA_SECRET_FILE"
+    assert runner =~ "summarize_generated_host_failure"
+    assert runner =~ "generated_host_diagnostic:"
+    assert runner =~ ~S["${journey}" == "controller-mfa"]
+    assert runner =~ ~S["${core}" == "controller"]
+    assert runner =~ ~S["${passkeys}" == "off"]
+    assert runner =~ ~S["${organizations}" == "on"]
+    assert runner =~ "SIGRA_GENERATED_AUTH_HEX_HOME:-${run_root}/.hex"
+    assert runner =~ "SIGRA_GENERATED_AUTH_TOOL_CACHE:-${run_root}/.tool-cache"
+    assert runner =~ "asset_tool_cache_seeded=${cached_tool_count}"
+    assert runner =~ "for cached_tool in \"${app_dir}\"/_build/tailwind-*"
+    assert runner =~ "passkeys_schema_tables=${passkeys_table_locations}"
+    assert runner =~ "passkeys migration did not create auth.user_passkeys"
+    assert runner =~ "local fixture_log=\"${run_root}/fixture.log\""
+    assert runner =~ ") >\"${fixture_log}\" 2>&1; then"
+    assert runner =~ ") >>\"${fixture_log}\" 2>&1; then"
+    assert runner =~ "controller MFA fixture ready"
+    assert runner =~ "passwordless fixture seeding failed; raw output stayed private."
+    assert runner =~ "reactivation fixture seeding failed; raw output stayed private."
+    assert runner =~ "SIGRA_GENERATED_AUTH_SETTINGS_EMAIL"
+    assert runner =~ "SIGRA_GENERATED_AUTH_SETTINGS_MFA_EMAIL"
+    assert runner =~ "SIGRA_GENERATED_AUTH_SETTINGS_PASSKEYS_EMAIL"
+    assert runner =~ "SIGRA_GENERATED_AUTH_SETTINGS_SESSIONS_EMAIL"
+    assert runner =~ "SIGRA_GENERATED_AUTH_SETTINGS_PASSWORD_EMAIL"
+    assert recovery_fixtures =~ "confirmed_settings_users"
+    assert runner =~ "local browser_host=\"127.0.0.1\""
+    assert runner =~ "SIGRA_PUBLIC_AUTH_ORIGIN=\"http://localhost:${port}\""
+    assert runner =~ ~S|passkeys: [origin: #{inspect(origin)}]|
+    assert results =~ "settings_mfa"
+    assert results =~ "settings_passkeys"
+    assert results =~ "controller_mfa"
+    assert results =~ "def validate_cases("
+    assert results =~ "runner_invocation"
+    assert results =~ "unexpected_case"
+    assert results =~ "unexpected_failed_case"
+    assert results =~ "unexpected_skipped_case"
+    assert runner =~ "test-generated-public-auth-results.py"
+    assert results =~ "def safe_failure_location(value: str)"
+    assert results =~ "failure_location"
+    assert results =~ "lib/sigra/install/features/passkeys.ex"
+    assert results =~ "priv/templates/sigra.install/passkeys/create_user_passkeys.exs"
+    assert results =~ "priv/templates/sigra.install/passkeys/passkey_hooks.js"
+
+    assert browser_spec =~
+             "@settings-mfa signed-in user enrolls MFA and recovers with a one-time backup code"
+
+    assert browser_spec =~ "SIGRA_GENERATED_AUTH_SETTINGS_MFA_EMAIL"
+    assert browser_spec =~ "SIGRA_GENERATED_AUTH_SETTINGS_EMAIL"
+    assert browser_spec =~ "SIGRA_GENERATED_AUTH_SETTINGS_PASSKEYS_EMAIL"
+    assert browser_spec =~ "SIGRA_GENERATED_AUTH_SETTINGS_SESSIONS_EMAIL"
+    assert browser_spec =~ "SIGRA_GENERATED_AUTH_SETTINGS_PASSWORD_EMAIL"
+    assert browser_spec =~ "Your password has been changed."
+
+    assert browser_spec =~
+             "@settings-passkeys signed-in user registers and removes a passkey"
+
+    assert browser_spec =~ "@controller-mfa controller host completes an MFA challenge"
+    refute browser_spec =~ "waitForTimeout"
+  end
+
+  test "no-organizations generated host retains global admin without org routes" do
+    runner = read("scripts/ci/generated-public-auth-smoke.sh")
+    admin_template = read("priv/templates/sigra.install/admin/router_injection.ex")
+    audit_migration = read("priv/templates/sigra.install/core/create_audit_events.exs")
+    browser_spec = read("test/example/priv/playwright/tests/generated-public-auth.spec.ts")
+    result_gate = read("scripts/ci/generated-public-auth-results.py")
+
+    assert runner =~ "SIGRA_GENERATED_AUTH_NO_ORG_ADMIN_EMAIL"
+    assert runner =~ "SigraPublicAuth.SigraAdminAccess.grant(confirmed_user)"
+    assert runner =~ "no-organizations admin fixture identity is outside this run"
+
+    assert admin_template =~
+             ~S|organizations: <%= if organizations?, do: "#{app_module}.Organizations", else: "nil" %>|
+
+    assert admin_template =~ "<%= if organizations? do %>"
+    assert audit_migration =~ "Keyword.get(binding(), :organizations?, true)"
+    assert audit_migration =~ "add :effective_user_id, :binary_id"
+
+    assert browser_spec =~ "Global admin without Organizations"
+    assert browser_spec =~ "What do you need to do?"
+    assert browser_spec =~ "organizationAdminResponse.status()).toBe(404)"
+    assert result_gate =~ "priv/templates/sigra.install/admin/router_injection.ex"
+    assert result_gate =~ "lib/sigra/install/features/admin.ex"
+    assert result_gate =~ "priv/templates/sigra.install/core/create_audit_events.exs"
   end
 
   test "required Phase 246 evidence dispatch is limited to its exact source branch" do

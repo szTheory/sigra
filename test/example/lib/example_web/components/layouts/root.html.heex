@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html
+  lang="en"
+  data-storybook-theme={assigns[:storybook_theme]}
+  data-sg-admin-theme={assigns[:storybook_theme] in ["light", "dark"] && @storybook_theme}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,8 +24,32 @@
     <link :if={sigra_owned_page?(@conn)} rel="icon" href={~p"/favicon.svg"} type="image/svg+xml" />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
+    <script :if={assigns[:storybook_theme]}>
+      // The app bundle normally restores the mounted admin's saved theme.
+      // In the iframe, the Storybook picker owns the effective palette.
+      document.addEventListener("DOMContentLoaded", function () {
+        const root = document.documentElement;
+        const theme = root.dataset.storybookTheme;
+        root.dataset.sgAdminThemePreference = theme;
+        if (theme === "system") {
+          root.removeAttribute("data-sg-admin-theme");
+        } else {
+          root.dataset.sgAdminTheme = theme;
+        }
+        for (const shell of document.querySelectorAll(".sg-admin-shell[data-theme]")) {
+          shell.removeAttribute("data-theme");
+        }
+        const frame = window.frameElement;
+        if (frame && window.location.pathname.startsWith("/storybook/iframe/areas/admin_top_bar/")) {
+          new ResizeObserver(() => {
+            const height = `${Math.ceil(document.body.getBoundingClientRect().height)}px`;
+            if (frame.style.height !== height) frame.style.height = height;
+          }).observe(document.body);
+        }
+      }, { once: true });
+    </script>
   </head>
-  <body>
+  <body class={assigns[:storybook_theme] && "sg-admin-shell"}>
     {@inner_content}
   </body>
 </html>

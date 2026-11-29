@@ -92,7 +92,12 @@ defmodule SigraInstallGoldenTmpWeb.Router do
   scope "/users", SigraInstallGoldenTmpWeb do
     pipe_through [:browser, :require_mfa_capability]
 
-    live "/mfa", MFAChallengeLive
+    live_session :sigra_mfa_challenge,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
+      live "/mfa", MFAChallengeLive
+    end
+
+    post "/mfa", MFAChallengeController, :create
 
   end
 
@@ -154,7 +159,10 @@ defmodule SigraInstallGoldenTmpWeb.Router do
   scope "/users", SigraInstallGoldenTmpWeb do
     pipe_through [:browser, :require_auth_settings_capability, :require_authenticated, :require_sudo]
 
-    live "/settings/mfa", MFASettingsLive
+    live_session :sigra_mfa_settings,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
+      live "/settings/mfa", MFASettingsLive
+    end
 
   end
 
@@ -284,7 +292,12 @@ end
       on_mount: [
         {SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated},
         {Sigra.LiveView.AdminScope,
-         [mode: :global, policy: SigraInstallGoldenTmp.SigraAdminPolicy, login_path: "/users/log_in"]}
+         [
+           mode: :global,
+           organizations: SigraInstallGoldenTmp.Organizations,
+           policy: SigraInstallGoldenTmp.SigraAdminPolicy,
+           login_path: "/users/log_in"
+         ]}
       ] do
       live "/admin", Elixir.Sigra.Admin.Live.IndexLive, :index
       live "/admin/audit", Elixir.Sigra.Admin.Live.AuditIndexLive, :index

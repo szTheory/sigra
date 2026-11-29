@@ -66,8 +66,7 @@
         </div>
         <p class="vt-copy">
           <a href="/admin" class="vt-link">Open Sigra Admin</a>
-          ·
-          <a href="/dev/mailbox" class="vt-link">Inspect mailbox</a>
+          · <a href="/dev/mailbox" class="vt-link">Inspect mailbox</a>
         </p>
       </div>
 
@@ -78,22 +77,38 @@
       >
         <p class="vt-kicker">One login, two jobs.</p>
         <h2 class="vt-panel__title">Sign in as an operator.</h2>
-        <p class="vt-copy">Same Tasklane login as customers — operator personas continue into Sigra admin.</p>
-        <a href="/demo/credentials" class="vt-btn vt-btn--ghost vt-btn--block">View all 10 personas &rarr;</a>
+        <p class="vt-copy">
+          Same Tasklane login as customers — operator personas continue into Sigra admin.
+        </p>
+        <a href="/demo/credentials" class="vt-btn vt-btn--ghost vt-btn--block">
+          View all 10 personas &rarr;
+        </a>
         <ul class="vt-operator-list">
           <li>
             <div>
               <strong>Global Sigra Admin</strong>
               <p class="vt-copy">Platform-wide operator → <code class="vt-code">/admin</code></p>
             </div>
-            <a href={~p"/users/log_in?#{%{demo: "admin"}}"} class="vt-btn vt-btn--primary vt-btn--block">Sign in as Admin</a>
+            <a
+              href={~p"/users/log_in?#{%{demo: "admin"}}"}
+              class="vt-btn vt-btn--primary vt-btn--block"
+            >
+              Sign in as Admin
+            </a>
           </li>
           <li>
             <div>
               <strong>Acme org admin</strong>
-              <p class="vt-copy">Org-scoped operator → <code class="vt-code">/admin/organizations/acme-corp</code></p>
+              <p class="vt-copy">
+                Org-scoped operator → <code class="vt-code">/admin/organizations/acme-corp</code>
+              </p>
             </div>
-            <a href={~p"/users/log_in?#{%{demo: "morgan"}}"} class="vt-btn vt-btn--primary vt-btn--block">Sign in as Morgan</a>
+            <a
+              href={~p"/users/log_in?#{%{demo: "morgan"}}"}
+              class="vt-btn vt-btn--primary vt-btn--block"
+            >
+              Sign in as Morgan
+            </a>
           </li>
         </ul>
       </aside>
@@ -273,16 +288,30 @@
         <li>
           <div>
             <strong>Sigra Admin</strong>
-            <p class="vt-copy">Support operations: user search, session review, impersonation, audit filters, exports, and scoped org views — opens <code class="vt-code">/admin</code>.</p>
+            <p class="vt-copy">
+              Support operations: user search, session review, impersonation, audit filters, exports, and scoped org views — opens <code class="vt-code">/admin</code>.
+            </p>
           </div>
-          <a href={~p"/users/log_in?#{%{demo: "admin"}}"} class="vt-btn vt-btn--primary vt-btn--block">Sign in as Admin</a>
+          <a
+            href={~p"/users/log_in?#{%{demo: "admin"}}"}
+            class="vt-btn vt-btn--primary vt-btn--block"
+          >
+            Sign in as Admin
+          </a>
         </li>
         <li>
           <div>
             <strong>Org admin</strong>
-            <p class="vt-copy">Org-scoped console → <code class="vt-code">/admin/organizations/acme-corp</code>.</p>
+            <p class="vt-copy">
+              Org-scoped console → <code class="vt-code">/admin/organizations/acme-corp</code>.
+            </p>
           </div>
-          <a href={~p"/users/log_in?#{%{demo: "morgan"}}"} class="vt-btn vt-btn--primary vt-btn--block">Sign in as Morgan</a>
+          <a
+            href={~p"/users/log_in?#{%{demo: "morgan"}}"}
+            class="vt-btn vt-btn--primary vt-btn--block"
+          >
+            Sign in as Morgan
+          </a>
         </li>
       </ul>
     </section>

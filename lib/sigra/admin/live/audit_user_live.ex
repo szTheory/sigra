@@ -95,57 +95,12 @@ defmodule Sigra.Admin.Live.AuditUserLive do
         </a>
       </nav>
 
-      <form method="get" action={index_path(@admin_scope, @detail.user.id)} class="sg-filter-panel sg-stack">
-        <div class="sg-form-grid sg-form-grid--cols">
-          <label class="sg-field">
-            <span class="sg-field-label">Action prefix</span>
-            <input
-              type="text"
-              name="action_prefix"
-              value={param_value(@current_params, "action_prefix")}
-              class="sg-input"
-              placeholder="e.g. session or admin.impersonation"
-            />
-          </label>
-
-          <label class="sg-field">
-            <span class="sg-field-label">Outcome</span>
-            <select name="outcome" class="sg-select">
-              <option value="" selected={param_value(@current_params, "outcome") == ""}>Any</option>
-              <option value="success" selected={param_value(@current_params, "outcome") == "success"}>Success</option>
-              <option value="failure" selected={param_value(@current_params, "outcome") == "failure"}>Failure</option>
-            </select>
-          </label>
-
-          <label class="sg-field">
-            <span class="sg-field-label">Actor</span>
-            <input type="text" name="actor" value={param_value(@current_params, "actor")} class="sg-input" />
-          </label>
-
-          <label class="sg-field">
-            <span class="sg-field-label">Occurred from</span>
-            <input type="date" name="from" value={param_value(@current_params, "from")} class="sg-input" />
-          </label>
-
-          <label class="sg-field">
-            <span class="sg-field-label">Occurred to</span>
-            <input type="date" name="to" value={param_value(@current_params, "to")} class="sg-input" />
-          </label>
-        </div>
-
-        <div class="sg-cluster">
-          <button type="submit" class="sg-btn sg-btn--primary">Apply filters</button>
-          <a href={clear_path(@admin_scope, @detail.user.id, @return_to)} class="sg-btn sg-btn--ghost">Clear</a>
-          <a href={export_path(@admin_scope, @detail.user.id, export_params(@current_params, @return_to))} class="sg-btn sg-btn--secondary">
-            Export CSV
-          </a>
-        </div>
-
-        <input :if={@return_to} type="hidden" name="return_to" value={@return_to} />
-        <input type="hidden" name="page_size" value={param_value(@current_params, "page_size", "25")} />
-        <input type="hidden" name="order_by" value={param_value(@current_params, "order_by", "inserted_at")} />
-        <input type="hidden" name="order_direction" value={param_value(@current_params, "order_direction", "desc")} />
-      </form>
+      <.filter_panel
+        admin_scope={@admin_scope}
+        user_id={@detail.user.id}
+        current_params={@current_params}
+        return_to={@return_to}
+      />
 
       <section
         :if={any_filter_active?(@current_params)}
@@ -311,6 +266,49 @@ defmodule Sigra.Admin.Live.AuditUserLive do
   end
 
   defp with_return_to(path, _return_to), do: path
+
+  @doc false
+  attr :admin_scope, :map, required: true
+  attr :user_id, :any, required: true
+  attr :current_params, :map, required: true
+  attr :return_to, :string, default: nil
+
+  def filter_panel(assigns) do
+    ~H"""
+    <form method="get" action={index_path(@admin_scope, @user_id)} class="sg-filter-panel sg-stack">
+      <div class="sg-form-grid sg-form-grid--cols">
+        <.filter_input
+          label="Action prefix"
+          name="action_prefix"
+          value={param_value(@current_params, "action_prefix")}
+          placeholder="e.g. session or admin.impersonation"
+        />
+        <.filter_select
+          label="Outcome"
+          name="outcome"
+          value={param_value(@current_params, "outcome")}
+          options={[{"Any", ""}, {"Success", "success"}, {"Failure", "failure"}]}
+        />
+        <.filter_input label="Actor" name="actor" value={param_value(@current_params, "actor")} />
+        <.filter_input label="Occurred from" name="from" type="date" value={param_value(@current_params, "from")} />
+        <.filter_input label="Occurred to" name="to" type="date" value={param_value(@current_params, "to")} />
+      </div>
+
+      <div class="sg-cluster">
+        <.filter_submit>Apply filters</.filter_submit>
+        <a href={clear_path(@admin_scope, @user_id, @return_to)} class="sg-btn sg-btn--ghost">Clear</a>
+        <a href={export_path(@admin_scope, @user_id, export_params(@current_params, @return_to))} class="sg-btn sg-btn--secondary">
+          Export CSV
+        </a>
+      </div>
+
+      <input :if={@return_to} type="hidden" name="return_to" value={@return_to} />
+      <input type="hidden" name="page_size" value={param_value(@current_params, "page_size", "25")} />
+      <input type="hidden" name="order_by" value={param_value(@current_params, "order_by", "inserted_at")} />
+      <input type="hidden" name="order_direction" value={param_value(@current_params, "order_direction", "desc")} />
+    </form>
+    """
+  end
 
   defp index_path(%Scope{mode: :organization, organization_slug: slug}, user_id)
        when is_binary(slug),

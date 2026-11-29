@@ -5,10 +5,12 @@ defmodule ExampleWeb.Components.AdminShell do
 
   use ExampleWeb, :html
 
+  attr :admin_scope_directory, :any, default: nil
   attr :admin_scope, :map, required: true
   attr :current_scope, :map, default: nil
   attr :page_title, :string, default: nil
   attr :admin_breadcrumbs, :list, default: nil
+  attr :storybook_preview, :boolean, default: false
   slot :special_session
   slot :inner_block, required: true
 
@@ -21,7 +23,7 @@ defmodule ExampleWeb.Components.AdminShell do
       )
 
     ~H"""
-    <script>
+    <script :if={!@storybook_preview}>
       (function () {
         try {
           var value = window.localStorage && window.localStorage.getItem("sigra.admin.theme");
@@ -41,111 +43,12 @@ defmodule ExampleWeb.Components.AdminShell do
       })();
     </script>
     <section class="sg-admin-shell" data-scope={scope_mode(@admin_scope)}>
-      <header class="sg-admin-topbar">
-        <div class="sg-admin-topbar-inner sg-container sg-cluster sg-cluster--between sg-cluster--3">
-          <div class="sg-cluster sg-cluster--3">
-            <.admin_link
-              href={overview_link(@admin_scope)}
-              live={same_admin_session?(@admin_scope, overview_link(@admin_scope))}
-              class="sg-brand-mark"
-              aria-label="Sigra admin overview"
-            >
-              <span class="sg-brand-mark__lockup" aria-hidden="true">
-                <img
-                  class="sg-brand-mark__image sg-brand-mark__image--light"
-                  src={~p"/images/sigra-logo-primary.svg"}
-                  alt=""
-                  width="96"
-                  height="39"
-                  decoding="async"
-                />
-                <img
-                  class="sg-brand-mark__image sg-brand-mark__image--dark"
-                  src={~p"/images/sigra-logo-primary-dark.svg"}
-                  alt=""
-                  width="96"
-                  height="39"
-                  decoding="async"
-                />
-              </span>
-              <span class="sg-brand-mark__section">Admin</span>
-            </.admin_link>
-            <.scope_switcher admin_scope={@admin_scope} />
-          </div>
-
-          <div class="sg-cluster sg-cluster--2">
-            <div
-              id="admin-theme-switch"
-              class="sg-theme-switch"
-              phx-hook="ThemeSwitch"
-              role="radiogroup"
-              aria-label="Theme"
-            >
-              <button
-                type="button"
-                class="sg-theme-switch__button"
-                role="radio"
-                data-theme-value="light"
-                aria-checked="false"
-                tabindex="-1"
-              >
-                Light
-              </button>
-              <button
-                type="button"
-                class="sg-theme-switch__button"
-                role="radio"
-                data-theme-value="dark"
-                aria-checked="false"
-                tabindex="-1"
-              >
-                Dark
-              </button>
-              <button
-                type="button"
-                class="sg-theme-switch__button"
-                role="radio"
-                data-theme-value="system"
-                aria-checked="true"
-                tabindex="0"
-              >
-                System
-              </button>
-            </div>
-
-            <button
-              id="admin-cmdk"
-              type="button"
-              phx-hook="CmdK"
-              class="sg-cmdk__trigger"
-              aria-label="Open command palette"
-              data-users-href={users_link(@admin_scope)}
-              data-audit-href={audit_link(@admin_scope)}
-              data-overview-href={overview_link(@admin_scope)}
-              data-overview-label={scope_label(@admin_scope)}
-            >
-              <span>Jump to…</span>
-              <span class="sg-cmdk__trigger-kbd" aria-hidden="true">⌘K</span>
-            </button>
-
-            <.admin_link
-              :if={show_global_link?(@admin_scope) and not global_active?(@admin_scope)}
-              href={~p"/admin"}
-              live={same_admin_session?(@admin_scope, ~p"/admin")}
-              class="sg-btn sg-btn--ghost sg-btn--sm"
-            >
-              Exit to global
-            </.admin_link>
-          </div>
-        </div>
-
-        <.impersonation_banner :if={impersonating?(@current_scope)} current_scope={@current_scope} />
-        <span
-          class="sg-admin-loading-bar"
-          data-sg-admin-loading-bar
-          aria-hidden="true"
-        />
-      </header>
+      <.admin_topbar
+        admin_scope={@admin_scope}
+        admin_scope_directory={@admin_scope_directory}
+        current_scope={@current_scope}
+        storybook_preview={@storybook_preview}
+      />
 
       <div class="sg-container sg-admin-content">
         <nav class="sg-admin-crumbs" aria-label="Breadcrumb">
@@ -181,77 +84,7 @@ defmodule ExampleWeb.Components.AdminShell do
 
         <div class="sg-admin-body">
           <aside class="sg-admin-sidebar">
-            <nav aria-label="Admin navigation" class="sg-stack">
-              <div class="sg-nav-card">
-                <p class="sg-nav-title">Overviews</p>
-                <ul class="sg-stack sg-stack--2">
-                  <li :if={show_global_link?(@admin_scope)}>
-                    <.admin_link
-                      class={
-                        nav_item_class(overview_active?(@page_title) and global_active?(@admin_scope))
-                      }
-                      href={~p"/admin"}
-                      live={same_admin_session?(@admin_scope, ~p"/admin")}
-                      aria-current={if overview_active?(@page_title) and global_active?(@admin_scope), do: "page"}
-                    >
-                      Global overview
-                    </.admin_link>
-                  </li>
-                  <li :if={organization_link(@admin_scope)}>
-                    <.admin_link
-                      class={
-                        nav_item_class(
-                          overview_active?(@page_title) and organization_active?(@admin_scope)
-                        )
-                      }
-                      href={organization_link(@admin_scope)}
-                      live={same_admin_session?(@admin_scope, organization_link(@admin_scope))}
-                      aria-current={
-                        if overview_active?(@page_title) and organization_active?(@admin_scope), do: "page"
-                      }
-                    >
-                      Organization overview
-                    </.admin_link>
-                  </li>
-                </ul>
-              </div>
-
-              <div class="sg-nav-card">
-                <p class="sg-nav-title">Workspace</p>
-                <ul class="sg-stack sg-stack--2">
-                  <li>
-                    <.admin_link
-                      class={nav_item_class(users_active?(@page_title))}
-                      href={users_link(@admin_scope)}
-                      live={same_admin_session?(@admin_scope, users_link(@admin_scope))}
-                      aria-current={if users_active?(@page_title), do: "page"}
-                    >
-                      Users
-                    </.admin_link>
-                  </li>
-                  <li>
-                    <.admin_link
-                      class={nav_item_class(audit_active?(@page_title))}
-                      href={audit_link(@admin_scope)}
-                      live={same_admin_session?(@admin_scope, audit_link(@admin_scope))}
-                      aria-current={if audit_active?(@page_title), do: "page"}
-                    >
-                      Audit
-                    </.admin_link>
-                  </li>
-                  <li>
-                    <.admin_link
-                      class={nav_item_class(branding_active?(@page_title))}
-                      href={branding_link(@admin_scope)}
-                      live={same_admin_session?(@admin_scope, branding_link(@admin_scope))}
-                      aria-current={if branding_active?(@page_title), do: "page"}
-                    >
-                      Branding
-                    </.admin_link>
-                  </li>
-                </ul>
-              </div>
-            </nav>
+            <.admin_navigation admin_scope={@admin_scope} page_title={@page_title} />
           </aside>
 
           <main class="sg-admin-main sg-stack sg-stack--5">
@@ -286,6 +119,7 @@ defmodule ExampleWeb.Components.AdminShell do
           <span>Audit</span>
         </.admin_link>
         <.admin_link
+          :if={show_global_link?(@admin_scope)}
           href={branding_link(@admin_scope)}
           live={same_admin_session?(@admin_scope, branding_link(@admin_scope))}
           class={["sg-bottom-nav__item", bottom_nav_class(branding_active?(@page_title))]}
@@ -295,6 +129,204 @@ defmodule ExampleWeb.Components.AdminShell do
         </.admin_link>
       </nav>
     </section>
+    """
+  end
+
+  attr :admin_scope_directory, :any, default: nil
+  attr :admin_scope, :map, required: true
+  attr :current_scope, :map, required: true
+  attr :storybook_preview, :boolean, default: false
+
+  def admin_topbar(assigns) do
+    ~H"""
+    <header class="sg-admin-topbar">
+      <div class="sg-admin-topbar-inner sg-container sg-cluster sg-cluster--between sg-cluster--3">
+        <div class="sg-admin-topbar__identity sg-cluster">
+          <.admin_link
+            href={overview_link(@admin_scope)}
+            live={same_admin_session?(@admin_scope, overview_link(@admin_scope))}
+            class="sg-brand-mark"
+            aria-label="Sigra admin overview"
+          >
+            <span class="sg-brand-mark__lockup" aria-hidden="true">
+              <img
+                class="sg-brand-mark__image sg-brand-mark__image--light"
+                src={~p"/images/sigra-logo-primary.svg"}
+                alt=""
+                width="96"
+                height="39"
+                decoding="async"
+              />
+              <img
+                class="sg-brand-mark__image sg-brand-mark__image--dark"
+                src={~p"/images/sigra-logo-primary-dark.svg"}
+                alt=""
+                width="96"
+                height="39"
+                decoding="async"
+              />
+            </span>
+          </.admin_link>
+          <.live_component
+            module={Sigra.Admin.ScopeSwitcher}
+            id="admin-scope-switcher"
+            admin_scope={@admin_scope}
+            directory={@admin_scope_directory}
+          />
+        </div>
+
+        <div class="sg-cluster sg-cluster--2">
+          <div
+            :if={!@storybook_preview}
+            id="admin-theme-switch"
+            class="sg-theme-switch"
+            phx-hook="ThemeSwitch"
+            role="radiogroup"
+            aria-label="Theme"
+          >
+            <button
+              type="button"
+              class="sg-theme-switch__button"
+              role="radio"
+              data-theme-value="light"
+              aria-checked="false"
+              tabindex="-1"
+            >
+              Light
+            </button>
+            <button
+              type="button"
+              class="sg-theme-switch__button"
+              role="radio"
+              data-theme-value="dark"
+              aria-checked="false"
+              tabindex="-1"
+            >
+              Dark
+            </button>
+            <button
+              type="button"
+              class="sg-theme-switch__button"
+              role="radio"
+              data-theme-value="system"
+              aria-checked="true"
+              tabindex="0"
+            >
+              System
+            </button>
+          </div>
+
+          <button
+            id="admin-cmdk"
+            type="button"
+            phx-hook="CmdK"
+            class="sg-cmdk__trigger"
+            aria-label="Open command palette"
+            data-users-href={users_link(@admin_scope)}
+            data-audit-href={audit_link(@admin_scope)}
+            data-overview-href={overview_link(@admin_scope)}
+            data-overview-label={scope_label(@admin_scope)}
+          >
+            <span>Jump to…</span>
+            <span class="sg-cmdk__trigger-kbd" aria-hidden="true">⌘K</span>
+          </button>
+
+          <.admin_link
+            :if={show_global_link?(@admin_scope) and not global_active?(@admin_scope)}
+            href={~p"/admin"}
+            live={same_admin_session?(@admin_scope, ~p"/admin")}
+            class="sg-btn sg-btn--ghost sg-btn--sm"
+          >
+            Exit to global
+          </.admin_link>
+        </div>
+      </div>
+
+      <.impersonation_banner :if={impersonating?(@current_scope)} current_scope={@current_scope} />
+      <span
+        class="sg-admin-loading-bar"
+        data-sg-admin-loading-bar
+        aria-hidden="true"
+      />
+    </header>
+    """
+  end
+
+  attr :admin_scope, :map, required: true
+  attr :page_title, :string, default: nil
+
+  def admin_navigation(assigns) do
+    ~H"""
+    <nav aria-label="Admin navigation" class="sg-admin-nav">
+      <div class="sg-admin-nav__group">
+        <p class="sg-nav-title">Overviews</p>
+        <ul class="sg-admin-nav__links">
+          <li :if={show_global_link?(@admin_scope)}>
+            <.admin_link
+              class={nav_item_class(overview_active?(@page_title) and global_active?(@admin_scope))}
+              href={~p"/admin"}
+              live={same_admin_session?(@admin_scope, ~p"/admin")}
+              aria-current={
+                if overview_active?(@page_title) and global_active?(@admin_scope), do: "page"
+              }
+            >
+              Global overview
+            </.admin_link>
+          </li>
+          <li :if={organization_link(@admin_scope)}>
+            <.admin_link
+              class={
+                nav_item_class(overview_active?(@page_title) and organization_active?(@admin_scope))
+              }
+              href={organization_link(@admin_scope)}
+              live={same_admin_session?(@admin_scope, organization_link(@admin_scope))}
+              aria-current={
+                if overview_active?(@page_title) and organization_active?(@admin_scope),
+                  do: "page"
+              }
+            >
+              Organization overview
+            </.admin_link>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sg-admin-nav__group">
+        <p class="sg-nav-title">Workspace</p>
+        <ul class="sg-admin-nav__links">
+          <li>
+            <.admin_link
+              class={nav_item_class(users_active?(@page_title))}
+              href={users_link(@admin_scope)}
+              live={same_admin_session?(@admin_scope, users_link(@admin_scope))}
+              aria-current={if users_active?(@page_title), do: "page"}
+            >
+              Users
+            </.admin_link>
+          </li>
+          <li>
+            <.admin_link
+              class={nav_item_class(audit_active?(@page_title))}
+              href={audit_link(@admin_scope)}
+              live={same_admin_session?(@admin_scope, audit_link(@admin_scope))}
+              aria-current={if audit_active?(@page_title), do: "page"}
+            >
+              Audit
+            </.admin_link>
+          </li>
+          <li :if={show_global_link?(@admin_scope)}>
+            <.admin_link
+              class={nav_item_class(branding_active?(@page_title))}
+              href={branding_link(@admin_scope)}
+              live={same_admin_session?(@admin_scope, branding_link(@admin_scope))}
+              aria-current={if branding_active?(@page_title), do: "page"}
+            >
+              Branding
+            </.admin_link>
+          </li>
+        </ul>
+      </div>
+    </nav>
     """
   end
 
@@ -312,48 +344,6 @@ defmodule ExampleWeb.Components.AdminShell do
     <a :if={!@live} href={@href} class={@class} {@rest}>
       {render_slot(@inner_block)}
     </a>
-    """
-  end
-
-  attr :admin_scope, :map, required: true
-
-  defp scope_switcher(assigns) do
-    assigns = assign(assigns, :targets, scope_targets(assigns.admin_scope))
-
-    ~H"""
-    <details :if={length(@targets) > 1} class="sg-scope-switch">
-      <summary class={scope_chip_class(@admin_scope)}>
-        <span
-          :if={@admin_scope.mode == :organization}
-          class="sg-scope-pill__tenant"
-          aria-hidden="true"
-        >
-          ⌂
-        </span>
-        {scope_chip_label(@admin_scope)}
-      </summary>
-      <div class="sg-scope-switch__menu">
-        <.admin_link
-          :for={target <- @targets}
-          href={target.href}
-          class="sg-scope-switch__item"
-          live={same_admin_session?(@admin_scope, target.href)}
-          aria-current={to_string(target.current?)}
-        >
-          {target.label}
-        </.admin_link>
-      </div>
-    </details>
-    <span :if={length(@targets) <= 1} class={scope_chip_class(@admin_scope)}>
-      <span
-        :if={@admin_scope.mode == :organization}
-        class="sg-scope-pill__tenant"
-        aria-hidden="true"
-      >
-        ⌂
-      </span>
-      {scope_chip_label(@admin_scope)}
-    </span>
     """
   end
 
@@ -378,44 +368,13 @@ defmodule ExampleWeb.Components.AdminShell do
     """
   end
 
-  defp scope_targets(admin_scope) do
-    global =
-      if show_global_link?(admin_scope) do
-        [%{label: "Global overview", href: "/admin", current?: global_active?(admin_scope)}]
-      else
-        []
-      end
-
-    organization =
-      case organization_link(admin_scope) do
-        nil ->
-          []
-
-        href ->
-          [
-            %{
-              label: "#{scope_label(admin_scope)} overview",
-              href: href,
-              current?: organization_active?(admin_scope)
-            }
-          ]
-      end
-
-    global ++ organization
-  end
-
   defp scope_label(%{mode: :global}), do: "Global"
   defp scope_label(%{mode: :organization, organization: %{name: name}}), do: name
   defp scope_label(%{mode: :organization, organization_slug: slug}) when is_binary(slug), do: slug
   defp scope_label(_), do: "Unknown scope"
 
-  defp scope_chip_class(_admin_scope), do: "sg-scope-pill"
-
   defp scope_mode(%{mode: :organization}), do: "organization"
   defp scope_mode(_), do: "global"
-
-  defp scope_chip_label(%{mode: :organization} = s), do: "Org · " <> scope_label(s)
-  defp scope_chip_label(s), do: scope_label(s)
 
   defp breadcrumb_items(admin_scope, page_title, admin_breadcrumbs)
        when is_list(admin_breadcrumbs) do

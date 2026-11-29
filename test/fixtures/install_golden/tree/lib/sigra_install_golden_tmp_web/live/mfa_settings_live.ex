@@ -61,7 +61,7 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
 
   def render(assigns) do
     ~H"""
-    <.sigra_auth_page>
+    <.sigra_auth_page flash={@flash}>
       <div class="sigra-auth-flow sigra-auth-flow--wide sigra-auth-stack sigra-auth-stack--6">
       <%= if @mfa_capability_enabled do %>
       <%= if @mfa_enabled do %>

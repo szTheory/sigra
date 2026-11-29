@@ -120,14 +120,12 @@ defmodule Sigra.Admin.Live.AuditIndexLive do
             />
           </label>
 
-          <label class="sg-field">
-            <span class="sg-field-label">Outcome</span>
-            <select name="outcome" class="sg-select">
-              <option value="" selected={param_value(@current_params, "outcome") == ""}>Any</option>
-              <option value="success" selected={param_value(@current_params, "outcome") == "success"}>Success</option>
-              <option value="failure" selected={param_value(@current_params, "outcome") == "failure"}>Failure</option>
-            </select>
-          </label>
+          <.filter_select
+            label="Outcome"
+            name="outcome"
+            value={param_value(@current_params, "outcome")}
+            options={[{"Any", ""}, {"Success", "success"}, {"Failure", "failure"}]}
+          />
 
           <label class="sg-field">
             <span class="sg-field-label">Occurred from</span>

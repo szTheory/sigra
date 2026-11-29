@@ -8,6 +8,7 @@ Key constraints:
 - Use the current Kiln brand book in `brand/` (`brand/BRAND.md` and `brand/tokens.json`). Preserve public `--sg-*` token names.
 - Support Light, Dark, and System modes.
 - Keep Playwright/admin UI tests deterministic: role selectors, stable hooks, LiveView readiness, no sleeps.
+- When planning or reviewing a UI change, use the [v1.52 review lessons](.planning/notes/2026-11-22-ui-review-lessons.md). Rehearse the changed task as a first-time user and address likely repeat feedback before presenting it.
 
 ## Milestone direction and review
 
@@ -26,6 +27,7 @@ Key constraints:
 - Whenever CI is running or finishes, review measured job durations, the critical path, repeated work, and cache misses for evidence-backed speed or cost improvements that preserve coverage and security. Avoid speculative caches, concurrency, or weaker gates.
 - When using Docker, give project-owned containers, networks, and volumes descriptive project/purpose names or labels; track the resources created by the task and remove those resources when done. Remove an image only when it is uniquely owned by the task. Never use global prune commands or remove pre-existing/shared resources.
 - Track and clean up task-owned background processes and temporary resources after their last use. Inspect process identity and ownership before stopping anything; leave shared or unclear processes alone. See the [canonical verification policy](.planning/VERIFICATION-POLICY.md#ci-and-release-efficiency) and [process cleanup guidance](.planning/VERIFICATION-POLICY.md#task-owned-process-and-resource-cleanup).
+- Put disposable output in a per-task temporary directory. Before pausing or finishing, close task-owned test processes, retain required evidence, remove obsolete scratch files, test reports, traces, caches, and disposable resources, then verify cleanup. Preserve user files, active services, and shared caches across projects and sessions.
 
 ## GitHub API usage
 

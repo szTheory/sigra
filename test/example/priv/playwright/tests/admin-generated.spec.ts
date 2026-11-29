@@ -1032,7 +1032,7 @@ test("generated host admin shell renders on desktop and mobile", async ({
   await page.goto("/admin");
   await waitForLiveViewReady(page);
   await expect(
-    adminShellHeader(page).getByText("Admin", { exact: true }),
+    adminShellHeader(page).getByRole("link", { name: "Sigra admin overview" }),
   ).toBeVisible();
   await expect(adminShellHeader(page)).toContainText("Global");
   await expect(
@@ -1099,7 +1099,7 @@ test("generated host admin shell renders on desktop and mobile", async ({
   await page.setViewportSize(MOBILE_VIEWPORT);
   await page.goto("/admin");
   await expect(
-    adminShellHeader(page).getByText("Admin", { exact: true }),
+    adminShellHeader(page).getByRole("link", { name: "Sigra admin overview" }),
   ).toBeVisible();
   await expect(
     page.locator('nav[aria-label="Admin bottom nav"]'),

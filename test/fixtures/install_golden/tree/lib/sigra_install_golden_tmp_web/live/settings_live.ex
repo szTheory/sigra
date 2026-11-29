@@ -102,7 +102,7 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
           <% end %>
         </section>
 
-        <section id="password" class="sigra-auth-section">
+        <section id="password" class="sigra-auth-section" phx-hook=".ClearPasswordForm">
           <h2>{dgettext("sigra", "Password")}</h2>
           <%= if @has_password? do %>
             <.form for={@password_form} phx-submit="change_password" class="sigra-auth-stack sigra-auth-stack--4">
@@ -151,6 +151,17 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
               <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary">{dgettext("sigra", "Set a password")}</.sigra_auth_button>
             </.form>
           <% end %>
+
+          <script :type={Phoenix.LiveView.ColocatedHook} name=".ClearPasswordForm">
+            export default {
+              mounted() {
+                this.handleEvent("sigra:clear-password-form", () => {
+                  const form = this.el.querySelector("form")
+                  if (form) form.reset()
+                })
+              }
+            }
+          </script>
         </section>
 
         <section id="delete" class="sigra-auth-section sigra-auth-notice--danger">
@@ -241,7 +252,8 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
          |> assign(
            force_password_change?: false,
            password_form: to_form(%{}, as: "password")
-         )}
+           )
+           |> push_event("sigra:clear-password-form", %{})}
 
       {:error, :impersonation_forbidden} ->
         {:noreply,
@@ -266,7 +278,8 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
          |> assign(
            has_password?: true,
            password_form: to_form(%{}, as: "password")
-         )}
+           )
+           |> push_event("sigra:clear-password-form", %{})}
 
       {:error, changeset} ->
         {:noreply,

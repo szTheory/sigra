@@ -45,13 +45,17 @@ defmodule ExampleWeb.Components.DemoBar do
   def demo_bar(assigns) do
     ~H"""
     <div class={["vt-demo-switch", @centered && "vt-demo-switch--login"]} data-testid="demo-bar">
-      <span class="vt-status-pill" title="Disposable demo accounts — never use in production">DEMO</span>
+      <span class="vt-status-pill" title="Disposable demo accounts — never use in production">
+        DEMO
+      </span>
       <span :if={@persona} class="vt-demo-switch__identity">
         <strong class="vt-demo-switch__name">{@persona.display_name}</strong>
         <span :if={@persona.feature} class="vt-demo-switch__desc">{@persona.feature}</span>
         <code class="vt-code vt-code--copy">{@persona.email}</code>
       </span>
-      <span :if={is_nil(@persona)} class="vt-demo-switch__label">Demo personas — never use in production</span>
+      <span :if={is_nil(@persona)} class="vt-demo-switch__label">
+        Demo personas — never use in production
+      </span>
       <button
         :if={@fill && @persona}
         type="button"

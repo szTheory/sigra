@@ -4,19 +4,19 @@ milestone: v1.53
 milestone_name: Generated Auth Proof
 current_phase: 275
 current_phase_name: Signed-In Security and Browser Evidence
-current_plan: 4
-status: executing
-stopped_at: Completed 275-03-PLAN.md; continuing Phase 275 execution
-last_updated: "2026-11-27T23:15:09.853Z"
-last_activity: 2026-11-27
-last_activity_desc: Plan 275-03 complete; proceeding to Plan 275-04
+current_plan: 5
+status: halted
+stopped_at: Phase 275 plans executed locally; reconcile the mixed source tree before preparing a safe remote source ref
+last_updated: "2026-11-29T22:59:13Z"
+last_activity: 2026-11-29
+last_activity_desc: Local reconciliation branch created to preserve mixed work; source review and hosted PROOF-05 remain outstanding
 state_head: 429f1923ef54109d212c2704fd55a417e11e8c55
 progress:
   total_phases: 4
   completed_phases: 3
   total_plans: 17
-  completed_plans: 15
-  percent: 75
+  completed_plans: 17
+  percent: 100
 ---
 
 # Project State
@@ -30,21 +30,22 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 
 ## Current Position
 
-Phase: 275 (Signed-In Security and Browser Evidence) — EXECUTING
-Current Plan: 4
+Phase: 275 (Signed-In Security and Browser Evidence) — HALTED pending source reconciliation and PROOF-05
+Current Plan: 5
 Total Plans in Phase: 5
-Plan: 4 of 5
-Status: executing
-Last activity: 2026-11-27 — Plan 275-03 complete; proceeding to Plan 275-04
+Plan: 5 of 5
+Status: halted
+Last activity: 2026-11-29 — planning pointers aligned; source reconciliation is next
 
-Progress: [████████░░] 75%
+Progress: [██████████] 100% of plans executed; phase acceptance remains blocked by PROOF-05
 
 ## v1.53 Planning Context
 
 - The approved scope extends generated-host proof for current auth output. The existing passkeys-off smoke already covers login keyboard disclosure, theme/reflow, and axe. The existing confirmation journey covers registration, code paste, retry/success feedback, and axe. [Roadmap](ROADMAP.md#v153--generated-auth-proof)
 - Retain existing checks and add deterministic proof for unproven high-risk branches. Fix reproduced defects in those flows and add Storybook cases when they improve review. [Requirements](REQUIREMENTS.md)
 - Milestone research was skipped because this work extends existing generated output. The v1.48 research summary is historical.
-- Phase 272 is complete; Phase 273 is extending proof for registration, reset requests, and reactivation.
+- Phases 272–274 are complete. All five Phase 275 plans have local completion summaries, but PROOF-05 remains unproved because no remote ref contains the current source; the available route would publish 446 commits and roughly 1,140 files.
+- The local-only branch `reconcile/v1.52-v1.53-local` preserves the working tree from `milestone/v1.52-operator-storybook` at `a4bb73dcbb3c2073574ef21f75f595be11982e1b`. That snapshot contained 84 modified, 24 untracked, and 10 deleted paths spanning Storybook/catalog and generated-auth work, with overlapping admin shell, CSS, and example-test files. Treat the branch as a recovery checkpoint until the mixed scope is reviewed; PROOF-05 is still unproved and no hosted CI should run from this branch yet.
 
 
 ## Deferred Requirements
@@ -123,8 +124,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-27T23:11:47.981Z
-Stopped at: Completed 275-03-PLAN.md; continuing Phase 275 execution
+Last session: 2026-11-29T22:59:13Z
+Stopped at: Preserved the mixed source snapshot on a local reconciliation branch; scope review and hosted PROOF-05 remain
 Resume file: None
 
 ## Accumulated Context

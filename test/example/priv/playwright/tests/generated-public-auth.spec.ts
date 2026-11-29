@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { generateSync } from "otplib";
 
 // This suite handles emailed codes and signed URLs. Keep failure artifacts
 // off so reporters cannot retain a page state containing a live credential.
@@ -19,8 +21,32 @@ async function waitForLiveViewReady(page: Page, context?: string) {
     });
   } catch (error) {
     if (!context) throw error;
+    const pageTitle = await page.title().catch(() => "");
+    const headingTexts = await page.locator("h1").allTextContents();
+    const bodyText = await page.locator("body").innerText().catch(() => "");
+    const postgresCategory = bodyText.match(/\bERROR\s+[A-Z0-9]{5}\s+\(([^)]+)\)/i)?.[1];
+    const missingRelation = bodyText.match(/\brelation\s+"([^"\n]+)"\s+does not exist/i)?.[1];
+    const missingColumn = bodyText.match(/\bcolumn\s+"([^"\n]+)"\s+does not exist/i)?.[1];
+    const surface = [pageTitle, headingTexts[0]]
+      .filter(Boolean)
+      .map((text) => text.replace(/\s+/g, " ").trim())
+      .join(" | ")
+      .slice(0, 160);
+    const databaseDetails = [
+      postgresCategory && `database=${postgresCategory}`,
+      missingRelation && `relation=${missingRelation}`,
+      missingColumn && `column=${missingColumn}`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const surfaceSummary = [
+      surface && `page surface: ${surface}`,
+      databaseDetails,
+    ]
+      .filter(Boolean)
+      .join("; ");
     throw new Error(
-      `LiveView was not ready at ${new URL(page.url()).pathname} (${context}): ${String(error)}`,
+      `LiveView was not ready at ${new URL(page.url()).pathname} (${context})${surfaceSummary ? `; ${surfaceSummary}` : ""}: ${String(error)}`,
     );
   }
 }
@@ -1019,19 +1045,44 @@ async function sudoEmailLinkCredentialFromMailbox(
   return credential;
 }
 
-async function signInWithMagicLink(page: Page, email: string) {
-  await page.goto("/users/log_in");
-  await expect(page.locator("[data-phx-session]")).toHaveCount(0);
-  const previousCredentials = await magicLinksInMailbox(page, email);
-
+async function openMagicLinkForm(page: Page) {
   const form = page.locator("#magic_link_form");
   if (!(await form.isVisible())) {
     const disclosure = page.locator("details.sigra-auth-disclosure").filter({ has: form });
+    await expect(disclosure).toHaveCount(1);
     const summary = disclosure.locator(":scope > summary");
     await summary.focus();
     await summary.press("Enter");
     await expect(disclosure).toHaveAttribute("open", "");
   }
+  await expect(form).toBeVisible();
+  return form;
+}
+
+async function assertPasswordlessSettings(page: Page, context: string) {
+  await expectAuthRoute(page, /\/users\/settings\/?$/, context);
+  await waitForLiveViewReady(page, context);
+  const section = page.locator("section#password");
+  await expect(section).toBeVisible();
+  await expect(section).toContainText("You signed in without a password.");
+  await expect(section.locator("form")).toHaveCount(0);
+  const verifyEmail = section.getByRole("link", {
+    name: "Verify email to set a password",
+    exact: true,
+  });
+  await expect(verifyEmail).toBeVisible();
+  return { section, verifyEmail };
+}
+
+async function signInWithMagicLink(
+  page: Page,
+  email: string,
+  destination: "settings" | "reactivation" = "settings",
+) {
+  await page.goto("/users/log_in");
+  await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+  const previousCredentials = await magicLinksInMailbox(page, email);
+  const form = await openMagicLinkForm(page);
 
   const emailInput = form.getByLabel("Email for sign-in link", { exact: true });
   const submit = form.getByRole("button", { name: "Email me a sign-in link", exact: true });
@@ -1043,9 +1094,17 @@ async function signInWithMagicLink(page: Page, email: string) {
   const credential = await magicLinkCredentialFromMailbox(page, email, previousCredentials);
   await page.goto(credential);
   await expect(page).not.toHaveURL(/\/users\/log_in(?:\?.*)?$/);
+  const route =
+    destination === "reactivation"
+      ? { pattern: /\/users\/reactivation\/?$/, description: "scheduled account reactivation" }
+      : { pattern: /\/users\/settings\/?$/, description: "account settings" };
   await page.goto("/users/settings");
-  await expect(page).not.toHaveURL(/\/users\/log_in(?:\?.*)?$/);
-  await waitForLiveViewReady(page, "after passwordless magic-link sign-in to account settings");
+  await expectAuthRoute(
+    page,
+    route.pattern,
+    `after passwordless magic-link sign-in to ${route.description}`,
+  );
+  await waitForLiveViewReady(page, `after passwordless magic-link sign-in to ${route.description}`);
 }
 
 async function emailChangeDeliveryCount(page: Page, recipient: string) {
@@ -1104,20 +1163,24 @@ async function revealPasswordLoginForm(page: Page) {
     const disclosure = page
       .locator("details.sigra-auth-disclosure")
       .filter({ has: form });
-    await expect(disclosure).toHaveCount(1);
+    await expectAuthCount(disclosure, 1, "Password login disclosure");
     const summary = disclosure.locator(":scope > summary");
     await summary.focus();
     await summary.press("Enter");
     await expect(disclosure).toHaveAttribute("open", "");
   }
 
-  await expect(form).toBeVisible();
+  await expectAuthVisible(form, "Password login form");
   return form;
 }
 
 async function signInWithPassword(page: Page, email: string, password: string) {
   await page.goto("/users/log_in");
-  await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+  await expectAuthCount(
+    page.locator("[data-phx-session]"),
+    0,
+    "Unauthenticated password login surface",
+  );
 
   const form = await revealPasswordLoginForm(page);
   const emailInput = form.getByLabel("Email", { exact: true });
@@ -1141,7 +1204,135 @@ async function signInWithPassword(page: Page, email: string, password: string) {
   await emailInput.fill(email);
   await passwordInput.fill(password);
   await submit.press("Enter");
-  await expect(page).not.toHaveURL(/\/users\/log_in(?:\?.*)?$/);
+  await expectAuthAwayFromRoute(
+    page,
+    /\/users\/log_in(?:\?.*)?$/,
+    "Password sign-in",
+  );
+}
+
+async function signInToMfaSettings(page: Page, email: string, password: string) {
+  await page.goto("/users/settings/mfa");
+  await expectAuthRoute(page, /\/users\/log_in(?:\?.*)?$/, "MFA settings requires sign-in");
+  const loginForm = await revealPasswordLoginForm(page);
+  await loginForm.getByLabel("Email", { exact: true }).fill(email);
+  await loginForm.getByLabel("Password", { exact: true }).fill(password);
+  await loginForm
+    .getByRole("button", { name: "Sign in with password", exact: true })
+    .press("Enter");
+  await expectAuthAwayFromRoute(
+    page,
+    /\/users\/log_in(?:\?.*)?$/,
+    "MFA settings password sign-in",
+  );
+
+  if (new URL(page.url()).pathname !== "/users/settings/mfa") {
+    await page.goto("/users/sudo?return_to=%2Fusers%2Fsettings%2Fmfa");
+    if (new URL(page.url()).pathname === "/users/sudo") {
+      const sudoForm = page.locator('form[action="/users/sudo"]');
+      await sudoForm.getByLabel("Password", { exact: true }).fill(password);
+      await sudoForm
+        .getByRole("button", { name: "Confirm password", exact: true })
+        .press("Enter");
+    }
+  }
+
+  await expectAuthRoute(
+    page,
+    /\/users\/settings\/mfa(?:#.*)?$/,
+    "Password step-up to MFA settings",
+  );
+  await waitForLiveViewReady(page, "after step-up to MFA settings");
+}
+
+async function signOutCurrentSession(page: Page) {
+  await page.goto("/users/sessions");
+  await waitForLiveViewReady(page, "before revoking the current session");
+  const revokeCurrent = page
+    .getByRole("button", { name: "Revoke session", exact: true })
+    .and(page.locator('button[data-confirm^="This is your current session"]'));
+  await expectAuthCount(revokeCurrent, 1, "Current session revocation control");
+  page.once("dialog", (dialog) => dialog.accept());
+  await revokeCurrent.focus();
+  await revokeCurrent.press("Enter");
+  await expectAuthRoute(page, /\/users\/log_in\/?$/, "Current session revocation");
+}
+
+async function enterBackupCode(page: Page, backupCode: string) {
+  const backupMethod = page.getByRole("button", {
+    name: "Use a backup code",
+    exact: true,
+  });
+  await expectAuthVisible(backupMethod, "Backup-code method control");
+  await backupMethod.focus();
+  await backupMethod.press("Enter");
+
+  const backupForm = page.locator("#mfa_backup_form");
+  await expectAuthVisible(backupForm, "Backup-code form");
+  await assertNativeLabels(page, ["Backup code"], "#mfa_backup_form");
+  const backupInput = backupForm.getByLabel("Backup code", { exact: true });
+  await backupInput.fill(backupCode);
+  const verificationResponse = page.waitForResponse((response) => {
+    const request = response.request();
+    return request.method() === "POST" && new URL(response.url()).pathname === "/users/mfa";
+  });
+  await backupForm.getByRole("button", { name: "Verify", exact: true }).press("Enter");
+  return (await verificationResponse).status();
+}
+
+async function expectAuthAlert(page: Page, expectedText: string, context: string) {
+  try {
+    await expect(page.getByRole("alert")).toContainText(expectedText);
+  } catch {
+    throw new Error(`${context}: expected security feedback was not shown in an alert.`);
+  }
+}
+
+async function expectAuthCount(locator: Locator, expectedCount: number, context: string) {
+  try {
+    await expect(locator).toHaveCount(expectedCount);
+  } catch {
+    const observedCount = await locator.count();
+    throw new Error(
+      `${context}: expected ${expectedCount} matching elements; observed ${observedCount}.`,
+    );
+  }
+}
+
+async function expectAuthVisible(locator: Locator, context: string) {
+  try {
+    await expect(locator).toBeVisible();
+  } catch {
+    throw new Error(`${context}: expected visible UI was absent.`);
+  }
+}
+
+async function expectAuthRoute(page: Page, expectedRoute: RegExp, context: string) {
+  try {
+    await expect(page).toHaveURL(expectedRoute);
+  } catch {
+    const currentPath = new URL(page.url()).pathname;
+    const alertTexts = await page.getByRole("alert").allTextContents();
+    const feedback = alertTexts.map((text) => text.replace(/\s+/g, " ").trim()).find(Boolean);
+    const feedbackSummary = feedback ? `; alert: ${feedback.slice(0, 160)}` : "";
+    throw new Error(`${context}: current path is ${currentPath}${feedbackSummary}.`);
+  }
+}
+
+async function expectAuthAwayFromRoute(page: Page, rejectedRoute: RegExp, context: string) {
+  try {
+    await expect(page).not.toHaveURL(rejectedRoute);
+  } catch {
+    const currentPath = new URL(page.url()).pathname;
+    const alertTexts = await page.getByRole("alert").allTextContents();
+    const feedback = alertTexts.map((text) => text.replace(/\s+/g, " ").trim()).find(Boolean);
+    const feedbackSummary = feedback ? `; alert: ${feedback.slice(0, 160)}` : "";
+    throw new Error(`${context}: current path is ${currentPath}${feedbackSummary}.`);
+  }
+}
+
+function generateAuthenticatorCode(secret: string) {
+  return generateSync({ secret, strategy: "totp", algorithm: "sha1", digits: 6, period: 30 });
 }
 
 async function assertConfirmationSuccess(page: Page, outcome: string) {
@@ -1829,10 +2020,10 @@ test("@settings-email signed-in user confirms a pending email change through hos
   page,
 }) => {
   const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
-  const email = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL;
+  const email = process.env.SIGRA_GENERATED_AUTH_SETTINGS_EMAIL;
   const password = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD;
   if (!runId || !email || !password) {
-    throw new Error("the generated settings journey requires its run-owned confirmed fixture");
+    throw new Error("the generated email-settings journey requires its run-owned confirmed fixture");
   }
 
   const newEmail = `settings-${runId}@example.test`;
@@ -1914,11 +2105,350 @@ test("@settings-email signed-in user confirms a pending email change through hos
   }
 });
 
+test("@settings-mfa signed-in user enrolls MFA and recovers with a one-time backup code", async ({
+  page,
+}) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_SETTINGS_MFA_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD;
+  if (!email || !password) {
+    throw new Error("the generated MFA journey requires its run-owned confirmed fixture");
+  }
+
+  await signInToMfaSettings(page, email, password);
+  await expectAuthVisible(
+    page.getByRole("heading", { name: "Two-Factor Authentication", exact: true }),
+    "MFA settings heading",
+  );
+  await expectAuthCount(
+    page.getByRole("heading", { name: "Passkeys", exact: true }),
+    0,
+    "Passkeys heading with passkeys disabled",
+  );
+  await expectAuthCount(
+    page.getByRole("button", { name: "Add passkey", exact: true }),
+    0,
+    "Passkey action with passkeys disabled",
+  );
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "MFA enrollment start");
+
+  const setup = page.getByRole("button", {
+    name: "Set up two-factor authentication",
+    exact: true,
+  });
+  await setup.focus();
+  await setup.press("Enter");
+
+  const secret = (await page.getByTestId("mfa-totp-secret").innerText()).trim();
+  const enrollmentForm = page.locator("#mfa_enroll_form");
+  const enrollmentCode = enrollmentForm.getByRole("textbox", {
+    name: "6-digit verification code",
+    exact: true,
+  });
+  await expectAuthVisible(enrollmentCode, "MFA enrollment code field");
+  await expect(enrollmentCode).toBeFocused();
+  await expect(enrollmentCode).toHaveAttribute("required", "");
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "MFA enrollment code entry");
+
+  const rejectedCode = generateAuthenticatorCode(secret) === "000000" ? "000001" : "000000";
+  await enrollmentCode.fill(rejectedCode);
+  await expectAuthAlert(
+    page,
+    "Invalid verification code. Please try again.",
+    "Rejected MFA enrollment code",
+  );
+  await expect(enrollmentCode).toBeFocused();
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "rejected MFA enrollment code");
+
+  await enrollmentCode.fill(generateAuthenticatorCode(secret));
+  const backupCodes = page.locator(".sigra-auth-code-list code");
+  await expectAuthVisible(
+    page.getByRole("heading", { name: "Save your backup codes", exact: true }),
+    "MFA enrollment backup-code heading",
+  );
+  await expectAuthCount(backupCodes, 8, "New MFA backup code list");
+  const backupCode = (await backupCodes.first().innerText()).trim();
+  const acknowledgeCodes = page.getByRole("checkbox", {
+    name: "I have saved these backup codes in a safe place",
+    exact: true,
+  });
+  const finishEnrollment = page.getByRole("button", {
+    name: "I saved these codes",
+    exact: true,
+  });
+  await expect(finishEnrollment).toBeDisabled();
+  await acknowledgeCodes.focus();
+  await acknowledgeCodes.press("Space");
+  await expect(acknowledgeCodes).toBeChecked();
+  await expect(finishEnrollment).toBeEnabled();
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "MFA backup codes");
+  await finishEnrollment.focus();
+  await finishEnrollment.press("Enter");
+
+  await expectAuthVisible(page.getByText("Enabled", { exact: true }), "MFA enabled status");
+  await expectAuthCount(backupCodes, 0, "Backup codes after acknowledgment");
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "MFA enabled settings");
+
+  await signOutCurrentSession(page);
+  await signInWithPassword(page, email, password);
+  await expectAuthRoute(page, /\/users\/mfa\/?$/, "Password sign-in to MFA challenge");
+  await waitForLiveViewReady(page, "after password sign-in to MFA challenge");
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "MFA challenge methods");
+  const backupResponseStatus = await enterBackupCode(page, backupCode);
+  await expectAuthRoute(
+    page,
+    /\/$/,
+    `One-time backup code recovery (HTTP ${backupResponseStatus})`,
+  );
+
+  await signOutCurrentSession(page);
+  await signInWithPassword(page, email, password);
+  await expectAuthRoute(page, /\/users\/mfa\/?$/, "Password sign-in after backup-code reuse");
+  await waitForLiveViewReady(page, "after password sign-in to reused backup-code challenge");
+  await enterBackupCode(page, backupCode);
+  await expectAuthAlert(page, "Invalid verification code.", "Reused MFA backup code");
+  await expect(page.locator("#mfa_backup_code")).toHaveValue("");
+  await expect(page.locator("#mfa_backup_code")).toBeFocused();
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "rejected reused backup code");
+});
+
+test("@settings-passkeys signed-in user registers and removes a passkey", async ({ page }) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_SETTINGS_PASSKEYS_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD;
+  if (!email || !password) {
+    throw new Error("the generated passkey journey requires its run-owned confirmed fixture");
+  }
+
+  await signInToMfaSettings(page, email, password);
+  const passkeysSection = page.locator("#passkeys");
+  const addPasskey = page.getByRole("button", { name: "Add passkey", exact: true });
+  await expect(passkeysSection).toBeVisible();
+  await expect(addPasskey).toBeVisible();
+  await expect(passkeysSection).toContainText("No passkeys added yet");
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "passkey settings before enrollment");
+
+  const authenticatorSession = await page.context().newCDPSession(page);
+  await authenticatorSession.send("WebAuthn.enable");
+  const { authenticatorId } = await authenticatorSession.send(
+    "WebAuthn.addVirtualAuthenticator",
+    {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    },
+  );
+
+  try {
+    await page.evaluate(() => {
+      const credentials = navigator.credentials as CredentialsContainer & Record<string, unknown>;
+      const nativeCreate = credentials.create.bind(credentials);
+      Object.defineProperty(credentials, "__sigraNativeCreate", {
+        configurable: true,
+        value: nativeCreate,
+      });
+      Object.defineProperty(credentials, "create", {
+        configurable: true,
+        value: async () => {
+          throw new DOMException("Passkey registration was canceled.", "AbortError");
+        },
+      });
+    });
+    const canceledOptions = page.waitForResponse(
+      (response) =>
+        response.url().includes("/users/settings/mfa/passkeys/options") &&
+        response.request().method() === "POST",
+    );
+    await addPasskey.focus();
+    await addPasskey.press("Enter");
+    const canceledOptionsStatus = (await canceledOptions).status();
+    if (canceledOptionsStatus !== 200) {
+      throw new Error(`Passkey registration options returned HTTP ${canceledOptionsStatus}.`);
+    }
+    const cancellationNotice = page.locator("#passkeys").getByText(
+      "Passkey sign-in was canceled.",
+      { exact: true },
+    );
+    await expect(cancellationNotice).toBeVisible();
+    await expect(addPasskey).toBeEnabled();
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "canceled passkey registration recovery");
+    await page.evaluate(() => {
+      const credentials = navigator.credentials as CredentialsContainer & Record<string, unknown>;
+      const nativeCreate = credentials.__sigraNativeCreate as CredentialsContainer["create"] | undefined;
+      if (nativeCreate) {
+        Object.defineProperty(credentials, "create", {
+          configurable: true,
+          value: nativeCreate,
+        });
+        delete credentials.__sigraNativeCreate;
+      }
+    });
+
+    const [optionsResponse, completionResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().includes("/users/settings/mfa/passkeys/options") &&
+          response.request().method() === "POST",
+      ),
+      page.waitForResponse(
+        (response) =>
+          response.url().includes("/users/settings/mfa/passkeys") &&
+          !response.url().includes("/options") &&
+          response.request().method() === "POST",
+      ),
+      addPasskey.press("Enter"),
+    ]);
+    expect(optionsResponse.status()).toBe(200);
+    const completionStatus = completionResponse.status();
+    if (completionStatus !== 302) {
+      const errorBody = await completionResponse.text();
+      const exceptionType = errorBody.match(
+        /\b([A-Z][A-Za-z0-9_.]{0,99}(?:Error|Exception))\b/,
+      )?.[1];
+      const exceptionSummary = exceptionType ? ` (${exceptionType})` : "";
+      const sourceMatch = errorBody.match(
+        /(?:^|[/\\])([A-Za-z0-9_]+\.ex):(\d+)(?::\d+)?/,
+      );
+      const sourceSummary = sourceMatch ? ` at ${sourceMatch[1]}:${sourceMatch[2]}` : "";
+      throw new Error(
+        `Passkey registration completion returned HTTP ${completionStatus}${exceptionSummary}${sourceSummary}.`,
+      );
+    }
+    await expect(page).toHaveURL(/\/users\/settings\/mfa(?:#passkeys)?$/);
+    await waitForLiveViewReady(page, "after passkey registration");
+    await expect(passkeysSection).not.toContainText("No passkeys added yet");
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "registered passkey");
+
+    await page.reload();
+    await waitForLiveViewReady(page, "after reloading registered passkey settings");
+    await expect(page.locator("#passkeys")).not.toContainText("No passkeys added yet");
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "persisted passkey after reload");
+
+    const deleteTrigger = page.locator("#passkeys").getByRole("button", {
+      name: "Delete",
+      exact: true,
+    });
+    await expect(deleteTrigger).toHaveCount(1);
+    await deleteTrigger.focus();
+    await deleteTrigger.press("Enter");
+    const confirmation = page.locator("#passkeys .sigra-auth-notice--danger");
+    await expect(confirmation.getByText("Delete this passkey?", { exact: true })).toBeVisible();
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "passkey deletion confirmation");
+    const confirmDelete = confirmation.getByRole("button", {
+      name: "Delete",
+      exact: true,
+    });
+    const deletionResponse = page.waitForResponse(
+      (response) =>
+        response.url().includes("/users/settings/mfa/passkeys/") &&
+        response.url().includes("/delete") &&
+        response.request().method() === "POST",
+    );
+    await confirmDelete.focus();
+    await confirmDelete.press("Enter");
+    expect((await deletionResponse).status()).toBe(302);
+    await expect(page).toHaveURL(/\/users\/settings\/mfa#passkeys$/);
+    await waitForLiveViewReady(page, "after passkey removal");
+    await expect(page.locator("#passkeys")).toContainText("No passkeys added yet");
+    await expect(page.locator("#passkeys").getByRole("button", { name: "Add passkey", exact: true })).toBeVisible();
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "removed passkey settings");
+    await page.reload();
+    await waitForLiveViewReady(page, "after reloading removed passkey settings");
+    await expect(page.locator("#passkeys")).toContainText("No passkeys added yet");
+    await assertUniqueIds(page);
+    await assertAuthAxe(page, "persisted passkey removal");
+  } finally {
+    await authenticatorSession.send("WebAuthn.removeVirtualAuthenticator", {
+      authenticatorId,
+    });
+    await authenticatorSession.send("WebAuthn.disable");
+    await authenticatorSession.detach();
+  }
+});
+
+test("@controller-mfa controller host completes an MFA challenge", async ({ page }) => {
+  const email = process.env.SIGRA_GENERATED_AUTH_CONTROLLER_MFA_EMAIL;
+  const password = process.env.SIGRA_GENERATED_AUTH_PASSWORD;
+  const secretPath = process.env.SIGRA_GENERATED_AUTH_MFA_SECRET_FILE;
+  if (!email || !password || !secretPath) {
+    throw new Error("the generated controller MFA journey requires its private fixture inputs");
+  }
+
+  test.setTimeout(60_000);
+  const [secret, enrollmentStepText] = (await readFile(secretPath, "utf8")).trim().split(/\s+/);
+  const enrollmentStep = Number(enrollmentStepText);
+  if (!secret || !Number.isSafeInteger(enrollmentStep)) {
+    throw new Error("the generated controller MFA fixture is missing its enrollment step");
+  }
+  await signInWithPassword(page, email, password);
+  await expectAuthRoute(page, /\/users\/mfa\/?$/, "Controller password sign-in to MFA challenge");
+  await expect(page.locator("[data-phx-session]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Two-factor authentication", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /passkey/i })).toHaveCount(0);
+  const totpForm = page.locator("#mfa_totp_form");
+  const totpInput = totpForm.getByRole("textbox", {
+    name: "6-digit authenticator code",
+    exact: true,
+  });
+  await expect(totpInput).toBeVisible();
+  await expect(totpInput).toBeFocused();
+  await assertUniqueIds(page);
+  await assertAuthAxe(page, "controller MFA challenge");
+
+  const association = await totpInput.evaluate((input) => {
+    const element = input as HTMLInputElement;
+    return {
+      labelCount: element.labels?.length ?? 0,
+      nativeLabel: element.labels?.[0]?.textContent?.trim() ?? "",
+      required: element.required,
+    };
+  });
+  expect(association).toEqual({
+    labelCount: 1,
+    nativeLabel: "Authenticator code",
+    required: true,
+  });
+  const verify = totpForm.getByRole("button", { name: "Verify", exact: true });
+  await verify.focus();
+  await verify.press("Enter");
+  await expect(totpInput).toBeFocused();
+  expect(await totpInput.evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
+
+  await expect
+    .poll(() => Math.floor(Date.now() / 30_000), {
+      message: "a TOTP step newer than enrollment is available",
+      timeout: 35_000,
+    })
+    .toBeGreaterThan(enrollmentStep);
+  await totpInput.fill(generateAuthenticatorCode(secret));
+  await expectAuthRoute(page, /\/$/, "Controller MFA challenge completion");
+  const missingSettings = await page.goto("/users/settings/mfa");
+  expect(missingSettings?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "MFA Settings", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Passkeys", exact: true })).toHaveCount(0);
+});
+
 test("@settings-sessions signed-in user revokes only the selected session", async ({
   browser,
   page,
 }) => {
-  const ownerEmail = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL;
+  const ownerEmail = process.env.SIGRA_GENERATED_AUTH_SETTINGS_SESSIONS_EMAIL;
   const unrelatedEmail = process.env.SIGRA_GENERATED_AUTH_EMAIL;
   const password = process.env.SIGRA_GENERATED_AUTH_PASSWORD;
   const baseURL = process.env.SIGRA_EXAMPLE_URL;
@@ -1978,7 +2508,8 @@ test("@settings-sessions signed-in user revokes only the selected session", asyn
 
     await selectedPage.goto("/users/settings");
     await expect(selectedPage).toHaveURL(/\/users\/log_in\/?$/);
-    await expect(selectedPage.locator("#magic_link_form")).toBeVisible();
+    const recoveryForm = await openMagicLinkForm(selectedPage);
+    await expect(recoveryForm.getByLabel("Email for sign-in link", { exact: true })).toBeVisible();
 
     await page.goto("/users/settings");
     await waitForLiveViewReady(page, "initiating owner session remains active");
@@ -2006,9 +2537,10 @@ test("@settings-deletion passwordless user confirms deletion and keeps the recov
   browser,
   page,
 }) => {
-  const email = process.env.SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL;
+  const email = process.env.SIGRA_GENERATED_AUTH_DELETION_EMAIL;
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
   const baseURL = process.env.SIGRA_EXAMPLE_URL;
-  if (!email || !baseURL) {
+  if (!email || !runId || email !== `passwordless-${runId}@example.test` || !baseURL) {
     throw new Error("the generated deletion journey requires its run-owned passwordless fixture");
   }
 
@@ -2127,11 +2659,10 @@ test("@settings-deletion passwordless user confirms deletion and keeps the recov
     await expect(page.getByRole("status")).toContainText("Your account is scheduled for deletion");
     await page.goto("/users/settings");
     await expect(page).toHaveURL(/\/users\/log_in\/?$/);
-    const signInRecoveryForm = page.locator("#magic_link_form");
-    await expect(signInRecoveryForm).toBeVisible();
+    const signInRecoveryForm = await openMagicLinkForm(page);
     await expect(signInRecoveryForm.getByLabel("Email for sign-in link", { exact: true })).toBeVisible();
 
-    await signInWithMagicLink(page, email);
+    await signInWithMagicLink(page, email, "reactivation");
     await expect(page).toHaveURL(/\/users\/reactivation\/?$/);
     await waitForLiveViewReady(page, "scheduled passwordless account recovery");
     await expect(
@@ -2188,7 +2719,7 @@ test("@settings-password signed-in user proves current-password change and sessi
   page,
 }) => {
   const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
-  const email = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL;
+  const email = process.env.SIGRA_GENERATED_AUTH_SETTINGS_PASSWORD_EMAIL;
   const oldPassword = process.env.SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD;
   if (!runId || !email || !oldPassword) {
     throw new Error("the generated password settings journey requires its run-owned confirmed fixture");
@@ -2304,6 +2835,7 @@ test("@settings-password signed-in user proves current-password change and sessi
     await newPasswordInput.fill(newPassword);
     await confirmPasswordInput.fill(newPassword);
     await changePassword.click();
+    await expect(secondPage.getByRole("status")).toContainText("Your password has been changed.");
     await expect(secondPage).toHaveURL(/\/users\/settings\/?$/);
     await expect(currentPasswordInput).toHaveValue("");
     await expect(newPasswordInput).toHaveValue("");
@@ -2345,17 +2877,17 @@ test("@passwordless-step-up passwordless user proves the account and current ses
   browser,
   page,
 }) => {
-  const email = process.env.SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL;
-  if (!email) throw new Error("the generated step-up journey requires its run-owned passwordless fixture");
+  const email = process.env.SIGRA_GENERATED_AUTH_PASSWORDLESS_STEP_UP_EMAIL;
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
+  if (!email || !runId || email !== `passwordless-step-up-${runId}@example.test`) {
+    throw new Error("the generated step-up journey requires its run-owned passwordless fixture");
+  }
 
   await signInWithMagicLink(page, email);
-  const passwordSection = page.locator("section#password");
-  const verifyEmail = passwordSection.getByRole("link", {
-    name: "Verify email to set a password",
-    exact: true,
-  });
-  await expect(verifyEmail).toBeVisible();
-  await expect(passwordSection.locator("form")).toHaveCount(0);
+  const { section: passwordSection, verifyEmail } = await assertPasswordlessSettings(
+    page,
+    "passwordless account settings before email proof",
+  );
   await assertUniqueIds(page);
   await assertAuthAxe(page, "passwordless settings before email proof");
 
@@ -2363,8 +2895,10 @@ test("@passwordless-step-up passwordless user proves the account and current ses
   const secondPage = await secondContext.newPage();
   try {
     await signInWithMagicLink(secondPage, email);
-    await secondPage.goto("/users/settings");
-    await waitForLiveViewReady(secondPage, "second account session before email proof");
+    const { section: secondPasswordSection } = await assertPasswordlessSettings(
+      secondPage,
+      "second account session before email proof",
+    );
 
     // A fresh account session must be taken through the same explicit flow.
     await verifyEmail.focus();
@@ -2413,14 +2947,8 @@ test("@passwordless-step-up passwordless user proves the account and current ses
     await expect(secondPage).toHaveURL(/\/users\/sudo(?:\?|$)/);
     await expect(secondPage.getByRole("alert")).toContainText("no longer matches this session");
     await secondPage.goto("/users/settings");
-    await waitForLiveViewReady(secondPage, "second account session remains passwordless");
-    await expect(
-      secondPage.locator("section#password").getByRole("link", {
-        name: "Verify email to set a password",
-        exact: true,
-      }),
-    ).toBeVisible();
-    await expect(secondPage.locator("section#password form")).toHaveCount(0);
+    await assertPasswordlessSettings(secondPage, "second account session remains passwordless");
+    await expect(secondPasswordSection.locator("form")).toHaveCount(0);
 
     await page.goto(verificationURL);
     const ownerConfirm = page.getByRole("button", {
@@ -2445,29 +2973,27 @@ test("@first-password eligible passwordless user sets a first password after fre
   browser,
   page,
 }) => {
-  const email = process.env.SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL;
-  if (!email) throw new Error("the generated first-password journey requires its run-owned passwordless fixture");
+  const email = process.env.SIGRA_GENERATED_AUTH_FIRST_PASSWORD_EMAIL;
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
+  if (!email || !runId || email !== `first-password-${runId}@example.test`) {
+    throw new Error("the generated first-password journey requires its run-owned passwordless fixture");
+  }
 
   await signInWithMagicLink(page, email);
-  const passwordSection = page.locator("section#password");
-  await expect(
-    passwordSection.getByRole("link", {
-      name: "Verify email to set a password",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(passwordSection.locator("form")).toHaveCount(0);
+  const { section: passwordSection, verifyEmail } = await assertPasswordlessSettings(
+    page,
+    "eligible passwordless account settings before first-password proof",
+  );
 
   const secondContext = await browser.newContext();
   const secondPage = await secondContext.newPage();
   const newPassword = "FirstPasswordFromEmail123!";
   try {
     await signInWithMagicLink(secondPage, email);
-
-    const verifyEmail = passwordSection.getByRole("link", {
-      name: "Verify email to set a password",
-      exact: true,
-    });
+    const { section: secondPasswordSection } = await assertPasswordlessSettings(
+      secondPage,
+      "second first-password account session before email proof",
+    );
     await verifyEmail.focus();
     await verifyEmail.press("Enter");
     await expect(page).toHaveURL(/\/users\/sudo\?/);
@@ -2526,14 +3052,10 @@ test("@first-password eligible passwordless user sets a first password after fre
     // The surviving account session still sees an eligible passwordless user;
     // it must repeat email proof before making the first-password change.
     await secondPage.goto("/users/settings");
-    await waitForLiveViewReady(secondPage, "after the first session was revoked");
-    const survivingPasswordSection = secondPage.locator("section#password");
-    await expect(
-      survivingPasswordSection.getByRole("link", {
-        name: "Verify email to set a password",
-        exact: true,
-      }),
-    ).toBeVisible();
+    const { section: survivingPasswordSection } = await assertPasswordlessSettings(
+      secondPage,
+      "after the first session was revoked",
+    );
     await expect(survivingPasswordSection.locator("form")).toHaveCount(0);
 
     const secondVerifyEmail = survivingPasswordSection.getByRole("link", {
@@ -2590,6 +3112,10 @@ test("@first-password eligible passwordless user sets a first password after fre
     await confirmPasswordInput.fill(newPassword);
     await submitPassword.press("Enter");
     await expect(secondPage.getByRole("status")).toContainText("Password set successfully.");
+    await expect(verifiedPasswordSection.getByLabel("New password", { exact: true })).toHaveValue("");
+    await expect(
+      verifiedPasswordSection.getByLabel("Confirm new password", { exact: true }),
+    ).toHaveValue("");
     await expect(verifiedPasswordSection.getByLabel("Current password", { exact: true })).toBeVisible();
     await expect(verifiedPasswordSection.getByRole("link", { name: "Verify email to set a password" })).toHaveCount(0);
     await assertUniqueIds(secondPage);
@@ -3113,7 +3639,7 @@ test("@invitation revoked link offers accurate recovery without acceptance contr
   expect([...externalOrigins]).toEqual([]);
 });
 
-test("@no-organizations disabled host returns an uncached 404 without invitation UI or fixtures", async ({
+test("@no-organizations disabled host returns an uncached 404 and keeps global admin available", async ({
   page,
 }) => {
   if (
@@ -3151,6 +3677,27 @@ test("@no-organizations disabled host returns an uncached 404 without invitation
   expect(new URL(absence.url).pathname).toBe("/invitations/not-a-valid-token/accept");
   expect(absence.body).not.toMatch(/invitation-accept-(signup|accept|mismatch|invalid|expired|revoked|already)/);
   expect(absence.body).not.toContain("Create your account to accept.");
+
+  const email = process.env.SIGRA_GENERATED_AUTH_NO_ORG_ADMIN_EMAIL;
+  const runId = process.env.SIGRA_GENERATED_AUTH_RUN_ID;
+  const password = process.env.SIGRA_GENERATED_AUTH_PASSWORD;
+  if (!email || !runId || email !== `platform-admin-${runId}@example.test` || !password) {
+    throw new Error("the no-organizations journey requires its run-owned platform-admin fixture");
+  }
+
+  await signInWithPassword(page, email, password);
+  await page.goto("/admin");
+  await expectAuthRoute(page, /\/admin\/?$/, "Global admin without Organizations");
+  await waitForLiveViewReady(page, "global admin without Organizations");
+  await expect(
+    page.getByRole("heading", { name: "What do you need to do?", exact: true }),
+  ).toBeVisible();
+
+  const organizationAdminResponse = await page.request.get(
+    `${baseURL}/admin/organizations/no-org-proof/users`,
+    { maxRedirects: 0 },
+  );
+  expect(organizationAdminResponse.status()).toBe(404);
   expect([...externalOrigins]).toEqual([]);
 });
 
@@ -3174,7 +3721,11 @@ test("@reactivation returning account can keep its account from the scheduled no
   // Enter through the ordinary authenticated settings route so the test
   // proves the generated account-active guard, not a forced reactivation URL.
   await page.goto("/users/settings");
-  await expect(page).toHaveURL(/\/users\/reactivation\/?$/);
+  await expectAuthRoute(
+    page,
+    /\/users\/reactivation\/?$/,
+    "active-account guard redirects the scheduled account",
+  );
   await waitForLiveViewReady(page);
 
   await expect(
@@ -3342,19 +3893,43 @@ test("@reactivation active account recovery and deletion revoke the current sett
     await dialog.accept();
   });
   await deleteButton.click();
+  await expect(page).toHaveURL(/\/users\/sudo\?/);
+  await expect(page.getByRole("heading", { name: "Re-enter your password", exact: true })).toBeVisible();
+  const sudoPassword = page.getByLabel("Password", { exact: true });
+  await sudoPassword.fill(password);
+  await page.getByRole("button", { name: "Confirm password", exact: true }).press("Enter");
+  await expect(page).toHaveURL(/\/users\/settings\/?$/);
+  await expect(page.getByRole("status")).toContainText("Password confirmed.");
 
   // Scheduling revokes every session. End this connected LiveView so it
   // cannot keep using its old assigns to cancel deletion.
-  await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+  const confirmedDeleteButton = page.getByRole("button", {
+    name: "Delete my account",
+    exact: true,
+  });
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toContain("all sessions will be signed out");
+    await dialog.accept();
+  });
+  await confirmedDeleteButton.click();
+  await expectAuthRoute(
+    page,
+    /\/users\/log_in\/?$/,
+    "Scheduling account deletion ends the current settings session",
+  );
   await expect(page.getByRole("status")).toContainText("Your account is scheduled for deletion");
   await page.goto("/users/settings");
-  await expect(page).toHaveURL(/\/users\/log_in\/?$/);
+  await expectAuthRoute(page, /\/users\/log_in\/?$/, "Scheduled account cannot reuse its old session");
 
   // A fresh login creates a new session, then the active-account guard sends
   // the scheduled user to the dedicated reactivation journey.
   await signInWithPassword(page, email, password);
   await page.goto("/users/settings");
-  await expect(page).toHaveURL(/\/users\/reactivation\/?$/);
+  await expectAuthRoute(
+    page,
+    /\/users\/reactivation\/?$/,
+    "fresh password sign-in to scheduled account reactivation",
+  );
   await waitForLiveViewReady(page);
   await expect(
     page.getByRole("heading", { name: "Your account is scheduled for deletion", exact: true }),

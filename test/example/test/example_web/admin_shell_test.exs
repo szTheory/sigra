@@ -138,7 +138,7 @@ defmodule ExampleWeb.AdminShellTest do
       assert html_offset(breadcrumb, "Users") < html_offset(breadcrumb, "person@example.com")
     end
 
-    test "renders Admin and the organization name for an organization scope" do
+    test "renders the Sigra mark and the organization name for an organization scope" do
       org_admin =
         AccountsFixtures.user_fixture(%{
           email: "platform-admin+org-shell-#{System.unique_integer([:positive])}@example.com"
@@ -156,7 +156,7 @@ defmodule ExampleWeb.AdminShellTest do
 
       html = html_response(conn, 200)
 
-      assert html =~ "Admin"
+      assert html =~ ~s(aria-label="Sigra admin overview")
       assert html =~ "Acme Ops"
       assert html =~ "Organization overview"
       assert html =~ "Users"
@@ -168,9 +168,10 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "Org · Acme Ops"
       assert sidebar_overviews_before_workspace?(html)
       assert overview_breadcrumb?(html, "Overview")
-      assert_live_nav_link(html, "/admin/organizations/#{organization.slug}")
-      assert_live_nav_link(html, "/admin/organizations/#{organization.slug}/users")
-      assert_live_nav_link(html, "/admin/organizations/#{organization.slug}/audit")
+      sidebar = admin_navigation_fragment(html)
+      assert_live_nav_link(sidebar, "/admin/organizations/#{organization.slug}")
+      assert_live_nav_link(sidebar, "/admin/organizations/#{organization.slug}/users")
+      assert_live_nav_link(sidebar, "/admin/organizations/#{organization.slug}/audit")
       refute_live_nav_link(html, "/admin")
     end
 

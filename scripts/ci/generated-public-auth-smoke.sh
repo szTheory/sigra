@@ -27,9 +27,63 @@ ORGANIZATIONS="on"
 usage() {
   cat >&2 <<'USAGE'
 usage:
-  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|settings-deletion|passwordless-step-up|first-password] tests/generated-public-auth.spec.ts
-  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--organizations on|off] [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|settings-deletion|passwordless-step-up|first-password|no-organizations] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --matrix [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|settings-deletion|passwordless-step-up|first-password|settings-mfa|settings-passkeys|controller-mfa] tests/generated-public-auth.spec.ts
+  generated-public-auth-smoke.sh --core live|controller --passkeys on|off [--organizations on|off] [--journey registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|settings-deletion|passwordless-step-up|first-password|settings-mfa|settings-passkeys|controller-mfa|no-organizations] tests/generated-public-auth.spec.ts
 USAGE
+}
+
+summarize_generated_host_failure() {
+  local failure_log="$1"
+  local generated_root="$2"
+
+  python3 - "${failure_log}" "${generated_root}" <<'PY'
+import os
+import re
+import sys
+from pathlib import Path
+
+log_path = Path(sys.argv[1])
+generated_root = sys.argv[2]
+secrets = [
+    os.environ.get(name, "")
+    for name in (
+        "SIGRA_GENERATED_AUTH_PASSWORD",
+        "SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL",
+        "SIGRA_GENERATED_AUTH_EMAIL",
+        "SIGRA_GENERATED_AUTH_CONTROLLER_MFA_EMAIL",
+        "SIGRA_GENERATED_AUTH_PASSWORDLESS_STEP_UP_EMAIL",
+        "SIGRA_GENERATED_AUTH_FIRST_PASSWORD_EMAIL",
+        "SIGRA_GENERATED_AUTH_DELETION_EMAIL",
+        "SIGRA_GENERATED_AUTH_MFA_SECRET_FILE",
+    )
+]
+secrets = [secret for secret in secrets if secret]
+reported = 0
+
+for raw_line in log_path.read_text(errors="replace").splitlines():
+    line = raw_line.strip()
+    lowered = line.lower()
+    if not any(
+        marker in lowered
+        for marker in ("error:", "warning:", "** (", "undefined function", "undefined variable")
+    ):
+        continue
+
+    line = line.replace(generated_root, "[generated-host]")
+    for secret in secrets:
+        line = line.replace(secret, "[redacted]")
+    line = re.sub(r"https?://[^\s\"'<>]+", "[url]", line)
+    line = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[email]", line)
+    line = re.sub(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}\b", "[id]", line)
+    line = re.sub(r"\b[A-Za-z0-9_-]{24,}\b", "[credential]", line)
+    print("generated_host_diagnostic:", " ".join(line.split())[:240])
+    reported += 1
+    if reported == 8:
+        break
+
+if reported == 0:
+    print("generated_host_diagnostic: no safe failure summary available")
+PY
 }
 
 while (($#)); do
@@ -76,7 +130,7 @@ if [[ "${SPEC}" != "tests/generated-public-auth.spec.ts" ]]; then
   usage
   exit 2
 fi
-if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|settings-deletion|passwordless-step-up|first-password|no-organizations)$ ]]; then
+if [[ -n "${JOURNEY}" && ! "${JOURNEY}" =~ ^(registration|confirmation|reset|password-change|reactivation|invitation|settings-email|settings-password|settings-sessions|settings-deletion|passwordless-step-up|first-password|settings-mfa|settings-passkeys|controller-mfa|no-organizations)$ ]]; then
   echo "FAIL: unsupported journey: ${JOURNEY}" >&2
   usage
   exit 2
@@ -108,8 +162,24 @@ if [[ -n "${JOURNEY}" && "${JOURNEY}" == "reactivation" && "${CORE}" == "control
   echo "FAIL: reactivation is emitted only for LiveView installs" >&2
   exit 2
 fi
-if [[ "${JOURNEY}" =~ ^(settings-email|settings-password|settings-sessions|settings-deletion|passwordless-step-up|first-password)$ && "${CORE}" != "live" ]]; then
+if [[ "${JOURNEY}" =~ ^(settings-email|settings-password|settings-sessions|settings-deletion|passwordless-step-up|first-password|settings-mfa|settings-passkeys)$ && "${CORE}" != "live" ]]; then
   echo "FAIL: signed-in settings journeys are emitted only for LiveView installs" >&2
+  exit 2
+fi
+if [[ "${JOURNEY}" == "controller-mfa" && "${CORE}" != "controller" ]]; then
+  echo "FAIL: controller-mfa is verified only with --core controller" >&2
+  exit 2
+fi
+if [[ "${JOURNEY}" == "settings-mfa" && "${PASSKEYS}" != "off" ]]; then
+  echo "FAIL: settings-mfa is verified with --passkeys off" >&2
+  exit 2
+fi
+if [[ "${JOURNEY}" == "settings-passkeys" && "${PASSKEYS}" != "on" ]]; then
+  echo "FAIL: settings-passkeys is verified with --passkeys on" >&2
+  exit 2
+fi
+if [[ "${JOURNEY}" == "controller-mfa" && "${PASSKEYS}" != "off" ]]; then
+  echo "FAIL: controller-mfa is verified with --passkeys off" >&2
   exit 2
 fi
 if [[ "${ORGANIZATIONS}" == "off" && "${JOURNEY}" != "no-organizations" ]]; then
@@ -136,6 +206,8 @@ export PGHOST="${PGHOST:-localhost}"
 export PGPORT="${PGPORT:-5432}"
 export CLOAK_KEY="${CLOAK_KEY:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}"
 
+python3 "${SIGRA_REPO}/scripts/ci/test-generated-public-auth-results.py"
+
 # Preserve the repository's pinned Beam toolchain after changing into a fresh
 # Phoenix application outside the asdf lookup path.
 if command -v asdf >/dev/null 2>&1 && [[ -f "${SIGRA_REPO}/.tool-versions" ]]; then
@@ -154,14 +226,25 @@ run_mode() (
   local config_id="${core}-${passkeys}-organizations-${organizations}"
   local run_root
   run_root="$(mktemp -d "${TMPDIR:-/tmp}/sigra-public-auth-${config_id}.XXXXXX")"
+  local hex_home="${SIGRA_GENERATED_AUTH_HEX_HOME:-${run_root}/.hex}"
   local run_id
   run_id="$(basename "${run_root}" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
   local app_name="sigra_public_auth"
   local app_dir="${run_root}/${app_name}"
   local fixture_email="reset-${run_id}@example.test"
   local fixture_password="CorrectHorseBatteryStaple123!"
+  local no_org_admin_email="platform-admin-${run_id}@example.test"
+  local controller_mfa_email="controller-mfa-${run_id}@example.test"
+  local mfa_secret_file="${run_root}/controller-mfa-secret"
   local reset_completion_email="reset-completion-${run_id}@example.test"
-  local passwordless_email="passwordless-${run_id}@example.test"
+  local settings_email="settings-email-${run_id}@example.test"
+  local settings_mfa_email="settings-mfa-${run_id}@example.test"
+  local settings_passkeys_email="settings-passkeys-${run_id}@example.test"
+  local settings_sessions_email="settings-sessions-${run_id}@example.test"
+  local settings_password_email="settings-password-${run_id}@example.test"
+  local passwordless_step_up_email="passwordless-step-up-${run_id}@example.test"
+  local first_password_email="first-password-${run_id}@example.test"
+  local deletion_email="passwordless-${run_id}@example.test"
   local reactivation_keep_email="keep-${run_id}@example.test"
   local reactivation_signout_email="signout-${run_id}@example.test"
   local reactivation_active_email="active-${run_id}@example.test"
@@ -189,6 +272,7 @@ run_mode() (
   local recovery_enabled=false
   local invitation_enabled=false
   local recovery_log="${run_root}/recovery.log"
+  local fixture_log="${run_root}/fixture.log"
   local db_name="sigra_pa_${run_id}"
   local port
   port="$(find_free_port)"
@@ -197,7 +281,9 @@ run_mode() (
   local browser_log="${run_root}/browser.log"
   local compile_log="${run_root}/compile.log"
   local db_configured=false
-  local base_url="http://127.0.0.1:${port}"
+  local browser_host="127.0.0.1"
+  if [[ "${passkeys}" == "on" ]]; then browser_host="localhost"; fi
+  local base_url="http://${browser_host}:${port}"
   local result_key="${config_id}-${run_id}"
   local test_output="${run_root}/playwright/test-results/generated-public-auth-${result_key}"
   local junit_output="${run_root}/playwright/generated-public-auth-${result_key}.xml"
@@ -205,6 +291,7 @@ run_mode() (
   local result_dir="${SIGRA_GENERATED_AUTH_RESULTS_DIR:-${default_results_root}/sigra-generated-public-auth-results}"
   local sanitized_output="${result_dir}/generated-public-auth-${result_key}.json"
   local npm_config_cache="${run_root}/.npm"
+  local tool_cache="${SIGRA_GENERATED_AUTH_TOOL_CACHE:-${run_root}/.tool-cache}"
   local install_log="${run_root}/install.log"
   local -a install_flags=()
   local -a grep_args=()
@@ -214,9 +301,19 @@ run_mode() (
   export SIGRA_GENERATED_AUTH_DB="${db_name}"
   export SIGRA_GENERATED_AUTH_EMAIL="${fixture_email}"
   export SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}"
+  export SIGRA_GENERATED_AUTH_NO_ORG_ADMIN_EMAIL="${no_org_admin_email}"
   export SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL="${reset_completion_email}"
   export SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD="${fixture_password}"
-  export SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL="${passwordless_email}"
+  export SIGRA_GENERATED_AUTH_SETTINGS_EMAIL="${settings_email}"
+  export SIGRA_GENERATED_AUTH_SETTINGS_MFA_EMAIL="${settings_mfa_email}"
+  export SIGRA_GENERATED_AUTH_SETTINGS_PASSKEYS_EMAIL="${settings_passkeys_email}"
+  export SIGRA_GENERATED_AUTH_SETTINGS_SESSIONS_EMAIL="${settings_sessions_email}"
+  export SIGRA_GENERATED_AUTH_SETTINGS_PASSWORD_EMAIL="${settings_password_email}"
+  export SIGRA_GENERATED_AUTH_CONTROLLER_MFA_EMAIL="${controller_mfa_email}"
+  export SIGRA_GENERATED_AUTH_MFA_SECRET_FILE="${mfa_secret_file}"
+  export SIGRA_GENERATED_AUTH_PASSWORDLESS_STEP_UP_EMAIL="${passwordless_step_up_email}"
+  export SIGRA_GENERATED_AUTH_FIRST_PASSWORD_EMAIL="${first_password_email}"
+  export SIGRA_GENERATED_AUTH_DELETION_EMAIL="${deletion_email}"
   export SIGRA_GENERATED_AUTH_RUN_ROOT="${run_root}"
   export SIGRA_GENERATED_AUTH_READY_FILE="${recovery_ready_file}"
   export SIGRA_GENERATED_AUTH_REACTIVATION_KEEP_EMAIL="${reactivation_keep_email}"
@@ -232,13 +329,13 @@ run_mode() (
   export SIGRA_GENERATED_AUTH_INVITER_EMAIL="${inviter_email}"
   export SIGRA_GENERATED_AUTH_INVITATION_PASSWORD="${fixture_password}"
 
-  if [[ "${core}" == "live" && ( -z "${journey}" || "${journey}" == "reactivation" || "${journey}" == "settings-deletion" ) ]]; then
+  if [[ "${core}" == "live" && ( -z "${journey}" || "${journey}" == "reactivation" ) ]]; then
     export SIGRA_GENERATED_AUTH_REACTIVATION="enabled"
   else
     export SIGRA_GENERATED_AUTH_REACTIVATION="disabled"
   fi
 
-  if [[ -z "${journey}" || "${journey}" == "confirmation" || "${journey}" == "reset" || "${journey}" == "password-change" || "${journey}" == "settings-email" || "${journey}" == "settings-password" || "${journey}" == "settings-sessions" || "${journey}" == "settings-deletion" || "${journey}" == "passwordless-step-up" || "${journey}" == "first-password" ]]; then
+  if [[ -z "${journey}" || "${journey}" == "confirmation" || "${journey}" == "reset" || "${journey}" == "password-change" || "${journey}" == "settings-email" || "${journey}" == "settings-password" || "${journey}" == "settings-sessions" || "${journey}" == "settings-deletion" || "${journey}" == "passwordless-step-up" || "${journey}" == "first-password" || "${journey}" == "settings-mfa" || "${journey}" == "settings-passkeys" || "${journey}" == "controller-mfa" ]]; then
     recovery_enabled=true
   fi
   if [[ "${organizations}" == "on" && ( -z "${journey}" || "${journey}" == "invitation" ) ]]; then
@@ -258,9 +355,17 @@ run_mode() (
   if [[ -n "${journey}" ]]; then
     grep_args+=(--grep "@${journey}")
   elif [[ "${core}" == "live" ]]; then
-    grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@reactivation|@invitation|@settings-email|@settings-password|@settings-sessions|@settings-deletion|@passwordless-step-up|@first-password')
+    if [[ "${passkeys}" == "on" ]]; then
+      grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@reactivation|@invitation|@settings-email|@settings-password|@settings-sessions|@settings-deletion|@passwordless-step-up|@first-password|@settings-passkeys')
+    else
+      grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@reactivation|@invitation|@settings-email|@settings-password|@settings-sessions|@settings-deletion|@passwordless-step-up|@first-password|@settings-mfa')
+    fi
   else
-    grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@invitation')
+    if [[ "${passkeys}" == "off" ]]; then
+      grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@invitation|@controller-mfa')
+    else
+      grep_args+=(--grep '@confirmation|@registration|@reset|@password-change|@invitation')
+    fi
   fi
 
   stop_host() {
@@ -295,7 +400,8 @@ run_mode() (
     cd "${run_root}"
     mix phx.new "${app_name}" --no-install --no-dashboard --database postgres
   )
-  export HEX_HOME="${run_root}/.hex"
+  export HEX_HOME="${hex_home}"
+  mkdir -p "${HEX_HOME}"
   (
     cd "${app_dir}"
     export SIGRA_REPO
@@ -325,6 +431,7 @@ run_mode() (
     export SIGRA_PUBLIC_AUTH_DB="${db_name}"
     export SIGRA_PUBLIC_AUTH_PORT="${port}"
     export SIGRA_PUBLIC_AUTH_PASSKEYS="${passkeys}"
+    export SIGRA_PUBLIC_AUTH_ORIGIN="http://localhost:${port}"
     export SIGRA_GENERATED_AUTH_RUN_ID="${run_id}"
     export SIGRA_GENERATED_AUTH_REACTIVATION="${SIGRA_GENERATED_AUTH_REACTIVATION}"
     export SIGRA_GENERATED_AUTH_REACTIVATION_KEEP_EMAIL="${reactivation_keep_email}"
@@ -385,12 +492,21 @@ run_mode() (
             content
           end
         end
+      content =
+        if System.fetch_env!("SIGRA_PUBLIC_AUTH_PASSKEYS") == "on" do
+          origin = System.fetch_env!("SIGRA_PUBLIC_AUTH_ORIGIN")
+          content <> "\nconfig :sigra_public_auth, :sigra_config, passkeys: [origin: #{inspect(origin)}]\n"
+        else
+          content
+        end
       File.write!(path, content)
 
       endpoint_path = "config/config.exs"
       endpoint_content = File.read!(endpoint_path)
       old_endpoint_url = "url: [host: \"localhost\"]"
-      generated_endpoint_url = "url: [host: \"127.0.0.1\"]"
+      endpoint_host =
+        if System.fetch_env!("SIGRA_PUBLIC_AUTH_PASSKEYS") == "on", do: "localhost", else: "127.0.0.1"
+      generated_endpoint_url = "url: [host: \"#{endpoint_host}\"]"
       endpoint_content =
         cond do
           String.contains?(endpoint_content, old_endpoint_url) ->
@@ -415,7 +531,7 @@ run_mode() (
   if [[ "${core}" == "live" ]]; then
     if ! (cd "${app_dir}" && MIX_ENV=dev mix compile --warnings-as-errors) >"${compile_log}" 2>&1; then
       echo "FAIL: generated LiveView host compile failed" >&2
-      tail -n 100 "${compile_log}" >&2 || true
+      summarize_generated_host_failure "${compile_log}" "${run_root}" >&2 || true
       return 1
     fi
     echo "==> generated-public-auth: LiveView compile passed with warnings as errors"
@@ -426,7 +542,7 @@ run_mode() (
     # the generated controller host to compile successfully.
     if ! (cd "${app_dir}" && MIX_ENV=dev mix compile) >"${compile_log}" 2>&1; then
       echo "FAIL: generated controller host compile failed" >&2
-      tail -n 100 "${compile_log}" >&2 || true
+      summarize_generated_host_failure "${compile_log}" "${run_root}" >&2 || true
       return 1
     fi
     local compile_warnings
@@ -439,20 +555,137 @@ run_mode() (
   fi
   generated_compile_elapsed=$(( $(date +%s) - stage_started_at ))
   echo "==> generated-public-auth: generated_compile_seconds=${generated_compile_elapsed}"
+
+  mkdir -p "${tool_cache}" "${app_dir}/_build"
+  local cached_tool
+  local cached_tool_count=0
+  for cached_tool in "${tool_cache}"/tailwind-* "${tool_cache}"/esbuild-*; do
+    [[ -x "${cached_tool}" ]] || continue
+    cp -p "${cached_tool}" "${app_dir}/_build/"
+    cached_tool_count=$((cached_tool_count + 1))
+  done
+  echo "==> generated-public-auth: asset_tool_cache_seeded=${cached_tool_count}"
+
   stage_started_at="$(date +%s)"
   (cd "${app_dir}" && MIX_ENV=dev mix assets.setup && MIX_ENV=dev mix assets.deploy)
   assets_elapsed=$(( $(date +%s) - stage_started_at ))
   echo "==> generated-public-auth: assets_seconds=${assets_elapsed}"
+  for cached_tool in "${app_dir}"/_build/tailwind-* "${app_dir}"/_build/esbuild-*; do
+    [[ -x "${cached_tool}" ]] || continue
+    cp -p "${cached_tool}" "${tool_cache}/"
+  done
+
   stage_started_at="$(date +%s)"
   echo "==> generated-public-auth: creating and migrating run-owned database"
   (cd "${app_dir}" && MIX_ENV=dev mix ecto.create && MIX_ENV=dev mix ecto.migrate)
   migrate_elapsed=$(( $(date +%s) - stage_started_at ))
   echo "==> generated-public-auth: migrate_seconds=${migrate_elapsed}"
+  if [[ "${passkeys}" == "on" ]]; then
+    local passkeys_table_locations
+    passkeys_table_locations="$(
+      PGDATABASE="${db_name}" psql -Atqc \
+        "SELECT COALESCE(to_regclass('auth.user_passkeys')::text, 'missing') || '|' || COALESCE(to_regclass('public.user_passkeys')::text, 'missing')"
+    )"
+    echo "==> generated-public-auth: passkeys_schema_tables=${passkeys_table_locations}"
+    if [[ "${passkeys_table_locations%%|*}" == "missing" ]]; then
+      if [[ "${passkeys_table_locations##*|}" == "missing" ]]; then
+        echo "FAIL: passkeys migration did not create auth.user_passkeys" >&2
+      else
+        echo "FAIL: passkeys migration created user_passkeys outside the auth schema" >&2
+      fi
+      return 1
+    fi
+  fi
+
+  if [[ "${journey}" == "no-organizations" ]]; then
+    echo "==> generated-public-auth: seeding run-owned platform admin for no-organizations proof"
+    if ! (
+      cd "${app_dir}"
+      MIX_ENV=dev mix run -e '
+        alias SigraPublicAuth.Accounts
+        alias SigraPublicAuth.Accounts.User
+        alias SigraPublicAuth.Repo
+
+        run_id = System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ID")
+        email = System.fetch_env!("SIGRA_GENERATED_AUTH_NO_ORG_ADMIN_EMAIL")
+        password = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORD")
+
+        unless Regex.match?(~r/\Aplatform-admin-#{Regex.escape(run_id)}@example\.test\z/, email) do
+          raise "no-organizations admin fixture identity is outside this run"
+        end
+
+        {:ok, user} = Accounts.register_user(%{"email" => email, "password" => password}, [])
+        confirmed_user = Repo.update!(User.confirm_changeset(user))
+        {:ok, _grant, :granted} = SigraPublicAuth.SigraAdminAccess.grant(confirmed_user)
+
+        persisted_user = Repo.get_by!(User, email: email)
+
+        unless not is_nil(persisted_user.confirmed_at) and is_nil(persisted_user.deleted_at) and
+                 SigraPublicAuth.SigraAdminAccess.platform_admin?(persisted_user) do
+          raise "no-organizations platform admin was not persisted as eligible and granted"
+        end
+      '
+    ) >>"${fixture_log}" 2>&1; then
+      echo "FAIL: no-organizations admin fixture seeding failed; raw output stayed private." >&2
+      return 1
+    fi
+    echo "==> generated-public-auth: no-organizations admin fixture ready"
+  fi
+
+  if [[ "${journey}" == "controller-mfa" || ( -z "${journey}" && "${core}" == "controller" && "${passkeys}" == "off" && "${organizations}" == "on" ) ]]; then
+    echo "==> generated-public-auth: seeding private controller MFA fixture"
+    if ! (
+      cd "${app_dir}"
+      MIX_ENV=dev mix run -e '
+        alias SigraPublicAuth.Accounts
+        alias SigraPublicAuth.Accounts.User
+        alias SigraPublicAuth.Repo
+
+        email = System.fetch_env!("SIGRA_GENERATED_AUTH_CONTROLLER_MFA_EMAIL")
+        password = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORD")
+        secret_file = Path.expand(System.fetch_env!("SIGRA_GENERATED_AUTH_MFA_SECRET_FILE"))
+        run_root = Path.expand(System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ROOT"))
+        relative_secret = Path.relative_to(secret_file, run_root)
+
+        unless Regex.match?(~r/\Acontroller-mfa-[a-z0-9]+@example\.test\z/, email) and
+                 relative_secret not in [".."] and not String.starts_with?(relative_secret, "../") do
+          raise "controller MFA fixture identity is outside the run-owned boundary"
+        end
+
+        {:ok, user} = Accounts.register_user(%{"email" => email, "password" => password}, [])
+        confirmed_user = Repo.update!(User.confirm_changeset(user))
+        {:ok, enrollment} = Accounts.mfa_enroll(account: email)
+        code = NimbleTOTP.verification_code(enrollment.raw_secret)
+        {:ok, %{credential: mfa_credential, backup_codes: backup_codes}} =
+          Accounts.mfa_confirm_enrollment(confirmed_user, enrollment.raw_secret, code)
+
+        unless length(backup_codes) == 8 and Accounts.mfa_enabled?(confirmed_user) and
+                 is_integer(mfa_credential.last_verified_step) do
+          raise "controller MFA fixture was not enabled with its generated backup codes"
+        end
+
+        File.write!(
+          secret_file,
+          "#{Base.encode32(enrollment.raw_secret)}\n#{mfa_credential.last_verified_step}\n",
+          [:exclusive]
+        )
+        File.chmod!(secret_file, 0o600)
+        IO.puts("controller MFA fixture ready")
+      '
+    ) >"${fixture_log}" 2>&1; then
+      echo "FAIL: controller MFA fixture seeding failed; raw output stayed private." >&2
+      return 1
+    fi
+    echo "==> generated-public-auth: controller MFA fixture ready"
+  fi
 
   if [[ "${SIGRA_GENERATED_AUTH_REACTIVATION}" == "enabled" ]]; then
     echo "==> generated-public-auth: seeding independent run-owned reactivation fixtures"
     fixture_started_at="$(date +%s)"
-    (cd "${app_dir}" && MIX_ENV=dev mix run "${SIGRA_REPO}/scripts/ci/generated-public-auth-reactivation-seed.exs")
+    if ! (cd "${app_dir}" && MIX_ENV=dev mix run "${SIGRA_REPO}/scripts/ci/generated-public-auth-reactivation-seed.exs") >>"${fixture_log}" 2>&1; then
+      echo "FAIL: reactivation fixture seeding failed; raw output stayed private." >&2
+      return 1
+    fi
     fixture_elapsed="$(( $(date +%s) - fixture_started_at ))"
     seed_elapsed="${fixture_elapsed}"
     local scheduled_date
@@ -462,26 +695,53 @@ run_mode() (
 
   local passwordless_seed_elapsed=0
   if [[ "${core}" == "live" && ( -z "${journey}" || "${journey}" == "passwordless-step-up" || "${journey}" == "first-password" || "${journey}" == "settings-deletion" ) ]]; then
-    echo "==> generated-public-auth: seeding a confirmed passwordless account"
+    local -a passwordless_fixture_emails=()
+    if [[ -z "${journey}" || "${journey}" == "passwordless-step-up" ]]; then
+      passwordless_fixture_emails+=("${passwordless_step_up_email}")
+    fi
+    if [[ -z "${journey}" || "${journey}" == "first-password" ]]; then
+      passwordless_fixture_emails+=("${first_password_email}")
+    fi
+    if [[ -z "${journey}" || "${journey}" == "settings-deletion" ]]; then
+      passwordless_fixture_emails+=("${deletion_email}")
+    fi
+    export SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAILS="$(IFS=,; printf '%s' "${passwordless_fixture_emails[*]}")"
+    echo "==> generated-public-auth: seeding independent confirmed passwordless accounts"
     fixture_started_at="$(date +%s)"
-    (
+    if ! (
       cd "${app_dir}"
       MIX_ENV=dev mix run -e '
         alias SigraPublicAuth.Accounts
         alias SigraPublicAuth.Accounts.User
         alias SigraPublicAuth.Repo
 
-        email = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL")
+        emails = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAILS") |> String.split(",")
         password = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORD")
-        {:ok, user} = Accounts.register_user(%{"email" => email, "password" => password}, [])
-        confirmed_user = Repo.update!(User.confirm_changeset(user))
-        passwordless_user = Repo.update!(Ecto.Changeset.change(confirmed_user, hashed_password: nil))
 
-        unless passwordless_user.email == email and is_nil(passwordless_user.hashed_password) and not is_nil(passwordless_user.confirmed_at) do
-          raise "passwordless generated-host fixture was not confirmed"
-        end
+        Enum.each(emails, fn email ->
+          unless Regex.match?(
+                   ~r/\A(passwordless|passwordless-step-up|first-password)-#{Regex.escape(System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ID"))}@example\.test\z/,
+                   email
+                 ) do
+            raise "passwordless generated-host fixture identity is outside this run"
+          end
+
+          {:ok, user} = Accounts.register_user(%{"email" => email, "password" => password}, [])
+          confirmed_user = Repo.update!(User.confirm_changeset(user))
+          Repo.update!(Ecto.Changeset.change(confirmed_user, hashed_password: nil))
+          passwordless_user = Repo.get_by!(User, email: email)
+
+          unless passwordless_user.email == email and is_nil(passwordless_user.hashed_password) and
+                   not is_nil(passwordless_user.confirmed_at) and is_nil(passwordless_user.deleted_at) and
+                   is_nil(passwordless_user.scheduled_deletion_at) do
+            raise "passwordless generated-host fixture was not persisted in an eligible state"
+          end
+        end)
       '
-    )
+    ) >>"${fixture_log}" 2>&1; then
+      echo "FAIL: passwordless fixture seeding failed; raw output stayed private." >&2
+      return 1
+    fi
     passwordless_seed_elapsed="$(( $(date +%s) - fixture_started_at ))"
     echo "==> generated-public-auth: passwordless fixture ready; seed_seconds=${passwordless_seed_elapsed}"
   fi
@@ -509,6 +769,7 @@ run_mode() (
     if [[ ( "${recovery_enabled}" == "true" || "${invitation_enabled}" == "true" ) && ! -f "${recovery_ready_file}" ]]; then
       if ! kill -0 "${server_pid}" 2>/dev/null; then
         echo "FAIL: generated public-auth fixture exited before initialization" >&2
+        summarize_generated_host_failure "${recovery_log}" "${run_root}" >&2 || true
         echo "Raw fixture logs remain only in the disposable run directory and will be removed during cleanup." >&2
         return 1
       fi
@@ -522,6 +783,7 @@ run_mode() (
     fi
     if ! kill -0 "${server_pid}" 2>/dev/null; then
       echo "FAIL: generated host exited before its sign-in surface was ready" >&2
+      summarize_generated_host_failure "${active_host_log}" "${run_root}" >&2 || true
       echo "Raw host logs remain only in the disposable run directory and will be removed during cleanup." >&2
       return 1
     fi
@@ -529,6 +791,7 @@ run_mode() (
   done
   if [[ "${ready}" != "true" ]]; then
     echo "FAIL: generated sign-in surface did not become ready within 60 seconds" >&2
+    summarize_generated_host_failure "${active_host_log}" "${run_root}" >&2 || true
     echo "Raw host logs remain only in the disposable run directory and will be removed during cleanup." >&2
     return 1
   fi
@@ -554,7 +817,11 @@ run_mode() (
     SIGRA_GENERATED_AUTH_PASSWORD="${fixture_password}" \
     SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL="${reset_completion_email}" \
     SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD="${fixture_password}" \
-    SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAIL="${passwordless_email}" \
+    SIGRA_GENERATED_AUTH_CONTROLLER_MFA_EMAIL="${controller_mfa_email}" \
+    SIGRA_GENERATED_AUTH_MFA_SECRET_FILE="${mfa_secret_file}" \
+    SIGRA_GENERATED_AUTH_PASSWORDLESS_STEP_UP_EMAIL="${passwordless_step_up_email}" \
+    SIGRA_GENERATED_AUTH_FIRST_PASSWORD_EMAIL="${first_password_email}" \
+    SIGRA_GENERATED_AUTH_DELETION_EMAIL="${deletion_email}" \
     SIGRA_GENERATED_AUTH_RUN_ID="${run_id}" \
     SIGRA_GENERATED_AUTH_JOURNEY="${journey}" \
     SIGRA_GENERATED_AUTH_REACTIVATION="${SIGRA_GENERATED_AUTH_REACTIVATION}" \
@@ -594,6 +861,8 @@ run_mode() (
     --passkeys "${passkeys}" \
     --organizations "${organizations}" \
     --journey "${journey}" \
+    --runner-mode "$(if [[ "${MATRIX}" == "true" ]]; then printf matrix; else printf scoped; fi)" \
+    --spec "${SPEC}" \
     --run-id "${run_id}" \
     --timing "dependency_fetch_seconds=${dependency_fetch_elapsed}" \
     --timing "dependency_compile_and_install_seconds=${dependency_install_elapsed}" \

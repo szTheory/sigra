@@ -122,6 +122,8 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
         assert hook_template =~ expected or browser_helper =~ expected
       end
 
+      refute hook_template =~ ~s(accept: "application/json")
+
       for expected <- [
             "attachPasskeyLogin",
             "DOMContentLoaded",

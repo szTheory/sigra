@@ -62,248 +62,255 @@ defmodule ExampleWeb.MFAChallengeLive do
           <p class="vt-auth__copy">Enter the code for {@masked_email}</p>
         </div>
 
-      <%!-- role="tablist" retired; passkey-first MFA uses explicit actions. --%>
-      <%!-- phx-click="switch_tab" retired; passkey-first MFA uses show_totp/show_backup. --%>
+        <%!-- role="tablist" retired; passkey-first MFA uses explicit actions. --%>
+        <%!-- phx-click="switch_tab" retired; passkey-first MFA uses show_totp/show_backup. --%>
 
-      <% # Passkey-first challenge for users with enrolled passkeys. %>
-      <div
-        :if={@passkey_count > 0}
-        id="mfa-passkey-panel"
-        class={["mt-6 space-y-4", @active_method == "passkey" || "hidden"]}
-      >
-        <p class="text-sm text-gray-600">
-          Use your saved passkey to finish signing in.
-        </p>
-
-        <button
-          id="passkey-mfa-continue"
-          type="button"
-          phx-click="begin_passkey_authentication"
-          disabled={@passkey_status == :authenticating}
-          class="vt-btn vt-btn--primary vt-btn--block"
-        >
-          <%= if @passkey_status == :authenticating do %>
-            Waiting for passkey...
-          <% else %>
-            Continue with passkey
-          <% end %>
-        </button>
-
+        <% # Passkey-first challenge for users with enrolled passkeys. %>
         <div
-          :if={@passkey_notice}
-          id="passkey-mfa-recovery-notice"
-          class={[
-            "rounded-lg border p-4 text-sm",
-            @passkey_notice.tone == :warning && "border-yellow-200 bg-yellow-50 text-yellow-900",
-            @passkey_notice.tone == :info && "border-blue-200 bg-blue-50 text-blue-900",
-            @passkey_notice.tone == :neutral && "border-gray-200 bg-gray-50 text-gray-800"
-          ]}
+          :if={@passkey_count > 0}
+          id="mfa-passkey-panel"
+          class={["mt-6 space-y-4", @active_method == "passkey" || "hidden"]}
         >
-          <p class="font-semibold">{@passkey_notice.title}</p>
-          <p class="mt-1">{@passkey_notice.body}</p>
+          <p class="text-sm text-gray-600">
+            Use your saved passkey to finish signing in.
+          </p>
 
-          <div class="mt-3 flex flex-wrap gap-2">
+          <button
+            id="passkey-mfa-continue"
+            type="button"
+            phx-click="begin_passkey_authentication"
+            disabled={@passkey_status == :authenticating}
+            class="vt-btn vt-btn--primary vt-btn--block"
+          >
+            <%= if @passkey_status == :authenticating do %>
+              Waiting for passkey...
+            <% else %>
+              Continue with passkey
+            <% end %>
+          </button>
+
+          <div
+            :if={@passkey_notice}
+            id="passkey-mfa-recovery-notice"
+            class={[
+              "rounded-lg border p-4 text-sm",
+              @passkey_notice.tone == :warning && "border-yellow-200 bg-yellow-50 text-yellow-900",
+              @passkey_notice.tone == :info && "border-blue-200 bg-blue-50 text-blue-900",
+              @passkey_notice.tone == :neutral && "border-gray-200 bg-gray-50 text-gray-800"
+            ]}
+          >
+            <p class="font-semibold">{@passkey_notice.title}</p>
+            <p class="mt-1">{@passkey_notice.body}</p>
+
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                phx-click="begin_passkey_authentication"
+                class="vt-btn vt-btn--primary"
+              >
+                Try again
+              </button>
+
+              <button
+                type="button"
+                phx-click="show_totp"
+                class="vt-btn vt-btn--ghost"
+              >
+                Use another way
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="passkey-mfa-authentication-hook"
+            phx-hook="PasskeyAuthenticate"
+            data-complete-form="passkey-mfa-complete-form"
+            data-response-input="passkey-mfa-response"
+          />
+
+          <form
+            id="passkey-mfa-complete-form"
+            action="/users/mfa/passkey"
+            method="post"
+            class="hidden"
+          >
+            <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
+            <input id="passkey-mfa-response" type="hidden" name="passkey[response]" />
+          </form>
+
+          <script>
+            window.addEventListener("phx:sigra:passkey-authenticate:submit", (event) => {
+              const detail = event.detail || {}
+              const form = document.getElementById(detail.formId)
+              const input = document.getElementById(detail.inputId)
+
+              if (!form || !input) {
+                return
+              }
+
+              input.value = detail.response || ""
+              form.requestSubmit()
+            })
+          </script>
+
+          <div class="space-y-2">
             <button
               type="button"
-              phx-click="begin_passkey_authentication"
-              class="vt-btn vt-btn--primary"
+              phx-click="show_totp"
+              class="vt-btn vt-btn--ghost vt-btn--block"
             >
-              Try again
+              Use authenticator code instead
             </button>
 
             <button
               type="button"
-              phx-click="show_totp"
-              class="vt-btn vt-btn--ghost"
+              phx-click="show_backup"
+              class="vt-btn vt-btn--ghost vt-btn--block"
             >
-              Use another way
+              Use a backup code
             </button>
           </div>
         </div>
 
-        <div
-          id="passkey-mfa-authentication-hook"
-          phx-hook="PasskeyAuthenticate"
-          data-complete-form="passkey-mfa-complete-form"
-          data-response-input="passkey-mfa-response"
-        />
-
-        <form
-          id="passkey-mfa-complete-form"
-          action="/users/mfa/passkey"
-          method="post"
-          class="hidden"
-        >
-          <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
-          <input id="passkey-mfa-response" type="hidden" name="passkey[response]" />
-        </form>
-
-        <script>
-          window.addEventListener("phx:sigra:passkey-authenticate:submit", (event) => {
-            const detail = event.detail || {}
-            const form = document.getElementById(detail.formId)
-            const input = document.getElementById(detail.inputId)
-
-            if (!form || !input) {
-              return
-            }
-
-            input.value = detail.response || ""
-            form.requestSubmit()
-          })
-        </script>
-
-        <div class="space-y-2">
+        <div :if={@passkey_count == 0 and @active_method == "totp"} class="mt-6">
+          <p class="text-sm text-gray-600">
+            Enter the code from your authenticator app to continue.
+          </p>
           <button
             type="button"
+            phx-click="show_backup"
+            class="vt-btn vt-btn--ghost"
+          >
+            Use a backup code
+          </button>
+        </div>
+
+        <div
+          :if={@passkey_count > 0 and @active_method != "passkey"}
+          class="mt-6 flex flex-wrap gap-2"
+        >
+          <button
+            type="button"
+            phx-click="begin_passkey_authentication"
+            class="vt-btn vt-btn--secondary"
+          >
+            Continue with passkey
+          </button>
+
+          <button
+            :if={@active_method != "totp"}
+            type="button"
             phx-click="show_totp"
-            class="vt-btn vt-btn--ghost vt-btn--block"
+            class="vt-btn vt-btn--ghost"
           >
             Use authenticator code instead
           </button>
 
           <button
+            :if={@active_method != "backup"}
             type="button"
             phx-click="show_backup"
-            class="vt-btn vt-btn--ghost vt-btn--block"
+            class="vt-btn vt-btn--ghost"
           >
             Use a backup code
           </button>
         </div>
-      </div>
 
-      <div :if={@passkey_count == 0} class="mt-6">
-        <p class="text-sm text-gray-600">
-          Enter the code from your authenticator app to continue.
-        </p>
-      </div>
-
-      <div
-        :if={@passkey_count > 0 and @active_method != "passkey"}
-        class="mt-6 flex flex-wrap gap-2"
-      >
-        <button
-          type="button"
-          phx-click="begin_passkey_authentication"
-          class="vt-btn vt-btn--secondary"
+        <% # TOTP Content %>
+        <div
+          :if={@active_method == "totp"}
+          id="panel-totp"
+          class="mt-6"
         >
-          Continue with passkey
-        </button>
+          <.form
+            for={@totp_form}
+            id="mfa_totp_form"
+            phx-change="validate_totp"
+            phx-submit="verify_totp"
+          >
+            <div class="space-y-4">
+              <div>
+                <label
+                  for="mfa_totp_code"
+                  class="block text-sm font-semibold leading-normal text-zinc-800"
+                >
+                  Authenticator code
+                </label>
+                <input
+                  type="text"
+                  id="mfa_totp_code"
+                  name="mfa[code]"
+                  value={@totp_form[:code].value}
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  autofocus
+                  required
+                  class="mt-2 block w-full rounded-lg text-base font-mono text-center tracking-widest text-zinc-900 focus:ring-0 sm:text-sm/6 phx-no-feedback:border-zinc-300 phx-no-feedback:focus:border-zinc-400 border-zinc-300 focus:border-zinc-400"
+                  aria-label="6-digit authenticator code"
+                />
+              </div>
 
-        <button
-          :if={@active_method != "totp"}
-          type="button"
-          phx-click="show_totp"
-          class="vt-btn vt-btn--ghost"
-        >
-          Use authenticator code instead
-        </button>
-
-        <button
-          :if={@active_method != "backup"}
-          type="button"
-          phx-click="show_backup"
-          class="vt-btn vt-btn--ghost"
-        >
-          Use a backup code
-        </button>
-      </div>
-
-      <% # TOTP Content %>
-      <div
-        :if={@active_method == "totp"}
-        id="panel-totp"
-        class="mt-6"
-      >
-        <.form
-          for={@totp_form}
-          id="mfa_totp_form"
-          phx-change="validate_totp"
-          phx-submit="verify_totp"
-        >
-          <div class="space-y-4">
-            <div>
-              <label
-                for="mfa_totp_code"
-                class="block text-sm font-semibold leading-normal text-zinc-800"
-              >
-                Authenticator code
+              <label class="flex items-center gap-2 text-sm text-gray-600">
+                <input
+                  type="checkbox"
+                  name="mfa[trust]"
+                  value="true"
+                  class="rounded border-gray-300"
+                /> Trust this browser for 30 days
               </label>
-              <input
-                type="text"
-                id="mfa_totp_code"
-                name="mfa[code]"
-                value={@totp_form[:code].value}
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="6"
-                autocomplete="one-time-code"
-                autofocus
-                required
-                class="mt-2 block w-full rounded-lg text-base font-mono text-center tracking-widest text-zinc-900 focus:ring-0 sm:text-sm/6 phx-no-feedback:border-zinc-300 phx-no-feedback:focus:border-zinc-400 border-zinc-300 focus:border-zinc-400"
-                aria-label="6-digit authenticator code"
-              />
+
+              <.button phx-disable-with="Verifying..." class="vt-btn vt-btn--primary vt-btn--block">
+                Verify
+              </.button>
             </div>
+          </.form>
+        </div>
 
-            <label class="flex items-center gap-2 text-sm text-gray-600">
-              <input
-                type="checkbox"
-                name="mfa[trust]"
-                value="true"
-                class="rounded border-gray-300"
-              /> Trust this browser for 30 days
-            </label>
-
-            <.button phx-disable-with="Verifying..." class="vt-btn vt-btn--primary vt-btn--block">
-              Verify
-            </.button>
-          </div>
-        </.form>
-      </div>
-
-      <% # Backup Code Content %>
-      <div
-        :if={@active_method == "backup"}
-        id="panel-backup"
-        class="mt-6"
-      >
-        <.form
-          for={@backup_form}
-          id="mfa_backup_form"
-          phx-submit="verify_backup"
+        <% # Backup Code Content %>
+        <div
+          :if={@active_method == "backup"}
+          id="panel-backup"
+          class="mt-6"
         >
-          <div class="space-y-4">
-            <div>
-              <label
-                for="mfa_backup_code"
-                class="block text-sm font-semibold leading-normal text-zinc-800"
-              >
-                Backup code
-              </label>
-              <input
-                type="text"
-                id="mfa_backup_code"
-                name="mfa[code]"
-                value={@backup_form[:code].value}
-                placeholder="XXXX-XXXX"
-                required
-                class="mt-2 block w-full rounded-lg text-base font-mono text-zinc-900 focus:ring-0 sm:text-sm/6 phx-no-feedback:border-zinc-300 phx-no-feedback:focus:border-zinc-400 border-zinc-300 focus:border-zinc-400"
-                aria-label="Backup code"
-              />
+          <.form
+            for={@backup_form}
+            id="mfa_backup_form"
+            phx-submit="verify_backup"
+          >
+            <div class="space-y-4">
+              <div>
+                <label
+                  for="mfa_backup_code"
+                  class="block text-sm font-semibold leading-normal text-zinc-800"
+                >
+                  Backup code
+                </label>
+                <input
+                  type="text"
+                  id="mfa_backup_code"
+                  name="mfa[code]"
+                  value={@backup_form[:code].value}
+                  placeholder="XXXX-XXXX"
+                  required
+                  class="mt-2 block w-full rounded-lg text-base font-mono text-zinc-900 focus:ring-0 sm:text-sm/6 phx-no-feedback:border-zinc-300 phx-no-feedback:focus:border-zinc-400 border-zinc-300 focus:border-zinc-400"
+                  aria-label="Backup code"
+                />
+              </div>
+
+              <.button phx-disable-with="Verifying..." class="vt-btn vt-btn--primary vt-btn--block">
+                Verify
+              </.button>
             </div>
+          </.form>
+        </div>
 
-            <.button phx-disable-with="Verifying..." class="vt-btn vt-btn--primary vt-btn--block">
-              Verify
-            </.button>
-          </div>
-        </.form>
-      </div>
-
-      <div :if={@active_method != "passkey"} class="mt-4 text-center" aria-live="polite">
-        <p class="text-sm text-gray-500">
-          Enter the code from your authenticator app to continue.
-        </p>
-      </div>
+        <div :if={@active_method != "passkey"} class="mt-4 text-center" aria-live="polite">
+          <p class="text-sm text-gray-500">
+            Enter the code from your authenticator app to continue.
+          </p>
+        </div>
 
         <p>
           <.link href={~p"/users/log_out"} method="delete" class="vt-link">

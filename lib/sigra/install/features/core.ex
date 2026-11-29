@@ -484,7 +484,12 @@ defmodule Sigra.Install.Features.Core do
       if live? do
         """
 
-            live "/mfa", MFAChallengeLive
+            live_session :sigra_mfa_challenge,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
+              live "/mfa", MFAChallengeLive
+            end
+
+            post "/mfa", MFAChallengeController, :create
         """
       else
         """
@@ -498,7 +503,10 @@ defmodule Sigra.Install.Features.Core do
       if live? do
         """
 
-            live "/settings/mfa", MFASettingsLive
+            live_session :sigra_mfa_settings,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
+              live "/settings/mfa", MFASettingsLive
+            end
         """
       else
         ""

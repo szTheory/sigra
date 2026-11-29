@@ -1,0 +1,224 @@
+(() => {
+  let picker;
+
+  function sync() {
+    const menu = document.getElementById("psb-colormode-dropdown");
+    if (!menu?.dataset.psbSelectedMode) return;
+
+    if (!picker) {
+      picker = document.createElement("fieldset");
+      picker.id = "sigra-storybook-color-mode";
+      picker.setAttribute("aria-label", "Color mode");
+      picker.innerHTML = `
+        <label><input type="radio" name="storybook-color-mode" value="light"><span>Light</span></label>
+        <label><input type="radio" name="storybook-color-mode" value="dark"><span>Dark</span></label>
+        <label><input type="radio" name="storybook-color-mode" value="system"><span>System</span></label>
+      `;
+      picker.addEventListener("change", ({ target }) => {
+        // Keep Storybook's own persistence, OS listener and iframe updates.
+        document.getElementById("psb-colormode-dropdown").dispatchEvent(
+          new CustomEvent("psb:set-color-mode", {
+            bubbles: true,
+            detail: { mode: target.value },
+          }),
+        );
+      });
+    }
+
+    if (!picker.isConnected) menu.closest("button").after(picker);
+
+    for (const radio of picker.elements) {
+      radio.checked = radio.value === menu.dataset.psbSelectedMode;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", sync, { once: true });
+  document.addEventListener("phx:update", sync);
+})();
+
+(() => {
+  const root = "/storybook";
+  let catalog;
+  let navigation;
+  let renderedLocation;
+
+  function parent(path) {
+    return path.slice(0, path.lastIndexOf("/"));
+  }
+
+  function storyLink(path, label, theme) {
+    const link = document.createElement("a");
+    link.textContent = label;
+    link.href = `${root}${path}`;
+    if (theme) link.search = new URLSearchParams({ theme }).toString();
+    link.dataset.phxLink = "patch";
+    link.dataset.phxLinkState = "push";
+    return link;
+  }
+
+  function breadcrumbs(entry, theme) {
+    const nav = document.createElement("nav");
+    nav.className = "sigra-story-breadcrumb";
+    nav.setAttribute("aria-label", "Breadcrumb");
+    const list = document.createElement("ol");
+
+    for (let item = entry; item; item = catalog.get(parent(item.path))) {
+      const li = document.createElement("li");
+      if (item === entry) {
+        li.textContent = item.name;
+        li.setAttribute("aria-current", "page");
+      } else {
+        li.append(storyLink(item.path, item.name, theme));
+      }
+      list.prepend(li);
+    }
+
+    nav.append(list);
+    return nav;
+  }
+
+  function siblingStories(entry, theme) {
+    const folder = parent(entry.path);
+    const peers = [...catalog.values()]
+      .filter((peer) => peer.story && parent(peer.path) === folder)
+      .sort((a, b) => (a.index ?? Infinity) - (b.index ?? Infinity) || a.name.localeCompare(b.name));
+    if (peers.length < 2) return null;
+
+    const nav = document.createElement("nav");
+    nav.className = "sigra-story-peers";
+    nav.setAttribute("aria-label", catalog.has(folder) ? `Stories in ${catalog.get(folder).name}` : "Related stories");
+
+    for (const peer of peers) {
+      const link = storyLink(peer.path, peer.name, theme);
+      if (peer === entry) link.setAttribute("aria-current", "page");
+      nav.append(link);
+    }
+
+    return nav;
+  }
+
+  function variationLinks(entry, anchors) {
+    if (anchors.length === 0) return null;
+
+    const nav = document.createElement("nav");
+    nav.className = "sigra-story-peers sigra-story-variations";
+    nav.setAttribute("aria-label", `Variations of ${entry.name}`);
+
+    for (const anchor of anchors) {
+      const link = document.createElement("a");
+      link.href = anchor.hash;
+      link.textContent = anchor.textContent.trim();
+      nav.append(link);
+    }
+
+    return nav;
+  }
+
+  function sync() {
+    const story = document.getElementById("psb-story-live");
+    const path = location.pathname.slice(root.length).replace(/\/$/, "");
+    const entry = catalog.get(path);
+    if (!story || !entry) {
+      navigation?.remove();
+      return;
+    }
+
+    if (path === "/primitives/text_field" && location.hash === "#date") {
+      const date = new URL(location.href);
+      date.pathname = `${root}/primitives/date_picker`;
+      location.replace(date);
+      return;
+    }
+
+    const theme = new URLSearchParams(location.search).get("theme");
+    const variationAnchors = Array.from(story.querySelectorAll('a.psb-variation-anchor-link[href^="#"]'));
+    const key = JSON.stringify([entry.path, theme, variationAnchors.map((anchor) => anchor.hash)]);
+    if (key !== renderedLocation) {
+      navigation?.remove();
+      navigation = document.createElement("div");
+      navigation.className = "sigra-story-navigation";
+      navigation.append(breadcrumbs(entry, theme));
+      if (entry.story) {
+        const peers = entry.path.startsWith("/primitives/") || variationAnchors.length
+          ? variationLinks(entry, variationAnchors)
+          : siblingStories(entry, theme);
+        if (peers) navigation.append(peers);
+      }
+      renderedLocation = key;
+    }
+
+    if (!navigation.isConnected) story.before(navigation);
+
+    const variations = navigation.querySelectorAll(".sigra-story-variations a");
+    const current = location.hash || variations[0]?.hash;
+    for (const link of variations) {
+      if (link.hash === current) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }
+
+  async function init() {
+    if (!document.getElementById("psb-live-container")) return;
+
+    try {
+      const response = await fetch(`${root}/assets/catalog.json`);
+      if (!response.ok) return;
+      catalog = new Map((await response.json()).map((entry) => [entry.path, entry]));
+    } catch {
+      return;
+    }
+
+    const afterPatch = () => requestAnimationFrame(sync);
+    document.addEventListener("phx:update", afterPatch);
+    window.addEventListener("popstate", afterPatch);
+    window.addEventListener("hashchange", afterPatch);
+    sync();
+  }
+
+  document.addEventListener("DOMContentLoaded", init, { once: true });
+})();
+
+window.addEventListener("load", function () {
+  const shell = document.querySelector(".sg-primitive-preview");
+  if (!shell) return;
+
+  if (shell.closest(".sg-storybook-dark")) shell.dataset.theme = "dark";
+  else if (shell.closest(".sg-storybook-light")) shell.dataset.theme = "light";
+  shell.style.background = "var(--sg-color-subtle)";
+  shell.style.minHeight = "0";
+
+  const buttonPreview = shell.querySelector("[data-sg-button-preview]");
+  const button = buttonPreview?.querySelector("button");
+  switch (button && buttonPreview.dataset.sgButtonPreview) {
+    case "hover":
+      button.style.backgroundColor = "var(--sg-color-brand-fill-hover)";
+      button.style.boxShadow = "0 16px 28px -20px var(--sg-color-brand-fill-hover)";
+      break;
+    case "focus":
+      button.style.boxShadow = "var(--sg-focus-ring)";
+      break;
+    case "pressed":
+      button.style.backgroundColor = "var(--sg-color-brand-fill-active)";
+      button.style.boxShadow = "0 10px 20px -18px var(--sg-color-brand-fill-active)";
+      button.style.transform = "scale(0.96)";
+      break;
+  }
+
+  shell.addEventListener("submit", (event) => event.preventDefault());
+  shell.addEventListener("click", (event) => {
+    const link = event.target.closest("a[href]");
+    if (!link) return;
+    event.preventDefault();
+    if (link.matches(".sg-applied-chip__remove")) link.closest(".sg-applied-chip")?.remove();
+  });
+
+  const paintCanvas = () => {
+    const background = getComputedStyle(shell).backgroundColor;
+    document.documentElement.style.backgroundColor = background;
+    document.body.style.backgroundColor = background;
+    const preview = window.frameElement?.parentElement;
+    if (preview?.id.endsWith("-component")) preview.style.backgroundColor = background;
+  };
+  paintCanvas();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintCanvas);
+}, { once: true });

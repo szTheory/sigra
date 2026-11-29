@@ -1,14 +1,13 @@
 defmodule StorybookRouteContract do
   @routes [
-    "/admin/storybook/assets/js-:md5",
-    "/admin/storybook/assets/iframejs-:md5",
-    "/admin/storybook/assets/*asset",
-    "/admin/storybook/iframe/*story",
-    "/admin/storybook",
-    "/admin/storybook/*story"
+    "/storybook/assets/js-:md5",
+    "/storybook/assets/iframejs-:md5",
+    "/storybook/assets/catalog.json",
+    "/storybook/assets/*asset",
+    "/storybook/iframe/*story",
+    "/storybook",
+    "/storybook/*story"
   ]
-
-  @synthetic_id "00000000-0000-4000-8000-000000000001"
 
   def run! do
     case expected_state!() do
@@ -44,9 +43,6 @@ defmodule StorybookRouteContract do
     assert_package_contract!()
     assert_compiled_live_route_metadata!()
     assert_production_status_mark_story!()
-    assert_global_admin_mount!()
-    assert_unauthenticated_redirect!()
-    assert_organization_admin_redirect!()
 
     assert!(
       Code.ensure_loaded?(ExampleWeb.Storybook.Tasklane),
@@ -57,7 +53,7 @@ defmodule StorybookRouteContract do
   defp assert_disabled! do
     storybook_paths =
       ExampleWeb.Router.__routes__()
-      |> Enum.filter(&String.starts_with?(&1.path, "/admin/storybook"))
+      |> Enum.filter(&String.starts_with?(&1.path, "/storybook"))
       |> Enum.map(& &1.path)
 
     assert!(
@@ -69,7 +65,7 @@ defmodule StorybookRouteContract do
 
     assert!(
       !Code.ensure_loaded?(ExampleWeb.Storybook.Review),
-      "disabled build loaded Storybook review hooks"
+      "disabled build loaded the Storybook backend"
     )
 
     assert!(
@@ -90,17 +86,17 @@ defmodule StorybookRouteContract do
   defp assert_route_order! do
     paths =
       ExampleWeb.Router.__routes__()
-      |> Enum.filter(&String.starts_with?(&1.path, "/admin/storybook"))
+      |> Enum.filter(&String.starts_with?(&1.path, "/storybook"))
       |> Enum.map(& &1.path)
 
     assert!(paths == @routes, "Storybook routes are missing, out of order, or include extras")
   end
 
   defp assert_package_contract! do
-    {:admin_storybook, session_options, route_options} =
+    {:storybook_review, session_options, route_options} =
       apply(ExampleWeb.Storybook.Review, :route_contract!, [])
 
-    {:admin_storybook_iframe, iframe_session_options, iframe_route_options} =
+    {:storybook_review_iframe, iframe_session_options, iframe_route_options} =
       apply(ExampleWeb.Storybook.Review, :iframe_route_contract!, [])
 
     assert!(
@@ -128,39 +124,33 @@ defmodule StorybookRouteContract do
        [
          ExampleWeb.Storybook.Review,
          "/live",
-         "/admin/storybook/assets",
-         "/admin/storybook",
+         "/storybook/assets",
+         "/storybook",
          nil,
          true
        ]}
 
-    expected_mounts = [
-      {ExampleWeb.UserAuth, :ensure_authenticated},
-      {ExampleWeb.Storybook.Review, :ensure_global_admin},
-      {PhoenixStorybook.Mount, :default}
-    ]
-
     routes = [
       {
-        "/admin/storybook",
+        "/storybook",
         PhoenixStorybook.StoryLive,
         :root,
-        :admin_storybook,
+        :storybook_review,
         {PhoenixStorybook.LayoutView, :root}
       },
       {
-        "/admin/storybook/*story",
+        "/storybook/*story",
         PhoenixStorybook.StoryLive,
         :story,
-        :admin_storybook,
+        :storybook_review,
         {PhoenixStorybook.LayoutView, :root}
       },
       {
-        "/admin/storybook/iframe/*story",
+        "/storybook/iframe/*story",
         PhoenixStorybook.Story.ComponentIframeLive,
         :story_iframe,
-        :admin_storybook_iframe,
-        {ExampleWeb.Layouts, :root}
+        :storybook_review_iframe,
+        {ExampleWeb.Layouts, :storybook_root}
       }
     ]
 
@@ -208,9 +198,18 @@ defmodule StorybookRouteContract do
 
       actual_mounts = Enum.map(extra.on_mount, & &1.id)
 
+      expected_mounts =
+        case expected_name do
+          :storybook_review ->
+            [{PhoenixStorybook.Mount, :default}, {ExampleWeb.Storybook.FolderIndex, :default}]
+
+          :storybook_review_iframe ->
+            [{PhoenixStorybook.Mount, :default}]
+        end
+
       assert!(
         actual_mounts == expected_mounts,
-        "ordered authenticated and global-admin mount hooks changed for #{path}"
+        "catalog must mount without user or admin authentication for #{path}"
       )
     end)
   end
@@ -230,64 +229,6 @@ defmodule StorybookRouteContract do
 
   defp required_route!(nil), do: raise(ArgumentError, "required Storybook route is absent")
   defp required_route!(route), do: route
-
-  defp assert_global_admin_mount! do
-    socket = socket(current_scope("platform-admin+storybook@demo.tasklane.test"))
-
-    {:cont, socket} =
-      apply(ExampleWeb.Storybook.Review, :on_mount, [:ensure_global_admin, %{}, %{}, socket])
-
-    %Sigra.Admin.Scope{mode: :global} = socket.assigns.admin_scope
-    assert_no_sentinels!(socket)
-  end
-
-  defp assert_unauthenticated_redirect! do
-    socket = socket(nil)
-
-    {:halt, socket} =
-      apply(ExampleWeb.Storybook.Review, :on_mount, [:ensure_global_admin, %{}, %{}, socket])
-
-    assert_redirect!(socket, "/users/log_in")
-    assert_no_sentinels!(socket)
-  end
-
-  defp assert_organization_admin_redirect! do
-    socket = socket(current_scope("morgan@demo.tasklane.test"))
-
-    {:halt, socket} =
-      apply(ExampleWeb.Storybook.Review, :on_mount, [:ensure_global_admin, %{}, %{}, socket])
-
-    assert_redirect!(socket, "/app")
-    assert_no_sentinels!(socket)
-  end
-
-  defp current_scope(email) do
-    %Example.Accounts.Scope{
-      user: %Example.Accounts.User{id: @synthetic_id, email: email}
-    }
-  end
-
-  defp socket(current_scope) do
-    %Phoenix.LiveView.Socket{
-      assigns: %{current_scope: current_scope, flash: %{}, __changed__: %{}}
-    }
-  end
-
-  defp assert_redirect!(socket, destination) do
-    assert!(
-      match?({:redirect, %{to: ^destination}}, socket.redirected),
-      "expected a generic redirect to #{destination}, received #{inspect(socket.redirected)}"
-    )
-  end
-
-  defp assert_no_sentinels!(socket) do
-    sentinel_keys = [:sigra_redirect_to, :sigra_admin_forbidden, :sigra_not_found]
-
-    assert!(
-      Enum.all?(sentinel_keys, &(not Map.has_key?(socket.assigns, &1))),
-      "Sigra authorization sentinels leaked into the halted socket"
-    )
-  end
 
   defp assert!(true, _message), do: :ok
   defp assert!(_condition, message), do: raise(ArgumentError, message)

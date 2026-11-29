@@ -41,6 +41,18 @@ SCENARIOS = {
         "@first-password",
         "eligible passwordless user sets a first password after fresh proof",
     ),
+    "settings_mfa": (
+        "@settings-mfa",
+        "signed-in user enrolls MFA and recovers with a one-time backup code",
+    ),
+    "settings_passkeys": (
+        "@settings-passkeys",
+        "signed-in user registers and removes a passkey",
+    ),
+    "controller_mfa": (
+        "@controller-mfa",
+        "controller host completes an MFA challenge",
+    ),
     "reactivation_keep": ("@reactivation", "returning account can keep its account"),
     "reactivation_signout": ("@reactivation", "keyboard sign-out ends the session"),
     "reactivation_active": ("@reactivation", "active account recovery and deletion revoke"),
@@ -67,14 +79,32 @@ FINGERPRINT_PATHS = (
     "priv/templates/sigra.install/organizations/organizations.ex",
     "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
     "priv/templates/sigra.install/core/settings_live.ex",
+    "priv/templates/sigra.install/core/mfa_settings_live.ex",
+    "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+    "priv/templates/sigra.install/core/mfa_challenge_html.ex",
     "priv/templates/sigra.install/core/session_live.ex",
     "priv/templates/sigra.install/core/session_controller.ex",
+    "priv/templates/sigra.install/passkeys/router_injection.ex",
     "priv/templates/sigra.install/core/sudo_controller.ex",
     "priv/templates/sigra.install/core/sudo_html.ex",
     "priv/templates/sigra.install/core/emails.ex",
     "lib/sigra/workers/email_delivery.ex",
     "priv/templates/sigra.install/core/auth.ex",
     "lib/sigra/install/features/core.ex",
+    "lib/sigra/install/features/passkeys.ex",
+    "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+    "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+    "priv/templates/sigra.install/passkeys/user_passkey.ex",
+    "scripts/ci/generated-public-auth-results.py",
+    "scripts/ci/test-generated-public-auth-results.py",
+    "test/example/priv/playwright/spec-ownership.json",
+    ".github/workflows/ci.yml",
+    "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+    "priv/templates/sigra.install/core/user_auth.ex",
+    "priv/templates/sigra.install/admin/router_injection.ex",
+    "lib/sigra/install/features/admin.ex",
+    "lib/sigra/live_view/admin_scope.ex",
+    "priv/templates/sigra.install/core/create_audit_events.exs",
     "scripts/ci/generated-public-auth-invitations.exs",
     "scripts/ci/generated-public-auth-recovery.exs",
     "scripts/ci/generated-public-auth-smoke.sh",
@@ -82,7 +112,7 @@ FINGERPRINT_PATHS = (
 )
 
 
-def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]:
+def selected_scenarios(core: str, passkeys: str, organizations: str, journey: str) -> list[str]:
     if journey == "no-organizations":
         return ["organizations_disabled"]
     if journey == "invitation":
@@ -107,6 +137,12 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
             "first-password",
         } and core != "live":
             return []
+        if journey == "settings-mfa" and (core != "live" or passkeys != "off"):
+            return []
+        if journey == "settings-passkeys" and (core != "live" or passkeys != "on"):
+            return []
+        if journey == "controller-mfa" and (core != "controller" or passkeys != "off"):
+            return []
         return matches
 
     if organizations != "on":
@@ -130,12 +166,17 @@ def selected_scenarios(core: str, organizations: str, journey: str) -> list[str]
                 "reactivation_keep",
                 "reactivation_signout",
                 "reactivation_active",
+                "passwordless_step_up",
+                "first_password",
                 "settings_email",
                 "settings_password",
                 "settings_sessions",
                 "settings_deletion",
             ]
         )
+        selected.append("settings_passkeys" if passkeys == "on" else "settings_mfa")
+    elif passkeys == "off":
+        selected.append("controller_mfa")
     return selected
 
 
@@ -183,21 +224,17 @@ def read_cases(path: Path) -> list[dict[str, object]]:
         title = node.attrib.get("name", "")
         outcome_nodes = [node.find("failure"), node.find("error")]
         failures = [failure for failure in outcome_nodes if failure is not None]
+        failure_detail = " ".join(
+            str(failure.attrib.get("message", "")) + " " + str(failure.text or "")
+            for failure in failures
+        )
         case = {
             "title": title,
             "duration_seconds": max(0.0, float(node.attrib.get("time", "0") or 0)),
             "skipped": node.find("skipped") is not None,
             "failed": bool(failures),
-            "failure_summary": sanitize_failure(
-                " ".join(
-                    [
-                        str(failure.attrib.get("message", ""))
-                        + " "
-                        + str(failure.text or "")
-                        for failure in failures
-                    ]
-                )
-            ),
+            "failure_summary": sanitize_failure(failure_detail),
+            "failure_location": safe_failure_location(failure_detail),
         }
         cases.append(case)
     return cases
@@ -221,6 +258,20 @@ def sanitize_failure(value: str) -> str:
     return " ".join(value.split())[:300]
 
 
+def safe_failure_location(value: str) -> dict[str, int | str] | None:
+    """Expose only the fixed browser spec path and numeric source coordinates."""
+    match = re.search(
+        r"(?:^|[/\\])generated-public-auth\.spec\.ts:(\d+):(\d+)", value
+    )
+    if not match:
+        return None
+    return {
+        "file": "tests/generated-public-auth.spec.ts",
+        "line": int(match.group(1)),
+        "column": int(match.group(2)),
+    }
+
+
 def write_output(path: Path, payload: dict[str, object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
@@ -232,6 +283,59 @@ def write_output(path: Path, payload: dict[str, object]) -> None:
     temporary.replace(path)
 
 
+def validate_cases(
+    cases: list[dict[str, object]], expected: list[str]
+) -> tuple[list[str], dict[str, dict[str, object]]]:
+    """Validate one JUnit report against the selected composition's scenarios."""
+    reasons: list[str] = []
+    observed: dict[str, dict[str, object]] = {}
+    matched_indexes: set[int] = set()
+
+    for key in expected:
+        _, title_fragment = SCENARIOS[key]
+        matches = [
+            (index, case)
+            for index, case in enumerate(cases)
+            if title_fragment in str(case["title"])
+        ]
+        matched_indexes.update(index for index, _ in matches)
+        if not matches:
+            reasons.append(f"missing_{key}")
+            continue
+        if len(matches) != 1:
+            reasons.append(f"duplicate_{key}")
+            continue
+        case = matches[0][1]
+        if case["skipped"]:
+            reasons.append(f"skipped_{key}")
+        if case["failed"]:
+            reasons.append(f"failed_{key}")
+        observed[key] = {
+            "status": "fail" if case["skipped"] or case["failed"] else "pass",
+            "duration_seconds": round(float(case["duration_seconds"]), 3),
+            **(
+                {"failure_summary": case["failure_summary"]}
+                if case["failed"] and case["failure_summary"]
+                else {}
+            ),
+            **(
+                {"failure_location": case["failure_location"]}
+                if case["failed"] and case["failure_location"]
+                else {}
+            ),
+        }
+
+    for index, case in enumerate(cases):
+        if index not in matched_indexes:
+            reasons.append("unexpected_case")
+            if case["skipped"]:
+                reasons.append("unexpected_skipped_case")
+            if case["failed"]:
+                reasons.append("unexpected_failed_case")
+
+    return list(dict.fromkeys(reasons)), observed
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--junit", required=True, type=Path)
@@ -241,6 +345,12 @@ def main() -> int:
     parser.add_argument("--passkeys", required=True, choices=["on", "off"])
     parser.add_argument("--organizations", required=True, choices=["on", "off"])
     parser.add_argument("--journey", default="")
+    parser.add_argument("--runner-mode", choices=["matrix", "scoped"], default="scoped")
+    parser.add_argument(
+        "--spec",
+        default="tests/generated-public-auth.spec.ts",
+        choices=["tests/generated-public-auth.spec.ts"],
+    )
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--timing", action="append", default=[])
     args = parser.parse_args()
@@ -259,7 +369,9 @@ def main() -> int:
     if not cases and "missing_or_empty_report" not in reasons and "invalid_report" not in reasons:
         reasons.append("zero_selected_cases")
 
-    expected = selected_scenarios(args.core, args.organizations, args.journey)
+    expected = selected_scenarios(args.core, args.passkeys, args.organizations, args.journey)
+    if not expected:
+        reasons.append("no_required_scenarios_for_composition")
     stage_timings: dict[str, float] = {}
     for item in args.timing:
         name, separator, value = item.partition("=")
@@ -270,39 +382,8 @@ def main() -> int:
                 reasons.append("invalid_timing")
         else:
             reasons.append("invalid_timing")
-    observed: dict[str, dict[str, object]] = {}
-    for key in expected:
-        _, title_fragment = SCENARIOS[key]
-        matches = [case for case in cases if title_fragment in str(case["title"])]
-        if not matches:
-            reasons.append(f"missing_{key}")
-            continue
-        if len(matches) != 1:
-            reasons.append(f"duplicate_{key}")
-            continue
-        case = matches[0]
-        if case["skipped"]:
-            reasons.append(f"skipped_{key}")
-        if case["failed"]:
-            reasons.append(f"failed_{key}")
-        observed[key] = {
-            "status": "fail" if case["skipped"] or case["failed"] else "pass",
-            "duration_seconds": round(float(case["duration_seconds"]), 3),
-            **(
-                {"failure_summary": case["failure_summary"]}
-                if case["failed"] and case["failure_summary"]
-                else {}
-            ),
-        }
-
-    for case in cases:
-        if case["skipped"]:
-            reasons.append("unexpected_skipped_case")
-            break
-        if case["failed"]:
-            reasons.append("unexpected_failed_case")
-            break
-
+    case_reasons, observed = validate_cases(cases, expected)
+    reasons.extend(case_reasons)
     reasons = list(dict.fromkeys(reasons))
     payload = {
         "schema_version": 1,
@@ -314,6 +395,15 @@ def main() -> int:
             "fingerprint_scope": list(FINGERPRINT_PATHS),
         },
         "configuration": {
+            "core": args.core,
+            "passkeys": args.passkeys,
+            "organizations": args.organizations,
+            "journey": args.journey or "all-applicable",
+        },
+        "runner_invocation": {
+            "runner": "scripts/ci/generated-public-auth-smoke.sh",
+            "mode": args.runner_mode,
+            "spec": args.spec,
             "core": args.core,
             "passkeys": args.passkeys,
             "organizations": args.organizations,
@@ -359,6 +449,12 @@ def main() -> int:
                     f"  {key}: {scenario['failure_summary']}",
                     file=sys.stderr,
                 )
+                location = scenario.get("failure_location")
+                if location:
+                    print(
+                        f"    at {location['file']}:{location['line']}:{location['column']}",
+                        file=sys.stderr,
+                    )
         return 1
     print(
         f"PASS generated public-auth result gate: {len(observed)} required scenarios; "

@@ -27,6 +27,19 @@ defmodule ExampleWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
+  @doc false
+  def storybook_root(assigns) do
+    theme =
+      case assigns.conn.query_params["color_mode"] do
+        mode when mode in ["light", "dark"] -> mode
+        _ -> "system"
+      end
+
+    assigns
+    |> assign(:storybook_theme, theme)
+    |> root()
+  end
+
   @doc """
   True when the request targets a Sigra-owned page (the admin and the design
   gallery, which lives under `/admin/_design`).
@@ -157,6 +170,7 @@ defmodule ExampleWeb.Layouts do
   attr :flash, :map, default: %{}, doc: "the map of flash messages"
   attr :current_scope, :map, default: nil
   attr :admin_scope, :map, default: nil
+  attr :admin_scope_directory, :any, default: nil
   attr :page_title, :string, default: nil
   attr :admin_breadcrumbs, :list, default: nil
   attr :inner_content, :any, default: nil
@@ -165,6 +179,7 @@ defmodule ExampleWeb.Layouts do
     ~H"""
     <.admin_shell
       admin_scope={@admin_scope}
+      admin_scope_directory={@admin_scope_directory}
       current_scope={@current_scope}
       page_title={@page_title}
       admin_breadcrumbs={@admin_breadcrumbs}

@@ -127,7 +127,7 @@ defmodule <%= web_module %>.SettingsLive do
           <%% end %>
         </section>
 
-        <section id="password" class="sigra-auth-section">
+        <section id="password" class="sigra-auth-section" phx-hook=".ClearPasswordForm">
           <h2>{dgettext("sigra", "Password")}</h2>
           <%%= if @has_password? do %>
             <.form for={@password_form} phx-submit="change_password" class="sigra-auth-stack sigra-auth-stack--4">
@@ -185,6 +185,17 @@ defmodule <%= web_module %>.SettingsLive do
               </.link>
             <%% end %>
           <%% end %>
+
+          <script :type={Phoenix.LiveView.ColocatedHook} name=".ClearPasswordForm">
+            export default {
+              mounted() {
+                this.handleEvent("sigra:clear-password-form", () => {
+                  const form = this.el.querySelector("form")
+                  if (form) form.reset()
+                })
+              }
+            }
+          </script>
         </section>
 
         <section id="delete" class="sigra-auth-section sigra-auth-notice--danger">
@@ -294,7 +305,8 @@ defmodule <%= web_module %>.SettingsLive do
            |> assign(
              force_password_change?: false,
              password_form: to_form(%{}, as: "password")
-           )}
+           )
+           |> push_event("sigra:clear-password-form", %{})}
 
         {:error, :invalid_password} ->
           {:noreply,
@@ -330,7 +342,8 @@ defmodule <%= web_module %>.SettingsLive do
              has_password?: true,
              password_setup_authorized?: false,
              password_form: to_form(%{}, as: "password")
-           )}
+           )
+           |> push_event("sigra:clear-password-form", %{})}
 
         {:error, :reauthentication_required} ->
           {:noreply,

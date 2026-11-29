@@ -1,0 +1,104 @@
+{
+  "configuration": {
+    "core": "live",
+    "journey": "reactivation",
+    "organizations": "on",
+    "passkeys": "off"
+  },
+  "evidence_type": "generated_host_browser",
+  "fixture": {
+    "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+    "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+    "kind": "fresh_generated_host",
+    "run_id": "sigrapublicauthliveofforganizationsonnzqnod"
+  },
+  "gate_duration_seconds": 0.029,
+  "report": {
+    "duration_seconds": 3.147,
+    "format": "junit",
+    "stage_timings_seconds": {
+      "assets_seconds": 2.0,
+      "browser_seconds": 4.0,
+      "dependency_compile_and_install_seconds": 17.0,
+      "dependency_fetch_seconds": 3.0,
+      "fixture_setup_seconds": 0.0,
+      "generated_compile_seconds": 2.0,
+      "host_ready_seconds": 1.0,
+      "migrate_seconds": 1.0,
+      "passwordless_seed_seconds": 0.0,
+      "reactivation_seed_seconds": 1.0
+    }
+  },
+  "result": {
+    "failed_cases": 0,
+    "gate_reasons": [],
+    "passed_cases": 3,
+    "scenarios": [
+      {
+        "duration_seconds": 0.858,
+        "name": "reactivation_keep",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 0.902,
+        "name": "reactivation_signout",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 1.387,
+        "name": "reactivation_active",
+        "status": "pass"
+      }
+    ],
+    "skipped_cases": 0,
+    "status": "pass",
+    "tests": 3
+  },
+  "runner_invocation": {
+    "core": "live",
+    "journey": "reactivation",
+    "mode": "scoped",
+    "organizations": "on",
+    "passkeys": "off",
+    "runner": "scripts/ci/generated-public-auth-smoke.sh",
+    "spec": "tests/generated-public-auth.spec.ts"
+  },
+  "schema_version": 1,
+  "source": {
+    "fingerprint_scope": [
+      "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+      "priv/templates/sigra.install/organizations/organizations.ex",
+      "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+      "priv/templates/sigra.install/core/settings_live.ex",
+      "priv/templates/sigra.install/core/mfa_settings_live.ex",
+      "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+      "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+      "priv/templates/sigra.install/core/session_live.ex",
+      "priv/templates/sigra.install/core/session_controller.ex",
+      "priv/templates/sigra.install/passkeys/router_injection.ex",
+      "priv/templates/sigra.install/core/sudo_controller.ex",
+      "priv/templates/sigra.install/core/sudo_html.ex",
+      "priv/templates/sigra.install/core/emails.ex",
+      "lib/sigra/workers/email_delivery.ex",
+      "priv/templates/sigra.install/core/auth.ex",
+      "lib/sigra/install/features/core.ex",
+      "lib/sigra/install/features/passkeys.ex",
+      "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+      "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+      "priv/templates/sigra.install/passkeys/user_passkey.ex",
+      "scripts/ci/generated-public-auth-results.py",
+      "scripts/ci/test-generated-public-auth-results.py",
+      "test/example/priv/playwright/spec-ownership.json",
+      ".github/workflows/ci.yml",
+      "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+      "priv/templates/sigra.install/core/user_auth.ex",
+      "scripts/ci/generated-public-auth-invitations.exs",
+      "scripts/ci/generated-public-auth-recovery.exs",
+      "scripts/ci/generated-public-auth-smoke.sh",
+      "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+    ],
+    "fingerprint_sha256": "7b0444d2418cc75cb4c7a0fc54c6c2f23446677ef5d9c8a08d72fe521de0ef8b",
+    "revision": "a4bb73dcbb3c2073574ef21f75f595be11982e1b",
+    "working_tree": "dirty"
+  }
+}

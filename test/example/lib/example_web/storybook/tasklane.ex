@@ -22,15 +22,19 @@ if Application.compile_env(:example, :storybook_review, false) do
       "admin.impersonation.stop" => ~U[2026-04-27 12:00:00Z]
     }
     @story_paths %{
-      status: "/admin/storybook/status_mark",
-      users: "/admin/storybook/users",
-      detail: "/admin/storybook/user_detail",
-      audit: "/admin/storybook/user_audit",
-      controls: "/admin/storybook/support_controls",
-      dave: "/admin/storybook/dave_locked",
-      frank: "/admin/storybook/frank_scheduled",
-      zoe: "/admin/storybook/zoe_empty",
-      no_matches: "/admin/storybook/no_matches"
+      status: "/storybook/primitives/status_mark",
+      activity: "/storybook/patterns/audit_activity",
+      users: "/storybook/screens/users/filtered_results",
+      detail: "/storybook/areas/user_detail/user_detail",
+      audit: "/storybook/screens/user_audit",
+      dense_users: "/storybook/screens/users/dense_results",
+      user_health: "/storybook/areas/user_health/typical",
+      users_filters: "/storybook/areas/users_filter_panel/initial",
+      results: "/storybook/areas/users_results/dense",
+      dave: "/storybook/areas/user_detail/dave_locked",
+      frank: "/storybook/areas/user_detail/frank_scheduled",
+      zoe: "/storybook/areas/user_detail/zoe_empty",
+      no_matches: "/storybook/screens/users/no_matches"
     }
     @named_detail_copy %{
       dave:
@@ -142,6 +146,15 @@ if Application.compile_env(:example, :storybook_review, false) do
     end
 
     def preview_users(_case_key), do: {:error, :seed_unavailable}
+
+    @doc false
+    def organization_directory do
+      {:preview,
+       for(
+         key <- [:acme, :beta],
+         do: %{name: organization_name(key), slug: organization_slug(key)}
+       )}
+    end
 
     @doc false
     def preview_case_from_ids(case_key, ids)
@@ -413,9 +426,9 @@ if Application.compile_env(:example, :storybook_review, false) do
       <main
         id={"tasklane-#{@case_key}-case"}
         data-testid={"tasklane-#{@case_key}-case"}
-        class="sg-stack sg-stack--4"
+        class="sg-container sg-admin-content sg-stack sg-stack--4"
       >
-        <h1>{@heading}</h1>
+        <h1 class="sg-page-title">{@heading}</h1>
         <p>{@description}</p>
 
         <nav :if={@preview} class="sg-cluster sg-cluster--2" aria-label="Named case destinations">
@@ -440,7 +453,9 @@ if Application.compile_env(:example, :storybook_review, false) do
           <p>
             The allowlisted account could not be loaded. This is a preview data issue, not a denial or empty result.
           </p>
-          <a href="/admin/storybook/support_investigation">Return to the investigation</a>
+          <a href="/storybook/user_flows/support_investigation" target="_top">
+            Return to the investigation
+          </a>
         </section>
       </main>
       """
@@ -659,7 +674,9 @@ if Application.compile_env(:example, :storybook_review, false) do
     defp users_assigns(admin_scope, rows, current_params) do
       %{
         admin_scope: admin_scope,
+        admin_scope_directory: organization_directory(),
         rows: rows,
+        list_error: nil,
         meta: %{
           total_count: length(rows),
           current_offset: 0,
@@ -671,7 +688,6 @@ if Application.compile_env(:example, :storybook_review, false) do
         current_params: current_params,
         summary_stats: fixture_summary_stats(),
         lockout_options: lockout_options(),
-        quick_filter_keys: ~w(confirmed mfa passkeys locked deleted needs_review),
         more_filter_keys: ~w(provider registered_from registered_to organization),
         filters_open?: false
       }

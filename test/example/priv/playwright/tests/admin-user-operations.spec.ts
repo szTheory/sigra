@@ -66,12 +66,10 @@ async function clearBrowserSession(page: Page) {
 }
 
 async function expectScopeChrome(page: Page, scopeLabel: string) {
-  const header = page.locator('header').first();
+  const header = page.locator('.sg-admin-topbar');
 
-  await expect(header.getByText('Admin', { exact: true })).toBeVisible();
-  // Org scope renders a tenant-marked chip ("Org · {name}"); global stays "Global".
-  // Substring match keeps the scope label assertion robust to that prefix/glyph.
-  await expect(header.getByText(scopeLabel, { exact: false }).first()).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Sigra admin overview' })).toBeVisible();
+  await expect(header.locator('.sg-scope-pill')).toContainText(scopeLabel);
 }
 
 test.describe('Phase 31 admin user operations browser contract (D-04 1/2)', () => {

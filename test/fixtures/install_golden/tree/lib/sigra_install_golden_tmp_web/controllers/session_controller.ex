@@ -116,9 +116,23 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
 
     case Auth.authenticate_user(email, password) do
       {:ok, user} ->
-        conn
-        |> put_flash(:info, info)
-        |> UserAuth.log_in_user(user, user_params)
+        if Auth.mfa_enabled?(user) do
+          session_token = Auth.generate_user_session_token(user, type: :mfa_pending)
+          return_to = get_session(conn, :user_return_to) || ~p"/"
+          remember_me = user_params["remember_me"] == "true"
+
+          conn
+          |> UserAuth.put_user_session_token(session_token)
+          |> put_session(:mfa_pending, true)
+          |> put_session(:mfa_return_to, return_to)
+          |> put_session(:mfa_remember_me, remember_me)
+          |> put_flash(:info, info)
+          |> redirect(to: ~p"/users/mfa")
+        else
+          conn
+          |> put_flash(:info, info)
+          |> UserAuth.log_in_user(user, user_params)
+        end
 
       {:error, :sso_required, %{organization_slug: slug}}
       when is_binary(slug) and slug != "" ->
@@ -283,7 +297,7 @@ defmodule SigraInstallGoldenTmpWeb.SessionController do
            end),
          {:ok, %{session: upgraded_session}} <- Auth.complete_mfa_verification(user, old_session, remember_me: remember_me) do
       conn
-      |> UserAuth.put_user_session_token(upgraded_session.token)
+      |> UserAuth.put_user_session_token(upgraded_session.token, remember_me: remember_me)
       |> delete_session(:mfa_pending)
       |> delete_session(:mfa_return_to)
       |> delete_session(:mfa_remember_me)

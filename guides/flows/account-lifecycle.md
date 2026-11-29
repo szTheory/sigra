@@ -135,6 +135,8 @@ Immediate deletion is dangerous: users change their minds, and you lose audit hi
 
 If the user logs in during the grace window, show a reactivation banner:
 
+Passwordless users can use the generated magic-link sign-in during this window. Sigra delivers that link only while the scheduled deletion time is still in the future; password-reset recovery remains unavailable for a scheduled account.
+
     def handle_event("cancel_deletion", _params, socket) do
       user = socket.assigns.current_scope.user
       Sigra.Auth.cancel_deletion(config(), user)

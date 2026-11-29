@@ -71,6 +71,7 @@ defmodule Sigra.Install.GeneratorMFATest do
       content = render_template("mfa_challenge_controller.ex")
       assert content =~ "Auth.mfa_verify(user, code)"
       assert content =~ "Auth.mfa_verify_backup(user, code)"
+      assert content =~ "{:ok, :consumed, _remaining}"
     end
 
     test "contains mask_email function" do
@@ -134,14 +135,13 @@ defmodule Sigra.Install.GeneratorMFATest do
   end
 
   describe "mfa_challenge_live.ex template" do
-    test "contains phx-change for auto-submit" do
+    test "posts TOTP verification to the session-upgrading controller" do
       content = render_template("mfa_challenge_live.ex")
-      assert content =~ "phx-change"
-    end
-
-    test "contains phx-submit for form submission" do
-      content = render_template("mfa_challenge_live.ex")
-      assert content =~ "phx-submit"
+      assert content =~ "action={~p\"/users/mfa\"}"
+      assert content =~ "name=\"mfa[method]\" value=\"totp\""
+      assert content =~ "name=\"mfa[method]\" value=\"backup\""
+      refute content =~ "phx-submit=\"verify_totp\""
+      refute content =~ "phx-submit=\"verify_backup\""
     end
 
     test "contains phx-click to switch from passkey flow to TOTP" do
@@ -149,10 +149,11 @@ defmodule Sigra.Install.GeneratorMFATest do
       assert content =~ "phx-click=\"show_totp\""
     end
 
-    test "contains auto-submit logic at 6 digits" do
+    test "does not consume MFA proofs in the LiveView before the controller upgrades the session" do
       content = render_template("mfa_challenge_live.ex")
-      assert content =~ "auto_verify_totp"
-      assert content =~ "String.length(code) == 6"
+      refute content =~ "auto_verify_totp"
+      refute content =~ "Auth.mfa_verify(user, code)"
+      refute content =~ "Auth.mfa_verify_backup(user, code)"
     end
 
     test "contains trust checkbox" do
@@ -164,6 +165,28 @@ defmodule Sigra.Install.GeneratorMFATest do
       content = render_template("mfa_challenge_live.ex")
       assert content =~ ~s(id="mfa-passkey-panel")
       assert content =~ "PasskeyAuthenticate"
+    end
+
+    test "renders the authenticated current scope for both passkey compositions" do
+      template = Path.join(@template_dir, "mfa_challenge_live.ex")
+      core = File.read!(Path.expand("../../../lib/sigra/install/features/core.ex", __DIR__))
+
+      assert core =~ "live_session :sigra_mfa_challenge"
+      assert core =~ ~S|on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do|
+
+      for passkeys? <- [true, false] do
+        rendered =
+          EEx.eval_file(template, Keyword.put(@base_binding, :passkeys?, passkeys?))
+
+        if passkeys? do
+          assert rendered =~ "alias MyApp.Auth, as: Auth"
+        else
+          refute rendered =~ "alias MyApp.Auth, as: Auth"
+        end
+
+        assert rendered =~ "Use a backup code"
+        assert {:ok, _ast} = Code.string_to_quoted(rendered, file: template)
+      end
     end
   end
 
@@ -252,6 +275,7 @@ defmodule Sigra.Install.GeneratorMFATest do
     test "generator has MFA challenge LiveView route" do
       source = File.read!(@features_core_path)
       assert source =~ ~s(live "/mfa", MFAChallengeLive)
+      assert source =~ ~s(post "/mfa", MFAChallengeController, :create)
     end
 
     test "generator has MFA settings LiveView route" do

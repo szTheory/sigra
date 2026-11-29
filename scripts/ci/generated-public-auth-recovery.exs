@@ -9,6 +9,15 @@ fixture_email = System.fetch_env!("SIGRA_GENERATED_AUTH_EMAIL")
 fixture_password = System.fetch_env!("SIGRA_GENERATED_AUTH_PASSWORD")
 reset_completion_email = System.fetch_env!("SIGRA_GENERATED_AUTH_RESET_COMPLETION_EMAIL")
 reset_completion_password = System.fetch_env!("SIGRA_GENERATED_AUTH_RESET_COMPLETION_PASSWORD")
+
+settings_emails = [
+  System.fetch_env!("SIGRA_GENERATED_AUTH_SETTINGS_EMAIL"),
+  System.fetch_env!("SIGRA_GENERATED_AUTH_SETTINGS_MFA_EMAIL"),
+  System.fetch_env!("SIGRA_GENERATED_AUTH_SETTINGS_PASSKEYS_EMAIL"),
+  System.fetch_env!("SIGRA_GENERATED_AUTH_SETTINGS_SESSIONS_EMAIL"),
+  System.fetch_env!("SIGRA_GENERATED_AUTH_SETTINGS_PASSWORD_EMAIL")
+]
+
 run_root = Path.expand(System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ROOT"))
 ready_file = Path.expand(System.fetch_env!("SIGRA_GENERATED_AUTH_READY_FILE"))
 host_id = "generated-#{run_id}"
@@ -17,6 +26,10 @@ unless Regex.match?(~r/\Asigrapublicauth[a-z0-9]+\z/, run_id) and
          Regex.match?(~r/\Asigra_pa_[a-z0-9]+\z/, expected_db) and
          Regex.match?(~r/\Areset-[a-z0-9]+@example\.test\z/, fixture_email) and
          Regex.match?(~r/\Areset-completion-[a-z0-9]+@example\.test\z/, reset_completion_email) and
+         Enum.all?(
+           settings_emails,
+           &Regex.match?(~r/\Asettings-[a-z-]+-[a-z0-9]+@example\.test\z/, &1)
+         ) and
          Path.relative_to(ready_file, run_root) not in [".."] and
          not String.starts_with?(Path.relative_to(ready_file, run_root), "../") do
   raise "generated recovery fixture identity is outside the run-owned boundary"
@@ -40,24 +53,46 @@ end
 
 GeneratedRecoveryDispatcher.setup_table()
 
-{:ok, user} =
-  Accounts.register_user(%{"email" => fixture_email, "password" => fixture_password}, [])
+passwordless_fixture_emails =
+  System.get_env("SIGRA_GENERATED_AUTH_PASSWORDLESS_EMAILS", "")
+  |> String.split(",", trim: true)
 
-confirmed_user = Repo.update!(User.confirm_changeset(user))
+passwordless_fixture_users = Enum.map(passwordless_fixture_emails, &Repo.get_by(User, email: &1))
 
-{:ok, reset_completion_user} =
-  Accounts.register_user(
-    %{
-      "email" => reset_completion_email,
-      "password" => reset_completion_password
-    },
-    []
-  )
+unless length(passwordless_fixture_users) == length(passwordless_fixture_emails) and
+         Enum.all?(passwordless_fixture_users, fn
+           %User{
+             hashed_password: nil,
+             confirmed_at: confirmed_at,
+             deleted_at: nil,
+             scheduled_deletion_at: nil
+           }
+           when not is_nil(confirmed_at) ->
+             true
 
-confirmed_reset_completion_user = Repo.update!(User.confirm_changeset(reset_completion_user))
+           _ ->
+             false
+         end) do
+  raise "generated recovery host received an ineligible passwordless fixture"
+end
 
-unless not is_nil(confirmed_user.confirmed_at) and
-         not is_nil(confirmed_reset_completion_user.confirmed_at) do
+register_confirmed_user = fn email, password ->
+  {:ok, user} = Accounts.register_user(%{"email" => email, "password" => password}, [])
+  Repo.update!(User.confirm_changeset(user))
+end
+
+confirmed_user = register_confirmed_user.(fixture_email, fixture_password)
+
+confirmed_reset_completion_user =
+  register_confirmed_user.(reset_completion_email, reset_completion_password)
+
+confirmed_settings_users =
+  Enum.map(settings_emails, &register_confirmed_user.(&1, fixture_password))
+
+unless Enum.all?(
+         [confirmed_user, confirmed_reset_completion_user | confirmed_settings_users],
+         &(not is_nil(&1.confirmed_at))
+       ) do
   raise "generated recovery fixture account was not confirmed"
 end
 

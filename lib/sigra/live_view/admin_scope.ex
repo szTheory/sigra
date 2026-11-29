@@ -19,7 +19,19 @@ defmodule Sigra.LiveView.AdminScope do
 
     case resolve_requested_scope(scope, params, opts) do
       {:ok, admin_scope} ->
-        {:cont, put_in(socket.assigns[assign_key], admin_scope)}
+        directory =
+          case opts[:organizations] do
+            context when not is_nil(context) ->
+              if Code.ensure_loaded?(context) and
+                   function_exported?(context, :__sigra_org_config__, 0),
+                 do: {context, Keyword.fetch!(opts, :policy)}
+
+            nil ->
+              nil
+          end
+
+        socket = put_in(socket.assigns[assign_key], admin_scope)
+        {:cont, put_in(socket.assigns[:admin_scope_directory], directory)}
 
       {:error, :unauthenticated} ->
         {:halt, put_in(socket.assigns[:sigra_redirect_to], login_path)}

@@ -56,6 +56,10 @@ defmodule Sigra.Install.GeneratorPasskeysFoundationTest do
       assert content =~ "def deliver_passkey_registration_notification(user, details)"
       assert content =~ "normalize_passkey_registration_params"
       assert content =~ "normalize_passkey_assertion_params"
+
+      assert content =~
+               "defp normalize_challenge(%Wax.Challenge{} = challenge), do: {:ok, challenge}"
+
       assert content =~ "Base.url_decode64"
       assert content =~ "Repo.get_by(UserPasskey, credential_id:"
       assert content =~ "Repo.get(<%= schema_alias %>, passkey.user_id)"

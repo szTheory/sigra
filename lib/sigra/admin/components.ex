@@ -2,7 +2,7 @@ defmodule Sigra.Admin.Components do
   @moduledoc """
   Lib-owned canonical admin component set for Sigra's admin LiveViews.
 
-  Provides 17 flat, stateless `Phoenix.Component` function components that consolidate
+  Provides stateless `Phoenix.Component` function components that consolidate
   the duplicated admin chrome across LiveViews. Security-critical design and a11y fixes
   propagate to host apps via `mix deps.update` (D-05).
 
@@ -152,6 +152,7 @@ defmodule Sigra.Admin.Components do
   attr :id, :string, default: nil, doc: "optional root id; also seeds the help id"
   attr :label, :string, required: true, doc: "the term / KPI label"
   attr :value, :integer, required: true, doc: "the numeric KPI value"
+  attr :group_digits, :boolean, default: false, doc: "show thousands separators in a count"
   attr :icon, :string, default: nil, doc: "optional built-in metric icon name"
   attr :value_unit, :string, default: nil, doc: "optional unit rendered tight against the number"
   attr :value_suffix, :string, default: nil, doc: "optional second-line label for the number"
@@ -167,6 +168,8 @@ defmodule Sigra.Admin.Components do
   attr :rest, :global, doc: "arbitrary HTML attributes added to the root element"
 
   def summary_chip(assigns) do
+    assigns = assign(assigns, :value_text, summary_value_text(assigns))
+
     if summary_chip_enhanced?(assigns) do
       assigns =
         assigns
@@ -212,7 +215,7 @@ defmodule Sigra.Admin.Components do
         </dt>
         <dd class="sg-metric__value">
           <span class="sg-metric__number">
-            {@value}<span :if={@value_unit} class="sg-metric__unit">{@value_unit}</span>
+            {@value_text}<span :if={@value_unit} class="sg-metric__unit">{@value_unit}</span>
           </span>
         </dd>
         <dd class="sg-metric__caption">{@caption}</dd>
@@ -226,11 +229,17 @@ defmodule Sigra.Admin.Components do
       ~H"""
       <div id={@id} class={["sg-metric", @class]} {@rest}>
         <dt>{@label}</dt>
-        <dd>{@value}</dd>
+        <dd>{@value_text}</dd>
       </div>
       """
     end
   end
+
+  defp summary_value_text(%{value: value, group_digits: true}) do
+    value |> Integer.to_string() |> String.replace(~r/\B(?=(?:\d{3})+\b)/, ",")
+  end
+
+  defp summary_value_text(%{value: value}), do: value
 
   defp summary_chip_enhanced?(assigns) do
     Enum.any?(
@@ -382,6 +391,90 @@ defmodule Sigra.Admin.Components do
         <span class="sr-only">remove</span>
       </a>
     </span>
+    """
+  end
+
+  @doc "Renders a labeled admin filter input."
+  attr :label, :string, required: true
+  attr :name, :string, required: true
+  attr :value, :string, default: ""
+  attr :type, :string, default: "text"
+  attr :placeholder, :string, default: nil
+
+  def filter_input(assigns) do
+    ~H"""
+    <label class="sg-field">
+      <span class="sg-field-label">{@label}</span>
+      <input name={@name} value={@value} type={@type} placeholder={@placeholder} class="sg-input" />
+    </label>
+    """
+  end
+
+  @doc "Renders a labeled native select with the Sigra caret."
+  attr :label, :string, required: true
+  attr :name, :string, required: true
+  attr :value, :string, default: ""
+  attr :options, :list, required: true
+
+  attr :disabled, :boolean, default: false
+
+  def filter_select(assigns) do
+    ~H"""
+    <label class="sg-field">
+      <span class="sg-field-label">{@label}</span>
+      <.native_select name={@name} value={@value} options={@options} disabled={@disabled} />
+    </label>
+    """
+  end
+
+  @doc "Renders a native select with an inset caret. Associate an external label using the ID."
+  attr :id, :string, default: nil
+  attr :name, :string, required: true
+  attr :value, :string, default: ""
+  attr :options, :list, required: true
+
+  attr :disabled, :boolean, default: false
+
+  def native_select(assigns) do
+    ~H"""
+    <span class="sg-select-field">
+      <select id={@id} name={@name} class="sg-select" disabled={@disabled}>
+        {Phoenix.HTML.Form.options_for_select(@options, @value)}
+      </select>
+      <svg
+        class="sg-select-field__caret"
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+      >
+        <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+    </span>
+    """
+  end
+
+  @doc "Renders a boolean admin filter using a native checkbox."
+  attr :label, :string, required: true
+  attr :name, :string, required: true
+  attr :checked, :boolean, default: false
+
+  def filter_checkbox(assigns) do
+    ~H"""
+    <label class="sg-filter-chip">
+      <input type="checkbox" name={@name} value="true" checked={@checked} />
+      <span>{@label}</span>
+    </label>
+    """
+  end
+
+  @doc "Renders the primary submit button for an admin filter form."
+  attr :disabled, :boolean, default: false
+  slot :inner_block, required: true
+
+  def filter_submit(assigns) do
+    ~H"""
+    <button type="submit" class="sg-btn sg-btn--primary" disabled={@disabled}>{render_slot(@inner_block)}</button>
     """
   end
 

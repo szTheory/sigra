@@ -64,12 +64,15 @@ unless is_binary(org_config.secret_key_base) and is_function(org_config.url_buil
   raise "generated invitation context is missing its signing, URL, or mailer configuration"
 end
 
-expected_host = "127.0.0.1"
-expected_base_url = "http://#{expected_host}:#{expected_port}"
+endpoint_url = Endpoint.url()
+endpoint = URI.parse(endpoint_url)
 
-unless Endpoint.url() == expected_base_url do
+unless endpoint.scheme == "http" and endpoint.host in ["127.0.0.1", "localhost"] and
+         endpoint.port == expected_port do
   raise "generated invitation endpoint does not match its run-owned host and port"
 end
+
+expected_host = endpoint.host
 
 {:ok, inviter} =
   Accounts.register_user(

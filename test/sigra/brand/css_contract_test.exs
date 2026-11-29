@@ -41,7 +41,6 @@ defmodule Sigra.Brand.CssContractTest do
   @interactive_controls [
     ".sg-btn--secondary",
     ".sg-btn--danger",
-    ".sg-filter-chip",
     ".sg-theme-switch"
   ]
 
@@ -230,22 +229,6 @@ defmodule Sigra.Brand.CssContractTest do
         assert rule_bodies(css, selector) != []
         assert declares?(css, selector, "box-shadow", "var(--sg-focus-ring)")
       end
-
-      app_css = File.read!(Path.join(@root, @example_app_css))
-
-      assert declares?(
-               app_css,
-               ".sg-scope-switch__item:focus-visible",
-               "box-shadow",
-               "var(--sg-focus-ring)"
-             )
-
-      assert declares?(
-               app_css,
-               ".sg-nav-link:focus-visible",
-               "box-shadow",
-               "var(--sg-focus-ring)"
-             )
     end
 
     test "control inputs use the control edge, not a divider line", %{css: css} do
@@ -258,15 +241,20 @@ defmodule Sigra.Brand.CssContractTest do
       end
     end
 
-    test "hover and selected states keep the 3:1 control edge while adding elevation", %{css: css} do
-      for selector <- [
-            ".sg-btn--secondary:hover",
-            ".sg-filter-chip:hover",
-            ".sg-filter-chip:has(input:checked)"
-          ] do
-        assert has_control_edge_layer?(css, selector)
-        assert has_elevation_layer?(css, selector)
-      end
+    test "outlined buttons keep their control edge and quick filters use native checkbox edges",
+         %{
+           css: css
+         } do
+      assert has_control_edge_layer?(css, ".sg-btn--secondary:hover")
+      assert has_elevation_layer?(css, ".sg-btn--secondary:hover")
+      assert declares?(css, ".sg-filter-chip input", "appearance", "auto")
+
+      assert declares?(
+               css,
+               ".sg-filter-chip:has(input:focus-visible)",
+               "outline",
+               "2px solid var(--sg-color-brand-strong)"
+             )
     end
 
     test "the edge check rejects hover shadows that replace the control ring" do
