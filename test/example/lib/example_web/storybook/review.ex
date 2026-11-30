@@ -49,7 +49,7 @@ defmodule ExampleWeb.Storybook.ReviewRoutes do
           plug Plug.Static,
             at: "/storybook/assets",
             from: {:example, "priv/static/storybook/assets"},
-            only: ~w(review.css review.js),
+            only: ~w(review.css review.js workbench.css),
             headers: [{"cross-origin-resource-policy", "same-origin"}]
         end
 
@@ -139,6 +139,7 @@ if Application.compile_env(:example, :storybook_review, false) do
       content_path: Path.dirname(__ENV__.file),
       css_path: "/storybook/assets/review.css",
       js_path: "/storybook/assets/review.js",
+      theme_path: "/storybook/assets/workbench.css",
       color_mode: true,
       color_mode_sandbox_light_class: "sg-storybook-light",
       color_mode_sandbox_dark_class: "sg-storybook-dark",
