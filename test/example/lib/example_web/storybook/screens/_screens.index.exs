@@ -5,5 +5,6 @@ defmodule ExampleWeb.Storybook.ScreensIndex do
   def folder_index, do: 1
   def folder_open?, do: true
 
-  def entry("user_audit"), do: [name: "User Audit"]
+  def entry("user_detail"), do: [name: "User Detail", index: 0]
+  def entry("user_audit"), do: [name: "User Audit", index: 1]
 end

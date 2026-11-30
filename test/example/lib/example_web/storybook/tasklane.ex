@@ -25,6 +25,7 @@ if Application.compile_env(:example, :storybook_review, false) do
       status: "/storybook/primitives/status_mark",
       activity: "/storybook/patterns/audit_activity",
       users: "/storybook/screens/users/filtered_results",
+      detail_screen: "/storybook/screens/user_detail",
       detail: "/storybook/areas/user_detail/user_detail",
       audit: "/storybook/screens/user_audit",
       dense_users: "/storybook/screens/users/dense_results",
@@ -112,6 +113,12 @@ if Application.compile_env(:example, :storybook_review, false) do
 
     @doc false
     def story_path(key), do: Map.fetch!(@story_paths, key)
+
+    @doc false
+    def story_iframe_path(key) do
+      story_path(key)
+      |> String.replace_prefix("/storybook/", "/storybook/iframe/")
+    end
 
     @doc false
     def preview_case(case_key) when case_key in [:alice, :dave, :frank, :zoe, :morgan_scope] do
@@ -248,6 +255,7 @@ if Application.compile_env(:example, :storybook_review, false) do
     def detail_render(preview) do
       preview
       |> Map.take([:admin_scope, :current_scope, :detail])
+      |> Map.put(:return_to, preview.projection.return_to)
       |> Map.put(:__changed__, nil)
       |> Sigra.Admin.Live.UserShowLive.render()
     end

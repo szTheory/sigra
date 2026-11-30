@@ -178,6 +178,53 @@
   document.addEventListener("DOMContentLoaded", init, { once: true });
 })();
 
+(() => {
+  const selector = "iframe[data-tasklane-flow-preview]";
+
+  function selectedMode() {
+    const mode = document.getElementById("psb-colormode-dropdown")?.dataset.psbSelectedMode;
+    return ["light", "dark", "system"].includes(mode) ? mode : "system";
+  }
+
+  function setFrameMode(frame, mode) {
+    const url = new URL(frame.getAttribute("src"), window.location.href);
+    if (!url.pathname.startsWith("/storybook/iframe/")) return;
+    if (url.searchParams.get("color_mode") !== mode) {
+      url.searchParams.set("color_mode", mode);
+      frame.src = url.href;
+    }
+  }
+
+  function sync() {
+    const mode = selectedMode();
+    for (const frame of document.querySelectorAll(selector)) {
+      setFrameMode(frame, mode);
+    }
+  }
+
+  let mountObserver;
+  function start() {
+    sync();
+    mountObserver = new MutationObserver(() => {
+      sync();
+      if (document.querySelector(selector)) mountObserver.disconnect();
+    });
+    mountObserver.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
+  }
+  document.addEventListener("phx:update", sync);
+  document.addEventListener("psb:set-color-mode", (event) => {
+    const mode = event.detail?.mode;
+    if (!["light", "dark", "system"].includes(mode)) return;
+    document.querySelectorAll(selector).forEach((frame) => setFrameMode(frame, mode));
+  });
+})();
+
 window.addEventListener("load", function () {
   const shell = document.querySelector(".sg-primitive-preview");
   if (!shell) return;
