@@ -102,7 +102,7 @@ defmodule Sigra.MixProject do
       {:phoenix_live_view, "~> 1.1"},
       {:ecto, "~> 3.12"},
       {:ecto_sql, "~> 3.12"},
-      {:flop, "~> 0.26.3"},
+      {:flop, "~> 0.28.1"},
       {:flop_phoenix, "~> 0.26.0"},
       {:nimble_options, "~> 1.1"},
       {:argon2_elixir, "~> 4.1"},
@@ -120,7 +120,7 @@ defmodule Sigra.MixProject do
       {:threadline, "~> 0.5", optional: true},
       # Optional Chimeway bridge — host adds `{:chimeway, "~> 1.0"}`; local dev may use CHIMEWAY_PATH path dep.
       {:chimeway, "~> 1.0", optional: true},
-      {:eqrcode, "~> 0.2.1", optional: true},
+      {:eqrcode, "~> 0.3.0", optional: true},
       # Dev/test
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
