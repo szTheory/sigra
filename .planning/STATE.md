@@ -7,10 +7,10 @@ current_phase_name: Signed-In Security and Browser Evidence
 current_plan: 5
 status: halted
 stopped_at: Phase 275 plans executed locally; reconcile the mixed source tree before preparing a safe remote source ref
-last_updated: "2026-11-29T23:02:51Z"
+last_updated: "2026-12-20T20:30:17.520Z"
 last_activity: 2026-11-29
 last_activity_desc: Committed a local reconciliation checkpoint; mixed-scope review and hosted PROOF-05 remain outstanding
-state_head: 322e25eff528c9ff00f2797f0604b6a94fc38cdb
+state_head: 588986cc13f9f2762b4b4017463e244e27b75252
 progress:
   total_phases: 4
   completed_phases: 3
@@ -35,7 +35,7 @@ Current Plan: 5
 Total Plans in Phase: 5
 Plan: 5 of 5
 Status: halted
-Last activity: 2026-11-29 — planning pointers aligned; source reconciliation is next
+Last activity: 2026-12-20 - Completed quick task 261220-ith: Resume the v1.52 Storybook operator review (CI-native PNGs restored, in-flight work landed, Suspected Compromise flow built)
 
 Progress: [██████████] 100% of plans executed; phase acceptance remains blocked by PROOF-05
 
@@ -145,6 +145,7 @@ Resume file: None
 | 261115-nnd | Add GSD Workflow Preferences (standing discuss/verify boilerplates) to CLAUDE.md, with a CI efficiency sweep pointer in MAINTAINING.md | 2026-11-15 | 4dd223ffc | [261115-nnd-add-gsd-workflow-preferences-section-to-](./quick/261115-nnd-add-gsd-workflow-preferences-section-to-/) |
 | 2 | Corrected stale admin guidance for the Phase 261 token and logo migration | 2026-11-21 | 48afe7d3f | — |
 | 261127-ktz | Diagnose the restored-settings contrast report | 2026-11-27 | 429f1923e | [261127-ktz-fix-the-serious-color-contrast-violation](./quick/261127-ktz-fix-the-serious-color-contrast-violation/) |
+| 261220-ith | Resume the v1.52 Storybook operator review: restore CI-native PNGs, land in-flight admin/storybook work, build the Suspected Compromise flow | 2026-12-20 | 588986cc1 | [261220-ith-resume-the-v1-52-storybook-operator-revi](./quick/261220-ith-resume-the-v1-52-storybook-operator-revi/) |
 
 ## Performance Metrics
 
