@@ -1175,10 +1175,11 @@ test.describe("VFY-01 generated host global users index", () => {
     const response = await page.goto("/admin/users");
     expect(response?.status()).toBe(200);
     await waitForLiveViewReady(page);
-    await expect(
-      page.getByRole("heading", { name: "Users", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText("Global user operations")).toBeVisible();
+    await expect(page.locator(".sg-page-header--users h1")).toHaveText("Users");
+    await expect(page.locator(".sg-page-header--users h1")).toHaveClass(/sg-visually-hidden/);
+    await expect(page.locator(".sg-admin-topbar")).toContainText("Global");
+    await expect(page.getByText("Global user operations", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("search", { name: "User search" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
   });
 });

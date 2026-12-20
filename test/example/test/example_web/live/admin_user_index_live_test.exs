@@ -81,7 +81,7 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
       assert html =~ "/admin/users/#{user.id}?return_to="
     end
 
-    test "single-page result sets show a quiet count instead of disabled pagination", %{
+    test "single-page result sets omit redundant count copy and disabled pagination", %{
       conn: conn
     } do
       platform_admin = platform_admin_fixture()
@@ -92,10 +92,20 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
       html = html_response(conn, 200)
 
       assert html =~ "Single Result"
-      assert html =~ "Showing all 1 user"
+      refute html =~ "Showing all 1 user"
+      refute html =~ "Showing 1–1 of 1 users"
       refute html =~ ~s(aria-label="Previous page")
       refute html =~ ~s(aria-label="Next page")
       refute html =~ "Page 1 of 1"
+    end
+
+    test "compact user health summary omits percentage detail", %{conn: conn} do
+      platform_admin = platform_admin_fixture()
+      conn = conn |> log_in_user(platform_admin) |> get("/admin/users")
+      html = html_response(conn, 200)
+
+      assert html =~ ~s(class="sg-metric-grid sg-metric-grid--compact")
+      refute html =~ "of total users"
     end
 
     test "multi-page result sets keep previous and next navigation", %{conn: conn} do

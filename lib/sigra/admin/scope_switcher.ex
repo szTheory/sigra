@@ -193,7 +193,7 @@ defmodule Sigra.Admin.ScopeSwitcher do
         </summary>
         <nav class="sg-scope-switch__menu" aria-label="Admin scope">
           <.link :if={@show_global?} navigate={if @global?, do: "/admin"} href="/admin" class="sg-scope-switch__item" aria-current={to_string(@global?)}>
-            Global overview
+            Global
           </.link>
           <.organization_link :if={is_nil(@directory)} org={@admin_scope.organization} current? />
           <form

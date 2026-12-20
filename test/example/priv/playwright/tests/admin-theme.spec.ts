@@ -733,10 +733,10 @@ test.describe("admin theme switch", () => {
     const help = page.locator("#users-metric-locked-help");
 
     await expect(
-      page.getByRole("heading", { name: "User health" }),
+      page.getByRole("region", { name: "User health summary" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Find users" }),
+      page.getByRole("search", { name: "User search" }),
     ).toBeVisible();
     await expect(page.locator("#users-metric-total")).toContainText(
       "total users",
@@ -803,7 +803,7 @@ test.describe("admin theme switch", () => {
     // Escape deliberately suppresses the synthetic mouseover produced by a
     // collapsing metric. Move the pointer to a different target first, then
     // exercise a genuine hover-to-reopen path.
-    await page.getByRole("heading", { name: "Find users" }).hover();
+    await page.getByRole("search", { name: "User search" }).hover();
     await metric.hover();
     await expect(help).toBeVisible();
     await page.keyboard.press("Escape");
@@ -877,9 +877,8 @@ test.describe("admin theme switch", () => {
     await nav.getByRole("link", { name: "Users" }).click();
     await expect(page).toHaveURL(/\/admin\/users$/);
     await waitForLiveViewReady(page);
-    await expect(
-      page.getByRole("heading", { name: "Users", exact: true }),
-    ).toBeVisible();
+    await expect(page.locator(".sg-page-header--users h1")).toHaveText("Users");
+    await expect(page.locator(".sg-page-header--users h1")).toHaveClass(/sg-visually-hidden/);
 
     expect(documentRequests).toEqual([]);
   });

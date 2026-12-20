@@ -14,12 +14,14 @@ defmodule <%= web_module %>.Components.AdminShell do
   slot :inner_block, required: true
 
   def admin_shell(assigns) do
+    breadcrumb_items =
+      breadcrumb_items(assigns.admin_scope, assigns.page_title, assigns.admin_breadcrumbs)
+
     assigns =
-      assign(
-        assigns,
-        :breadcrumb_items,
-        breadcrumb_items(assigns.admin_scope, assigns.page_title, assigns.admin_breadcrumbs)
-      )
+      assigns
+      |> assign(:breadcrumb_items, breadcrumb_items)
+      |> assign(:show_admin_breadcrumb?, show_admin_breadcrumb?(breadcrumb_items))
+      |> assign(:admin_nav_title, navigation_title(assigns.page_title, breadcrumb_items))
 
     ~H"""
     <script>
@@ -153,7 +155,7 @@ defmodule <%= web_module %>.Components.AdminShell do
       </header>
 
       <div class="sg-container sg-admin-content">
-        <nav class="sg-admin-crumbs" aria-label="Breadcrumb">
+        <nav :if={@show_admin_breadcrumb?} class="sg-admin-crumbs" aria-label="Breadcrumb">
           <ol class="sg-breadcrumb">
             <li :for={{item, index} <- Enum.with_index(@breadcrumb_items)}>
               <span class="sg-breadcrumb__segment">
@@ -184,7 +186,7 @@ defmodule <%= web_module %>.Components.AdminShell do
 
         <div class="sg-admin-body">
           <aside class="sg-admin-sidebar">
-            <.admin_navigation admin_scope={@admin_scope} page_title={@page_title} />
+            <.admin_navigation admin_scope={@admin_scope} page_title={@admin_nav_title} />
           </aside>
 
           <main class="sg-admin-main sg-stack sg-stack--5">
@@ -197,24 +199,24 @@ defmodule <%= web_module %>.Components.AdminShell do
         <.admin_link
           href={overview_link(@admin_scope)}
           live={same_admin_session?(@admin_scope, overview_link(@admin_scope))}
-          class={["sg-bottom-nav__item", bottom_nav_class(overview_active?(@page_title))]}
-          aria-current={if overview_active?(@page_title), do: "page"}
+          class={["sg-bottom-nav__item", bottom_nav_class(overview_active?(@admin_nav_title))]}
+          aria-current={if overview_active?(@admin_nav_title), do: "page"}
         >
           <span>{scope_label(@admin_scope)}</span>
         </.admin_link>
         <.admin_link
           href={users_link(@admin_scope)}
           live={same_admin_session?(@admin_scope, users_link(@admin_scope))}
-          class={["sg-bottom-nav__item", bottom_nav_class(users_active?(@page_title))]}
-          aria-current={if users_active?(@page_title), do: "page"}
+          class={["sg-bottom-nav__item", bottom_nav_class(users_active?(@admin_nav_title))]}
+          aria-current={if users_active?(@admin_nav_title), do: "page"}
         >
           <span>Users</span>
         </.admin_link>
         <.admin_link
           href={audit_link(@admin_scope)}
           live={same_admin_session?(@admin_scope, audit_link(@admin_scope))}
-          class={["sg-bottom-nav__item", bottom_nav_class(audit_active?(@page_title))]}
-          aria-current={if audit_active?(@page_title), do: "page"}
+          class={["sg-bottom-nav__item", bottom_nav_class(audit_active?(@admin_nav_title))]}
+          aria-current={if audit_active?(@admin_nav_title), do: "page"}
         >
           <span>Audit</span>
         </.admin_link>
@@ -222,8 +224,8 @@ defmodule <%= web_module %>.Components.AdminShell do
           :if={show_global_link?(@admin_scope)}
           href={branding_link(@admin_scope)}
           live={same_admin_session?(@admin_scope, branding_link(@admin_scope))}
-          class={["sg-bottom-nav__item", bottom_nav_class(branding_active?(@page_title))]}
-          aria-current={if branding_active?(@page_title), do: "page"}
+          class={["sg-bottom-nav__item", bottom_nav_class(branding_active?(@admin_nav_title))]}
+          aria-current={if branding_active?(@admin_nav_title), do: "page"}
         >
           <span>Brand</span>
         </.admin_link>
@@ -238,67 +240,58 @@ defmodule <%= web_module %>.Components.AdminShell do
   def admin_navigation(assigns) do
     ~H"""
     <nav aria-label="Admin navigation" class="sg-admin-nav">
-      <div class="sg-admin-nav__group">
-        <p class="sg-nav-title">Overviews</p>
-        <ul class="sg-admin-nav__links">
-          <li :if={show_global_link?(@admin_scope)}>
-            <.admin_link
-              class={nav_item_class(overview_active?(@page_title) and global_active?(@admin_scope))}
-              href={~p"/admin"}
-              live={same_admin_session?(@admin_scope, ~p"/admin")}
-              aria-current={if overview_active?(@page_title) and global_active?(@admin_scope), do: "page"}
-            >
-              Global overview
-            </.admin_link>
-          </li>
-          <li :if={organization_link(@admin_scope)}>
-            <.admin_link
-              class={nav_item_class(overview_active?(@page_title) and organization_active?(@admin_scope))}
-              href={organization_link(@admin_scope)}
-              live={same_admin_session?(@admin_scope, organization_link(@admin_scope))}
-              aria-current={if overview_active?(@page_title) and organization_active?(@admin_scope), do: "page"}
-            >
-              Organization overview
-            </.admin_link>
-          </li>
-        </ul>
-      </div>
-
-      <div class="sg-admin-nav__group">
-        <p class="sg-nav-title">Workspace</p>
-        <ul class="sg-admin-nav__links">
-          <li>
-            <.admin_link
-              class={nav_item_class(users_active?(@page_title))}
-              href={users_link(@admin_scope)}
-              live={same_admin_session?(@admin_scope, users_link(@admin_scope))}
-              aria-current={if users_active?(@page_title), do: "page"}
-            >
-              Users
-            </.admin_link>
-          </li>
-          <li>
-            <.admin_link
-              class={nav_item_class(audit_active?(@page_title))}
-              href={audit_link(@admin_scope)}
-              live={same_admin_session?(@admin_scope, audit_link(@admin_scope))}
-              aria-current={if audit_active?(@page_title), do: "page"}
-            >
-              Audit
-            </.admin_link>
-          </li>
-          <li :if={show_global_link?(@admin_scope)}>
-            <.admin_link
-              class={nav_item_class(branding_active?(@page_title))}
-              href={branding_link(@admin_scope)}
-              live={same_admin_session?(@admin_scope, branding_link(@admin_scope))}
-              aria-current={if branding_active?(@page_title), do: "page"}
-            >
-              Branding
-            </.admin_link>
-          </li>
-        </ul>
-      </div>
+      <ul class="sg-admin-nav__links">
+        <li :if={show_global_link?(@admin_scope)}>
+          <.admin_link
+            class={nav_item_class(overview_active?(@page_title) and global_active?(@admin_scope))}
+            href={~p"/admin"}
+            live={same_admin_session?(@admin_scope, ~p"/admin")}
+            aria-current={if overview_active?(@page_title) and global_active?(@admin_scope), do: "page"}
+          >
+            Overview
+          </.admin_link>
+        </li>
+        <li :if={organization_link(@admin_scope)}>
+          <.admin_link
+            class={nav_item_class(overview_active?(@page_title) and organization_active?(@admin_scope))}
+            href={organization_link(@admin_scope)}
+            live={same_admin_session?(@admin_scope, organization_link(@admin_scope))}
+            aria-current={if overview_active?(@page_title) and organization_active?(@admin_scope), do: "page"}
+          >
+            Overview
+          </.admin_link>
+        </li>
+        <li>
+          <.admin_link
+            class={nav_item_class(users_active?(@page_title))}
+            href={users_link(@admin_scope)}
+            live={same_admin_session?(@admin_scope, users_link(@admin_scope))}
+            aria-current={if users_active?(@page_title), do: "page"}
+          >
+            Users
+          </.admin_link>
+        </li>
+        <li>
+          <.admin_link
+            class={nav_item_class(audit_active?(@page_title))}
+            href={audit_link(@admin_scope)}
+            live={same_admin_session?(@admin_scope, audit_link(@admin_scope))}
+            aria-current={if audit_active?(@page_title), do: "page"}
+          >
+            Audit
+          </.admin_link>
+        </li>
+        <li :if={show_global_link?(@admin_scope)}>
+          <.admin_link
+            class={nav_item_class(branding_active?(@page_title))}
+            href={branding_link(@admin_scope)}
+            live={same_admin_session?(@admin_scope, branding_link(@admin_scope))}
+            aria-current={if branding_active?(@page_title), do: "page"}
+          >
+            Branding
+          </.admin_link>
+        </li>
+      </ul>
     </nav>
     """
   end
@@ -362,6 +355,17 @@ defmodule <%= web_module %>.Components.AdminShell do
 
   defp breadcrumb_items(admin_scope, page_title, _admin_breadcrumbs) do
     fallback_breadcrumb_items(admin_scope, page_title)
+  end
+
+  defp show_admin_breadcrumb?([%{label: "Overview"}, _]), do: false
+  defp show_admin_breadcrumb?([_, _ | _]), do: true
+  defp show_admin_breadcrumb?(_), do: false
+
+  defp navigation_title(page_title, breadcrumb_items) do
+    case List.last(breadcrumb_items) do
+      %{label: "Audit"} -> "Audit"
+      _ -> if Enum.any?(breadcrumb_items, &(&1.label == "Users")), do: "Users", else: page_title
+    end
   end
 
   defp fallback_breadcrumb_items(admin_scope, page_title) do

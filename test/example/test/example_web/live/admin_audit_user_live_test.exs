@@ -7,7 +7,7 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
   alias Example.Repo
 
   describe "Phase 158 shared chrome components (AUDX-03)" do
-    test "renders Overview / Users / email / Audit breadcrumb instead of a back button", %{
+    test "renders Users / email / Audit breadcrumb instead of a back button", %{
       conn: conn
     } do
       platform_admin = platform_admin_fixture()
@@ -22,8 +22,7 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
 
       breadcrumb = breadcrumb_fragment(html)
 
-      assert breadcrumb =~ ~s(href="/admin")
-      assert breadcrumb =~ "Overview"
+      refute breadcrumb =~ "Overview"
       assert breadcrumb =~ ~s(href="/admin/users?order_by=inserted_at&amp;order_direction=desc")
       assert breadcrumb =~ "Users"
 
@@ -33,7 +32,6 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
       assert breadcrumb =~ subject.email
       assert breadcrumb =~ ~s(aria-current="page")
       assert breadcrumb =~ "Audit"
-      assert html_offset(breadcrumb, "Overview") < html_offset(breadcrumb, "Users")
       assert html_offset(breadcrumb, "Users") < html_offset(breadcrumb, subject.email)
       assert html_offset(breadcrumb, subject.email) < html_offset(breadcrumb, "Audit")
       refute html =~ "Back to user"
@@ -56,8 +54,8 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
       assert html =~ "No scoped events are currently tied to this user.",
              "empty_state body must match per-user copy contract"
 
-      assert html =~ "User audit"
-      assert html =~ "Review recorded activity for this user."
+      assert html =~ "Audit for audit-empty-subject@example.com"
+      refute html =~ "Review recorded activity for this user."
     end
 
     test "filtered zero state explains that the selected filters have no matching events", %{

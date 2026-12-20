@@ -262,7 +262,8 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // session controls moved to UserSessionsLive (Plan 02 D-04); the detail
     // page is now a calm read-only identity surface with link-outs.
     await openUserDetail(page, targetEmail);
-    await expect(page.getByText('Global user operations')).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
+    await expect(page.getByText('Global user operations', { exact: true })).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: 'Manage sessions' }),
     ).toBeVisible();
@@ -346,7 +347,8 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // Self-justifying capture (Phase 158): the screenshot is a by-product of
     // asserted-correct, tone-mapped DOM — not something a human must bless.
     // Shared lib-owned chrome present on every project:
-    await expect(page.getByText('Global audit explorer')).toBeVisible(); // scope_ribbon/1
+    await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
+    await expect(page.getByText('Global audit explorer', { exact: true })).toHaveCount(0);
     // D-06 HARD-FAIL + tone proof: assert a VISIBLE loaded impersonation row
     // carrying data-tone="info" (the exact tone the ExUnit golden pins), in the
     // project-appropriate layout — NOT just .phx-connected. This user was

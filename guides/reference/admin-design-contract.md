@@ -97,7 +97,7 @@ See also: [Admin UI Principles](admin-ui-principles.md).
 
 | Property                 | Value                                                                                                                                                                                                                                                |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Job**                  | Single-step navigation back to a prior screen when the current leaf cannot express its path as a breadcrumb. Not used on user detail or per-user audit, where breadcrumbs carry `Overview / Users / User / Audit` hierarchy and list return context. |
+| **Job**                  | Single-step navigation back to a prior screen when the current leaf cannot express its path as a breadcrumb. Not used on user detail or per-user audit, where breadcrumbs carry `Users / User / Audit` hierarchy and list return context. |
 | **Winning markup / CSS** | `<a class="sg-btn sg-btn--ghost sg-btn--sm" href={@return_to}><span aria-hidden="true">&larr;</span> Back to users</a>`. CSS classes: `sg-btn sg-btn--ghost sg-btn--sm`. No dedicated `page_back` CSS class.                                         |
 | **ARIA role(s)**         | Native `<a>` — inherits link semantics. Arrow (`&larr;`) is `aria-hidden="true"`. Link text is descriptive ("Back to users", "Back to user").                                                                                                        |
 | **Motion spec**          | Standard button hover/active transitions. Not animated on keyboard navigation. Not animated on page load.                                                                                                                                            |
@@ -109,8 +109,8 @@ See also: [Admin UI Principles](admin-ui-principles.md).
 
 | Property                 | Value                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Job**                  | Persistent in-body scope indicator showing whether the admin is viewing Global context or a specific organisation. Present on every list and leaf screen.                                                                                                                                                                                        |
-| **Winning markup / CSS** | Currently rendered as `<span class="sg-scope-ribbon sg-muted sg-text-sm">{scope_copy(@admin_scope)}</span>`. On user leaf screens it appears as body context below the breadcrumb, not beside a back button. Note: `sg-scope-pill` in the topbar (`sg-admin-topbar`) is a different element — it appears in the layout shell, not the page body. |
+| **Job**                  | Adds organization-specific scope context where it clarifies the boundary being operated on. The topbar remains the global source for Global or organization scope.                                                                                                                                                                               |
+| **Winning markup / CSS** | Optional `<span class="sg-scope-ribbon sg-muted sg-text-sm">{scope_copy(@admin_scope)}</span>` when organization context needs a body-level boundary cue. The topbar `sg-scope-pill` carries the active Global or organization scope throughout the shell. |
 | **ARIA role(s)**         | Decorative scope copy — no additional ARIA. Screen readers read the span text inline.                                                                                                                                                                                                                                                            |
 | **Motion spec**          | Not animated. Static display.                                                                                                                                                                                                                                                                                                                    |
 | **When NOT to use**      | Do NOT use `scope_ribbon` for primary navigation. Do NOT replace the topbar `sg-scope-pill` with `scope_ribbon` — they serve different contexts.                                                                                                                                                                                                 |
@@ -198,7 +198,8 @@ The three archetypes define how components compose into full pages. All composit
 
 **Notes:**
 
-- Admin shell breadcrumbs are present on every admin page. Overview pages render a single current-page crumb (`Overview`); workspace pages render `Overview / Current page`; user leaf pages render structured paths such as `Overview / Users / email` and `Overview / Users / email / Audit`. Scope remains visible in the topbar and page body, not duplicated in breadcrumb labels.
+- Top-level admin pages use a visible page title without a breadcrumb. User leaf breadcrumbs begin at `Users` (for example, `Users / email` and `Users / email / Audit`) and sit at the top of the main content column. The topbar carries Global or organization scope; body copy adds organization-specific context when needed.
+- Admin navigation is one flat list. The landing destination is labeled `Overview`; the scope pill supplies the global or organization context.
 - The alarm is now `<.notice tone={:risk|:ok}>` as the first child after the header, with `role="status"` opt-in for the org post-load dynamic count (Phase 157, LAND-01).
 - All `<.notice>` slot content is inline — no block children. The `notice/1` component wraps the slot in the notice text wrapper, so callers should keep copy sentence-shaped. Use `<.notice_link>` for inline notice actions such as "Review users"; reserve buttons or split action rows for heavier future alert layouts.
 - Deferred data load via `connected?(socket)` gate: disconnected mount assigns `loading: true` + empty structs; connected mount runs queries inline and assigns `loading: false`. Containing `<section>` carries `aria-busy="true"` during load.
@@ -212,72 +213,61 @@ The three archetypes define how components compose into full pages. All composit
 
 **Source:** `users_index_live.ex`
 
-**Search-first composition (Phase 201 — v1.41 ADMIN-UX-ELEVATION):**
+**Search-first composition:**
 
 ```
-<section class="sg-stack sg-stack--6">
-  <header class="sg-page-header">               [1] identity / orientation bar
-    <p class="sg-page-kicker">User operations</p>
-    <h1 class="sg-page-title">                  [Users or org-scoped heading]
+<main class="sg-admin-main">
+  <section class="sg-stack sg-stack--6">
+    <header class="sg-page-header sg-page-header--users">
+      <h1>                                        Users
+      <section class="sg-user-health--compact" aria-label="User health summary">
+        <dl class="sg-metric-grid sg-metric-grid--compact">
+          <.summary_chip> Total users
+          <.summary_chip> Locked users
+          <.summary_chip> Deletion scheduled
 
-  <.scope_ribbon>                               [2] scope indicator
+    <.scope_ribbon>                                organization scope only
 
-  <section class="sg-stack sg-stack--4"         [3] FIND USERS — dominant first affordance
-    aria-labelledby="find-users-heading">
-    <h2 class="sg-section-heading">Find users</h2>
-    <form method="get" class="sg-filter-panel sg-stack">
-      <div class="sg-search-row">               Search input + Submit + Clear
-      <div class="sg-cluster sg-cluster--start"> [applied_chip row — contiguous with panel]
-        <.applied_chip> x N + "Clear all" link  [present only when filters active]
-      <div class="sg-cluster">                  Quick filter checkboxes (quick_filter x N)
-      <div class="sg-stack sg-stack--3">        "More filters" disclosure + advanced grid
+    <form role="search" aria-label="User search" class="sg-stack sg-stack--3">
+      <div class="sg-search-row">                 Search input + Submit + one Clear filters action
+      <div class="sg-cluster sg-cluster--start">  applied filter chips (query stays in the input)
+      <div class="sg-stack sg-stack--3">          “More filters” disclosure + status and advanced filters
 
-  <section class="sg-stack sg-stack--3">        [4] USER HEALTH — demoted slim metric strip
-    <h2 class="sg-section-heading">User health</h2>
-    <dl class="sg-metric-grid">
-      <.summary_chip> Total users (neutral)     [3 chips only: Total + Locked + Deletion]
-      <.summary_chip> Locked (risk when > 0)
-      <.summary_chip> Deletion scheduled (warn when > 0)
+  <div data-testid="admin-users-desktop-results" class="sg-table-panel sg-show-desktop">
+    <table class="sg-table">                    User / Status / Organizations / Activity / Action
+      <.user_name_stack> and <.user_status_cluster> are shared with mobile rows
 
-  <div data-testid="admin-users-desktop-results" [5] desktop table
-       class="sg-table-panel sg-show-desktop">
-    <table class="sg-table">
-      <thead><tr>
-        <th>User</th>                           [column order FROZEN per D-06]
-        <th>Status</th>
-        <th>Organizations</th>
-        <th>Activity</th>
-        <th class="sg-cell-right">Action</th>
-      </thead>
-      <tbody><tr :for={row <- @rows}>
-        <td> <.user_name_stack> — name/email/id identity stack
-        <td> <.user_status_cluster> — reduced status pills + extra_badges seam
-        <td>                      — org summary
-        <td>                      — activity/registered + extra_columns seam
-        <td>                      — "Open user" action link
+  <div data-testid="admin-users-mobile-results" class="sg-stack sg-show-mobile">
+    <article :for={row <- @rows} class="sg-card">
+      <.user_name_stack>
+      <.user_status_cluster>
+      <dl class="sg-kv">                        org / activity / registered / extra_columns
 
-  <div data-testid="admin-users-mobile-results"  [6] mobile card stack
-       class="sg-stack sg-stack--3 sg-show-mobile">
-    <article :for={row <- @rows} class="sg-card sg-stack sg-stack--3">
-      <.user_name_stack>                        — same field slice as desktop td 1
-      <.user_status_cluster>                    — same field slice as desktop td 2
-      <dl class="sg-kv">                        — org / activity / registered / extra_columns
-
-  <.empty_state>                                [7] zero-row state
-
-  <nav>                                         [8] pagination (only when multi_page?)
+  <.empty_state>                                zero-row state
+  <nav>                                         pagination (only when multi_page?)
 ```
+
+The visible Users title leads the page; the compact metrics sit in a short,
+left-aligned group directly below it instead of stretching across the content
+width. Their full labels remain
+available to assistive technology while short captions stay visible. The strip
+omits percentage subvalues so search stays close to the header. Search text is
+not repeated as a chip, one Clear filters action resets the whole query, and
+status plus advanced filters stay inside the disclosure. On the global Users
+index, the topbar's Global pill carries scope, so no second global-scope line is
+rendered in the page body. Organization scope keeps its boundary copy.
 
 **Notes:**
 
-- **Search-first (Phase 201):** The Find Users filter panel is the dominant first affordance below the page header. The metric strip (User health) is demoted below the panel as a secondary summary — operators scan for exceptions, not aggregates, as the primary action.
-- **Applied chips contiguous with filter panel (D-01):** The applied-chip row sits directly inside `<form>` below the search row — it is NOT a detached sibling `<div>` after `</form>`. Chips are navigation-only `<a>` tags (no named inputs) so the GET form submission is unaffected (D-02).
-- **Slim metric strip (D-03):** The User health section emits exactly 3 summary chips: Total (neutral), Locked (risk), Deletion scheduled (warn). Coverage KPIs (Confirmed, MFA, Passkeys) are omitted from the list view — they would add noise without decision value in a scan context.
+- **Search remains primary:** The compact summary is part of the page header; it does not become a separate dashboard section or push the search field below large metric cards. The Search label is the visible task cue; there is no extra “Find users” heading.
+- **Filters stay open:** The users search form has spacing between controls without the filter-panel card surface. Single-page result sets have no count summary; paginated results retain their range and page information.
+- **Applied chips contiguous with the search controls (D-01):** The applied-chip row sits directly inside `<form>` below the search row — it is not a detached sibling after `</form>`. Chips are navigation-only `<a>` tags (no named inputs) so the GET form submission is unaffected (D-02).
+- **Slim metric strip (D-03):** The User health section emits exactly 3 summary chips: Total (neutral), Locked (risk), Deletion scheduled (warn). The compact header shows each count with its short label and omits percentage subvalues; standalone health views may retain those details. Coverage KPIs (Confirmed, MFA, Passkeys) are omitted from the list view — they would add noise without decision value in a scan context.
 - **Reduced pill vocabulary (D-04):** `status_pills/1` emits only decision-bearing signals: Unconfirmed (warn), No MFA (warn), Locked (risk), Deletion scheduled (warn). The always-present "Confirmed" branch is dropped — absence of Unconfirmed implies confirmed.
 - **`<.user_row_fields>` DRY note (D-05):** Two private field-slice function components — `user_name_stack/1` (name/email/id identity stack) and `user_status_cluster/1` (status pills + extra_badges) — are each authored once and called from both the desktop `<td>` and the mobile `<article>`. The desktop `<td>` boundaries and mobile card shell are layout-specific; all inner field content is shared.
 - **Five-column order FROZEN (D-06):** Desktop table columns are: User / Status / Organizations / Activity / Action. This order is frozen and must not change without updating the `td:nth-child(3)/(4)` positional selectors in `admin-design.spec.ts:assertUserResultEquivalence` in the same change.
 - **Host seams preserved (D-07):** `extra_badges` is rendered inside `user_status_cluster/1` (called from both layouts). `extra_columns` is rendered in the layout-specific shells (desktop activity `<td>` and mobile `dl`). Both seams are preserved in both layouts.
-- **Page header emits only kicker + title:** The `<header class="sg-page-header">` emits a kicker `<p>` and title `<h1>`. No `<p class="sg-page-copy">` or `<dl class="sg-metric-grid">` lives inside the page header — those were in the pre-Phase-201 structure and are now stale. The metric grid is a separate demoted `<section>` at position [4].
+- **Page header stays low ceremony:** Top-level Users has a visible `Users` H1 and no redundant Overview breadcrumb, “User operations” kicker, or “User health” heading. Keep compact metrics in a short group directly below the title, and leave search text in its input instead of repeating it as a chip.
 
 ---
 
@@ -285,44 +275,43 @@ The three archetypes define how components compose into full pages. All composit
 
 **Source:** `user_show_live.ex`
 
-**JTBD-first component composition (Phase 200 — v1.41 ADMIN-UX-ELEVATION):**
+**Task-oriented component composition:**
 
 ```
-<section class="sg-stack sg-stack--6">
-  scope_ribbon
+<section class="sg-stack sg-stack--5">
+  <.scope_ribbon>
 
-  <header class="sg-page-header">               [1] calm identity bar — JTBD scan target
-    <p class="sg-page-kicker">User</p>
-    <h1 class="sg-page-title">                  [display_name || email]
-    <p class="sg-page-copy">                    [secondary: muted email + sg-code UUID]
-    <dl class="sg-summary-facts">               [compact metrics: Sessions + MFA + Last seen]
-    notice                                      [single priority alert: locked>unconfirmed>no-MFA]
-    [status pills cluster]                      [status_pills/1 at bottom of header]
+  <header class="sg-page-header sg-page-header--user-detail">
+    <div class="sg-user-detail-heading">
+      <h1 class="sg-page-title">                  [display_name || email]
+      <.status_mark size="detail">                [primary account status, shown once]
+    <dl class="sg-user-identity">                  [labeled email and user id]
+    <dl class="sg-summary-facts">                 [last seen]
+    notice                                          [one priority alert when needed]
 
-  <section class="sg-card sg-stack sg-stack--3"> [2] Sessions bounded preview (display-only)
-    <div class="sg-cluster sg-cluster--between"> [header cluster: heading + count + Manage sessions link]
-    <div class="sg-table-panel">               [max 3 rows, no revoke buttons]
-    empty_state                                [zero sessions]
+  <section class="sg-stack">                       Sessions preview and Manage sessions
+    <div class="sg-table-panel">                   max 3 rows, no revoke buttons
+    <p class="sg-section-copy">                    one-line zero-session state
 
-  <div class="sg-detail-grid">                 [3] 2-column detail grid
-    <section class="sg-detail-panel">          [Security panel]
-    <section class="sg-detail-panel">          [Identities panel]
+  <div class="sg-detail-grid">                     Security and Identities, without card shells
+  <section class="sg-stack">                       Organizations preview with simple list rows
+  <section class="sg-stack">                       Recent audit + View full audit
+    <div class="sg-list sg-audit-preview">
+      <.audit_row flat>                             action once, actor summary, timestamp
 
-  <section class="sg-card sg-stack sg-stack--3"> [4] Organizations bounded preview (max 3 rows)
-  <section class="sg-card sg-stack sg-stack--3"> [5] Recent Audit card + "View full audit" link-out
-
-  [extra_detail_sections/1 host seam]           [6] Host-injected sections — rendered here, BEFORE Danger Zone
-
-  <section class="sg-danger-panel sg-stack">   [7] Danger Zone — impersonation start form
+  [extra_detail_sections/1 host seam]              host sections before Danger zone
+  <section class="sg-danger-panel">               guarded support actions
 ```
 
 **Notes:**
 
-- Detail headers use the open `sg-page-header` pattern. The former boxed identity-card outlier was reconciled in v1.34.
-- **JTBD-first order (Phase 200):** the Sessions card is positioned first after the identity bar — it is the primary admin JTBD for this page (understand session state → manage sessions). Security/Identities grid and Organizations follow as secondary context.
-- **Bounded previews (Phase 200):** Sessions and Organizations show max 3 rows, display-only. Session revoke controls were moved to `UserSessionsLive` (the dedicated `/admin/users/:id/sessions` surface). The "Manage sessions" link-out and "View all organizations" link-out connect the preview to the full surface.
+- The detail header uses labeled identity fields and one primary status mark. Do not repeat account state in a second status-pill cluster; keep a warning only when it adds an actionable explanation.
+- Keep section headings and content directly on the page. Use list rows to separate actual records, not nested generic cards around each section and record.
+- **Sessions first:** the sessions preview follows the identity header and offers the dedicated manage-sessions link. Security/Identities and Organizations follow as secondary context.
+- **Bounded previews:** Sessions and Organizations show at most 3 rows, display-only. Session revoke controls live on `UserSessionsLive` (`/admin/users/:id/sessions`). The "Manage sessions" and "View all organizations" links connect each preview to its full surface.
+- **Recent audit preview:** Each entry is a flat row. Show the action label once, followed by actor summary and time; reserve event cards and secondary action badges for the full audit explorer.
 - **APG confirm dialog location:** the `sg-confirm-overlay` / `sg-confirm-dialog` confirm dialog now lives on `UserSessionsLive`, not on the detail page. Do not re-add a confirm overlay to `user_show_live.ex`; the detail page is intentionally calm (no destructive actions).
-- **`extra_detail_sections/1` host seam (preserved — semver contract):** host apps inject custom sections via the `extra_detail_sections/1` callback. These sections render at position [6] — AFTER all lib-owned sections (identity bar, previews, grid, audit) and BEFORE the Danger Zone. The render uses dual atom/string `:title`/`:body` key reads (`Map.get(section, :title) || Map.get(section, "title")`) to maintain backward compatibility with both map formats. This seam position and key contract are frozen from this point forward.
+- **`extra_detail_sections/1` host seam (semver contract):** host apps inject custom sections via the `extra_detail_sections/1` callback. They render after lib-owned content and before the Danger zone. Atom and string `:title`/`:body` keys remain supported. This seam position and key contract are frozen.
 - Summary alerts use the shared `<.notice>` component.
 - Admin confirmation dialogs use the Sigra-owned `sg-confirm-overlay` / `sg-confirm-dialog` pattern. Do not use generic `.modal[open]` in the admin shell; the bundled default modal rules globally lock root scroll and can leak unstyled modal chrome into admin surfaces.
 

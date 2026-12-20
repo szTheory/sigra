@@ -343,9 +343,14 @@ defmodule Sigra.Install.Features.AdminTest do
       assert source =~ "sg-admin-loading-bar"
       assert source =~ "data-sg-admin-loading-bar"
       assert source =~ ~s|aria-hidden="true"|
-      assert source =~ ~s(<nav class="sg-admin-crumbs" aria-label="Breadcrumb">)
+
+      assert source =~
+               ~s(<nav :if={@show_admin_breadcrumb?} class="sg-admin-crumbs" aria-label="Breadcrumb">)
+
       refute source =~ ":if={not overview_active?(@page_title)}"
-      assert source_order?(source, "sg-nav-title\">Overviews<", "sg-nav-title\">Workspace<")
+      assert source =~ ~s(<ul class="sg-admin-nav__links">)
+      assert source =~ "navigation_title(assigns.page_title, breadcrumb_items)"
+      refute source =~ "sg-nav-title"
 
       bottom_nav = source_fragment(source, ~s(aria-label="Admin bottom nav"), 1600)
       assert source_order?(bottom_nav, "overview_link(@admin_scope)", "users_link(@admin_scope)")

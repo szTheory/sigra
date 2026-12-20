@@ -608,8 +608,8 @@ defmodule Sigra.Admin.Live.BrandingLive do
   end
 
   # Branding is platform-admin-only (no org-scoped variant). The copy reflects the
-  # global auth/email configuration surface — distinct from "Global user operations"
-  # (users pages) or "Global audit explorer" (audit pages).
+  # global auth/email configuration surface, while user screens rely on the topbar
+  # scope pill and the audit index keeps its explorer context.
   defp scope_copy(_admin_scope), do: "Global auth/email profile"
 
   defp source_label(profile_source), do: Map.fetch!(@source_labels, profile_source)

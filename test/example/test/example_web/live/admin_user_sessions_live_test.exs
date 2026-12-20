@@ -146,7 +146,9 @@ defmodule ExampleWeb.AdminUserSessionsLiveTest do
           "/admin/users/#{target.id}/sessions?return_to=#{URI.encode_www_form("/admin/users?q=sessions-global-scope")}"
         )
 
-      assert html =~ "Global user operations"
+      assert html =~ ~s(class="sg-scope-pill")
+      assert html =~ "Global"
+      refute html =~ "Global user operations"
 
       breadcrumb = breadcrumb_fragment(html)
 

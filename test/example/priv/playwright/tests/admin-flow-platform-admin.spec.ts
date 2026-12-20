@@ -59,7 +59,7 @@ test.describe('Phase 190 platform admin flow (FLOW-01..03, DATA-01)', () => {
     await page.goto('/admin');
     await waitForLiveViewReady(page);
     await expect(
-      page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('link', { name: 'Global overview' }),
+      page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('link', { name: 'Overview' }),
     ).toHaveAttribute('aria-current', 'page');
   });
 

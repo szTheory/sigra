@@ -756,13 +756,14 @@ defmodule Sigra.Admin.Components do
   # ---------------------------------------------------------------------------
 
   @doc """
-  Renders an audit event card (`sg-list-row`) with a pill cluster, actor summary,
-  optional detail lines, and a formatted timestamp.
+  Renders an audit event row with an actor summary, optional detail lines, and a
+  formatted timestamp. Explorer rows use the standard card-like list treatment;
+  the `flat` variant is for compact previews and shows the action once as text.
 
   This is the single shared component for all three audit surfaces:
   - `AuditIndexLive` mobile card list (`show_detail: true`, `show_codes: true`)
   - `AuditUserLive` mobile card list (`show_detail: true`, `show_codes: true`)
-  - `UserShowLive` "Recent Audit" compact block (defaults: `show_detail: false`, `show_codes: false`)
+  - `UserShowLive` "Recent audit" preview (`flat: true`)
 
   Tone is derived from `row.outcome` and `row.action_badge` via the single internal
   `audit_tone/1` helper, which is the authoritative source replacing the divergent
@@ -777,6 +778,8 @@ defmodule Sigra.Admin.Components do
 
       <.audit_row row={row} show_detail show_codes />
 
+      <.audit_row row={row} flat />
+
   """
   attr :row, :map, required: true, doc: "the presenter row map for the audit event"
 
@@ -789,20 +792,34 @@ defmodule Sigra.Admin.Components do
     default: false,
     doc: "renders the event id and action code lines (on in explorers, off in compact block)"
 
+  attr :flat, :boolean,
+    default: false,
+    doc: "renders a compact preview row without the card surface or secondary action badge"
+
   attr :class, :any, default: nil, doc: "additional CSS classes merged onto the root element"
   attr :rest, :global, doc: "arbitrary HTML attributes added to the root element"
 
   def audit_row(assigns) do
     ~H"""
-    <article class={["sg-list-row sg-stack sg-stack--2", @class]} data-tone={audit_tone(@row)} {@rest}>
-      <div class="sg-cluster sg-cluster--2">
-        <span class="sg-status-pill" data-tone={audit_tone(@row)}>{@row.action_label}</span>
-        <span :if={@row.action_badge} class="sg-status-pill" data-tone="info">{@row.action_badge}</span>
+    <article
+      class={[
+        "sg-list-row sg-stack sg-stack--2",
+        @flat && "sg-audit-row--flat",
+        @class
+      ]}
+      data-tone={if @flat, do: nil, else: audit_tone(@row)}
+      {@rest}
+    >
+      <div class={if @flat, do: "sg-cluster sg-cluster--between sg-audit-row__heading", else: "sg-cluster sg-cluster--2"}>
+        <strong :if={@flat} class="sg-audit-row__action">{@row.action_label}</strong>
+        <span :if={!@flat} class="sg-status-pill" data-tone={audit_tone(@row)}>{@row.action_label}</span>
+        <span :if={not is_nil(@row.action_badge) and not @flat} class="sg-status-pill" data-tone="info">{@row.action_badge}</span>
+        <time :if={@flat} class="sg-muted sg-text-xs">{format_date(@row.inserted_at)}</time>
       </div>
       <span class="sg-muted sg-text-sm">{@row.actor_summary}</span>
       <span :if={@show_detail} class="sg-muted sg-text-sm">Actor: {@row.actor_label}</span>
-      <span :if={@show_detail and @row.action_badge} class="sg-muted sg-text-sm">Effective user: {@row.effective_user_label}</span>
-      <span class="sg-muted sg-text-xs">{format_date(@row.inserted_at)}</span>
+      <span :if={@show_detail and not is_nil(@row.action_badge)} class="sg-muted sg-text-sm">Effective user: {@row.effective_user_label}</span>
+      <time :if={!@flat} class="sg-muted sg-text-xs">{format_date(@row.inserted_at)}</time>
       <code :if={@show_codes} class="sg-code">{@row.id}</code>
       <code :if={@show_codes} class="sg-code">{@row.action}</code>
     </article>

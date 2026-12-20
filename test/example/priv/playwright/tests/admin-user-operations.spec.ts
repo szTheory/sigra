@@ -106,7 +106,8 @@ test.describe('Phase 31 admin user operations browser contract (D-04 1/2)', () =
     await page.getByRole('link', { name: 'Open user' }).first().click();
     await waitForLiveViewReady(page);
     await expect(page).toHaveURL(/\/admin\/users\/[^?]+/);
-    await expect(page.getByText('Global user operations')).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
+    await expect(page.getByText('Global user operations', { exact: true })).toHaveCount(0);
     // User detail uses breadcrumbs (not a "Back to users" link) for filtered-list
     // context; the "Users" crumb carries the preserved return_to. See admin-theme.spec.ts.
     const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
@@ -124,8 +125,8 @@ test.describe('Phase 31 admin user operations browser contract (D-04 1/2)', () =
     await manageSessions.click();
     await waitForLiveViewReady(page);
     await expect(page).toHaveURL(/\/admin\/users\/[^/]+\/sessions/);
-    // Scope stays visible across the link-out.
-    await expect(page.getByText('Global user operations')).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
+    await expect(page.getByText('Global user operations', { exact: true })).toHaveCount(0);
 
     // Target user can show >1 active session (e.g. registration + reconnect). Revoke each:
     // strict mode forbids ambiguous `getByRole` clicks, and a single revoke must not assume

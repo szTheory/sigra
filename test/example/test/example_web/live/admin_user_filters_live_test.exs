@@ -64,8 +64,15 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       # Confirmed/MFA/passkeys chips removed — absence of Unconfirmed implies confirmed is
       # the new expression, and MFA coverage moved off this index surface (D-04).
       assert html =~ ~s(id="users-metric-total")
-      assert html =~ "User health"
-      assert html =~ "Find users"
+      assert html =~ ~s(aria-label="User health summary")
+      assert html =~ ~s(role="search")
+      assert html =~ ~s(aria-label="User search")
+      assert html =~ ~s(<h1 class="sg-page-title">Users</h1>)
+      refute html =~ ~s(aria-label="Breadcrumb")
+      refute html =~ ~s(name="confirmed")
+      refute html =~ "Clear all"
+      refute html =~ "Find users"
+      refute html =~ "Global user operations"
       assert html =~ ~s(<dd class="sg-metric__caption">total users</dd>)
       assert html =~ ~s(<dd class="sg-metric__caption">locked out</dd>)
       assert html =~ ~s(<dd class="sg-metric__caption">pending deletion</dd>)
@@ -92,6 +99,9 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
         |> html_response(200)
 
       assert filtered_html =~ "No users match this view"
+      assert filtered_html =~ "Clear filters"
+      refute filtered_html =~ "Search: definitely-no-user"
+      refute filtered_html =~ "Clear all"
 
       assert metric_number(filtered_html, "users-metric-total") ==
                metric_number(html, "users-metric-total")
@@ -114,6 +124,7 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       assert html =~ ~s(name="registered_from")
       assert html =~ ~s(name="registered_to")
       assert html =~ ~s(name="organization")
+      assert html =~ ~s(name="confirmed")
     end
 
     test "organization membership lookup stays structurally scoped to the current admin context",

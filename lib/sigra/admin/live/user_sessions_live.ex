@@ -105,7 +105,7 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
   def render(assigns) do
     ~H"""
     <section :if={@detail} class="sg-stack sg-stack--6">
-      <.scope_ribbon copy={scope_copy(@admin_scope)} />
+      <.scope_ribbon :if={@admin_scope.mode == :organization} copy={scope_copy(@admin_scope)} />
 
       <header class="sg-page-header">
         <p class="sg-page-kicker">Sessions</p>
@@ -226,8 +226,6 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
   defp scope_copy(%Scope{mode: :organization, organization: %{name: name}}),
     do: "Organization-scoped user operations for #{name}"
 
-  defp scope_copy(_admin_scope), do: "Global user operations"
-
   defp sanitize_return_to(path, admin_scope, user_id) when is_binary(path) do
     if users_index_path?(path, admin_scope) do
       path
@@ -249,7 +247,6 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
     users_return_to = users_index_return_to(return_to, admin_scope)
 
     [
-      %{label: "Overview", href: overview_path(admin_scope)},
       %{label: "Users", href: users_return_to},
       %{
         label: detail.user.email,
@@ -258,11 +255,6 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
       %{label: "Sessions"}
     ]
   end
-
-  defp overview_path(%Scope{mode: :organization, organization_slug: slug}) when is_binary(slug),
-    do: "/admin/organizations/#{slug}"
-
-  defp overview_path(_admin_scope), do: "/admin"
 
   defp users_index_return_to(return_to, admin_scope) do
     if users_index_path?(return_to, admin_scope) do

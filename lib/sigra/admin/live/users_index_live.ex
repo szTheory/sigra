@@ -78,19 +78,12 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   def render(assigns) do
     ~H"""
     <section class="sg-stack sg-stack--6">
-      <header class="sg-page-header">
-        <p class="sg-page-kicker">User operations</p>
+      <header class="sg-page-header sg-page-header--users">
         <h1 class="sg-page-title">{page_heading(@admin_scope)}</h1>
+        <.user_health summary_stats={@summary_stats} compact />
       </header>
 
-      <.scope_ribbon copy={scope_copy(@admin_scope)} />
-
-      <.user_health summary_stats={@summary_stats} />
-
-      <section class="sg-stack sg-stack--4" aria-labelledby="find-users-heading">
-      <div class="sg-stack sg-stack--1">
-        <h2 id="find-users-heading" class="sg-section-heading">Find users</h2>
-      </div>
+      <.scope_ribbon :if={@admin_scope.mode == :organization} copy={scope_copy(@admin_scope)} />
 
       <.filter_panel
         admin_scope={@admin_scope}
@@ -98,7 +91,6 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
         filters_open?={@filters_open?}
         organization_directory={assigns[:admin_scope_directory]}
       />
-      </section>
 
       <.user_results
         admin_scope={@admin_scope}
@@ -114,6 +106,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
 
   @doc false
   attr :summary_stats, :map, required: true
+  attr :compact, :boolean, default: false
 
   def user_health(assigns) do
     assigns = assign(assigns, :summary_posture, summary_group(assigns.summary_stats, :posture))
@@ -122,12 +115,31 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     <% total_users = summary_count(@summary_posture, :total) %>
     <% locked_users = summary_count(@summary_posture, :locked_out) %>
     <% deletion_scheduled_users = summary_count(@summary_posture, :deletion_scheduled) %>
-    <section class="sg-stack sg-stack--3" aria-labelledby="users-health-heading">
-      <h2 id="users-health-heading" class="sg-section-heading">User health</h2>
-      <.empty_state :if={total_users == 0} title="No users to monitor yet">
+    <section
+      class={[
+        "sg-stack sg-stack--3",
+        @compact && "sg-user-health--compact"
+      ]}
+      aria-label={@compact && "User health summary"}
+      aria-labelledby={!@compact && "users-health-heading"}
+    >
+      <h2
+        :if={!@compact}
+        id="users-health-heading"
+        class="sg-section-heading"
+      >
+        User health
+      </h2>
+      <.empty_state :if={total_users == 0 and not @compact} title="No users to monitor yet">
         <p class="sg-muted sg-text-sm">Account health, lockouts, and scheduled deletions will appear here once there are users in this directory.</p>
       </.empty_state>
-      <dl :if={total_users > 0} class="sg-metric-grid" aria-label="User health summary">
+      <dl
+        :if={total_users > 0}
+        class={[
+          "sg-metric-grid",
+          @compact && "sg-metric-grid--compact"
+        ]}
+      >
         <.summary_chip
           id="users-metric-total"
           icon="users"
@@ -143,7 +155,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
           value={locked_users}
           group_digits
           value_suffix="locked out"
-          subvalue={summary_percent(locked_users, total_users)}
+          subvalue={if(@compact, do: nil, else: summary_percent(locked_users, total_users))}
           help="These users are locked out after failed sign-in attempts. The lock clears automatically after its configured duration."
           tone={summary_tone(locked_users, "risk")}
         />
@@ -154,7 +166,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
           value={deletion_scheduled_users}
           group_digits
           value_suffix="pending deletion"
-          subvalue={summary_percent(deletion_scheduled_users, total_users)}
+          subvalue={if(@compact, do: nil, else: summary_percent(deletion_scheduled_users, total_users))}
           help="These users are scheduled for deletion. Access is disabled and active sessions are revoked."
           tone={summary_tone(deletion_scheduled_users, "warn")}
         />
@@ -269,22 +281,12 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
       title={if any_filter_active?(@current_params), do: "No users match this view", else: "No users yet"}
     >
       <%= if any_filter_active?(@current_params) do %>
-        <p class="sg-muted sg-text-sm">No users match the active filters. Clear them to widen the result set.</p>
-        <div class="sg-cluster sg-cluster--center">
-          <a href={index_path(@admin_scope)} class="sg-btn sg-btn--secondary sg-btn--sm">Clear all filters</a>
-        </div>
+        <p class="sg-muted sg-text-sm">Adjust or clear the filters above.</p>
       <% else %>
         <p :if={@admin_scope.mode == :global} class="sg-muted sg-text-sm">Users appear here as people register and sign in. Once users exist, you can search, filter, and open any user.</p>
         <p :if={@admin_scope.mode == :organization} class="sg-muted sg-text-sm">Users appear here after they join this organization.</p>
       <% end %>
     </.empty_state>
-
-    <p
-      :if={@meta && @rows != [] && not multi_page?(@meta)}
-      class="sg-muted sg-text-sm sg-tabular"
-    >
-      {all_results_label(@meta)}
-    </p>
 
     <nav :if={@meta && multi_page?(@meta)} class="sg-cluster sg-cluster--between">
       <a
@@ -322,19 +324,32 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
 
   def filter_panel(assigns) do
     ~H"""
-    <form method="get" action={index_path(@admin_scope)} class="sg-filter-panel sg-stack">
-      <.search_actions admin_scope={@admin_scope} current_params={@current_params} />
+    <form
+      method="get"
+      action={index_path(@admin_scope)}
+      role="search"
+      aria-label="User search"
+      class="sg-stack sg-stack--3"
+    >
+      <.search_actions admin_scope={@admin_scope} current_params={@current_params}>
+        <:clear>
+          <a
+            :if={any_filter_active?(@current_params)}
+            href={index_path(@admin_scope)}
+            class="sg-btn sg-btn--ghost"
+          >
+            Clear filters
+          </a>
+        </:clear>
+      </.search_actions>
 
-      <div :if={any_filter_active?(@current_params)} class="sg-cluster sg-cluster--start">
+      <div :if={applied_chips(@current_params) != []} class="sg-cluster sg-cluster--start">
         <.applied_chip
           :for={chip <- applied_chips(@current_params)}
           label={chip.label}
           remove_href={remove_chip_path(@admin_scope, @current_params, chip.key)}
         />
-        <a href={index_path(@admin_scope)} class="sg-btn sg-btn--ghost sg-btn--sm">Clear all</a>
       </div>
-
-      <.quick_filters params={@current_params} />
 
       <div class="sg-stack sg-stack--3">
         <button
@@ -351,40 +366,47 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
         </button>
 
         <div id="users-more-filters" hidden={!@filters_open?}>
-        <div :if={@filters_open?} class="sg-form-grid sg-form-grid--cols">
-          <.live_component
-            :if={@organization_directory}
-            module={OrganizationFilter}
-            id="users-organization-filter"
-            directory={@organization_directory}
-            admin_scope={@admin_scope}
-            value={param_value(@current_params, "organization")}
-          />
-          <.filter_input
-            :if={!@organization_directory}
-            label="Organization"
-            name="organization"
-            value={param_value(@current_params, "organization")}
-          />
-          <.filter_select
-            label="Provider"
-            name="provider"
-            value={param_value(@current_params, "provider")}
-            options={[{"Any", ""}, {"Local", "local"}, {"Google", "google"}, {"GitHub", "github"}]}
-          />
-          <.filter_input
-            label="Registered from"
-            name="registered_from"
-            type="date"
-            value={param_value(@current_params, "registered_from")}
-          />
-          <.filter_input
-            label="Registered to"
-            name="registered_to"
-            type="date"
-            value={param_value(@current_params, "registered_to")}
-          />
-        </div>
+          <div :if={@filters_open?} class="sg-stack sg-stack--4">
+            <div class="sg-stack sg-stack--2">
+              <span class="sg-meta-label">Status</span>
+              <.quick_filters params={@current_params} />
+            </div>
+
+            <div class="sg-form-grid sg-form-grid--cols">
+              <.live_component
+                :if={@organization_directory}
+                module={OrganizationFilter}
+                id="users-organization-filter"
+                directory={@organization_directory}
+                admin_scope={@admin_scope}
+                value={param_value(@current_params, "organization")}
+              />
+              <.filter_input
+                :if={!@organization_directory}
+                label="Organization"
+                name="organization"
+                value={param_value(@current_params, "organization")}
+              />
+              <.filter_select
+                label="Provider"
+                name="provider"
+                value={param_value(@current_params, "provider")}
+                options={[{"Any", ""}, {"Local", "local"}, {"Google", "google"}, {"GitHub", "github"}]}
+              />
+              <.filter_input
+                label="Registered from"
+                name="registered_from"
+                type="date"
+                value={param_value(@current_params, "registered_from")}
+              />
+              <.filter_input
+                label="Registered to"
+                name="registered_to"
+                type="date"
+                value={param_value(@current_params, "registered_to")}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -524,15 +546,10 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   defp page_title(_), do: "Users"
 
   defp page_heading(%Scope{mode: :global}), do: "Users"
-  defp page_heading(%Scope{organization: %{name: name}}), do: "#{name} users"
   defp page_heading(_), do: "Users"
-
-  defp scope_copy(%Scope{mode: :global}), do: "Global user operations"
 
   defp scope_copy(%Scope{organization: %{name: name}}),
     do: "Organization-scoped user operations for #{name}"
-
-  defp scope_copy(_), do: "User operations"
 
   defp summary_group(stats, key) when is_map(stats), do: Map.get(stats, key, %{})
   defp summary_group(_stats, _key), do: %{}
@@ -555,7 +572,10 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   defp summary_tone(count, tone) when count > 0, do: tone
   defp summary_tone(_count, _tone), do: nil
 
-  defp filters_open?(params), do: Enum.any?(@more_filter_keys, &present_param?(params, &1))
+  defp filters_open?(params) do
+    Enum.any?(@quick_filter_keys, &param_true?(params, &1)) or
+      Enum.any?(@more_filter_keys, &present_param?(params, &1))
+  end
 
   # {x, y, z} pagination readout derived from Flop.Meta. Zero case guarded.
   defp showing_range(meta, rows) do
@@ -575,26 +595,14 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     (meta.total_pages || 1) > 1 or not is_nil(meta.previous_page) or not is_nil(meta.next_page)
   end
 
-  defp all_results_label(meta) do
-    total = meta.total_count || 0
-    "Showing all #{total} #{if total == 1, do: "user", else: "users"}"
-  end
-
   defp any_filter_active?(params) do
     present_param?(params, "q") or
       Enum.any?(@quick_filter_keys, &param_true?(params, &1)) or
       Enum.any?(@more_filter_keys, &present_param?(params, &1))
   end
 
-  # Ordered list of active-filter chips: %{key, label}. Non-filter keys are never iterated.
+  # Ordered list of active-filter chips; the query stays visible in the search field.
   defp applied_chips(params) do
-    search_chips =
-      if present_param?(params, "q") do
-        [%{key: "q", label: "Search: " <> param_value(params, "q")}]
-      else
-        []
-      end
-
     quick_chips =
       for key <- @quick_filter_keys, param_true?(params, key) do
         %{key: key, label: chip_label(key, nil)}
@@ -605,7 +613,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
         %{key: key, label: chip_label(key, param_value(params, key))}
       end
 
-    search_chips ++ quick_chips ++ more_chips
+    quick_chips ++ more_chips
   end
 
   # Humanized chip labels. Quick keys are flag chips (value ignored);

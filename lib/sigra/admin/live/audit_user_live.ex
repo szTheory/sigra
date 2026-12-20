@@ -64,18 +64,20 @@ defmodule Sigra.Admin.Live.AuditUserLive do
   def render(assigns) do
     ~H"""
     <section :if={@detail} class="sg-stack sg-stack--6">
-      <.scope_ribbon copy={scope_copy(@admin_scope)} />
+      <.scope_ribbon :if={@admin_scope.mode == :organization} copy={scope_copy(@admin_scope)} />
 
-      <header class="sg-page-header">
-        <p class="sg-page-kicker">User audit</p>
-        <h1 class="sg-page-title">{@detail.display_name || @detail.user.email}</h1>
-        <p class="sg-page-copy">
-          Review recorded activity for this user. Event rows show the actor and effective user when those details are available.
-        </p>
-        <div class="sg-cluster sg-cluster--2">
-          <span class="sg-status-pill">{@detail.user.email}</span>
-          <code class="sg-code">{@detail.user.id}</code>
-        </div>
+      <header class="sg-page-header sg-page-header--user-detail">
+        <h1 class="sg-page-title">Audit for {@detail.display_name || @detail.user.email}</h1>
+        <dl class="sg-user-identity">
+          <div>
+            <dt class="sg-kv__term">Email</dt>
+            <dd class="sg-user-identity__value">{@detail.user.email}</dd>
+          </div>
+          <div>
+            <dt class="sg-kv__term">User ID</dt>
+            <dd><code class="sg-code">{@detail.user.id}</code></dd>
+          </div>
+        </dl>
       </header>
 
       <nav class="sg-cluster" aria-label="User audit filter presets">
@@ -213,7 +215,6 @@ defmodule Sigra.Admin.Live.AuditUserLive do
     users_return_to = users_index_return_to(return_to, admin_scope)
 
     [
-      %{label: "Overview", href: overview_path(admin_scope)},
       %{label: "Users", href: users_return_to},
       %{
         label: detail.user.email,
@@ -222,11 +223,6 @@ defmodule Sigra.Admin.Live.AuditUserLive do
       %{label: "Audit"}
     ]
   end
-
-  defp overview_path(%Scope{mode: :organization, organization_slug: slug}) when is_binary(slug),
-    do: "/admin/organizations/#{slug}"
-
-  defp overview_path(_admin_scope), do: "/admin"
 
   defp users_index_return_to(return_to, admin_scope) do
     if users_index_path?(return_to, admin_scope) do
@@ -367,8 +363,6 @@ defmodule Sigra.Admin.Live.AuditUserLive do
 
   defp scope_copy(%Scope{mode: :organization, organization: %{name: name}}),
     do: "Organization-scoped audit explorer for #{name}"
-
-  defp scope_copy(_admin_scope), do: "Global audit explorer"
 
   defp export_params(current_params, return_to) do
     current_params
