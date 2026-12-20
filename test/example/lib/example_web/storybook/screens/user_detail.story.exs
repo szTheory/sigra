@@ -37,7 +37,7 @@ defmodule ExampleWeb.Storybook.UserDetailScreen do
       {Tasklane.detail_render(@preview)}
     </.admin_shell>
     <p :if={!@preview} class="sg-container" data-testid="tasklane-fixture-unavailable">
-      The Alice user detail preview is unavailable.
+      This preview couldn't load its sample data.
       <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
         Return to the Support Investigation flow
       </a>

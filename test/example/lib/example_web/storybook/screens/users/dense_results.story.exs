@@ -43,7 +43,7 @@ defmodule ExampleWeb.Storybook.DenseUsers do
         {Tasklane.users_render(@preview.users_assigns)}
       </AdminShell.admin_shell>
     </div>
-    <p :if={!@preview} class="sg-container">The Tasklane fixture is unavailable.</p>
+    <p :if={!@preview} class="sg-container">This preview couldn't load its sample data.</p>
     """
   end
 end

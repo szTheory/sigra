@@ -1184,7 +1184,7 @@ test('review tasklane journey levels: production controls, detail, audit and ret
   await waitForLiveViewReady(page);
   const activity = page.frameLocator('iframe[title="Tasklane audit activity preview"]');
   await expect(activity.getByTestId('tasklane-story-audit-order').locator('li')).toHaveText(TASKLANE_AUDIT_ORDER);
-  await expect(activity.getByTestId('tasklane-audit-time-basis')).toContainText('login → start → stop');
+  await expect(activity.getByTestId('tasklane-audit-time-basis')).toContainText('newest first');
   await expect(
     activity.getByTestId('tasklane-production-audit-excerpt').getByText('Admin (operator) acting as Alice').first(),
   ).toBeVisible();

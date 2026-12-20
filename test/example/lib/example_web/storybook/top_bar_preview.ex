@@ -73,7 +73,7 @@ defmodule ExampleWeb.Storybook.TopBarPreview do
         storybook_preview
       />
     </section>
-    <p :if={!@admin_scope} class="sg-container">The Tasklane fixture is unavailable.</p>
+    <p :if={!@admin_scope} class="sg-container">This preview couldn't load its sample data.</p>
     """
   end
 

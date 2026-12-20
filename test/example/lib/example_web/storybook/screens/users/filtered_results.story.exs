@@ -64,9 +64,9 @@ defmodule ExampleWeb.Storybook.Users do
       _ ->
         ~H"""
         <main data-testid="tasklane-fixture-unavailable">
-          <h1>Tasklane preview unavailable</h1>
+          <h1>Preview unavailable</h1>
           <p>
-            The known Alice seed could not be loaded. This is a preview data issue, not an empty search result or an authorization result.
+            This preview couldn't load its sample data, not an empty result.
           </p>
           <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
             Return to the Tasklane investigation

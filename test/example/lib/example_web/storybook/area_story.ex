@@ -47,7 +47,7 @@ defmodule ExampleWeb.Storybook.AreaStory do
     ~H"""
     <main class="sg-container sg-admin-content sg-stack sg-stack--4">
       <.product_area :if={@data} area={@area} data={@data} />
-      <p :if={!@data}>The Tasklane fixture is unavailable.</p>
+      <p :if={!@data}>This preview couldn't load its sample data.</p>
     </main>
     """
   end

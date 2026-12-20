@@ -65,9 +65,9 @@ defmodule ExampleWeb.Storybook.UserDetail do
       </section>
 
       <section :if={!@excerpt} data-testid="tasklane-fixture-unavailable">
-        <h2>Tasklane detail data unavailable</h2>
+        <h2>Preview unavailable</h2>
         <p>
-          The known Alice seed could not be loaded. The mounted route remains the place to review access.
+          This preview couldn't load its sample data.
         </p>
         <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
           Return to the investigation

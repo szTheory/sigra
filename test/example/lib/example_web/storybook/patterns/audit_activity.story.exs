@@ -28,7 +28,7 @@ defmodule ExampleWeb.Storybook.AuditActivity do
     ~H"""
     <main class="sg-container sg-admin-content sg-stack sg-stack--4">
       <Tasklane.audit_excerpt :if={@preview} {Map.take(@preview, [:projection])} />
-      <p :if={!@preview} data-testid="tasklane-fixture-unavailable">Audit fixture unavailable.</p>
+      <p :if={!@preview} data-testid="tasklane-fixture-unavailable">This preview couldn't load its sample data.</p>
       <a class="sg-btn sg-btn--secondary sg-btn--sm" href={Tasklane.story_path(:audit)} target="_top">
         Open the User Audit screen preview
       </a>

@@ -68,9 +68,9 @@ defmodule ExampleWeb.Storybook.SessionsScreenPreview do
       class="sg-container sg-admin-content sg-stack sg-stack--4"
     >
       <section data-testid="tasklane-fixture-unavailable">
-        <h1>Tasklane session data unavailable</h1>
+        <h1>Preview unavailable</h1>
         <p>
-          The known Alice seed could not be loaded. This is a preview data issue, not an empty session list.
+          This preview couldn't load its sample data, not an empty session list.
         </p>
         <a href="/storybook/user_flows/support_investigations/suspected_compromise" target="_top">
           Return to the investigation

@@ -56,8 +56,8 @@ defmodule ExampleWeb.Storybook.SuspectedCompromise do
       </ol>
 
       <section :if={@steps == []} data-testid="tasklane-fixture-unavailable">
-        <h2>Screen previews unavailable</h2>
-        <p>Alice’s demo account could not be loaded.</p>
+        <h2>Preview unavailable</h2>
+        <p>This preview couldn't load its sample data.</p>
         <a href="/storybook" target="_top">Return to Storybook</a>
       </section>
     </main>

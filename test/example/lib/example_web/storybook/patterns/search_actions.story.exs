@@ -49,7 +49,7 @@ defmodule ExampleWeb.Storybook.SearchActions do
         </script>
       </form>
     </div>
-    <p :if={!@preview} class="sg-container">The Tasklane fixture is unavailable.</p>
+    <p :if={!@preview} class="sg-container">This preview couldn't load its sample data.</p>
     """
   end
 end

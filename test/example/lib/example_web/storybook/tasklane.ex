@@ -550,9 +550,9 @@ if Application.compile_env(:example, :storybook_review, false) do
         </section>
 
         <section :if={!@excerpt} data-testid="tasklane-fixture-unavailable">
-          <h2>Named case data unavailable</h2>
+          <h2>Preview unavailable</h2>
           <p>
-            The allowlisted account could not be loaded. This is a preview data issue, not a denial or empty result.
+            This preview couldn't load its sample data.
           </p>
           <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
             Return to the investigation
@@ -673,9 +673,9 @@ if Application.compile_env(:example, :storybook_review, false) do
     defp persona!(key) do
       if key in @persona_keys do
         Personas.by_email(Personas.email(Atom.to_string(key))) ||
-          raise ArgumentError, "missing allowlisted Tasklane persona #{inspect(key)}"
+          raise ArgumentError, "missing Tasklane persona #{inspect(key)}"
       else
-        raise ArgumentError, "unallowlisted Tasklane persona #{inspect(key)}"
+        raise ArgumentError, "unsupported Tasklane persona #{inspect(key)}"
       end
     end
 

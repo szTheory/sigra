@@ -10,6 +10,9 @@ defmodule ExampleWeb.Storybook.ReproduceUserIssue do
     do:
       "Alice reports a problem that only occurs in her account. An authorized support operator needs to reproduce it in her view and return to the investigation."
 
+  # Build note: show verification, the impersonation indicator and exit, and the
+  # restored investigation. Include the recovery path when recent verification
+  # expires.
   @impl true
   def render(assigns) do
     FlowDraft.render(
@@ -20,8 +23,7 @@ defmodule ExampleWeb.Storybook.ReproduceUserIssue do
         "Follow Alice’s steps while the impersonation indicator is visible.",
         "End impersonation and return to the investigation.",
         "Check that the audit history shows the start and end of the session."
-      ],
-      "Show verification, the impersonation indicator and exit, and the restored investigation. Include the recovery path when recent verification expires."
+      ]
     )
   end
 end

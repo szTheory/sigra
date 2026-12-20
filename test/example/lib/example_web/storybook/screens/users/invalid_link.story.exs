@@ -55,7 +55,7 @@ defmodule ExampleWeb.Storybook.InvalidUsersLink do
     >
       {Tasklane.users_render(@preview.users_assigns)}
     </.admin_shell>
-    <p :if={!@preview} class="sg-container">The Tasklane fixture is unavailable.</p>
+    <p :if={!@preview} class="sg-container">This preview couldn't load its sample data.</p>
     """
   end
 end
