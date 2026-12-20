@@ -1,6 +1,6 @@
 {
   "model_profile": "adaptive",
-  "runtime": "codex",
+  "runtime": "claude",
   "commit_docs": true,
   "parallelization": true,
   "search_gitignored": false,
@@ -56,16 +56,18 @@
       "haiku": "gpt-6-luna"
     },
     "claude": {
-      "opus": "claude-opus-5-5",
-      "sonnet": "claude-sonnet-5-5",
-      "haiku": "claude-haiku-5-5"
+      "haiku": "haiku",
+      "sonnet": "sonnet",
+      "opus": "opus"
     }
   },
   "effort": {
     "routing_tier_defaults": {
-      "light": "xhigh",
-      "standard": "xhigh",
+      "light": "low",
+      "standard": "medium",
       "heavy": "high"
-    }
-  }
+    },
+    "default": "medium"
+  },
+  "resolve_model_ids": false
 }
