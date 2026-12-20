@@ -79,7 +79,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     ~H"""
     <section class="sg-stack sg-stack--6">
       <header class="sg-page-header sg-page-header--users">
-        <h1 class="sg-page-title">{page_heading(@admin_scope)}</h1>
+        <h1 class="sg-page-title sg-visually-hidden">{page_heading(@admin_scope)}</h1>
         <.user_health summary_stats={@summary_stats} compact />
       </header>
 
