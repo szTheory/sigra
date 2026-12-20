@@ -90,10 +90,10 @@ defmodule Sigra.Admin.ComponentsTest do
   # ---------------------------------------------------------------------------
 
   # Compact: success row, no badge, show_detail=false, show_codes=false
-  @audit_row_compact_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \">\n  <div class=\"sg-cluster sg-cluster--2\">\n    <span class=\"sg-status-pill\">Impersonation started</span>\n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com</span>\n  \n  \n  <span class=\"sg-muted sg-text-xs\">2026-06-04 12:30</span>\n  \n  \n</article>"
+  @audit_row_compact_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \">\n  <div class=\"sg-cluster sg-cluster--2\">\n    \n    <span class=\"sg-status-pill\">Impersonation started</span>\n    \n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com</span>\n  \n  \n  <time class=\"sg-muted sg-text-xs\">2026-06-04 12:30</time>\n  \n  \n</article>"
 
   # Full: impersonation row, badge="Impersonation", show_detail=true, show_codes=true
-  @audit_row_full_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \" data-tone=\"info\">\n  <div class=\"sg-cluster sg-cluster--2\">\n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation started</span>\n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation</span>\n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com acting as user@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Actor: admin@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Effective user: user@example.com</span>\n  <span class=\"sg-muted sg-text-xs\">2026-06-04 12:30</span>\n  <code class=\"sg-code\">uuid-5678</code>\n  <code class=\"sg-code\">admin.impersonation.start</code>\n</article>"
+  @audit_row_full_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \" data-tone=\"info\">\n  <div class=\"sg-cluster sg-cluster--2\">\n    \n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation started</span>\n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation</span>\n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com acting as user@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Actor: admin@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Effective user: user@example.com</span>\n  <time class=\"sg-muted sg-text-xs\">2026-06-04 12:30</time>\n  <code class=\"sg-code\">uuid-5678</code>\n  <code class=\"sg-code\">admin.impersonation.start</code>\n</article>"
 
   # Fixed rows for audit_row tests
   @compact_row %{
