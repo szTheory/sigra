@@ -121,6 +121,23 @@ if Application.compile_env(:example, :storybook_review, false) do
     end
 
     @doc false
+    def user_detail_breadcrumbs(preview) do
+      [
+        %{label: "Users", href: preview.projection.users_path},
+        %{label: preview.projection.subject.email}
+      ]
+    end
+
+    @doc false
+    def user_audit_breadcrumbs(preview) do
+      [
+        %{label: "Users", href: preview.projection.users_path},
+        %{label: preview.projection.subject.email, href: preview.projection.detail_path},
+        %{label: "Audit"}
+      ]
+    end
+
+    @doc false
     def preview_case(case_key) when case_key in [:alice, :dave, :frank, :zoe, :morgan_scope] do
       config = config!()
 
@@ -461,7 +478,7 @@ if Application.compile_env(:example, :storybook_review, false) do
           <p>
             The allowlisted account could not be loaded. This is a preview data issue, not a denial or empty result.
           </p>
-          <a href="/storybook/user_flows/support_investigation" target="_top">
+          <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
             Return to the investigation
           </a>
         </section>

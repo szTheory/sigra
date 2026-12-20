@@ -113,9 +113,10 @@ MIX_ENV=dev SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 PORT=4389 PGHOST=127.
 nohup env MIX_ENV=dev SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 PORT=4389 PGHOST=127.0.0.1 PGPORT=<printed-postgres-port> PGUSER=postgres PGPASSWORD=postgres PGDATABASE=example_dev mix phx.server > /tmp/tasklane-storybook.log 2>&1 < /dev/null &
 ```
 
-Start with [Support Investigation](http://127.0.0.1:4389/storybook/user_flows/support_investigation).
+Start with [Sign-in Investigation](http://127.0.0.1:4389/storybook/user_flows/support_investigations/sign_in_investigation).
 The sidebar groups stories by User Flows, Screens, Areas, Patterns, and
-Primitives. Named cases appear under their owning screen or area.
+Primitives. The Support Investigation folder contains the investigation flows.
+Named cases appear under their owning screen or area.
 
 The investigation is a guide in the Phoenix Storybook catalog. Product
 previews load Sigra's styles and fonts in iframes. The toolbar keeps Light,
@@ -140,7 +141,7 @@ Run the focused enabled checks from the repository root. The tracer records the
 package's actual asset URLs for the access and disabled checks:
 
 ```bash
-SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 SIGRA_STORYBOOK_ASSET_RECORD=/tmp/tasklane-storybook-assets.json npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review tracer|review fidelity|review navigation'
+SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 SIGRA_STORYBOOK_ASSET_RECORD=/tmp/tasklane-storybook-assets.json npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review support flow|review fidelity|review navigation'
 export SIGRA_STORYBOOK_ASSET_PATHS="$(jq -c . /tmp/tasklane-storybook-assets.json)"
 SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review access'
 ```

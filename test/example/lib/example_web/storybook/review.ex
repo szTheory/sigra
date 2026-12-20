@@ -14,8 +14,24 @@ defmodule ExampleWeb.Storybook.ReviewRoutes do
         Keyword.put(iframe_session_options, :root_layout, {ExampleWeb.Layouts, :storybook_root})
 
       quote do
+        @support_investigation_path "/storybook/user_flows/support_investigations"
         @storybook_review_redirects %{
-          ["storybook", "support_investigation"] => "/storybook/user_flows/support_investigation",
+          ["storybook", "support_investigation"] =>
+            "#{@support_investigation_path}/sign_in_investigation",
+          ["storybook", "user_flows", "support_investigation"] =>
+            "#{@support_investigation_path}/sign_in_investigation",
+          ["storybook", "user_flows", "suspected_compromise"] =>
+            "#{@support_investigation_path}/suspected_compromise",
+          ["storybook", "user_flows", "blocked_sign_in"] =>
+            "#{@support_investigation_path}/blocked_sign_in",
+          ["storybook", "user_flows", "organization_access"] =>
+            "#{@support_investigation_path}/organization_access",
+          ["storybook", "user_flows", "reproduce_user_issue"] =>
+            "#{@support_investigation_path}/reproduce_user_issue",
+          ["storybook", "user_flows", "no_matching_account"] =>
+            "#{@support_investigation_path}/no_matching_account",
+          ["storybook", "user_flows", "scheduled_deletion"] =>
+            "#{@support_investigation_path}/scheduled_deletion",
           ["storybook", "areas", "support_controls"] => "/storybook/screens/users/dense_results",
           ["storybook", "areas", "user_health", "rejected_request"] =>
             "/storybook/screens/users/invalid_link",
@@ -26,6 +42,11 @@ defmodule ExampleWeb.Storybook.ReviewRoutes do
         defp redirect_old_storybook_review(%{method: "GET", path_info: path} = conn, _opts) do
           case Map.fetch(@storybook_review_redirects, path) do
             {:ok, destination} ->
+              destination =
+                if conn.query_string == "",
+                  do: destination,
+                  else: destination <> "?" <> conn.query_string
+
               conn
               |> Phoenix.Controller.redirect(to: destination)
               |> Plug.Conn.halt()
@@ -134,12 +155,17 @@ if Application.compile_env(:example, :storybook_review, false) do
       raise "Phoenix Storybook route contract mismatch: Router.__options__/4 is unavailable"
     end
 
+    require ExampleWeb.Storybook.AreaStory
+    require ExampleWeb.Storybook.PrimitiveFrame
+    require ExampleWeb.Storybook.TopBarPreview
+
     use PhoenixStorybook,
       otp_app: :example,
       content_path: Path.dirname(__ENV__.file),
       css_path: "/storybook/assets/review.css",
       js_path: "/storybook/assets/review.js",
       theme_path: "/storybook/assets/workbench.css",
+      title: "Sigra Admin",
       color_mode: true,
       color_mode_sandbox_light_class: "sg-storybook-light",
       color_mode_sandbox_dark_class: "sg-storybook-dark",

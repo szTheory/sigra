@@ -180,6 +180,63 @@
 
 (() => {
   const selector = "iframe[data-tasklane-flow-preview]";
+  const sizeObservers = new WeakMap();
+  const contentObservers = new WeakMap();
+  let visibilityObserver;
+
+  function observeWhenVisible(frame) {
+    if (!window.IntersectionObserver || frame.dataset.tasklaneVisibility === "bound") return;
+
+    visibilityObserver ??= new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) sizeToContent(entry.target);
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+    visibilityObserver.observe(frame);
+    frame.dataset.tasklaneVisibility = "bound";
+  }
+
+  function sizeToContent(frame) {
+    let childWindow;
+    let content;
+    let childDocument;
+    try {
+      childWindow = frame.contentWindow;
+      childDocument = frame.contentDocument;
+      content = childDocument?.querySelector(".sg-admin-content");
+    } catch {
+      return;
+    }
+    if (!childWindow || !childWindow.ResizeObserver) return;
+
+    if (!content) {
+      if (!childDocument?.documentElement || contentObservers.has(frame)) return;
+
+      const observer = new childWindow.MutationObserver(() => {
+        if (!childDocument.querySelector(".sg-admin-content")) return;
+        observer.disconnect();
+        contentObservers.delete(frame);
+        sizeToContent(frame);
+      });
+      observer.observe(childDocument.documentElement, { childList: true, subtree: true });
+      contentObservers.set(frame, observer);
+      return;
+    }
+
+    sizeObservers.get(frame)?.disconnect();
+    const fit = () => {
+      const contentBottom = content.getBoundingClientRect().bottom + childWindow.scrollY;
+      frame.style.height = `${Math.max(480, Math.ceil(contentBottom + 16))}px`;
+    };
+    fit();
+
+    const observer = new childWindow.ResizeObserver(fit);
+    observer.observe(content);
+    sizeObservers.set(frame, observer);
+  }
 
   function selectedMode() {
     const mode = document.getElementById("psb-colormode-dropdown")?.dataset.psbSelectedMode;
@@ -198,7 +255,13 @@
   function sync() {
     const mode = selectedMode();
     for (const frame of document.querySelectorAll(selector)) {
+      if (frame.dataset.tasklaneSizing !== "bound") {
+        frame.addEventListener("load", () => sizeToContent(frame));
+        frame.dataset.tasklaneSizing = "bound";
+      }
+      observeWhenVisible(frame);
       setFrameMode(frame, mode);
+      if (frame.contentDocument?.querySelector(".sg-admin-content")) sizeToContent(frame);
     }
   }
 

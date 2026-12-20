@@ -55,17 +55,6 @@ defmodule ExampleWeb.Storybook.Users do
           current_scope={@current_scope}
           page_title="Users"
         >
-          <nav class="sg-cluster sg-cluster--end" aria-label="Tasklane support investigation">
-            <a
-              id="storybook-open-users"
-              data-testid="storybook-open-users"
-              class="sg-btn sg-btn--secondary sg-btn--sm"
-              href={@preview.projection.users_path}
-              target="_top"
-            >
-              Open Alice in Tasklane
-            </a>
-          </nav>
           <section id="storybook-users-results" data-testid="storybook-users-results">
             {@users_rendered}
           </section>
@@ -79,7 +68,7 @@ defmodule ExampleWeb.Storybook.Users do
           <p>
             The known Alice seed could not be loaded. This is a preview data issue, not an empty search result or an authorization result.
           </p>
-          <a href="/storybook/user_flows/support_investigation" target="_top">
+          <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
             Return to the Tasklane investigation
           </a>
         </main>

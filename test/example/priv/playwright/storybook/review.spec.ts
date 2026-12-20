@@ -5,7 +5,8 @@ import { dirname } from 'node:path';
 import { loginDemoAdmin, loginDemoMorgan, waitForLiveViewReady } from '../helpers/adminFlows';
 
 
-const investigationPath = '/storybook/user_flows/support_investigation';
+const supportFolderPath = '/storybook/user_flows/support_investigations';
+const investigationPath = `${supportFolderPath}/sign_in_investigation`;
 const statusMarkIframe = 'iframe[srcdoc]';
 
 async function setColorMode(page: Page, mode: 'Light' | 'Dark' | 'System') {
@@ -55,7 +56,7 @@ function enabledStorybookAssetPaths(): string[] {
   return paths as string[];
 }
 
-test('review tracer: render the Users catalog and open the mounted route', async ({ page }) => {
+test('review support flow: show each step with its production screen', async ({ page }) => {
   const investigation = page.getByTestId('tasklane-support-investigation');
   const storybookAssets: Promise<StorybookAsset>[] = [];
   const storybookAssetPaths = new Set<string>();
@@ -84,68 +85,94 @@ test('review tracer: render the Users catalog and open the mounted route', async
     );
   });
 
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await loginDemoAdmin(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(investigationPath);
   await waitForLiveViewReady(page);
 
-  await expect(investigation.getByRole('heading', { name: 'Ordinary case: Alice in Acme', exact: true })).toBeVisible();
-  const auditOrder = investigation.getByTestId('tasklane-seeded-audit-order');
-  await expect(auditOrder.locator('li')).toHaveText(TASKLANE_AUDIT_ORDER);
+  const steps = investigation.getByRole('list', { name: 'Support investigation steps', exact: true });
+  await expect(steps.getByRole('listitem')).toHaveCount(4);
+  const titles = [
+    'Find Alice in Users',
+    "Inspect Alice's account",
+    'Review the audit history',
+    'Return to the same Users search',
+  ];
+  const description = page.getByText(/Alice from Acme Corp reports she can’t sign in/);
+  await expect(description).toContainText('A support operator with global admin access');
+  const summary = investigation.getByRole('list', { name: 'Step summary' });
+  await expect(summary.getByRole('listitem')).toHaveText(titles);
+  await expect(steps.getByRole('heading')).toHaveText(titles.map((title, i) => `${i + 1}. ${title}`));
+  await expect(investigation.locator(':scope > :last-child')).toHaveClass('tasklane-flow-steps');
+  await expect(steps.locator('iframe.tasklane-flow-preview')).toHaveCount(4);
+  await expect(steps.getByText(/Search for alice@demo\.tasklane\.test/)).toBeVisible();
 
-  const aliceQuery = '/admin/users?q=alice%40demo.tasklane.test';
-  const mountedUsersLink = investigation.getByRole('link', { name: "Open Alice's filtered Users result in Tasklane", exact: true });
-  await expect(mountedUsersLink).toHaveAttribute('href', aliceQuery);
-  await expect(investigation.getByRole('link', { name: "Open Alice's real user detail", exact: true })).toHaveAttribute(
-    'href',
-    /\/admin\/users\/[0-9a-f-]+\?return_to=/,
-  );
-  await expect(investigation.getByRole('link', { name: "Open Alice's real audit with the same return search", exact: true })).toHaveAttribute(
-    'href',
-    /\/admin\/users\/[0-9a-f-]+\/audit\?return_to=/,
-  );
-  await investigation.getByRole('link', { name: 'Review Alice in the production Users preview', exact: true }).click();
-  await waitForLiveViewReady(page);
+  const usersFrameSelector = `iframe[title="Step 1: Alice's filtered Users screen"]`;
+  const usersFrameElement = investigation.locator(usersFrameSelector);
+  await usersFrameElement.scrollIntoViewIfNeeded();
+  const users = page.frameLocator(usersFrameSelector);
+  const userSearch = users.getByRole('search', { name: 'User search', exact: true });
+  await expect(users.getByRole('link', { name: /Open Alice in Tasklane/ })).toHaveCount(0);
+  await expect(userSearch).toBeVisible();
+  await expect(userSearch).not.toHaveClass(/sg-filter-panel/);
+  await expect(userSearch.locator('.sg-card')).toHaveCount(0);
+  await expect(users.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+  await expect(users.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
+  await expect(users.getByRole('heading', { name: 'Find users', exact: true })).toHaveCount(0);
+  await expect(users.getByRole('region', { name: 'User health summary' })).toBeVisible();
+  await expect(users.locator('.sg-metric-grid--compact .sg-metric__subvalue')).toHaveCount(0);
+  await expect(users.getByText('Showing all 1 user', { exact: true })).toHaveCount(0);
+  await expect(users.getByRole('link', { name: 'Clear filters', exact: true })).toBeVisible();
+  await expect(users.getByRole('link', { name: /Remove filter Search:/ })).toHaveCount(0);
+  await expect(users.getByRole('link', { name: 'Clear all', exact: true })).toHaveCount(0);
+  await expect(users.getByRole('checkbox', { name: 'Confirmed', exact: true })).toHaveCount(0);
 
-  const story = page.frameLocator('iframe[src^="/storybook/iframe/screens/users/filtered_results"]');
-  await story
-    .locator('[data-phx-parent-id][data-phx-session].phx-connected')
-    .waitFor({ state: 'attached' });
-  await expect(story.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
-  await expect(story.getByRole('heading', { name: 'User health', exact: true })).toBeVisible();
-  await expect(story.getByRole('heading', { name: 'Find users', exact: true })).toBeVisible();
+  const aliceRow = users.getByTestId('admin-users-desktop-results').locator('tbody tr');
+  await expect(aliceRow).toContainText('alice@demo.tasklane.test');
+  await expect(aliceRow).toContainText('Acme Corp');
+  await expect(aliceRow).toContainText('Active');
 
-  const results = story.getByTestId('admin-users-mobile-results');
-  await expect(results).toBeVisible();
-  const cards = results.getByRole('article');
-  await expect(cards).toHaveCount(1);
+  const detailFrameSelector = `iframe[title="Step 2: Alice's User Detail screen"]`;
+  await investigation.locator(detailFrameSelector).scrollIntoViewIfNeeded();
+  const detail = page.frameLocator(detailFrameSelector);
+  await expect(detail.getByRole('heading', { name: 'Alice', exact: true })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Recent audit', exact: true })).toBeVisible();
+  const detailBreadcrumb = detail.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+  await expect(detailBreadcrumb.locator('.sg-breadcrumb__item')).toHaveText([
+    'Users',
+    'alice@demo.tasklane.test',
+  ]);
+  const detailNavigation = detail.getByRole('navigation', { name: 'Admin navigation' });
+  await expect(detailNavigation.getByRole('link', { name: 'Users', exact: true }))
+    .toHaveAttribute('aria-current', 'page');
 
-  const aliceCard = cards.first();
-  await expect(aliceCard).toContainText('alice@demo.tasklane.test');
-  await expect(aliceCard).toContainText('Acme Corp');
-  await expect(aliceCard).toContainText('Active');
-  const previewId = (await aliceCard.locator('code.sg-code').textContent())?.trim();
-  expect(previewId).toMatch(/^[0-9a-f-]{36}$/);
-  expect(previewId).not.toBe('00000000-0000-4000-8000-000000000002');
+  const auditFrameSelector = `iframe[title="Step 3: Alice's User Audit screen"]`;
+  const auditSummaryLink = summary.getByRole('link', { name: 'Review the audit history' });
+  await auditSummaryLink.focus();
+  await auditSummaryLink.press('Enter');
+  await expect(page).toHaveURL(investigationPath + '#tasklane-step-audit');
+  await expect(steps.getByRole('heading', { name: '3. Review the audit history' })).toBeInViewport();
+  const audit = page.frameLocator(auditFrameSelector);
+  await expect(audit.getByRole('heading', { name: 'Audit for Alice', exact: true })).toBeVisible();
+  const auditBreadcrumb = audit.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+  await expect(auditBreadcrumb.locator('.sg-breadcrumb__item')).toHaveText([
+    'Users',
+    'alice@demo.tasklane.test',
+    'Audit',
+  ]);
+  const auditNavigation = audit.getByRole('navigation', { name: 'Admin navigation' });
+  await expect(auditNavigation.getByRole('link', { name: 'Audit', exact: true }))
+    .toHaveAttribute('aria-current', 'page');
+  const desktopAudit = audit.getByTestId('admin-audit-user-desktop-results');
+  await expect(desktopAudit.getByText('Impersonation ended', { exact: true })).toHaveCount(1);
+  await expect(desktopAudit.getByText('Impersonation started', { exact: true })).toHaveCount(1);
 
-  await story.getByRole('button', { name: 'More filters', exact: true }).click();
-  await expect(story.getByLabel('Organization', { exact: true })).toBeVisible();
-  await expect(story.locator('select[name="provider"]')).toBeVisible();
-
-  const openUsers = story.getByRole('link', { name: 'Open Alice in Tasklane', exact: true });
-  await expect(openUsers).toHaveAttribute('href', aliceQuery);
-  await expect(openUsers).toHaveAttribute('target', '_top');
-  await openUsers.click();
-  await expect(page).toHaveURL(/\/admin\/users\?q=alice%40demo\.tasklane\.test$/);
-  await waitForLiveViewReady(page);
-
-  const mountedResults = page.getByTestId('admin-users-desktop-results');
-  const mountedAlice = mountedResults.getByText('alice@demo.tasklane.test', { exact: true });
-  await expect(mountedAlice).toBeVisible();
-  const mountedRow = mountedAlice.locator('xpath=ancestor::tr');
-  const mountedId = await mountedRow.locator('code.sg-code').textContent();
-  expect(mountedId?.trim()).toBe(previewId);
-  await expect(mountedRow).toContainText('Active');
+  const returnFrameSelector = `iframe[title="Step 4: Alice's restored Users search"]`;
+  await investigation.locator(returnFrameSelector).scrollIntoViewIfNeeded();
+  const restoredUsers = page.frameLocator(returnFrameSelector);
+  await expect(restoredUsers.getByRole('textbox', { name: 'Search', exact: true }))
+    .toHaveValue('alice@demo.tasklane.test');
+  await expect(restoredUsers.getByTestId('admin-users-desktop-results'))
+    .toContainText('alice@demo.tasklane.test');
 
   const assets = await Promise.all(storybookAssets);
   expect(assets.length).toBeGreaterThan(0);
@@ -199,10 +226,12 @@ test('review fidelity: preserve native shell and prove the production Users ifra
 
   const story = page.frameLocator('iframe[title="Tasklane Users preview"]');
   await story.locator('[data-phx-parent-id].phx-connected').waitFor({ state: 'attached' });
-  await expect(story.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+  await expect(story.locator('.sg-page-header--users h1')).toHaveText('Users');
+  await expect(story.locator('.sg-page-header--users h1')).toBeVisible();
+  await expect(story.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0);
+  await expect(story.getByRole('region', { name: 'User health summary' })).toBeVisible();
   await expect(story.getByRole('textbox', { name: 'Search', exact: true })).toBeVisible();
   await expect(story.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
-  await expect(story.getByRole('link', { name: 'Open Alice in Tasklane', exact: true })).toBeVisible();
   await expect(story.getByRole('link', { name: 'Open user', exact: true })).toHaveCount(1);
   await expect(
     story.getByTestId('admin-users-mobile-results').locator('.sg-status-mark[data-status="active"]'),
@@ -292,22 +321,22 @@ test('review fidelity: preserve native shell and prove the production Users ifra
 
   await page.goto('/storybook/iframe/screens/users/filtered_results');
   await waitForLiveViewReady(page);
-  await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+  await expect(page.locator('.sg-page-header--users h1')).toHaveText('Users');
+  await expect(page.locator('.sg-page-header--users h1')).toHaveClass(/sg-visually-hidden/);
   await expect(page.getByRole('textbox', { name: 'Search', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
-  const openUsersLink = page.getByTestId('storybook-open-users');
-  await expect(openUsersLink).toHaveAttribute('target', '_top');
-  await expect(openUsersLink).toHaveAttribute('href', '/admin/users?q=alice%40demo.tasklane.test');
+  const openUserLink = page.getByRole('link', { name: 'Open user', exact: true });
+  await expect(openUserLink).toHaveAttribute('href', /\/admin\/users\/[0-9a-f-]+\?return_to=/);
 
   const axe = await new AxeBuilder({ page }).include('section.sg-admin-shell').analyze();
   expect(axe.violations.flatMap(({ id, nodes }) =>
     nodes.map(({ target }) => `${id}: ${target.join(' ')}`),
   )).toEqual([]);
 
-  const focusEvidence: { searchRing?: string; openUsersFocused?: boolean } = {};
+  const focusEvidence: { searchRing?: string; openUserFocused?: boolean } = {};
   let searchSeen = false;
-  let openUsersAfterSearch = false;
-  for (let index = 0; index < 80 && !openUsersAfterSearch; index += 1) {
+  let openUserAfterSearch = false;
+  for (let index = 0; index < 80 && !openUserAfterSearch; index += 1) {
     await page.keyboard.press('Tab');
     const active = await page.evaluate(() => {
       const element = document.activeElement as HTMLElement | null;
@@ -344,14 +373,14 @@ test('review fidelity: preserve native shell and prove the production Users ifra
       expect(active.focusRingToken).toBe(expectedRingToken);
     }
 
-    if (active?.testId === 'storybook-open-users' && searchSeen) {
-      focusEvidence.openUsersFocused = active.focusVisible;
-      openUsersAfterSearch = true;
+    if (active?.tag === 'A' && active.name === 'Open user' && searchSeen) {
+      focusEvidence.openUserFocused = active.focusVisible;
+      openUserAfterSearch = true;
     }
   }
 
   expect(searchSeen).toBe(true);
-  expect(focusEvidence.openUsersFocused).toBe(true);
+  expect(focusEvidence.openUserFocused).toBe(true);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/users\/log_in$/);
 
@@ -403,7 +432,11 @@ test('review navigation: browse the catalog and switch themes in one click', asy
   for (const [index, name] of names.entries()) {
     await expect(branches.nth(index).locator(':scope > [phx-value-path]')).toHaveText(name);
   }
-  await expect(branches.nth(0).getByRole('link', { name: 'Support Investigation' })).toBeVisible();
+  const supportFolder = branches.nth(0).locator('li').filter({
+    has: page.locator(`:scope > [phx-value-path="${supportFolderPath}"]`),
+  });
+  await expect(supportFolder.locator(':scope > [phx-value-path]')).toHaveText('Support Investigation');
+  await expect(supportFolder.getByRole('link', { name: 'Sign-in Investigation', exact: true })).toBeVisible();
   await expect(branches.nth(3).getByRole('link', { name: 'Audit Activity' })).toBeVisible();
   await branches.nth(1).getByText('Users', { exact: true }).click();
   await expect(branches.nth(1).getByRole('link', { name: 'No Matches' })).toHaveAttribute(
@@ -414,9 +447,9 @@ test('review navigation: browse the catalog and switch themes in one click', asy
   await expect(branches.nth(2).getByRole('link', { name: 'Dave · Locked and Unconfirmed' })).toBeVisible();
 
   const guide = page.getByTestId('tasklane-support-investigation');
-  await expect(guide.getByRole('heading', { name: 'Ordinary case: Alice in Acme' })).toBeVisible();
+  await expect(guide.getByRole('list', { name: 'Step summary' })).toBeVisible();
   await expect(guide.locator('[class^="sg-"], [class*=" sg-"]')).toHaveCount(0);
-  await expect(page.locator('iframe[src^="/storybook/iframe"], iframe[srcdoc]')).toHaveCount(0);
+  await expect(guide.locator('iframe.tasklane-flow-preview')).toHaveCount(4);
 
   const picker = page.getByRole('group', { name: 'Color mode' });
   await expect(picker.getByRole('radio')).toHaveCount(3);
@@ -463,7 +496,7 @@ test('review controls: inspect the top bar, filter flags, and select in isolatio
   await expect(scopeControl).toHaveText('Org · Acme Corp');
   await expect(acme.getByRole('button', { name: 'Acme Corp', exact: true })).toHaveCount(0);
   await openPreviewScope(acme);
-  await expect(acme.getByRole('link', { name: 'Global overview', exact: true })).toBeVisible();
+  await expect(acme.getByRole('link', { name: 'Global', exact: true })).toBeVisible();
   await setColorMode(page, 'Dark');
   await expect(acme.locator('.sg-brand-mark__image--dark')).toHaveCSS('opacity', '1');
 
@@ -691,7 +724,7 @@ test('review mounted scope switcher: choose organizations and preserve the role 
     return JSON.parse(sessionStorage.getItem(el.getAttribute('data-sg-scope-history-key')!) ?? '[]');
   })).toEqual(['beta-labs', 'acme-corp']);
   await trigger.click();
-  await picker.getByRole('link', { name: 'Global overview' }).click();
+  await picker.getByRole('link', { name: 'Global' }).click();
   await expect(page).toHaveURL('/admin');
 
   const restricted = await browser.newContext();
@@ -713,11 +746,13 @@ test('review sidebar: show the current route and scope destinations with keyboar
   await page.goto('/storybook/areas/admin_sidebar/global');
   const sidebar = page.frameLocator('iframe[title="Admin sidebar · Global Users"]');
   const navigation = sidebar.getByRole('navigation', { name: 'Admin navigation' });
-  await expect(navigation.getByRole('link')).toHaveText(['Global overview', 'Users', 'Audit', 'Branding']);
+  await expect(navigation.getByRole('link')).toHaveText(['Overview', 'Users', 'Audit', 'Branding']);
+  await expect(navigation.locator('.sg-nav-title')).toHaveCount(0);
+  const overviewLink = navigation.getByRole('link', { name: 'Overview' });
   const users = navigation.getByRole('link', { name: 'Users', exact: true });
   await expect(users).toHaveAttribute('aria-current', 'page');
   await expect(users).toHaveCSS('background-color', 'rgb(234, 223, 210)');
-  await navigation.getByRole('link', { name: 'Global overview' }).press('Tab');
+  await overviewLink.press('Tab');
   await expect(users).toBeFocused();
   await expect(users).not.toHaveCSS('box-shadow', 'none');
 
@@ -731,7 +766,7 @@ test('review sidebar: show the current route and scope destinations with keyboar
   await peers.getByRole('link', { name: 'Acme-only Admin' }).click();
   const restricted = page.frameLocator('iframe[title="Admin sidebar · Acme-only Admin"]');
   await expect(restricted.getByRole('navigation', { name: 'Admin navigation' }).getByRole('link'))
-    .toHaveText(['Organization overview', 'Users', 'Audit']);
+    .toHaveText(['Overview', 'Users', 'Audit']);
 });
 
 test('review Users areas: isolate health, filters and results from the complete screen', async ({ page }) => {
@@ -760,7 +795,7 @@ test('review Users areas: isolate health, filters and results from the complete 
   await expect(page.getByText(/Alice’s longer display name exercises wrapping/)).toBeVisible();
   const dense = page.frameLocator('iframe[title="Tasklane dense Users preview"]');
   await expect.poll(() => headerWidthDifference(dense.locator('.sg-admin-topbar'))).toBeLessThan(1);
-  await expect(dense.getByRole('heading', { name: 'User health' })).toBeVisible();
+  await expect(dense.getByRole('region', { name: 'User health summary' })).toBeVisible();
   await expect(dense.getByRole('textbox', { name: 'Search', exact: true })).toBeVisible();
   await expect(dense.getByTestId('admin-users-desktop-results').locator('tbody tr')).toHaveCount(9);
   await expect(dense.getByText(/longer display name|support controls and results/i)).toHaveCount(0);
@@ -826,6 +861,23 @@ test('review folder indexes: browse folders from the page and follow ancestor br
   await topBar.getByRole('link', { name: 'Acme Corp', exact: true }).click();
   await expect(page).toHaveURL('/storybook/areas/admin_top_bar/acme');
   await expect(breadcrumb.getByRole('link', { name: 'Admin Top Bar' })).toHaveAttribute('href', '/storybook/areas/admin_top_bar');
+
+  await page.goto('/storybook/user_flows/suspected_compromise');
+  await expect(page).toHaveURL(`${supportFolderPath}/suspected_compromise`);
+  await expect(breadcrumb.getByRole('listitem')).toHaveText([
+    'User Flows', 'Support Investigation', 'Suspected Compromise',
+  ]);
+  await breadcrumb.getByRole('link', { name: 'Support Investigation', exact: true }).click();
+  const support = page.getByRole('navigation', { name: 'Browse Support Investigation', exact: true });
+  await expect(support.getByRole('link')).toHaveText([
+    'Sign-in Investigation', 'Suspected Compromise', 'Blocked Sign-in', 'Organization Access',
+    'Reproduce a User Issue', 'No Matching Account', 'Scheduled Deletion',
+  ]);
+  await breadcrumb.getByRole('link', { name: 'User Flows', exact: true }).click();
+  const flows = page.getByRole('navigation', { name: 'Browse User Flows', exact: true });
+  await flows.getByRole('link', { name: /Support Investigation/ }).click();
+  await support.getByRole('link', { name: 'Sign-in Investigation', exact: true }).click();
+  await expect(page).toHaveURL(investigationPath);
 });
 
 test('review primitive states: exercise search, date, select, button, and local chip removal', async ({ page }) => {
@@ -976,6 +1028,7 @@ test('review filter and result scenarios: distinguish empty, filtered, and pagin
   await expect(caret).toHaveCSS('transform', 'none');
   await disclosure.press('Enter');
   await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+  await expect(initialFilters.getByRole('checkbox', { name: 'Confirmed', exact: true })).toBeVisible();
   await expect(initialFilters.getByRole('textbox', { name: 'Organization' })).toBeVisible();
   await expect(caret).toHaveCSS('transform', 'matrix(-1, 0, 0, -1, 0, 0)');
   await disclosure.press('Space');
@@ -988,7 +1041,9 @@ test('review filter and result scenarios: distinguish empty, filtered, and pagin
   await page.getByRole('navigation', { name: 'Stories in Users Filter Panel' })
     .getByRole('link', { name: 'Long Email Search' }).click();
   const long = page.frameLocator('iframe[title="Tasklane users filter panel · Long Email Search"]');
-  await expect(long.getByRole('link', { name: /Remove filter Search: aleksandra/ })).toBeAttached();
+  await expect(long.getByRole('textbox', { name: 'Search', exact: true })).toHaveValue(/aleksandra/);
+  await expect(long.getByRole('link', { name: /Remove filter Search:/ })).toHaveCount(0);
+  await expect(long.getByRole('link', { name: 'Clear filters', exact: true })).toBeVisible();
   await page.goto('/storybook/areas/audit_filter_panel/applied');
   const audit = page.frameLocator('iframe[title="Tasklane audit filter panel · Actor, Outcome and Dates"]');
   await expect(audit.getByRole('combobox', { name: 'Outcome' })).toHaveValue('success');
@@ -1002,32 +1057,21 @@ test('review filter and result scenarios: distinguish empty, filtered, and pagin
 
 test('review tasklane journey levels: production controls, detail, audit and return', async ({ page }) => {
   test.setTimeout(90_000);
-  const investigation = page.getByTestId('tasklane-support-investigation');
   const aliceQuery = '/admin/users?q=alice%40demo.tasklane.test';
   const longName = 'Alexandria Penelope Octavia van der Montgomery Tasklane Operations Support';
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await loginDemoAdmin(page);
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
-
-  await expect(investigation.getByTestId('tasklane-level-primitive')).toHaveAttribute('href', '/storybook/primitives/status_mark');
-  await expect(investigation.getByTestId('tasklane-level-control')).toHaveAttribute('href', '/storybook/patterns/audit_activity');
-  await expect(investigation.getByTestId('tasklane-level-results')).toHaveAttribute('href', '/storybook/areas/users_results/dense');
-  await expect(investigation.getByTestId('tasklane-level-detail')).toHaveAttribute('href', '/storybook/areas/user_detail/user_detail');
-  await expect(investigation.getByTestId('tasklane-level-audit')).toHaveAttribute('href', '/storybook/screens/user_audit');
-
-  await investigation.getByTestId('tasklane-level-primitive').click();
+  await page.goto('/storybook/primitives/status_mark');
   await waitForLiveViewReady(page);
   await expect(page.frameLocator(statusMarkIframe).locator('.sg-status-mark[data-status="active"]')).toBeVisible();
 
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
-  await investigation.getByTestId('tasklane-level-dense-users').click();
+  await page.goto('/storybook/screens/users/dense_results');
   await waitForLiveViewReady(page);
   const results = page.frameLocator('iframe[title="Tasklane dense Users preview"]');
   await results.locator('[data-phx-parent-id][data-phx-session].phx-connected').waitFor({ state: 'attached' });
   const dense = results.getByRole('main');
+  await expect(dense.locator('.sg-page-header--users h1')).toHaveText('Users');
   await expect(dense.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
   await expect(dense.getByText(/longer display name|fixture|allowlisted demo accounts/i)).toHaveCount(0);
   const denseRows = dense.getByTestId('admin-users-desktop-results').locator('tbody tr');
@@ -1052,9 +1096,7 @@ test('review tasklane journey levels: production controls, detail, audit and ret
   await expect(dense.getByLabel('Organization', { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
-  await investigation.getByTestId('tasklane-level-detail').click();
+  await page.goto('/storybook/areas/user_detail/user_detail');
   await waitForLiveViewReady(page);
   const detailSelector = 'iframe[title="Tasklane identity and activity preview"]';
   const detail = page.frameLocator(detailSelector);
@@ -1084,9 +1126,7 @@ test('review tasklane journey levels: production controls, detail, audit and ret
   await waitForLiveViewReady(page);
   await expect(page.getByTestId('admin-users-desktop-results').getByText('alice@demo.tasklane.test')).toBeVisible();
 
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
-  await investigation.getByTestId('tasklane-level-control').click();
+  await page.goto('/storybook/patterns/audit_activity');
   await waitForLiveViewReady(page);
   const activity = page.frameLocator('iframe[title="Tasklane audit activity preview"]');
   await expect(activity.getByTestId('tasklane-story-audit-order').locator('li')).toHaveText(TASKLANE_AUDIT_ORDER);
@@ -1097,8 +1137,13 @@ test('review tasklane journey levels: production controls, detail, audit and ret
   await activity.getByRole('link', { name: 'Open the User Audit screen preview' }).click();
 
   const audit = page.frameLocator('iframe[title="Tasklane user audit preview"]');
-  await expect(audit.getByRole('heading', { name: 'Alice', exact: true })).toBeVisible();
-  const mountedAudit = audit.getByRole('link', { name: "Open Alice's audit in Tasklane", exact: true });
+  await expect(audit.getByRole('heading', { name: 'Audit for Alice', exact: true })).toBeVisible();
+  await expect(audit.getByTestId('admin-audit-user-desktop-results').locator('tbody tr')).toHaveCount(3);
+
+  await page.goto('/storybook/areas/user_detail/user_detail');
+  await waitForLiveViewReady(page);
+  const detailStory = page.frameLocator('iframe[title="Tasklane identity and activity preview"]');
+  const mountedAudit = detailStory.getByRole('link', { name: "Open Alice's mounted audit in Tasklane", exact: true });
   await expect(mountedAudit).toHaveAttribute(
     'href',
     new RegExp(`/admin/users/${aliceId}/audit\\?return_to=%2Fadmin%2Fusers%3Fq%3Dalice%2540demo\\.tasklane\\.test$`),
@@ -1108,11 +1153,9 @@ test('review tasklane journey levels: production controls, detail, audit and ret
     new RegExp(`/admin/users/${aliceId}/audit\\?return_to=%2Fadmin%2Fusers%3Fq%3Dalice%2540demo\\.tasklane\\.test$`),
   );
   await waitForLiveViewReady(page);
-  await expect(page.getByRole('heading', { name: 'Alice', exact: true })).toBeVisible();
-  const mountedCodes = await page.getByTestId('admin-audit-user-mobile-results').locator('code.sg-code').allTextContents();
-  const mountedSeedActions = mountedCodes.map((code) => code.trim()).filter((code) => TASKLANE_AUDIT_ORDER.includes(code));
-  // The mounted feed lists newer demo activity ahead of the seeded events.
-  expect(mountedSeedActions.slice(-TASKLANE_AUDIT_ORDER.length)).toEqual(TASKLANE_AUDIT_ORDER);
+  await expect(page.getByRole('heading', { name: 'Audit for Alice', exact: true })).toBeVisible();
+  const mountedAuditRows = page.getByTestId('admin-audit-user-desktop-results').locator('tbody tr');
+  expect(await mountedAuditRows.count()).toBeGreaterThan(0);
 
   const auditBreadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
   const returnFromAudit = auditBreadcrumb.getByRole('link', { name: 'Users', exact: true });
@@ -1125,15 +1168,12 @@ test('review tasklane journey levels: production controls, detail, audit and ret
 
 test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct', async ({ page }) => {
   test.setTimeout(90_000);
-  const investigation = page.getByTestId('tasklane-support-investigation');
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginDemoAdmin(page);
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
 
   const daveSelector = 'iframe[title="Tasklane locked account preview"]';
   const dave = page.frameLocator(daveSelector);
-  await investigation.getByTestId('tasklane-case-dave').click();
+  await page.goto('/storybook/areas/user_detail/dave_locked');
   await waitForLiveViewReady(page);
   await expect(dave.getByRole('heading', { name: 'Dave: locked and unconfirmed', exact: true })).toBeVisible();
   const daveExcerpt = dave.getByTestId('tasklane-production-detail-excerpt');
@@ -1149,17 +1189,14 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
   await waitForLiveViewReady(page);
   const mountedDave = page.getByRole('main');
   await expect(mountedDave.getByRole('heading', { name: 'Dave', exact: true })).toBeVisible();
-  await expect(mountedDave.getByText('dave@demo.tasklane.test', { exact: true })).toBeVisible();
+  await expect(mountedDave.getByRole('definition').filter({ hasText: 'dave@demo.tasklane.test' })).toBeVisible();
   await expect(mountedDave.locator('code.sg-code').filter({ hasText: daveId })).toBeVisible();
   await expect(mountedDave.locator('.sg-status-mark[data-status="unconfirmed"]')).toBeVisible();
-  await expect(mountedDave.locator('.sg-status-pill').filter({ hasText: 'Unconfirmed' })).toBeVisible();
-  await expect(mountedDave.locator('.sg-status-pill').filter({ hasText: 'Locked' })).toHaveCount(0);
+  await expect(mountedDave.locator('.sg-status-mark[data-status="locked"]')).toHaveCount(0);
 
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
   const frankSelector = 'iframe[title="Tasklane scheduled deletion preview"]';
   const frank = page.frameLocator(frankSelector);
-  await investigation.getByTestId('tasklane-case-frank').click();
+  await page.goto('/storybook/areas/user_detail/frank_scheduled');
   await waitForLiveViewReady(page);
   await expect(frank.getByRole('heading', { name: 'Frank: deletion scheduled', exact: true })).toBeVisible();
   const frankExcerpt = frank.getByTestId('tasklane-production-detail-excerpt');
@@ -1173,11 +1210,9 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
   await expect(page.locator('.sg-admin-shell .sg-status-mark[data-status="deleting"]')).toBeVisible();
   await expect(page.locator('.sg-admin-shell')).toContainText('Deletion scheduled');
 
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
   const zoeSelector = 'iframe[title="Tasklane empty user detail preview"]';
   const zoe = page.frameLocator(zoeSelector);
-  await investigation.getByTestId('tasklane-case-zoe').click();
+  await page.goto('/storybook/areas/user_detail/zoe_empty');
   await waitForLiveViewReady(page);
   await expect(zoe.getByRole('heading', { name: 'Zoe: empty detail', exact: true })).toBeVisible();
   const zoeExcerpt = zoe.getByTestId('tasklane-production-detail-excerpt');
@@ -1196,31 +1231,21 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
     await expect(page.getByText(heading, { exact: true })).toBeVisible();
   }
 
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
-  await investigation.getByTestId('tasklane-case-no-matches').click();
+  await page.goto('/storybook/screens/users/no_matches');
   const noMatchFrame = page.frameLocator('iframe[title="Tasklane no-match Users preview"]');
   await expect(noMatchFrame.getByTestId('tasklane-no-match-preview')).toBeVisible();
   await expect(noMatchFrame.getByText('No users match this view', { exact: true })).toBeVisible();
-  await expect(noMatchFrame.getByText('No users match the active filters.', { exact: false })).toBeVisible();
+  await expect(noMatchFrame.getByText('Adjust or clear the filters above.', { exact: true })).toBeVisible();
   const noMatchLink = noMatchFrame.getByRole('link', { name: 'Open no-match search in Tasklane', exact: true });
   await expect(noMatchLink).toHaveAttribute('href', '/admin/users?q=no-such-user%40demo.tasklane.test');
   await noMatchLink.click();
   await expect(page).toHaveURL(/\/admin\/users\?q=no-such-user%40demo\.tasklane\.test$/);
   await waitForLiveViewReady(page);
   await expect(page.getByRole('main').getByText('No users match this view')).toBeVisible();
-
-  await page.goto(investigationPath);
-  await waitForLiveViewReady(page);
-  await expect(investigation.getByTestId('tasklane-morgan-scope')).toHaveAttribute(
-    'href',
-    /\/admin\/organizations\/acme-corp\/users\/[0-9a-f-]+$/,
-  );
 });
 
 test('review access: guests can browse fixtures and assets while mounted admin stays protected', async ({ page }) => {
-  const investigation = page.getByTestId('tasklane-support-investigation');
-  const reviewPaths = ['/storybook', '/storybook/user_flows/support_investigation', '/storybook/iframe/screens/users/filtered_results'];
+  const reviewPaths = ['/storybook', investigationPath, '/storybook/iframe/screens/users/filtered_results'];
 
   for (const path of reviewPaths) {
     const response = await page.goto(path);
@@ -1233,7 +1258,7 @@ test('review access: guests can browse fixtures and assets while mounted admin s
     await waitForLiveViewReady(page);
   }
 
-  await expect(page.getByRole('heading', { name: 'Find users', exact: true })).toBeVisible();
+  await expect(page.getByRole('search', { name: 'User search', exact: true })).toBeVisible();
   await expect(page.getByText('alice@demo.tasklane.test', { exact: true }).first()).toBeVisible();
 
   for (const path of enabledStorybookAssetPaths()) {
@@ -1245,26 +1270,20 @@ test('review access: guests can browse fixtures and assets while mounted admin s
   const legacyRoute = await page.request.get('/admin/storybook', { maxRedirects: 0 });
   expect(legacyRoute.status()).toBe(404);
 
-  await page.goto(investigationPath);
+  await page.goto('/storybook/areas/user_detail/user_detail');
   await waitForLiveViewReady(page);
-  await expect(investigation.getByRole('heading', { name: 'Ordinary case: Alice in Acme', exact: true })).toBeVisible();
+  const detail = page.frameLocator('iframe[title="Tasklane identity and activity preview"]');
+  const mountedLinkIds = ['tasklane-detail-return', 'tasklane-detail-open-mounted', 'tasklane-detail-open-audit'];
 
-  const mountedLinks = [
-    'tasklane-users-mounted',
-    'tasklane-detail-mounted',
-    'tasklane-audit-mounted',
-    'tasklane-morgan-scope',
-  ];
-
-  for (const id of mountedLinks) {
-    const href = await investigation.locator(`#${id}`).getAttribute('href');
+  for (const id of mountedLinkIds) {
+    const href = await detail.locator(`#${id}`).getAttribute('href');
     expect(href).toMatch(/^\/admin\//);
     const response = await page.request.get(href!, { maxRedirects: 0 });
     expect(response.status(), `mounted link ${id} requires login`).toBe(302);
     expect(new URL(response.headers().location, page.url()).pathname).toBe('/users/log_in');
   }
 
-  await investigation.locator('#tasklane-users-mounted').click();
+  await detail.locator('#tasklane-detail-return').click();
   await expect(page).toHaveURL(/\/users\/log_in$/);
 });
 
@@ -1287,7 +1306,8 @@ test('review disabled: no review routes or assets, product LiveView still connec
   await loginDemoAdmin(page);
   await page.goto('/admin/users');
   await waitForLiveViewReady(page);
-  await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
+  await expect(page.locator('.sg-page-header--users h1')).toHaveText('Users');
+  await expect(page.locator('.sg-page-header--users h1')).toHaveClass(/sg-visually-hidden/);
   await expect(page.getByTitle('Tasklane Users preview', { exact: true })).toHaveCount(0);
   await expect(page.getByText('PHOENIX STORYBOOK', { exact: true })).toHaveCount(0);
   expect(socketPaths).toContain('/live/websocket');

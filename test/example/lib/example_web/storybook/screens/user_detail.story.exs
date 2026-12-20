@@ -32,20 +32,13 @@ defmodule ExampleWeb.Storybook.UserDetailScreen do
       admin_scope={@preview.admin_scope}
       current_scope={@preview.current_scope}
       page_title={@preview.page_title}
+      admin_breadcrumbs={Tasklane.user_detail_breadcrumbs(@preview)}
     >
-      <nav class="sg-cluster sg-cluster--2" aria-label="Alice user detail destinations">
-        <a href={@preview.projection.users_path} target="_top">
-          Return to Alice's filtered Users search
-        </a>
-        <a href={@preview.projection.audit_path} target="_top">
-          Review Alice's audit in Tasklane
-        </a>
-      </nav>
       {Tasklane.detail_render(@preview)}
     </.admin_shell>
     <p :if={!@preview} class="sg-container" data-testid="tasklane-fixture-unavailable">
       The Alice user detail preview is unavailable.
-      <a href="/storybook/user_flows/support_investigation" target="_top">
+      <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
         Return to the Support Investigation flow
       </a>
     </p>

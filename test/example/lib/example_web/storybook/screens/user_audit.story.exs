@@ -3,6 +3,8 @@ defmodule ExampleWeb.Storybook.UserAudit do
 
   use PhoenixStorybook.Story, :example
 
+  import ExampleWeb.Components.AdminShell, only: [admin_shell: 1]
+
   alias ExampleWeb.Storybook.Tasklane
 
   @impl true
@@ -31,41 +33,29 @@ defmodule ExampleWeb.Storybook.UserAudit do
     assigns = Phoenix.Component.assign(assigns, :excerpt, excerpt)
 
     ~H"""
+    <.admin_shell
+      :if={@excerpt}
+      storybook_preview
+      admin_scope={@preview.admin_scope}
+      current_scope={@preview.current_scope}
+      page_title={"#{@preview.page_title} audit"}
+      admin_breadcrumbs={Tasklane.user_audit_breadcrumbs(@preview)}
+    >
+      {@excerpt}
+    </.admin_shell>
+
     <main
+      :if={!@excerpt}
       id="tasklane-user-audit-story"
       data-testid="tasklane-user-audit-story"
       class="sg-container sg-admin-content sg-stack sg-stack--4"
     >
-      <nav :if={@preview} class="sg-cluster sg-cluster--2" aria-label="Alice audit destinations">
-        <a id="tasklane-audit-return" href={@preview && @preview.projection.users_path} target="_top">
-          Return to Alice's filtered Users result
-        </a>
-        <a
-          id="tasklane-audit-open-mounted"
-          href={@preview && @preview.projection.audit_path}
-          target="_top"
-        >
-          Open Alice's audit in Tasklane
-        </a>
-        <a
-          id="tasklane-audit-open-detail"
-          href={@preview && @preview.projection.detail_path}
-          target="_top"
-        >
-          Open Alice's detail in Tasklane
-        </a>
-      </nav>
-
-      <section :if={@excerpt}>
-        {@excerpt}
-      </section>
-
       <section :if={!@excerpt} data-testid="tasklane-fixture-unavailable">
         <h1>Tasklane audit data unavailable</h1>
         <p>
           The known Alice seed could not be loaded. This is a preview data issue, not an empty audit result.
         </p>
-        <a href="/storybook/user_flows/support_investigation" target="_top">
+        <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
           Return to the investigation
         </a>
       </section>

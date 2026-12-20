@@ -68,7 +68,7 @@ defmodule ExampleWeb.Storybook.NoMatches do
         <main data-testid="tasklane-fixture-unavailable">
           <h1>Tasklane search preview unavailable</h1>
           <p>The fixed no-match search could not be loaded. This is a preview data issue.</p>
-          <a href="/storybook/user_flows/support_investigation" target="_top">
+          <a href="/storybook/user_flows/support_investigations/sign_in_investigation" target="_top">
             Return to the investigation
           </a>
         </main>
