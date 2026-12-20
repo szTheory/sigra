@@ -9,7 +9,7 @@ defmodule ExampleWeb.Storybook.FrankScheduled do
   def container, do: {:iframe, title: "Tasklane scheduled deletion preview"}
 
   @impl true
-  def doc, do: "Frank's real scheduled-deletion account state."
+  def doc, do: "Frank's account while a deletion is scheduled."
 
   @impl true
   def mount(_params, _session, socket) do

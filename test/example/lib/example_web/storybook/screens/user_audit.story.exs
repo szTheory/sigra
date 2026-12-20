@@ -12,7 +12,7 @@ defmodule ExampleWeb.Storybook.UserAudit do
 
   @impl true
   def doc,
-    do: "The production User Audit screen with Alice’s three seeded audit events."
+    do: "Alice's audit history: three recent events and what each one records."
 
   @impl true
   def mount(_params, _session, socket) do

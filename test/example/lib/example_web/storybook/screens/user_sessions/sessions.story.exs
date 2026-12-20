@@ -8,5 +8,5 @@ defmodule ExampleWeb.Storybook.UserSessionsScreen do
   @impl true
   def doc,
     do:
-      "Alice's three active sessions rendered by the production User Sessions screen, including both revoke controls. This preview is local: the mounted /admin/users/:id/sessions route performs real revocation."
+      "Alice's three active sessions, with controls to end one session or all of them. Trying them here changes only this preview."
 end

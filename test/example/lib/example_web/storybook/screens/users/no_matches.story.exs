@@ -8,7 +8,7 @@ defmodule ExampleWeb.Storybook.NoMatches do
   alias ExampleWeb.Storybook.Tasklane
 
   @impl true
-  def doc, do: "The production filtered-empty Users state and its exact mounted search."
+  def doc, do: "A search that matches nobody, with the query still in the field and a clear way back."
 
   @impl true
   def container, do: {:iframe, title: "Tasklane no-match Users preview"}

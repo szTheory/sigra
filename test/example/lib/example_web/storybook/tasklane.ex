@@ -41,16 +41,18 @@ if Application.compile_env(:example, :storybook_review, false) do
       zoe: "/storybook/areas/user_detail/zoe_empty",
       no_matches: "/storybook/screens/users/no_matches"
     }
+    # Snapshot time is fixed at 2026-05-14 09:10 UTC. The live detail applies a
+    # 15-minute lockout expiry, so Dave's 09:00 lock has expired there while the
+    # unconfirmed state remains.
     @named_detail_copy %{
       dave:
         {"Dave: locked and unconfirmed",
-         "At the fixed preview time (May 14, 2026 at 09:10 UTC), Dave's 09:00 lock is active. The mounted detail uses the live 15-minute lockout expiry, so this seeded lock has expired there; his unconfirmed state remains."},
+         "Dave is locked out after repeated failed sign-ins. His email is still unconfirmed."},
       frank:
-        {"Frank: deletion scheduled",
-         "Frank's account is scheduled for deletion. Review the actual seeded deletion state before taking action."},
+        {"Frank: deletion scheduled", "Frank's account is scheduled for deletion."},
       zoe:
         {"Zoe: empty detail",
-         "Zoe is a real confirmed user with no sessions, identities, organizations, or recent audit activity."}
+         "Zoe's account is confirmed, with no sessions, identities, organizations, or activity yet."}
     }
 
     @doc false
@@ -368,7 +370,7 @@ if Application.compile_env(:example, :storybook_review, false) do
         class="sg-stack sg-stack--4"
       >
         <header class="sg-page-header">
-          <p class="sg-page-kicker">Production user detail excerpt</p>
+          <p class="sg-page-kicker">User detail excerpt</p>
           <h2 class="sg-page-title" data-testid="tasklane-subject-name">{@detail.display_name}</h2>
           <div class="sg-cluster sg-cluster--2">
             <span data-testid="tasklane-subject-email">{@detail.user.email}</span>
@@ -474,9 +476,9 @@ if Application.compile_env(:example, :storybook_review, false) do
         data-testid="tasklane-production-audit-excerpt"
         class="sg-stack sg-stack--3"
       >
-        <h2 class="sg-section-heading">Alice's production audit excerpt</h2>
+        <h2 class="sg-section-heading">Alice's recent audit activity</h2>
         <p class="sg-section-copy" data-testid="tasklane-audit-time-basis">
-          The event facts occurred in login → start → stop order. The production feed below sorts the fixed ingestion times newest first.
+          These events are shown newest first.
         </p>
         <ol data-testid="tasklane-story-audit-order">
           <li :for={row <- @projection.audit_rows}>{row.action}</li>

@@ -7,7 +7,7 @@ defmodule ExampleWeb.Storybook.AuditActivity do
 
   @impl true
   def doc,
-    do: "Production audit rows showing actor, subject and outcome in Alice’s investigation."
+    do: "Audit rows showing who acted, on whom, and the outcome."
 
   @impl true
   def container, do: {:iframe, title: "Tasklane audit activity preview"}

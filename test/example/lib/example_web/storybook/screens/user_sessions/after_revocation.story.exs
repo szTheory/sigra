@@ -8,5 +8,5 @@ defmodule ExampleWeb.Storybook.UserSessionsAfterRevocation do
   @impl true
   def doc,
     do:
-      "The production empty-session state once the unrecognized device has been removed. This preview is local: the mounted /admin/users/:id/sessions route performs real revocation."
+      "What Alice sees once the sessions have ended: no active sessions, and every device has to sign in again."
 end

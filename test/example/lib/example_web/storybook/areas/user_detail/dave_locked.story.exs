@@ -9,7 +9,7 @@ defmodule ExampleWeb.Storybook.DaveLocked do
   def container, do: {:iframe, title: "Tasklane locked account preview"}
 
   @impl true
-  def doc, do: "Dave's real locked and unconfirmed account state."
+  def doc, do: "Dave's account, locked after failed sign-ins, with his email still unconfirmed."
 
   @impl true
   def mount(_params, _session, socket) do

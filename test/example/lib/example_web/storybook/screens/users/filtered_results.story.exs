@@ -8,7 +8,7 @@ defmodule ExampleWeb.Storybook.Users do
   alias ExampleWeb.Storybook.Tasklane
 
   @impl true
-  def doc, do: "Alice's real seeded Users result, rendered by the production LiveView."
+  def doc, do: "Alice's account, found by searching her email."
 
   @impl true
   def container, do: {:iframe, title: "Tasklane Users preview"}

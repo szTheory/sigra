@@ -8,5 +8,5 @@ defmodule ExampleWeb.Storybook.UserSessionsRevokeSessionConfirmation do
   @impl true
   def doc,
     do:
-      "The production single-session confirmation dialog for the unrecognized device. This preview is local: the mounted /admin/users/:id/sessions route performs real revocation."
+      "The confirmation for ending one session: the device Alice doesn't recognize. Trying it here changes only this preview."
 end

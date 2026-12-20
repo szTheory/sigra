@@ -13,7 +13,7 @@ defmodule ExampleWeb.Storybook.UserDetailScreen do
   @impl true
   def doc,
     do:
-      "Alice's full production-rendered user detail screen, including account security and recent activity."
+      "Alice's account at a glance: identity, security, sessions, and recent activity."
 
   @impl true
   def mount(_params, _session, socket) do

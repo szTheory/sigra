@@ -8,7 +8,7 @@ defmodule ExampleWeb.Storybook.DenseUsers do
 
   @impl true
   def doc do
-    "A full Users screen with nine demo accounts. Alice’s longer display name exercises wrapping at narrow widths."
+    "A Users screen with nine accounts. Alice's long display name wraps at narrow widths."
   end
 
   @impl true

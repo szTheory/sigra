@@ -9,7 +9,7 @@ defmodule ExampleWeb.Storybook.UserDetail do
   def container, do: {:iframe, title: "Tasklane identity and activity preview"}
 
   @impl true
-  def doc, do: "Alice's production-rendered identity, state and recent audit excerpt."
+  def doc, do: "Alice's identity and account state, with a short excerpt of her recent activity."
 
   @impl true
   def mount(_params, _session, socket) do
@@ -37,7 +37,7 @@ defmodule ExampleWeb.Storybook.UserDetail do
     >
       <h1 class="sg-page-title">Alice: user detail</h1>
       <p>
-        This read-only excerpt uses the seeded Alice identity, current Acme membership and production status/audit components.
+        A read-only view of Alice's identity, Acme membership, and recent activity.
       </p>
 
       <nav :if={@preview} class="sg-cluster sg-cluster--2" aria-label="Alice detail destinations">

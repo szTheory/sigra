@@ -22,7 +22,7 @@ defmodule ExampleWeb.Storybook.StatusMark do
     [
       %Variation{
         id: :active,
-        description: "The production active status mark.",
+        description: "The active status mark.",
         attributes: %{status: :active}
       }
     ]

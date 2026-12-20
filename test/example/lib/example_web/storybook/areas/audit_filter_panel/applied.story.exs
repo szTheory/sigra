@@ -9,5 +9,5 @@ defmodule ExampleWeb.Storybook.AuditFilterPanelApplied do
   @impl true
   def doc,
     do:
-      "Successful impersonation events by the seeded admin during the April 25–27 review window."
+      "Successful impersonation events by a platform admin, filtered to April 25–27."
 end

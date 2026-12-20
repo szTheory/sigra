@@ -9,7 +9,7 @@ defmodule ExampleWeb.Storybook.ZoeEmpty do
   def container, do: {:iframe, title: "Tasklane empty user detail preview"}
 
   @impl true
-  def doc, do: "Zoe's real zero-state detail panels, distinct from a filtered-empty Users search."
+  def doc, do: "Zoe's account with nothing recorded yet: no sessions, identities, or activity. Compare with a search that finds nobody."
 
   @impl true
   def mount(_params, _session, socket) do

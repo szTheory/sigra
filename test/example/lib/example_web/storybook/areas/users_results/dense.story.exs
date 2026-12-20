@@ -8,5 +8,5 @@ defmodule ExampleWeb.Storybook.UsersResultsDense do
 
   @impl true
   def doc,
-    do: "The production table and mobile cards with nine accounts, including a long display name."
+    do: "Nine accounts in the table and mobile cards, including a long display name."
 end
