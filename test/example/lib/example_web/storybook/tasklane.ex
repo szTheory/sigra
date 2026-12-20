@@ -13,6 +13,10 @@ if Application.compile_env(:example, :storybook_review, false) do
     alias Sigra.Admin.Scope
 
     @preview_now ~U[2026-05-14 09:10:00Z]
+    # The sign-in Alice made from her own device 180 seconds before the fixed
+    # preview time. The Users row, the audit feed, and the current session all
+    # describe this one instant so the three surfaces cannot drift apart.
+    @alice_current_sign_in_at ~U[2026-05-14 09:07:00Z]
     @persona_keys [:admin, :alice, :bob, :carol, :dave, :frank, :grace, :morgan, :pat, :zoe]
     @dense_persona_keys [:alice, :bob, :carol, :dave, :frank, :morgan, :pat, :grace, :zoe]
     @long_display_name "Alexandria Penelope Octavia van der Montgomery Tasklane Operations Support"
@@ -325,23 +329,76 @@ if Application.compile_env(:example, :storybook_review, false) do
           {persona.email, id!(ids, key)}
         end)
 
-      Seeds.support_investigation_audit_events()
-      |> Enum.map(fn event ->
-        %{
-          id: audit_id(event.action),
-          action: event.action,
-          outcome: event.outcome,
-          occurred_at: event.occurred_at,
-          inserted_at: Map.fetch!(@audit_inserted_at, event.action),
-          actor_id: Map.fetch!(ids_by_email, event.actor),
-          effective_user_id: Map.fetch!(ids_by_email, event.email),
-          target_id: Map.fetch!(ids_by_email, event.email),
-          actor_email: event.actor,
-          subject_email: event.email,
-          organization: event.org
-        }
-      end)
+      seeded_events =
+        Seeds.support_investigation_audit_events()
+        |> Enum.map(fn event ->
+          %{
+            id: audit_id(event.action),
+            action: event.action,
+            outcome: event.outcome,
+            occurred_at: event.occurred_at,
+            inserted_at: Map.fetch!(@audit_inserted_at, event.action),
+            actor_id: Map.fetch!(ids_by_email, event.actor),
+            effective_user_id: Map.fetch!(ids_by_email, event.email),
+            target_id: Map.fetch!(ids_by_email, event.email),
+            actor_email: event.actor,
+            subject_email: event.email,
+            organization: event.org
+          }
+        end)
+
+      (seeded_events ++ recent_activity_events(ids))
       |> Enum.sort_by(&DateTime.to_unix(&1.inserted_at), :desc)
+    end
+
+    # The two sign-ins the Suspected Compromise story is about, plus the alert the
+    # product emits for the unrecognized one. Alice's own 09:07 sign-in is the
+    # current session; 203.0.113.47 signed in at 07:10 and the suspicious-login
+    # email for it is what she forwarded to support.
+    defp recent_activity_events(ids) do
+      alice_id = id!(ids, :alice)
+
+      [
+        %{
+          id: "storybook-support-signin-recognized",
+          action: "auth.login.success",
+          outcome: "success",
+          inserted_at: @alice_current_sign_in_at,
+          occurred_at: @alice_current_sign_in_at,
+          actor_id: alice_id,
+          effective_user_id: alice_id,
+          target_id: alice_id,
+          actor_email: persona!(:alice).email,
+          subject_email: persona!(:alice).email,
+          organization: :acme
+        },
+        %{
+          id: "storybook-support-signin-unrecognized",
+          action: "auth.login.success",
+          outcome: "success",
+          inserted_at: ~U[2026-05-14 07:10:12Z],
+          occurred_at: ~U[2026-05-14 07:10:12Z],
+          actor_id: alice_id,
+          effective_user_id: alice_id,
+          target_id: alice_id,
+          actor_email: persona!(:alice).email,
+          subject_email: persona!(:alice).email,
+          organization: :acme
+        },
+        %{
+          id: "storybook-support-suspicious",
+          action: "security.suspicious_login",
+          outcome: "failure",
+          inserted_at: ~U[2026-05-14 07:10:13Z],
+          occurred_at: ~U[2026-05-14 07:10:13Z],
+          actor_id: alice_id,
+          effective_user_id: alice_id,
+          target_id: alice_id,
+          actor_email: persona!(:alice).email,
+          subject_email: persona!(:alice).email,
+          organization: :acme
+        }
+      ]
     end
 
     @doc false
@@ -458,7 +515,7 @@ if Application.compile_env(:example, :storybook_review, false) do
             </p>
           </.empty_state>
           <p :if={@projection.key == :alice} class="sg-section-copy" data-testid="tasklane-time-basis">
-            Occurred: login, start, stop on Apr 25–27, 2026. The feed below follows descending ingestion time: stop, start, login.
+            Newest first: Alice's 09:07 sign-in, the 07:10 sign-in from 203.0.113.47 that her email reports, then the April support activity.
           </p>
           <div class="sg-list">
             <.audit_row :for={row <- @projection.audit_rows} row={row} show_detail />
@@ -647,12 +704,23 @@ if Application.compile_env(:example, :storybook_review, false) do
       DateTime.add(@preview_now, -index * 86_400, :second)
     end
 
+    # A persona's last activity comes from that persona's own fixture data. Alice
+    # is the only persona with a session fixture, so only she has one; "None
+    # recorded" stays the honest answer for every other persona.
+    defp fixture_last_active_at(:alice), do: @alice_current_sign_in_at
+    defp fixture_last_active_at(_key), do: nil
+
     # Synthetic session rows for the Suspected Compromise flow. The documentation
     # ranges 198.51.100.0/24 and 203.0.113.0/24 keep the previews free of real
     # account data; 203.0.113.47 is the unrecognized device.
     defp preview_sessions do
       [
-        preview_session("198.51.100.24", :standard, -180, "session-current"),
+        preview_session(
+          "198.51.100.24",
+          :standard,
+          DateTime.diff(@alice_current_sign_in_at, @preview_now, :second),
+          "session-current"
+        ),
         preview_session("203.0.113.47", :standard, -7_200, "session-unrecognized"),
         preview_session("198.51.100.24", :remember_me, -86_400, "session-remembered")
       ]
@@ -764,7 +832,7 @@ if Application.compile_env(:example, :storybook_review, false) do
       %{
         user: user,
         display_name: persona.display_name,
-        last_active_at: nil,
+        last_active_at: fixture_last_active_at(key),
         has_mfa: persona.totp,
         passkey_count: if(persona.passkey, do: 1, else: 0),
         organization_count: length(organizations),

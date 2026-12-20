@@ -60,33 +60,45 @@ defmodule StorybookTasklaneContract do
     alice = apply(@tasklane, :mount_case, [:alice, @ids])
     events = alice.event_facts
 
+    expected_order = [
+      "auth.login.success",
+      "security.suspicious_login",
+      "auth.login.success",
+      "admin.impersonation.stop",
+      "admin.impersonation.start",
+      "auth.login.success"
+    ]
+
     assert_equal(
-      ["admin.impersonation.stop", "admin.impersonation.start", "auth.login.success"],
+      expected_order,
       Enum.map(events, & &1.action),
       "events are sorted by descending inserted_at"
     )
 
-    expected_occurred_at = %{
-      "auth.login.success" => ~U[2026-04-25 12:00:00Z],
-      "admin.impersonation.start" => ~U[2026-04-26 12:00:00Z],
-      "admin.impersonation.stop" => ~U[2026-04-27 12:00:00Z]
-    }
+    expected_occurred_at = [
+      {"auth.login.success", ~U[2026-05-14 09:07:00Z]},
+      {"security.suspicious_login", ~U[2026-05-14 07:10:13Z]},
+      {"auth.login.success", ~U[2026-05-14 07:10:12Z]},
+      {"admin.impersonation.stop", ~U[2026-04-27 12:00:00Z]},
+      {"admin.impersonation.start", ~U[2026-04-26 12:00:00Z]},
+      {"auth.login.success", ~U[2026-04-25 12:00:00Z]}
+    ]
 
     assert_equal(
       expected_occurred_at,
-      Map.new(events, &{&1.action, &1.occurred_at}),
+      Enum.map(events, &{&1.action, &1.occurred_at}),
       "occurrence times remain independent fixed facts"
     )
 
     assert_equal(
-      ["admin.impersonation.stop", "admin.impersonation.start", "auth.login.success"],
+      expected_order,
       Enum.map(alice.audit_rows, & &1.action),
       "the production Presenter receives ingestion-descending events"
     )
 
     assert_equal(
       "Admin (operator) acting as Alice",
-      Enum.at(alice.audit_rows, 1).actor_summary,
+      Enum.at(alice.audit_rows, 3).actor_summary,
       "the audit actor and effective user remain distinct"
     )
 
@@ -238,14 +250,24 @@ defmodule StorybookTasklaneContract do
     assert_equal([], alice_detail.identities, "Alice preview does not read live identities")
 
     assert_equal(
-      ["admin.impersonation.stop", "admin.impersonation.start", "auth.login.success"],
+      [
+        "auth.login.success",
+        "security.suspicious_login",
+        "auth.login.success",
+        "admin.impersonation.stop",
+        "admin.impersonation.start",
+        "auth.login.success"
+      ],
       Enum.map(alice_detail.recent_audit, & &1.action),
       "Alice detail reuses only the fixed seeded audit rows"
     )
 
     assert_equal(
       ["Admin (operator) acting as Alice", "Alice"],
-      alice_detail.recent_audit |> Enum.map(& &1.actor_summary) |> Enum.uniq(),
+      alice_detail.recent_audit
+      |> Enum.map(& &1.actor_summary)
+      |> Enum.uniq()
+      |> Enum.sort(),
       "audit actors are limited to the fixed Alice investigation facts"
     )
 

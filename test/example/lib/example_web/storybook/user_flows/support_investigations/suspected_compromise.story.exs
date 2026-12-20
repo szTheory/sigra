@@ -8,7 +8,7 @@ defmodule ExampleWeb.Storybook.SuspectedCompromise do
   @impl true
   def doc,
     do:
-      "Alice reports a sign-in she doesn’t recognize. A platform support operator with global admin access confirms the account, compares the audit history with the report, scopes the response, and verifies the sessions that remain."
+      "Alice forwards a New Sign-In Detected email for a sign-in she doesn't recognize. A platform support operator with global admin access confirms the account, compares the audit history with the report, scopes the response, and verifies the sessions that remain."
 
   @impl true
   def mount(_params, _session, socket) do
@@ -70,7 +70,7 @@ defmodule ExampleWeb.Storybook.SuspectedCompromise do
         id: "tasklane-step-confirm-account",
         title: "Find Alice and confirm the account",
         description:
-          "Search Users for #{projection.subject.email}. Confirm the matching account and its Acme membership before opening the record.",
+          "Alice forwarded the email, so search Users for #{projection.subject.email}. Confirm the matching account and its Acme membership before opening the record.",
         story: :users,
         screen: "Alice's filtered Users screen",
         preview: "users-search",
@@ -80,7 +80,7 @@ defmodule ExampleWeb.Storybook.SuspectedCompromise do
         id: "tasklane-step-compare-sign-ins",
         title: "Compare recent sign-ins with the report",
         description:
-          "Open the audit history and compare recorded sign-ins with the sign-in Alice reported. Separate what the audit proves from what still needs an explanation.",
+          "Alice's email names 203.0.113.47 and the time it happened. Open her audit history and match the report to the recorded sign-ins: 07:10 from that device, 09:07 from the one she uses every day.",
         story: :audit,
         screen: "Alice's User Audit screen",
         preview: "user-audit",
@@ -90,7 +90,7 @@ defmodule ExampleWeb.Storybook.SuspectedCompromise do
         id: "tasklane-step-review-sessions",
         title: "Review the active sessions",
         description:
-          "Open the sessions list. Three sessions are active; the 203.0.113.47 device is the one Alice does not recognize. Choose one device to end, or end every device if the whole account looks compromised.",
+          "Open the sessions list. Three sessions are active; 203.0.113.47 is the address the email names and the device Alice does not recognize. Choose one device to end, or end every device if the whole account looks compromised.",
         story: :sessions,
         screen: "Alice's Sessions screen",
         preview: "sessions",

@@ -39,6 +39,7 @@ defmodule Sigra.Admin.Audit.Presenter do
   defp action_label("admin.impersonation.stop"), do: "Impersonation ended"
   defp action_label("admin.impersonation.timeout"), do: "Impersonation timed out"
   defp action_label("admin.impersonation.denied"), do: "Impersonation denied"
+  defp action_label("security.suspicious_login"), do: "Suspicious sign-in detected"
 
   defp action_label(action) when is_binary(action) do
     action

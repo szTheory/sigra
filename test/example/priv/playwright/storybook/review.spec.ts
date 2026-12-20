@@ -40,6 +40,9 @@ type StorybookAsset = {
 };
 
 const TASKLANE_AUDIT_ORDER = [
+  'auth.login.success',
+  'security.suspicious_login',
+  'auth.login.success',
   'admin.impersonation.stop',
   'admin.impersonation.start',
   'auth.login.success',
@@ -227,6 +230,22 @@ test('review suspected compromise: scope the response and verify the sessions', 
   await expect(summary.getByRole('listitem')).toHaveText(titles);
   await expect(steps.getByRole('heading')).toHaveText(titles.map((title, i) => `${i + 1}. ${title}`));
   await expect(steps.locator('iframe.tasklane-flow-preview')).toHaveCount(5);
+
+  const usersSelector = `iframe[title="Step 1: Alice's filtered Users screen"]`;
+  await flow.locator(usersSelector).scrollIntoViewIfNeeded();
+  const users = page.frameLocator(usersSelector);
+  const aliceUsersRow = users.getByTestId('admin-users-desktop-results').locator('tbody tr');
+  await expect(aliceUsersRow).toContainText('Last activity: 2026-05-14 09:07');
+  await expect(users.locator('body')).not.toContainText('None recorded');
+
+  const stepTwoAuditSelector = `iframe[title="Step 2: Alice's User Audit screen"]`;
+  await flow.locator(stepTwoAuditSelector).scrollIntoViewIfNeeded();
+  const stepTwoAudit = page.frameLocator(stepTwoAuditSelector);
+  const stepTwoAuditResults = stepTwoAudit.getByTestId('admin-audit-user-desktop-results');
+  await expect(stepTwoAuditResults).toBeVisible();
+  await expect(stepTwoAuditResults).toContainText('2026-05-14 09:07:00');
+  await expect(stepTwoAuditResults).toContainText('2026-05-14 07:10:12');
+  await expect(stepTwoAuditResults).toContainText('Suspicious sign-in detected');
 
   const sessionsSelector = `iframe[title="Step 3: Alice's Sessions screen"]`;
   await flow.locator(sessionsSelector).scrollIntoViewIfNeeded();
@@ -1192,7 +1211,7 @@ test('review tasklane journey levels: production controls, detail, audit and ret
 
   const audit = page.frameLocator('iframe[title="Tasklane user audit preview"]');
   await expect(audit.getByRole('heading', { name: 'Audit for Alice', exact: true })).toBeVisible();
-  await expect(audit.getByTestId('admin-audit-user-desktop-results').locator('tbody tr')).toHaveCount(3);
+  await expect(audit.getByTestId('admin-audit-user-desktop-results').locator('tbody tr')).toHaveCount(6);
 
   await page.goto('/storybook/areas/user_detail/user_detail');
   await waitForLiveViewReady(page);

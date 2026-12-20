@@ -12,7 +12,8 @@ defmodule ExampleWeb.Storybook.UserAudit do
 
   @impl true
   def doc,
-    do: "Alice's audit history: three recent events and what each one records."
+    do:
+      "Alice's audit history: her two recent sign-ins, the suspicious sign-in from 203.0.113.47, and the support activity that followed."
 
   @impl true
   def mount(_params, _session, socket) do
