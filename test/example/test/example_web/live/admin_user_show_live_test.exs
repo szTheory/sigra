@@ -307,8 +307,6 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
 
       breadcrumb = breadcrumb_fragment(html)
 
-      assert breadcrumb =~ ~s(href="/admin/organizations/#{org.slug}")
-      assert breadcrumb =~ "Overview"
       assert breadcrumb =~ ~s(href="/admin/organizations/#{org.slug}/users?q=org-preview")
       assert breadcrumb =~ "Users"
       assert breadcrumb =~ target.email

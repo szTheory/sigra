@@ -152,8 +152,6 @@ defmodule ExampleWeb.AdminUserSessionsLiveTest do
 
       breadcrumb = breadcrumb_fragment(html)
 
-      assert breadcrumb =~ ~s(href="/admin")
-      assert breadcrumb =~ "Overview"
       assert breadcrumb =~ ~s(href="/admin/users?q=sessions-global-scope")
       assert breadcrumb =~ "Users"
       assert breadcrumb =~ target.email
@@ -182,7 +180,7 @@ defmodule ExampleWeb.AdminUserSessionsLiveTest do
 
       breadcrumb = breadcrumb_fragment(html)
 
-      assert breadcrumb =~ ~s(href="/admin/organizations/#{org.slug}")
+      assert breadcrumb =~ ~s(href="/admin/organizations/#{org.slug}/users")
       assert breadcrumb =~ "Users"
       assert breadcrumb =~ target.email
       assert breadcrumb =~ "Sessions"

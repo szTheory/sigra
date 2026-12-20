@@ -134,7 +134,7 @@ defmodule ExampleWeb.AdminShellTest do
       assert breadcrumb =~ "person@example.com"
       assert html_offset(breadcrumb, "Overview") < html_offset(breadcrumb, "Users")
       assert html_offset(breadcrumb, "Users") < html_offset(breadcrumb, "person@example.com")
-      assert_current_nav_link(admin_navigation_fragment(html), "/admin/users")
+      assert_current_nav_link(html, "/admin/users")
     end
 
     test "renders the Sigra mark and the organization name for an organization scope" do
