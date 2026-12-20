@@ -127,7 +127,7 @@ defmodule Sigra.Admin.Live.OrganizationLive do
               <div class="sg-cluster">
                 <span class="sg-status-pill" data-tone={role_tone(invite.role)}>{role_label(invite.role)}</span>
                 <span :if={invite.expired?} class="sg-status-pill" data-tone="risk">Expired</span>
-                <span :if={not invite.expired?} class="sg-meta-label">Expires {format_date(invite.expires_at)}</span>
+                <span :if={not invite.expired?} class="sg-meta-label">Expires <span class="sg-nowrap">{format_date(invite.expires_at)}</span></span>
               </div>
             </div>
           </div>

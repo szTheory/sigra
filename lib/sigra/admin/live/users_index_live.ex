@@ -221,8 +221,8 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
             </td>
             <td>
               <div class="sg-stack sg-stack--1 sg-text-sm">
-                <span>{activity_label(row)}</span>
-                <span class="sg-muted">{registered_label(row)}</span>
+                <span>Last activity: <span :if={activity_date(row)} class="sg-nowrap">{activity_date(row)}</span><span :if={is_nil(activity_date(row))}>None recorded</span></span>
+                <span class="sg-muted">Registered: <span class="sg-nowrap">{registered_date(row)}</span></span>
                 <span :for={column <- row.extra_columns} class="sg-muted">{column_text(column, row.user)}</span>
               </div>
             </td>
@@ -257,11 +257,11 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
           </div>
           <div>
             <dt class="sg-meta-label">Activity</dt>
-            <dd class="sg-meta-value">{activity_label(row)}</dd>
+            <dd class="sg-meta-value"><span>Last activity: <span :if={activity_date(row)} class="sg-nowrap">{activity_date(row)}</span><span :if={is_nil(activity_date(row))}>None recorded</span></span></dd>
           </div>
           <div>
             <dt class="sg-meta-label">Registered</dt>
-            <dd class="sg-meta-value">{registered_label(row)}</dd>
+            <dd class="sg-meta-value"><span>Registered: <span class="sg-nowrap">{registered_date(row)}</span></span></dd>
           </div>
           <div :for={column <- row.extra_columns}>
             <dd class="sg-muted sg-text-sm">{column_text(column, row.user)}</dd>
@@ -709,15 +709,15 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     Map.get(row.user, :display_name) || row.display_name || row.user.email
   end
 
-  defp activity_label(row) do
+  defp activity_date(row) do
     case row.last_active_at do
-      %DateTime{} = at -> "Last activity: " <> Calendar.strftime(at, "%Y-%m-%d %H:%M")
-      _ -> "Last activity: None recorded"
+      %DateTime{} = at -> Calendar.strftime(at, "%Y-%m-%d %H:%M")
+      _ -> nil
     end
   end
 
-  defp registered_label(row) do
-    "Registered: " <> Calendar.strftime(row.user.inserted_at, "%Y-%m-%d")
+  defp registered_date(row) do
+    Calendar.strftime(row.user.inserted_at, "%Y-%m-%d")
   end
 
   defp badge_text(%{label: label}) when is_binary(label), do: label

@@ -105,6 +105,17 @@ test('review support flow: show each step with its production screen', async ({ 
   const summary = investigation.getByRole('list', { name: 'Step summary' });
   await expect(summary.getByRole('listitem')).toHaveText(titles);
   await expect(steps.getByRole('heading')).toHaveText(titles.map((title, i) => `${i + 1}. ${title}`));
+  const supportStepIds = [
+    'tasklane-step-find-user',
+    'tasklane-step-account-detail',
+    'tasklane-step-audit',
+    'tasklane-step-return-search',
+  ];
+  for (const [i, stepId] of supportStepIds.entries()) {
+    const headingLink = steps.getByRole('heading').nth(i).getByRole('link');
+    await expect(headingLink).toHaveAccessibleName(`${i + 1}. ${titles[i]}`);
+    await expect(headingLink).toHaveAttribute('href', `#${stepId}`);
+  }
   await expect(investigation.locator(':scope > :last-child')).toHaveClass('tasklane-flow-steps');
   await expect(steps.locator('iframe.tasklane-flow-preview')).toHaveCount(4);
   await expect(steps.getByText(/Search for alice@demo\.tasklane\.test/)).toBeVisible();
@@ -229,6 +240,22 @@ test('review suspected compromise: scope the response and verify the sessions', 
   const summary = flow.getByRole('list', { name: 'Step summary' });
   await expect(summary.getByRole('listitem')).toHaveText(titles);
   await expect(steps.getByRole('heading')).toHaveText(titles.map((title, i) => `${i + 1}. ${title}`));
+  const compromiseStepIds = [
+    'tasklane-step-confirm-account',
+    'tasklane-step-compare-sign-ins',
+    'tasklane-step-review-sessions',
+    'tasklane-step-confirm-revocation',
+    'tasklane-step-verify-sessions',
+  ];
+  for (const [i, stepId] of compromiseStepIds.entries()) {
+    const headingLink = steps.getByRole('heading').nth(i).getByRole('link');
+    await expect(headingLink).toHaveAccessibleName(`${i + 1}. ${titles[i]}`);
+    await expect(headingLink).toHaveAttribute('href', `#${stepId}`);
+  }
+  const compareHeading = steps.getByRole('heading', { name: '2. Compare recent sign-ins with the report' });
+  await compareHeading.getByRole('link').click();
+  await expect(page).toHaveURL(`${supportFolderPath}/suspected_compromise#tasklane-step-compare-sign-ins`);
+  await expect(compareHeading).toBeInViewport();
   await expect(steps.locator('iframe.tasklane-flow-preview')).toHaveCount(5);
 
   const usersSelector = `iframe[title="Step 1: Alice's filtered Users screen"]`;

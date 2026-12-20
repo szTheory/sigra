@@ -214,6 +214,28 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
                "#{tag} for #{email} should show only #{inspect(expected)}, rendered #{inspect(actual)}"
       end
     end
+
+    test "activity and registration dates stay on one line without changing their text", %{
+      conn: conn
+    } do
+      platform_admin = platform_admin_fixture()
+      user = user_fixture(%{email: "nowrap-dates@example.com"})
+      registered = Calendar.strftime(user.inserted_at, "%Y-%m-%d")
+
+      conn = conn |> log_in_user(platform_admin) |> get("/admin/users?q=nowrap-dates")
+      html = html_response(conn, 200)
+
+      assert html =~ "<span class=\"sg-nowrap\">#{registered}</span>"
+
+      text =
+        html
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.text()
+        |> String.replace(~r/\s+/, " ")
+
+      assert text =~ "Registered: #{registered}"
+      assert text =~ "Last activity: None recorded"
+    end
   end
 
   defp platform_admin_fixture do

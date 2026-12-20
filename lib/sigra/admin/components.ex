@@ -814,12 +814,12 @@ defmodule Sigra.Admin.Components do
         <strong :if={@flat} class="sg-audit-row__action">{@row.action_label}</strong>
         <span :if={!@flat} class="sg-status-pill" data-tone={audit_tone(@row)}>{@row.action_label}</span>
         <span :if={not is_nil(@row.action_badge) and not @flat} class="sg-status-pill" data-tone="info">{@row.action_badge}</span>
-        <time :if={@flat} class="sg-muted sg-text-xs">{format_date(@row.inserted_at)}</time>
+        <time :if={@flat} class="sg-muted sg-text-xs sg-nowrap">{format_date(@row.inserted_at)}</time>
       </div>
       <span class="sg-muted sg-text-sm">{@row.actor_summary}</span>
       <span :if={@show_detail} class="sg-muted sg-text-sm">Actor: {@row.actor_label}</span>
       <span :if={@show_detail and not is_nil(@row.action_badge)} class="sg-muted sg-text-sm">Effective user: {@row.effective_user_label}</span>
-      <time :if={!@flat} class="sg-muted sg-text-xs">{format_date(@row.inserted_at)}</time>
+      <time :if={!@flat} class="sg-muted sg-text-xs sg-nowrap">{format_date(@row.inserted_at)}</time>
       <code :if={@show_codes} class="sg-code">{@row.id}</code>
       <code :if={@show_codes} class="sg-code">{@row.action}</code>
     </article>

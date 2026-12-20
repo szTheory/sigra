@@ -67,7 +67,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
         <dl class="sg-summary-facts">
           <div>
             <dt class="sg-kv__term">Last seen</dt>
-            <dd class="sg-kv__value">{last_activity(@detail.sessions)}</dd>
+            <dd class="sg-kv__value sg-nowrap">{last_activity(@detail.sessions)}</dd>
           </div>
         </dl>
 
@@ -107,7 +107,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
                 <td><span class="sg-strong">{session_type(session)}</span></td>
                 <td><code class="sg-code">{session.ip || "Unknown IP"}</code></td>
                 <td class="sg-muted">
-                  <span class="sg-summary-facts__num">{activity_value(session.last_active_at)}</span>
+                  <span class="sg-summary-facts__num sg-nowrap">{activity_value(session.last_active_at)}</span>
                   <span :if={relative_activity(session.last_active_at)} class="sg-muted sg-text-xs">
                     {relative_activity(session.last_active_at)}
                   </span>

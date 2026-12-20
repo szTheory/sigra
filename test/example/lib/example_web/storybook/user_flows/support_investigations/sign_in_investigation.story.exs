@@ -41,7 +41,7 @@ defmodule ExampleWeb.Storybook.SupportInvestigation do
           id={step.id}
           class="tasklane-flow-step"
         >
-          <h2>{number}. {step.title}</h2>
+          <h2><a href={"#" <> step.id}>{number}. {step.title}</a></h2>
           <p>{step.description}</p>
           <iframe
             src={Tasklane.story_iframe_path(step.story)}
