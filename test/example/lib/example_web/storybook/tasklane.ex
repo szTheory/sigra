@@ -28,6 +28,10 @@ if Application.compile_env(:example, :storybook_review, false) do
       detail_screen: "/storybook/screens/user_detail",
       detail: "/storybook/areas/user_detail/user_detail",
       audit: "/storybook/screens/user_audit",
+      sessions: "/storybook/screens/user_sessions/sessions",
+      sessions_revoke_session: "/storybook/screens/user_sessions/revoke_session_confirmation",
+      sessions_revoke_all: "/storybook/screens/user_sessions/revoke_all_confirmation",
+      sessions_after_revocation: "/storybook/screens/user_sessions/after_revocation",
       dense_users: "/storybook/screens/users/dense_results",
       user_health: "/storybook/areas/user_health/typical",
       users_filters: "/storybook/areas/users_filter_panel/initial",
@@ -71,10 +75,21 @@ if Application.compile_env(:example, :storybook_review, false) do
       }
     end
 
+    def mount_case(:alice_sessions, ids) do
+      mount_case(:alice, ids)
+      |> Map.put(:key, :alice_sessions)
+      |> Map.put(:sessions, preview_sessions())
+    end
+
+    def mount_case(:alice_sessions_after_revocation, ids) do
+      mount_case(:alice, ids)
+      |> Map.put(:key, :alice_sessions_after_revocation)
+      |> Map.put(:sessions, [])
+    end
+
     def mount_case(:dave, ids) do
       named_case(:dave, ids, :locked, ["Unconfirmed", "Locked"])
     end
-
     def mount_case(:frank, ids) do
       named_case(:frank, ids, :deleting, ["Deletion scheduled"])
     end
@@ -138,7 +153,58 @@ if Application.compile_env(:example, :storybook_review, false) do
     end
 
     @doc false
-    def preview_case(case_key) when case_key in [:alice, :dave, :frank, :zoe, :morgan_scope] do
+    def sessions_breadcrumbs(preview) do
+      [
+        %{label: "Users", href: preview.projection.users_path},
+        %{label: preview.projection.subject.email, href: preview.projection.detail_path},
+        %{label: "Sessions"}
+      ]
+    end
+
+    @doc false
+    def sessions_render(preview, confirm_action \\ nil) do
+      %{
+        __changed__: nil,
+        admin_scope: preview.admin_scope,
+        current_scope: preview.current_scope,
+        detail: preview.detail,
+        confirm_action: confirm_action
+      }
+      |> Sigra.Admin.Live.UserSessionsLive.render()
+    end
+
+    @doc false
+    def sessions_confirm_action(preview, :revoke_session) do
+      case Enum.find(preview.detail.sessions, &(&1.ip == "203.0.113.47")) do
+        nil ->
+          nil
+
+        session ->
+          Sigra.Admin.Live.UserSessionsLive.confirm_action(
+            preview.detail,
+            :revoke_session,
+            session.hashed_token
+          )
+      end
+    end
+
+    def sessions_confirm_action(%{detail: %{sessions: []}}, :revoke_all_sessions), do: nil
+
+    def sessions_confirm_action(preview, :revoke_all_sessions) do
+      Sigra.Admin.Live.UserSessionsLive.confirm_action(preview.detail, :revoke_all_sessions)
+    end
+
+    @doc false
+    def preview_case(case_key)
+        when case_key in [
+               :alice,
+               :dave,
+               :frank,
+               :zoe,
+               :morgan_scope,
+               :alice_sessions,
+               :alice_sessions_after_revocation
+             ] do
       config = config!()
 
       with {:ok, ids} <- seeded_ids(config, seeded_keys_for_case(case_key)) do
@@ -182,7 +248,15 @@ if Application.compile_env(:example, :storybook_review, false) do
 
     @doc false
     def preview_case_from_ids(case_key, ids)
-        when case_key in [:alice, :dave, :frank, :zoe, :morgan_scope] and is_map(ids) do
+        when case_key in [
+               :alice,
+               :dave,
+               :frank,
+               :zoe,
+               :morgan_scope,
+               :alice_sessions,
+               :alice_sessions_after_revocation
+             ] and is_map(ids) do
       admin = fixture_user(:admin, ids)
 
       with {:ok, admin_scope} <- fixture_admin_scope(admin) do
@@ -520,8 +594,9 @@ if Application.compile_env(:example, :storybook_review, false) do
 
     defp fixture_detail(case_key, projection) do
       user = projection.subject
-      persona = persona!(case_key)
+      persona = persona!(projection.subject.key)
       lockout_options = lockout_options()
+      sessions = Map.get(projection, :sessions, [])
 
       organizations =
         case Map.get(projection, :organization) do
@@ -549,7 +624,7 @@ if Application.compile_env(:example, :storybook_review, false) do
           deleted?: not is_nil(user.deleted_at),
           inserted_at: user.inserted_at
         },
-        sessions: [],
+        sessions: sessions,
         security: %{
           mfa_status: %{enabled: persona.totp},
           passkeys: [],
@@ -559,7 +634,7 @@ if Application.compile_env(:example, :storybook_review, false) do
         organizations: organizations,
         recent_audit: if(case_key == :alice, do: Map.get(projection, :audit_rows, []), else: []),
         danger_zone: %{
-          revoke_all_sessions?: false,
+          revoke_all_sessions?: sessions != [],
           impersonation_target_label: persona.display_name
         }
       }
@@ -568,6 +643,29 @@ if Application.compile_env(:example, :storybook_review, false) do
     defp fixture_inserted_at(key) do
       index = Enum.find_index(@persona_keys, &(&1 == key)) || 0
       DateTime.add(@preview_now, -index * 86_400, :second)
+    end
+
+    # Synthetic session rows for the Suspected Compromise flow. The documentation
+    # ranges 198.51.100.0/24 and 203.0.113.0/24 keep the previews free of real
+    # account data; 203.0.113.47 is the unrecognized device.
+    defp preview_sessions do
+      [
+        preview_session("198.51.100.24", :standard, -180, "session-current"),
+        preview_session("203.0.113.47", :standard, -7_200, "session-unrecognized"),
+        preview_session("198.51.100.24", :remember_me, -86_400, "session-remembered")
+      ]
+    end
+
+    defp preview_session(ip, type, seconds_ago, id) do
+      %Sigra.Session{
+        id: id,
+        user_id: nil,
+        hashed_token: "storybook-" <> id,
+        type: type,
+        ip: ip,
+        last_active_at: DateTime.add(@preview_now, seconds_ago, :second),
+        inserted_at: DateTime.add(@preview_now, seconds_ago - 60, :second)
+      }
     end
 
     defp persona!(key) do
@@ -608,6 +706,8 @@ if Application.compile_env(:example, :storybook_review, false) do
     end
 
     defp seeded_keys_for_case(:alice), do: [:admin, :alice, :morgan]
+    defp seeded_keys_for_case(:alice_sessions), do: [:admin, :alice]
+    defp seeded_keys_for_case(:alice_sessions_after_revocation), do: [:admin, :alice]
     defp seeded_keys_for_case(:dave), do: [:admin, :dave]
     defp seeded_keys_for_case(:frank), do: [:admin, :frank]
     defp seeded_keys_for_case(:zoe), do: [:admin, :zoe]

@@ -207,6 +207,60 @@ test('review support flow: show each step with its production screen', async ({ 
   console.info(`Enabled Storybook asset paths recorded at ${outputPath}`);
 });
 
+test('review suspected compromise: scope the response and verify the sessions', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${supportFolderPath}/suspected_compromise`);
+  await waitForLiveViewReady(page);
+
+  const flow = page.getByTestId('tasklane-suspected-compromise');
+  const steps = flow.getByRole('list', { name: 'Suspected compromise steps', exact: true });
+  const titles = [
+    'Find Alice and confirm the account',
+    'Compare recent sign-ins with the report',
+    'Review the active sessions',
+    'Confirm the sessions that will end',
+    'Verify which sessions remain',
+  ];
+
+  await expect(steps.getByRole('listitem')).toHaveCount(5);
+  const summary = flow.getByRole('list', { name: 'Step summary' });
+  await expect(summary.getByRole('listitem')).toHaveText(titles);
+  await expect(steps.getByRole('heading')).toHaveText(titles.map((title, i) => `${i + 1}. ${title}`));
+  await expect(steps.locator('iframe.tasklane-flow-preview')).toHaveCount(5);
+
+  const sessionsSelector = `iframe[title="Step 3: Alice's Sessions screen"]`;
+  await flow.locator(sessionsSelector).scrollIntoViewIfNeeded();
+  const sessions = page.frameLocator(sessionsSelector);
+  await sessions.locator('[data-phx-parent-id].phx-connected').waitFor({ state: 'attached' });
+  await expect(sessions.getByRole('heading', { name: 'Alice', exact: true })).toBeVisible();
+  await expect(sessions.getByText('3 active sessions', { exact: true })).toBeVisible();
+  await expect(sessions.getByText('198.51.100.24', { exact: true }).first()).toBeVisible();
+  await expect(sessions.getByText('203.0.113.47', { exact: true })).toBeVisible();
+  await expect(sessions.getByRole('button', { name: 'Revoke all sessions', exact: true })).toHaveCount(1);
+  await expect(sessions.getByRole('button', { name: 'Revoke session', exact: true })).toHaveCount(3);
+
+  const confirmSelector = `iframe[title="Step 4: Revoke all sessions confirmation"]`;
+  await flow.locator(confirmSelector).scrollIntoViewIfNeeded();
+  const confirmation = page.frameLocator(confirmSelector);
+  await confirmation.locator('[data-phx-parent-id].phx-connected').waitFor({ state: 'attached' });
+  const dialog = confirmation.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Revoke all sessions?', { exact: true })).toBeVisible();
+  await expect(dialog).toContainText('All active sessions for Alice across devices will end immediately.');
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await confirmation.getByRole('button', { name: 'Revoke all sessions', exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Revoke all sessions?', { exact: true })).toBeVisible();
+
+  const afterSelector = `iframe[title="Step 5: Alice's sessions after revocation"]`;
+  await flow.locator(afterSelector).scrollIntoViewIfNeeded();
+  const after = page.frameLocator(afterSelector);
+  await after.locator('[data-phx-parent-id].phx-connected').waitFor({ state: 'attached' });
+  await expect(after.getByText('No active sessions', { exact: true })).toBeVisible();
+  await expect(after.getByRole('button', { name: 'Revoke session', exact: true })).toHaveCount(0);
+});
+
 test('review fidelity: preserve native shell and prove the production Users iframe', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/storybook/screens/users/filtered_results');
@@ -993,7 +1047,7 @@ test('review invalid Users link: keep health visible and reset the malformed sea
   await expect(page.getByRole('link', { name: 'Open user' }).first()).toBeVisible();
 
   await page.goto('/admin/organizations/ghost-org/users');
-  await expect(page.getByText('No users to monitor yet')).toBeVisible();
+  await expect(page.getByText('No users yet', { exact: true })).toBeVisible();
   await expect(page.getByText('Users appear here after they join this organization.')).toBeVisible();
   await expect(metric).toHaveCount(0);
 });

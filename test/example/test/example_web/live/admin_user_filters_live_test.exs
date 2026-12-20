@@ -67,7 +67,7 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       assert html =~ ~s(aria-label="User health summary")
       assert html =~ ~s(role="search")
       assert html =~ ~s(aria-label="User search")
-      assert html =~ ~s(<h1 class="sg-page-title">Users</h1>)
+      assert html =~ ~s(<h1 class="sg-page-title sg-visually-hidden">Users</h1>)
       refute html =~ ~s(aria-label="Breadcrumb")
       refute html =~ ~s(name="confirmed")
       refute html =~ "Clear all"

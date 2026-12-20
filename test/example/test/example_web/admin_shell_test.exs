@@ -101,7 +101,7 @@ defmodule ExampleWeb.AdminShellTest do
       html = html_response(conn, 200)
 
       refute html =~ ~s(aria-label="Breadcrumb")
-      assert html =~ ~s(<h1 class="sg-page-title">Users</h1>)
+      assert html =~ ~s(<h1 class="sg-page-title sg-visually-hidden">Users</h1>)
     end
 
     test "renders explicit multi-step breadcrumbs when a page supplies them" do
@@ -222,7 +222,7 @@ defmodule ExampleWeb.AdminShellTest do
       html = html_response(conn, 200)
 
       refute html =~ ~s(aria-label="Breadcrumb")
-      assert html =~ ~s(<h1 class="sg-page-title">Users</h1>)
+      assert html =~ ~s(<h1 class="sg-page-title sg-visually-hidden">Users</h1>)
     end
 
     test "renders explicit impersonation chrome with real admin, effective user, and app-wide stop path" do

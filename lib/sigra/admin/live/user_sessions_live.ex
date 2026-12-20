@@ -40,14 +40,11 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
     case Base.url_decode64(encoded_token, padding: false) do
       {:ok, token} ->
         {:noreply,
-         assign(socket, :confirm_action, %{
-           type: :revoke_session,
-           token: token,
-           title: "Revoke this session?",
-           copy: revoke_session_copy(socket.assigns.detail),
-           confirm_label: "Revoke session",
-           cancel_label: "Cancel"
-         })}
+         assign(
+           socket,
+           :confirm_action,
+           confirm_action(socket.assigns.detail, :revoke_session, token)
+         )}
 
       :error ->
         {:noreply,
@@ -61,13 +58,11 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
 
   def handle_event("open_revoke_all_sessions", _params, socket) do
     {:noreply,
-     assign(socket, :confirm_action, %{
-       type: :revoke_all_sessions,
-       title: "Revoke all sessions?",
-       copy: revoke_all_sessions_copy(socket.assigns.detail),
-       confirm_label: "Revoke all sessions",
-       cancel_label: "Cancel"
-     })}
+     assign(
+       socket,
+       :confirm_action,
+       confirm_action(socket.assigns.detail, :revoke_all_sessions)
+     )}
   end
 
   def handle_event("cancel_confirm", _params, socket) do
@@ -99,6 +94,29 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
       _ ->
         {:noreply, socket}
     end
+  end
+
+  @doc false
+  def confirm_action(detail, :revoke_session, token) do
+    %{
+      type: :revoke_session,
+      token: token,
+      title: "Revoke this session?",
+      copy: revoke_session_copy(detail),
+      confirm_label: "Revoke session",
+      cancel_label: "Cancel"
+    }
+  end
+
+  @doc false
+  def confirm_action(detail, :revoke_all_sessions) do
+    %{
+      type: :revoke_all_sessions,
+      title: "Revoke all sessions?",
+      copy: revoke_all_sessions_copy(detail),
+      confirm_label: "Revoke all sessions",
+      cancel_label: "Cancel"
+    }
   end
 
   @impl true
