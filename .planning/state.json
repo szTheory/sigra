@@ -1,33 +1,33 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.53 — Generated Auth Proof",
+  "milestone": "v1.54 — Operator Catalog and CI Simplification",
   "phases": [
     {
-      "number": "272",
-      "name": "Generated Auth Inventory and Sign-In",
-      "status": "complete"
+      "number": "276",
+      "name": "Reconcile and Close the Proof Gap",
+      "status": "pending"
     },
     {
-      "number": "273",
-      "name": "Registration, Reactivation, and Reset Requests",
-      "status": "complete"
+      "number": "277",
+      "name": "Authority Consolidation",
+      "status": "pending"
     },
     {
-      "number": "274",
-      "name": "Confirmation, Reset Completion, and Invitations",
-      "status": "complete"
+      "number": "278",
+      "name": "Admin Shell Correctness",
+      "status": "pending"
     },
     {
-      "number": "275",
-      "name": "Signed-In Security and Browser Evidence",
+      "number": "279",
+      "name": "Catalog and Table Corrections",
       "status": "pending"
     }
   ],
   "next": {
-    "command": "/gsd-progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd-plan-phase 276",
+    "label": "Plan Phase 276",
+    "reason": "v1.54 promoted; no phase planned yet"
   },
-  "updated_at": "2026-12-21T16:12:58.513Z"
+  "updated_at": "2026-12-21T16:16:40.000Z"
 }
