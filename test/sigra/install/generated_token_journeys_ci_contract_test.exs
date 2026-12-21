@@ -60,6 +60,24 @@ defmodule Sigra.Install.GeneratedTokenJourneysCiContractTest do
     assert job =~ "name: generated-public-auth-results-${{ github.run_id }}"
   end
 
+  test "the generated-host auth job is unconditioned and its failure gate stays fail-closed" do
+    workflow = read(".github/workflows/ci.yml")
+    job = section(workflow, "  generated_admin_playwright_smoke:\n", "  ci-gate:\n")
+
+    refute job_header(job) =~ "if:",
+           "the job must run on every event including pull requests; a reintroduced " <>
+             "job-level condition is the Phase 231 GATE-02 / D-06 defect restated"
+
+    gate = named_step!(job, "Preserve generated-host smoke failures")
+
+    assert gate =~ "if: always()"
+    assert gate =~ "steps.generated_admin_acceptance.outcome"
+    assert gate =~ "steps.generated_public_auth.outcome"
+
+    assert gate =~ ~S([ "$failed" = "false" ]),
+           "the gate must keep its fail-closed exit test so either failing step fails the job"
+  end
+
   test "the install-smoke job runs the focused controller probe behind its docs-only gate" do
     workflow = read(".github/workflows/ci.yml")
     job = section(workflow, "  install_smoke:\n", "  upgrade_smoke:\n")
@@ -195,6 +213,23 @@ defmodule Sigra.Install.GeneratedTokenJourneysCiContractTest do
   end
 
   defp read(path), do: File.read!(Path.join(@root, path))
+
+  # The job body carries step-level `if:` expressions, so absence is checked over
+  # the header only: everything before the job's `services:` block.
+  defp job_header(job), do: job |> String.split("    services:\n") |> hd()
+
+  defp named_step!(source, name) do
+    pattern =
+      Regex.compile!(
+        "^      - name: #{Regex.escape(name)}\\n(.*?)(?=^      - name:|\\z)",
+        "ms"
+      )
+
+    case Regex.run(pattern, source, capture: :all_but_first) do
+      [step] -> step
+      nil -> raise ArgumentError, "missing workflow step: #{name}"
+    end
+  end
 
   defp section(source, start_marker, end_marker) do
     source
