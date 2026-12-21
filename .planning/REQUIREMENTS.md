@@ -14,7 +14,7 @@ Closes what v1.53 could not prove.
 
 - [ ] **PROOF-06**: The mixed source tree is reconciled into a scoped remote ref, so this milestone's work has one reviewable provenance instead of roughly 667 unpushed commits.
 - [ ] **PROOF-07**: Generated-host authentication browser specs run in the owned pull-request/push CI lane and pass there, closing v1.53's unproved PROOF-05.
-- [ ] **PROOF-08**: The duplicate archived phase directories (`259-…`, `260-….1`, `261-…`) are removed so the close-out audit reports zero phantom open items.
+- [x] **PROOF-08**: The duplicate archived phase directories (`259-…`, `260-….1`, `261-…`) are removed so the close-out audit reports zero phantom open items.
 
 ### Domain Language Authority
 
@@ -97,7 +97,7 @@ The UI is the source of truth for this feature and ships with stubbed behaviour;
 |-------------|-------|--------|
 | PROOF-06 | Phase 276 | Pending |
 | PROOF-07 | Phase 276 | Pending |
-| PROOF-08 | Phase 276 | Pending |
+| PROOF-08 | Phase 276 | Complete |
 | LANG-01 | Phase 277 | Pending |
 | LANG-02 | Phase 277 | Pending |
 | LANG-03 | Phase 277 | Pending |
