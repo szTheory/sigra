@@ -638,6 +638,7 @@ test('review controls: inspect the top bar, filter flags, and select in isolatio
 
   await page.goto('/storybook/areas/audit_filter_panel/initial');
   const filters = page.frameLocator('iframe[title="Tasklane audit filter panel preview"]');
+  await filters.getByText('More filters', { exact: true }).click();
   const outcome = filters.getByRole('combobox', { name: 'Outcome' });
   await expect(outcome).toHaveCSS('appearance', 'none');
   const caret = filters.locator('.sg-select-field__caret');
@@ -912,7 +913,7 @@ test('review Users areas: isolate health, filters and results from the complete 
 
   await page.goto('/storybook/areas/support_controls');
   await expect(page).toHaveURL('/storybook/screens/users/dense_results');
-  await expect(page.getByText(/Alice’s longer display name exercises wrapping/)).toBeVisible();
+  await expect(page.getByText(/long display name wraps at narrow widths/)).toBeVisible();
   const dense = page.frameLocator('iframe[title="Tasklane dense Users preview"]');
   await expect.poll(() => headerWidthDifference(dense.locator('.sg-admin-topbar'))).toBeLessThan(1);
   await expect(dense.getByRole('region', { name: 'User health summary' })).toBeVisible();
@@ -1166,11 +1167,13 @@ test('review filter and result scenarios: distinguish empty, filtered, and pagin
   await expect(long.getByRole('link', { name: 'Clear filters', exact: true })).toBeVisible();
   await page.goto('/storybook/areas/audit_filter_panel/applied');
   const audit = page.frameLocator('iframe[title="Tasklane audit filter panel · Actor, Outcome and Dates"]');
+  await audit.getByText('More filters', { exact: true }).click();
   await expect(audit.getByRole('combobox', { name: 'Outcome' })).toHaveValue('success');
   await expect(audit.getByRole('textbox', { name: 'Actor' })).toHaveValue(/^[a-f0-9-]{36}$/);
   await page.getByRole('navigation', { name: 'Stories in Audit Filter Panel' })
     .getByRole('link', { name: 'Actor Email Rejected' }).click();
   const rejected = page.frameLocator('iframe[title="Tasklane audit filter panel · Actor Email Rejected"]');
+  await rejected.getByText('More filters', { exact: true }).click();
   await expect(rejected.getByRole('textbox', { name: 'Actor' })).toHaveValue('');
   await expect(page.getByText(/email is rejected/)).toBeVisible();
 });
