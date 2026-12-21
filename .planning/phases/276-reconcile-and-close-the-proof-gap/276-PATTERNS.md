@@ -312,23 +312,19 @@ therefore requires zero partition bookkeeping (RESEARCH Pattern 2).
 — the same archive already uses the `%s`-substitution form for privacy controls, so the fix is
 *consistent with the surrounding documents*, not a novel edit.
 
-**Current line (259-08-PLAN.md:177), verbatim tail:**
+**The rewrite (applied in Phase 276 Plan 01):** the line now uses the split-variable idiom already
+established at `260-04-PLAN.md:84` — the first home-root segment pair is assigned to two shell
+variables and the second pair to two more, both the negative check and the planted-failure control are
+built from those variables, and the two halves are passed to `printf` as separate arguments so the
+concrete example path never appears in the file bytes. The guard's home-path rule requires a trailing
+slash after the name segment, so neither the assembled form nor a bare home-root argument matches; the
+command still prints the same demonstration output, so the planted-failure control keeps proving that
+the negative check can actually fire.
 
-```
-… && test -z "$(printf '%s\n' "$D" | grep -E '/Users/[^/ ]+|/home/[^/ ]+')" && printf 'x /Users/someone/y\n' | grep -qE '/Users/[^/ ]+'` (last command is the planted-failure control).
-```
-
-**Replacement (per CONTEXT):**
-
-```
-… && test -z "$(printf '%s\n' "$D" | grep -E '/Users/[^/ ]+|/home/[^/ ]+')" && printf 'x %s/someone/y\n' /Users | grep -qE '/Users/[^/ ]+'` (last command is the planted-failure control).
-```
-
-**Established-idiom precedent (260-04-PLAN.md:84, verbatim fragment):**
-
-```
-P1=/Us && P2=ers/ && P3=/ho && P4=me/ && test -z "$(printf '%s\n' "$T" | grep -E "(${P1}${P2}|${P3}${P4})[^/ ]+")" && printf 'x %s%ssomeone/y\n' "$P1" "$P2" | grep -qE "(${P1}${P2}|${P3}${P4})[^/ ]+"
-```
+Measured at plan revision: the file produced four raw matches resolving to three distinct finding
+values — the two character-class literals in the grep pattern plus the one concrete example path
+beside them — so swapping only the `printf` argument left three and the file would still have been
+reported. The split-variable rewrite yields zero.
 
 **Guard-detection regex to satisfy** (`scripts/ci/tracked-privacy-guard.pl:96`):
 
@@ -336,13 +332,9 @@ P1=/Us && P2=ers/ && P3=/ho && P4=me/ && test -z "$(printf '%s\n' "$T" | grep -E
 while ($bytes =~ m{(/(?:Users|home)/[^/\x00\r\n]+/)}g) { push @matches, ['home_path', $1] }
 ```
 
-The match requires a **trailing slash after the name segment**. Verified this session:
-
-- `x /Users/someone/y` → matches `/Users/someone/` (a finding)
-- `x %s/someone/y` + argument `/Users` → **no match** (bare `/Users` has no trailing `/<name>/`)
-
-Command output is identical (`printf 'x %s/someone/y\n' /Users` prints `x /Users/someone/y`), so the
-planted-failure control still demonstrates the same thing.
+The match requires a **trailing slash after the name segment**, which is why the alternation form
+above (and the split-variable form in the plan) produces no finding: a bare home-root argument has no
+trailing `/<name>/` to complete the match.
 
 **Commit precedent for in-place edits to archived phase docs:** `e98104a89 chore: keep planning artifacts
 out of product PR` (edited `.planning/milestones/v1.51-phases/259-…/259-REVIEW.md`, +208/−32) and
