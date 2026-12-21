@@ -16,6 +16,9 @@ files:
   - test/example/lib/example/accounts.ex
   - test/fixtures/brand/public-surfaces.json
   - test/example/test/example_web/enumeration_parity_test.exs
+audit_acknowledged:
+  milestone: v1.53
+  at: 2026-12-21
 ---
 
 Registry rows tracked here in `test/fixtures/brand/public-surfaces.json`:

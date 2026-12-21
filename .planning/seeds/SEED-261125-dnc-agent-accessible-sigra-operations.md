@@ -7,6 +7,10 @@ trigger_when: "When the admin/operator experience has a reviewed end-to-end supp
 scope: "Discovery and design first; implementation size is unknown until the actor, permissions, CLI/API boundary, and authentication model are understood."
 related:
   - .planning/seeds/SEED-009-admin-audit-active-filter-visibility.md
+audit_acknowledged:
+  milestone: v1.53
+  at: 2026-12-21
+  status: dormant
 ---
 
 # SEED-261125-dnc: Agent-accessible Sigra operations CLI and API
@@ -61,4 +65,3 @@ These findings establish where to resume the investigation. They do not validate
 - [Admin persona-JTBD rubric](../../guides/reference/admin-persona-jtbd-rubric.md)
 - [SEED-009 admin filter visibility](SEED-009-admin-audit-active-filter-visibility.md)
 - [ROADMAP.md, proposed next milestones](../ROADMAP.md#proposed-next-milestones)
-

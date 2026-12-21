@@ -1,22 +1,21 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.53
-milestone_name: Generated Auth Proof
-current_phase: 275
-current_phase_name: Signed-In Security and Browser Evidence
-current_plan: 5
-status: halted
-stopped_at: Phase 275 plans executed locally; reconcile the mixed source tree before preparing a safe remote source ref
-last_updated: "2026-12-21T00:57:53.663Z"
-last_activity: 2026-12-20
-last_activity_desc: Committed a local reconciliation checkpoint; mixed-scope review and hosted PROOF-05 remain outstanding
-state_head: 296fd621ec81333dedd7b98a226cc89e5f916ac8
+milestone: v1.54
+milestone_name: Operator Catalog and CI Simplification
+status: planning
+stopped_at: v1.53 closed with override_closeout; v1.54 promoted with phases 276-279, none planned yet
+last_updated: "2026-12-21T16:14:32.000Z"
+last_activity: 2026-12-21
+last_activity_desc: Closed v1.53 and promoted v1.54 Operator Catalog and CI Simplification
+state_head: 909067e93cc7f5e5af24ef6cba76240a92fe411a
 progress:
   total_phases: 4
-  completed_phases: 3
-  total_plans: 17
-  completed_plans: 17
-  percent: 100
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+current_phase: 276
+current_phase_name: Reconcile and Close the Proof Gap
 ---
 
 # Project State
@@ -26,26 +25,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 275 — Signed-In Security and Browser Evidence
+**Current focus:** Phase 276 — Reconcile and Close the Proof Gap
 
 ## Current Position
 
-Phase: 275 (Signed-In Security and Browser Evidence) — HALTED pending source reconciliation and PROOF-05
-Current Plan: 5
-Total Plans in Phase: 5
-Plan: 5 of 5
-Status: halted
-Last activity: 2026-12-20 - Completed quick task 261220-p8i: Storybook review batch 2 (story coherence, date nowrap, audit filter restyle, flow anchors, header stripe, impersonation badge)
+Phase: 276 — Reconcile and Close the Proof Gap
+Plan: —
+Status: Planning (v1.54 promoted; no phase planned yet)
+Last activity: 2026-12-21 — Closed v1.53 with `override_closeout` and promoted v1.54
 
-Progress: [██████████] 100% of plans executed; phase acceptance remains blocked by PROOF-05
+## v1.54 Planning Context
 
-## v1.53 Planning Context
-
-- The approved scope extends generated-host proof for current auth output. The existing passkeys-off smoke already covers login keyboard disclosure, theme/reflow, and axe. The existing confirmation journey covers registration, code paste, retry/success feedback, and axe. [Roadmap](ROADMAP.md#v153--generated-auth-proof)
-- Retain existing checks and add deterministic proof for unproven high-risk branches. Fix reproduced defects in those flows and add Storybook cases when they improve review. [Requirements](REQUIREMENTS.md)
-- Milestone research was skipped because this work extends existing generated output. The v1.48 research summary is historical.
-- Phases 272–274 are complete. All five Phase 275 plans have local completion summaries, but PROOF-05 remains unproved because no remote ref contains the current source; the available route would publish 446 commits and roughly 1,140 files.
-- The local-only branch `reconcile/v1.52-v1.53-local` contains checkpoint `322e25eff528c9ff00f2797f0604b6a94fc38cdb`, preserving the working tree from `milestone/v1.52-operator-storybook` at `a4bb73dcbb3c2073574ef21f75f595be11982e1b`. That snapshot contained 84 modified, 24 untracked, and 10 deleted paths spanning Storybook/catalog and generated-auth work, with overlapping admin shell, CSS, and example-test files. Treat it as a recovery checkpoint until the mixed scope is reviewed; PROOF-05 is still unproved and no hosted CI should run from this branch yet.
+- Scope input is the owner's live Storybook review and its grill outcomes: [batch 3 feedback](notes/2026-12-21-storybook-review-batch-3-feedback.md). Eleven concrete corrections, two authority documents, the shell features those corrections depend on, and the reconciliation v1.53 left open.
+- Phase 276 carries two things v1.53 could not close: PROOF-05 (generated-host auth browser specs in the owned pull-request/push CI lane) and the triage of the mixed source tree into a scoped remote ref. The branch `reconcile/v1.52-v1.53-local` holds the work; the available route would publish roughly 667 commits.
+- Phase 276 also removes the stale duplicate archived phase directories (`259-…`, `260-….1`, `261-…`) that make the close-out audit report resolved items as open.
+- `guides/reference/admin-glossary.md` owns domain language and `guides/reference/admin-persona-jtbd-rubric.md` owns jobs and flows. Every vocabulary or flow correction updates one of them in the same change, then sweeps the surfaces that are now inconsistent.
+- Suspicious-login reporting is deliberately out of scope: it needs a new record type, email actions, and an operator queue in the backend, so it gets its own milestone.
 
 
 ## Deferred Requirements
@@ -109,6 +104,21 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 | todos | `2026-11-13-cut-ui-process-machinery-on-main.md` | (presence-only) | 2026-11-21 | v1.51 |
 | todos | `2026-11-13-decide-shared-cache-writer-363.md` | (presence-only) | 2026-11-21 | v1.51 |
 | todos | `2026-11-14-brand-harness-review-deferred-findings.md` | (presence-only) | 2026-11-21 | v1.51 |
+| seeds | `SEED-261125-dnc` | dormant | 2026-12-21 | v1.53 |
+| quick_tasks | `261127-ktz-fix-the-serious-color-contrast-violation` | halted | 2026-12-21 | v1.53 |
+| verification_gaps | `261/261-VERIFICATION.md` | human_needed | 2026-12-21 | v1.53 |
+| todos | `2026-11-13-example-agents-md-retired-brand-pointer.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-13-lib-moduledoc-enumeration-overclaims.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-13-lockout-and-rate-limit-enumeration-channels.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-13-residual-brandbook-pointers.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-14-generated-reset-request-page-mount-and-user-struct-call.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-18-resolve-ecto-plug-advisory-locks.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-18-review-cloak-crypto-advisories.md` | (presence-only) | 2026-12-21 | v1.53 |
+| deferred_items | `272/deferred-items.md` | acknowledged | 2026-12-21 | v1.53 |
+| deferred_items | `273/deferred-items.md` | acknowledged | 2026-12-21 | v1.53 |
+| deferred_items | `275/deferred-items.md` | acknowledged | 2026-12-21 | v1.53 |
+
+**Not acknowledged at v1.53 close (11).** The acknowledge writer could not target these because three archived v1.51 phase directories exist twice (`259-…`, `260-….1`, `261-…`). The scanner reads the stale `.1` copies while the writer resolves to the maintained originals, which already record `status: resolved`. They therefore still read as open and are carried into v1.54 Phase 276 as duplicate-directory cleanup: 5 deferred items under phase 259, 5 under phase 261, and the `261-VERIFICATION.md` verification gap.
 
 ## Durable Evidence
 
@@ -129,6 +139,9 @@ Stopped at: Preserved the mixed source snapshot on a local reconciliation branch
 Resume file: None
 
 ## Accumulated Context
+
+- Current Plan: 5
+- Total Plans in Phase: 5
 
 ### Roadmap Evolution
 
@@ -392,3 +405,7 @@ On November 22 the owner approved the latest Storybook follow-up in conversation
 
 ### Blockers
 None
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone

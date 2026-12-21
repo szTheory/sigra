@@ -9,6 +9,9 @@ files:
   - mix.lock
   - test/example/mix.lock
   - test/example/lib/example_web/endpoint.ex
+audit_acknowledged:
+  milestone: v1.53
+  at: 2026-12-21
 ---
 
 ## Problem

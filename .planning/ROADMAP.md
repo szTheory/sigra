@@ -2,7 +2,8 @@
 
 ## Milestones
 
-- 🚧 **v1.53 Generated Auth Proof** — Phases 272–275. [Requirements](REQUIREMENTS.md)
+- 🚧 **v1.54 Operator Catalog and CI Simplification** — Phases 276–279 (in progress). [Scope input](notes/2026-12-21-storybook-review-batch-3-feedback.md)
+- ⚠️ **v1.53 Generated Auth Proof** — Phases 272–275 (closed 2026-12-21, `override_closeout`; PROOF-05 deferred to v1.54 Phase 276). [Roadmap archive](milestones/v1.53-ROADMAP.md) · [requirements](milestones/v1.53-REQUIREMENTS.md)
 - ✅ **v1.52 Operator Storybook** — Phases 269–271 completed locally. [Approved scope](research/2026-11-21-v1.52-operator-storybook-proposal.md) · [Roadmap archive](milestones/v1.52-ROADMAP.md) · [Requirements](milestones/v1.52-REQUIREMENTS.md) · [Audit](milestones/v1.52-MILESTONE-AUDIT.md)
 - ⚠️ **v1.51 BRAND-IDENTITY-ADOPTION** — Phases 259–268 (internal closeout 2026-11-21; audit `tech_debt`, 53/53 requirements, three TODOs acknowledged; PR #384 remains open and unmerged). [Roadmap archive](milestones/v1.51-ROADMAP.md) · [requirements](milestones/v1.51-REQUIREMENTS.md) · [audit](milestones/v1.51-MILESTONE-AUDIT.md)
 - ⚠️ **v1.50 CI-SPEED-AND-RELIABILITY** — closed 2026-11-10 as a partial internal closeout (`override_closeout`); 4 requirements satisfied, 1 adjusted, 4 deferred; 2/8 phases verified. [Full closeout and roadmap](milestones/v1.50-ROADMAP.md) · [requirements](milestones/v1.50-REQUIREMENTS.md) · [audit](milestones/v1.50-MILESTONE-AUDIT.md)
@@ -24,136 +25,51 @@
 - ✅ **v1.34 ADMIN-UI-COHERENCE** — Phases 154–160 (shipped 2026-06-05).
 - ✅ **v1.33 POST-1.0-MAINTENANCE-AND-STRATEGIC-BETS** — Phases 150–153 (shipped 2026-06-02).
 
-## v1.53 — Generated Auth Proof
+## v1.54 — Operator Catalog and CI Simplification
 
-Phoenix adopters can see what the installer emits and rely on browser evidence for sign-in, recovery, invitations, and account security in a freshly installed host. The existing smoke installs with passkeys disabled and already covers login presentation, keyboard disclosure, theme/reflow, and axe. The generated confirmation journey already covers registration, code paste, retry and success feedback, and axe. [Project scope and baseline](PROJECT.md#current-milestone-v153-generated-auth-proof)
+The catalog, the admin shell, and the product vocabulary should agree with one source of truth, and the close-out audit should stop reporting stale duplicates. This milestone carries the owner's live Storybook review: eleven concrete corrections, a domain-language and flows authority that the catalog derives from, the shell features those corrections depend on, and the reconciliation that v1.53 left open. Scope input: [batch 3 review feedback and grill outcomes](notes/2026-12-21-storybook-review-batch-3-feedback.md).
 
 ## Phases
 
-- [x] **Phase 272: Generated Auth Inventory and Sign-In** - Reconcile the current install surface and verify sign-in with passkeys off and on. (completed 2026-11-22)
-- [x] **Phase 273: Registration, Reactivation, and Reset Requests** - Verify how visitors create or recover an account and respond to rejection. (completed 2026-11-23)
-- [x] **Phase 274: Confirmation, Reset Completion, and Invitations** - Verify host-issued token journeys and their recovery paths. (completed 2026-11-26)
-- [ ] **Phase 275: Signed-In Security and Browser Evidence** - Verify account security controls and close accessibility and CI evidence across the new generated-host journeys.
+- [ ] **Phase 276: Reconcile and Close the Proof Gap** - Triage the mixed source tree into a scoped remote ref, run PROOF-05, and remove the stale duplicate archived phase directories that make the close-out audit report resolved items as open.
+- [ ] **Phase 277: Authority Consolidation** - Make `admin-glossary.md` the domain-language source of truth and the persona JTBD rubric the source of truth for jobs and flows; collapse the three-way flow duplication and make the catalog derive from them.
+- [ ] **Phase 278: Admin Shell Correctness** - Install the theme hook that makes the Light/Dark/System switch work in generated hosts, add the UTC/local timestamp preference, unify the timestamp formatters behind one function, and make copy-to-clipboard consistent app-wide.
+- [ ] **Phase 279: Catalog and Table Corrections** - Apply the eleven review items: Outcome column, Users action column, redundant organization counts, the nested Sessions card, audit filter hierarchy, the audit-to-sessions path, the flow copy, and revoke terminology.
 
 ## Phase Details
 
-### Phase 272: Generated Auth Inventory and Sign-In
-
-**Goal**: Adopters can trace the current generated auth surfaces to their evidence and use the sign-in choices their host enables.
-**Depends on**: Nothing (first phase of v1.53)
-**Requirements**: AUTHUI-01, AUTHUI-05
-**Success Criteria** (what must be TRUE):
-
-1. An adopter can look up every emitted auth screen, route, and supported configuration branch, follow the evidence that actually covers it, and see the remaining high-risk gaps. Each entry shows whether the proof comes from a generated-host browser run, a source or contract check, an example-app run, or an HTTP-only check.
-2. In the fresh install with passkeys off, the visitor can reach the expected sign-in controls by keyboard. Existing login presentation, disclosure, theme/reflow, and axe checks continue to pass.
-3. On a passkey-enabled install, a visitor can identify and try the primary action before entering credentials and reach the configured alternate sign-in methods from the untouched screen with pointer or keyboard. A cancelled or unavailable passkey attempt leaves a usable sign-in choice.
-4. In both compositions, visible sign-in labels identify the right controls, and the IDs stay unique when alternate methods are revealed or dismissed.
-
-**Plans**: 3/3 plans complete
-- [x] 272-01-PLAN.md
-- [x] 272-02-PLAN.md
-- [x] 272-03-PLAN.md
-**UI hint**: yes
-
-### Phase 273: Registration, Reactivation, and Reset Requests
-
-**Goal**: A visitor can start account creation or recovery from a fresh host and tell what happened and what to do next.
-**Depends on**: Phase 272
-**Requirements**: AUTHUI-06
-**Success Criteria** (what must be TRUE):
-
-1. A first-time visitor can find registration from sign-in, try the visible action before typing, correct an invalid submission, and submit valid details to reach the confirmation instructions.
-2. A returning user in the deletion grace period can see the scheduled outcome and choose to keep the account or sign out. Keeping the account restores access with clear feedback, and a rejected action explains the next available step.
-3. A visitor can find the reset request from sign-in, recover from invalid input, and see actionable next-step feedback after submitting. The response preserves the host's generic account-discovery behavior.
-
-**Plans**: 3/3 plans complete
-**Wave 1**
-- [x] 273-01-PLAN.md — Prove registration and establish the generated public auth browser runner.
-
-**Wave 2** *(blocked on Wave 1 completion)*
-- [x] 273-02-PLAN.md — Prove reset requests with the generated host and local durable delivery.
-
-**Wave 3** *(blocked on Wave 2 completion)*
-- [x] 273-03-PLAN.md — Prove reactivation and record the final browser matrix.
-**UI hint**: yes
-
-### Phase 274: Confirmation, Reset Completion, and Invitations
-
-**Goal**: A visitor can use a valid host-issued token to finish the intended flow and recover when the credential fails.
-**Depends on**: Phase 273
-**Requirements**: AUTHUI-07
-**Success Criteria** (what must be TRUE):
-
-1. A new registrant can use the generated confirmation route and paste a host-issued code, see a rejection for an incorrect code, and retry to a clear success state. Existing confirmation registration, code-paste, feedback, and axe evidence continues to run.
-2. A visitor can open a host-issued reset link, correct a rejected password submission, set a valid password, and sign in with it. An unusable link gives the visitor a way to request a fresh reset.
-3. An invitee can open a host-issued invitation and follow the generated path appropriate to their account to join the intended organization. A signed-in account with a different email sees the account mismatch and a clear way to continue under the intended identity.
-4. Invalid, expired, or mismatched tokens are rejected where applicable, with feedback that reflects the failure, preserves account privacy, and offers a usable next action.
-
-**Plans**: 6/6 plans complete
-**Wave 1**
-- [x] 274-01-PLAN.md
-
-**Wave 2** *(blocked on Wave 1 completion)*
-- [x] 274-02-PLAN.md
-- [x] 274-03-PLAN.md
-
-**Wave 3** *(blocked on Wave 2 completion)*
-- [x] 274-04-PLAN.md
-
-**Wave 4** *(blocked on Wave 3 completion)*
-- [x] 274-05-PLAN.md
-
-**Wave 5** *(blocked on Wave 4 completion)*
-- [x] 274-06-PLAN.md
-**UI hint**: yes
-
-### Phase 275: Signed-In Security and Browser Evidence
-
-**Goal**: Signed-in users can manage account security with clear results, and adopters can verify the milestone's generated-host journeys in the owned CI lane.
-**Depends on**: Phase 274
-**Requirements**: AUTHUI-08, PROOF-04, PROOF-05
-**Success Criteria** (what must be TRUE):
-
-1. A signed-in user can find and use account settings, see pending or completed changes, and recover from invalid input. Where a sensitive action requires recent sign-in, a stale session is prompted to reauthenticate and an unauthorized session cannot change account state.
-2. A user can enroll or manage MFA, use backup codes, and add or remove a passkey in the supported configuration. The screen communicates the resulting security state and gives a path forward after a rejected action.
-3. A user can identify the current session, revoke another session, and see the effect. The destructive-account control makes confirmation and the resulting deletion state clear, and authorization and required reauthentication are enforced.
-4. With a keyboard, a user can perform the first obvious action on each newly covered surface and reach relevant errors and recovery controls. Browser checks verify accessible form relationships and unique DOM IDs, and targeted axe scans run after meaningful interaction on each surface.
-5. The owned pull-request/push CI lane runs the retained and new generated-host auth browser specs, with evidence tied to the tested fresh install and configuration. Tests use deterministic host-issued tokens and a test mailbox, role-based selectors or stable hooks, and LiveView readiness without fixed sleeps.
-
-**Plans**: 5/5 plans executed locally; Phase 275 remains halted pending source reconciliation and hosted PROOF-05 evidence
-- [x] 275-01-PLAN.md
-- [x] 275-02-PLAN.md
-- [x] 275-03-PLAN.md
-- [x] 275-04-PLAN.md
-- [x] 275-05-PLAN.md
-
-- [ ] [275-01](phases/275-signed-in-security-and-browser-evidence/275-01-PLAN.md) — Account settings, email delivery and password change
-- [ ] [275-02](phases/275-signed-in-security-and-browser-evidence/275-02-PLAN.md) — Passwordless reauthentication and first password
-- [ ] [275-03](phases/275-signed-in-security-and-browser-evidence/275-03-PLAN.md) — Session revocation and deletion scheduling
-- [ ] [275-04](phases/275-signed-in-security-and-browser-evidence/275-04-PLAN.md) — MFA, backup codes and passkeys
-- [ ] [275-05](phases/275-signed-in-security-and-browser-evidence/275-05-PLAN.md) — Browser ownership, generated parity and hosted evidence
-**UI hint**: yes
+Phase detail is authored per phase at plan time. The settled decisions each phase implements are recorded in the [scope input note](notes/2026-12-21-storybook-review-batch-3-feedback.md#grill-outcomes-2026-12-21--resolved-decisions).
 
 ## Verification and Scope
 
-Reconcile generated routes, branch coverage, and Playwright ownership before long runs. Keep browser proof from the installed host traceable separately from example-app coverage. Rehearse each new journey with untouched inputs and the first visible action, then check its relevant error and recovery states. Limit product fixes to defects reproduced in covered generated-host flows. Add a Storybook case only when it helps review a covered state, and follow the existing milestone-end Storybook review. [UI review lessons](notes/2026-11-22-ui-review-lessons.md) · [Review method](METHODOLOGY.md#milestone-end-product-review)
+Fix the source of truth first, then sweep every surface that is now inconsistent. Every vocabulary or flow correction updates `guides/reference/admin-glossary.md` or `guides/reference/admin-persona-jtbd-rubric.md` in the same change, so the authorities compound in accuracy instead of drifting per screen. Browser and Storybook contract coverage carries the review: catalog previews default to UTC and the local-time rendering is proven by automated checks rather than manual flipping.
 
-Out of scope are broad auth restyling, localization, unrelated email-client rendering, live third-party identity-provider ceremonies, and CI architecture changes. [Requirements and exclusions](REQUIREMENTS.md#out-of-scope)
+Out of scope are the suspicious-login reporting feature (its own milestone: it needs a new record type, email actions, and an operator queue in the backend), broad auth restyling, localization, and CI architecture changes.
 
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 272. Generated Auth Inventory and Sign-In | 3/3 | Complete    | 2026-11-22 |
-| 273. Registration, Reactivation, and Reset Requests | 3/3 | Complete    | 2026-11-23 |
-| 274. Confirmation, Reset Completion, and Invitations | 6/6 | Complete    | 2026-11-26 |
-| 275. Signed-In Security and Browser Evidence | 5/5 | Halted pending reconciliation / PROOF-05 | - |
+| 276. Reconcile and Close the Proof Gap | 0/0 | Not started | - |
+| 277. Authority Consolidation | 0/0 | Not started | - |
+| 278. Admin Shell Correctness | 0/0 | Not started | - |
+| 279. Catalog and Table Corrections | 0/0 | Not started | - |
 
-## Proposed next milestones
+## v1.53 — Generated Auth Proof (closed)
 
-1. **v1.54 Operator Catalog and CI Simplification** — Expand the catalog in the order suggested by operator feedback. Review which Pattern and Area interactions need fixture-backed previews. Retire redundant legacy UI-process jobs after their coverage has a verified owner. [Storybook review findings](notes/2026-11-22-storybook-area-scenario-review.md) · [Legacy UI jobs follow-up](todos/pending/2026-11-13-cut-ui-process-machinery-on-main.md)
+<details>
+<summary>⚠️ v1.53 Generated Auth Proof — closed 2026-12-21 (`override_closeout`); PROOF-05 deferred</summary>
 
-The [rolling roadmap](MILESTONE-ARC.md#rolling-roadmap) records sequencing, dependencies, and later choices for these proposals.
+Three of four phases were verified. Phase 275 executed all five plans but halted on source reconciliation and the hosted PROOF-05 lane, so the milestone closed with one known gap: generated-host auth browser specs are not yet proven in the owned pull-request/push CI lane. That gap and the branch reconciliation it depends on are Phase 276 of v1.54.
+
+- [x] Phase 272: Generated Auth Inventory and Sign-In — completed 2026-11-22
+- [x] Phase 273: Registration, Reactivation, and Reset Requests — completed 2026-11-23
+- [x] Phase 274: Confirmation, Reset Completion, and Invitations — completed 2026-11-26
+- [ ] Phase 275: Signed-In Security and Browser Evidence — 5/5 plans executed, halted pending reconciliation / PROOF-05
+
+Full plans, summaries, verification, review, and validation artifacts are in [`milestones/v1.53-phases/`](milestones/v1.53-phases/).
+
+</details>
 
 ## Previous Milestone
 

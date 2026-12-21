@@ -1,5 +1,36 @@
 # Milestones
 
+## v1.53 Generated Auth Proof (Shipped: 2026-12-21)
+
+**Phases completed:** 4 phases, 17 plans, 37 tasks
+
+**Key accomplishments:**
+- Fresh installer passkey sign-in now reaches the discoverable options route, and the existing CI command exercises both generated-host configurations.
+- Fresh generated passkey sign-in keeps its alternate methods accessible, recovers through real password sessions, and displays controller feedback.
+- Installer auth routes now reconcile with seven rendered option branches and typed browser evidence, with the stale passkey-options TODO closed from the exact fresh-host request.
+- Generated registration now works in LiveView and controller-only hosts, with browser proof across passkey settings and narrow/theme accessibility states.
+- The generated reset request is reachable from password sign-in, renders in controller and LiveView hosts, and returns equivalent acknowledgement with actual local delivery.
+- The generated reactivation journey now restores scheduled accounts, preserves sign-out behavior, and passes the current public-auth browser matrix.
+- Generated confirmation links now redeem only for the signed-in owner, and both generated Core modes accept emailed code groups with optional host-configured limits.
+- Signed password resets now claim one exact token transactionally, revoke generated sessions on success, and return both generated UI modes to normal sign-in.
+- Invitation claims now serialize acceptance and revocation in PostgreSQL, while generated hosts issue and deliver through runtime endpoint configuration.
+- Fresh generated hosts now prove confirmation and reset completion across both Core modes, plus delivered invitation signup and truthful stale-link recovery.
+- Nine generated authentication golden mirrors now match an isolated render while the pre-existing shared router admin edit remains intact.
+- The generated auth matrix now proves six invitation branches in both Core modes, records a real controller confirmation state transition, and verifies full installer parity from a clean committed tree.
+- Generated account settings now deliver email changes, bind confirmation to the signed-in owner, and verify password rotation against active sessions.
+- Passwordless users now have account- and session-bound email step-up, and first-password changes revalidate fresh proof at the mutation boundary.
+- Owner-scoped session revocation and deletion recovery are implemented. The current restored-settings state now passes measured contrast and axe checks across supported theme resolutions.
+- Fresh generated hosts prove backup-code recovery, controller MFA, and real passkey enrollment and removal.
+- The local generated-host matrix passes across all five compositions, and default global admin remains available when Organizations is disabled.
+
+**Closeout:** `override_closeout`. Phase 275 executed all five plans but halted pending source reconciliation and the hosted PROOF-05 lane, so the milestone closed with one known gap: generated-host auth browser specs are not yet proven in the owned pull-request/push CI lane. That gap and the branch reconciliation it depends on are Phase 276 of v1.54.
+
+**Known verification overrides:** 12 newly acknowledged, 98 carried forward from a prior close (see STATE.md Deferred Items).
+
+**Un-acknowledged at close (11):** the acknowledge writer could not target these. Three archived v1.51 phase directories exist twice (`259-…`, `260-….1`, `261-…`); the scanner reads the stale `.1` copies while the writer resolves to the maintained originals, which already record `status: resolved`. They therefore still read as open and are carried into Phase 276 as duplicate-directory cleanup.
+
+---
+
 ## v1.52 Operator Storybook (Shipped: 2026-11-21)
 
 Completed and audited locally. [Milestone audit](milestones/v1.52-MILESTONE-AUDIT.md)

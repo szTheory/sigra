@@ -9,6 +9,9 @@ files:
   - guides/reference/admin-graphic-design-lens.md
   - guides/reference/admin-fractal-scorecard.md
   - scripts/panel/lenses.mjs
+audit_acknowledged:
+  milestone: v1.53
+  at: 2026-12-21
 ---
 
 Three files still cite the retired `brandbook/` source and no roadmap phase owns them:

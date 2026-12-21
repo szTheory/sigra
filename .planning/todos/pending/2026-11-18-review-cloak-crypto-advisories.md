@@ -11,6 +11,9 @@ files:
   - test/example/mix.lock
   - priv/templates/sigra.install/core/vault.ex
   - priv/templates/sigra.gen.oauth/vault.ex
+audit_acknowledged:
+  milestone: v1.53
+  at: 2026-12-21
 ---
 
 ## Problem
