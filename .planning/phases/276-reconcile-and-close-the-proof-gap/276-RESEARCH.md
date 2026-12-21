@@ -503,9 +503,15 @@ gh pr view --json isDraft,baseRefName,headRefName                       # true /
 | A4 | The two findings present only in `261-…and-contrast.1/deferred-items.md` (`261-03`, `261-04`) are still live and worth preserving | Pitfall 6 | If they were resolved by Phase 262, preserving them is harmless noise; if they are live and dropped, a tracked defect leaves the ledger silently. |
 | A5 | The local `mix`/`elixir` toolchain (`Erlang/OTP 28`) matches `.tool-versions` (`erlang 28.5`, `elixir 1.19.5-otp-28`) closely enough for a local `mix ci` preflight to predict CI | Environment Availability | A local/CI toolchain skew could make a locally-green preflight misleading. CI installs from `version-file: .tool-versions` with `version-type: strict`. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Should PROOF-07's evidence contract be amended from job-level to step-level?**
+All three questions below were settled during `/gsd-discuss-phase` and are carried into the plans; none
+remains open. Each carries an inline `RESOLVED` marker naming the decision that closed it.
+
+1. **Should PROOF-07's evidence contract be amended from job-level to step-level?** — **RESOLVED: yes,
+   step-level.** Settled by the CONTEXT decision "Evidence for PROOF-07 is **step-level**, not
+   job-level"; plan 03 records both the step conclusion (`success`) and the job conclusion with its
+   cause, so no deviation from CONTEXT needs flagging at execution time.
    - What we know: the CONTEXT records evidence as "the `generated_admin_playwright_smoke` job conclusion".
      That job also hosts a lane Phase 272 committed as failed/deferred.
    - What's unclear: whether the admin lane is green after the v1.52 admin refactor.
@@ -513,7 +519,12 @@ gh pr view --json isDraft,baseRefName,headRefName                       # true /
      the step conclusion (`success`) and the job conclusion (`failure`, with cause), and flag the
      deviation from CONTEXT for the owner in the SUMMARY rather than silently reinterpreting the decision.
 
-2. **Should the 248 privacy findings be addressed in this phase at all?**
+2. **Should the 248 privacy findings be addressed in this phase at all?** — **RESOLVED: no, accept and
+   document.** Settled by the CONTEXT decisions "`fast_checks` is expected-red on this branch" and "The
+   baseline ratchet … rejects any exception absent at the merge-base, so re-baselining cannot land in
+   this PR"; plan 01 task 3 sanitizes only the two named files as a correctness fix, and plan 03's
+   pull-request body discloses the measured count. The count was re-measured at plan revision as 251
+   unreviewed (the 248 above was an earlier measurement and is superseded).
    - What we know: they are pre-existing (introduced by the v1.51/v1.52/v1.53 archive commits, which have
      never been pushed), and the baseline ratchet makes an in-PR fix impossible.
    - What's unclear: whether a red `fast_checks` on the public PR is acceptable to the owner.
@@ -521,7 +532,10 @@ gh pr view --json isDraft,baseRefName,headRefName                       # true /
      phase boundary forbids product change. A follow-up quick task can land the baseline rows on `main`
      first, then this branch can be updated.
 
-3. **Does the 11-item reconciliation need an `audit-open acknowledge` call for the record?**
+3. **Does the 11-item reconciliation need an `audit-open acknowledge` call for the record?** —
+   **RESOLVED: no.** Settled by the CONTEXT decision "Do **not** call `audit-open acknowledge`"; plan 01
+   deletes the duplicate trees, and both plans record in the SUMMARY that the writer was deliberately
+   not invoked and why.
    - What we know: deletion alone makes the audit report zero open items; the items read `resolved`, and
      SC-4 accepts "acknowledged **or** resolved".
    - What's unclear: nothing technical — but the CONTEXT's wording ("re-run the acknowledgment writer")
