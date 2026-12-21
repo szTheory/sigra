@@ -52,8 +52,11 @@ The settled decisions each phase implements are recorded in the [scope input not
   3. The close-out audit reports zero open items that resolve to an already-resolved archived phase directory.
   4. The 11 items carried as un-acknowledged at v1.53 close read as acknowledged or resolved, and no duplicate directory remains for archived phases `259-…`, `260-….1`, or `261-…`.
 **Plans:** 3 plans
+**Wave 1**
 - [ ] 276-01-PLAN.md — remove the three duplicate archived trees, rescue the two 261-only findings, reconcile the STATE note, clear the home-path literals
 - [ ] 276-02-PLAN.md — pin the pull-request trigger, the unconditioned job, and the fail-closed gate in the CI contract test, with negative controls
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 276-03-PLAN.md — publish the scoped ref, open the draft pull request, capture step-level hosted evidence
 
 ### Phase 277: Authority Consolidation
