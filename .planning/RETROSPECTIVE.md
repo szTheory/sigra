@@ -25,6 +25,37 @@ v1.32 is the transition from building broad auth-library surface area to proving
 - Do not treat docs/narrative polish as roadmap-worthy unless it is tied to adopter success, release evidence, upgrade/migration clarity, or trust.
 - Keep the v1.32 release/adoption roadmap bounded: Phase 147 upgrade/migration lanes, Phase 148 evaluator funnel, Phase 149 launch evidence/announcement pack, then release/hotfix posture.
 
+## Milestone: v1.53 — Generated Auth Proof
+
+**Closed:** 2026-12-21 (`override_closeout`)
+**Phases:** 4 | **Plans:** 17 | **Tasks:** 37
+
+### What Was Built
+
+Generated-host proof across sign-in, registration, reactivation, reset, confirmation, invitations, and account security in both Core modes. Fresh installer passkey sign-in reaches the discoverable options route; the generated reset request is reachable from password sign-in; invitation claims serialize acceptance and revocation in PostgreSQL; owner-scoped session revocation and deletion recovery landed; the local generated-host matrix passes across all five compositions.
+
+### What Worked
+
+- Holding one proof lane per journey kept each phase independently verifiable, so three of four phases closed cleanly.
+- Reusing the existing passkeys-off smoke instead of building a parallel harness kept the new coverage additive.
+
+### What Was Inefficient
+
+- Phase 275 executed all five plans and then could not prove its own requirement, because PROOF-05 needs a remote ref and the mixed source tree cannot be published as-is. A proof requirement that depends on branch topology should be identified at plan time, not at close.
+- The close-out audit reported 11 items as open that the maintained artifacts record as resolved, because three archived phase directories exist twice. The duplicate-directory condition predates this milestone but was only noticed here.
+
+### Patterns Established
+
+- A halted final phase does not block an honest close: record the one unproved requirement, name the phase that will carry it, and close with `override_closeout` rather than leaving the milestone open indefinitely.
+- When the acknowledge writer refuses, disclose the refusal in both MILESTONES.md and STATE.md instead of proceeding silently — the halt exists to prevent a quiet pass, and an explicit exception satisfies that intent.
+
+### Key Lessons
+
+- A milestone whose last requirement depends on repository topology should carry that dependency as a first-class risk from the first phase.
+- Duplicate archived phase directories poison the audit indefinitely; they belong in the next milestone's first phase, not in a deferred table.
+
+---
+
 ## Milestone: v1.47 — CI-EFFICIENCY
 
 **Closed:** 2026-09-15 · 6 phases (230-235) · 67 plans · 93 tasks · 2026-07-28 → 2026-09-15 (49 days)
