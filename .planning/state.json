@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.54 — Operator Catalog and CI Simplification",
+  "milestone": "v1.54 — Operator Catalog and Authority",
   "phases": [
     {
       "number": "276",
@@ -25,9 +25,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-plan-phase 276",
-    "label": "Plan Phase 276",
-    "reason": "v1.54 promoted; no phase planned yet"
+    "command": "/gsd-discuss-phase",
+    "label": "Discuss the first phase",
+    "reason": "Project initialized — plan your first phase"
   },
-  "updated_at": "2026-12-21T16:16:40.000Z"
+  "updated_at": "2026-12-21T16:23:10.158Z"
 }

@@ -12,22 +12,25 @@ Authentication that works out of the box with great DX on the happy path and rou
 
 Shift verification left: automate phase acceptance criteria with deterministic tests and durable CI evidence wherever practical. Keep human verification for genuinely irreducible judgment or manual actions. See [VERIFICATION-POLICY.md](VERIFICATION-POLICY.md).
 
-## Latest Closed Milestone: v1.52 Operator Storybook
+## Latest Closed Milestone: v1.53 Generated Auth Proof
 
-Completed and audited locally on 2026-11-21. The example-only Phoenix Storybook uses Sigra’s production renderers and brand. Its Tasklane investigation covers the Users search, account detail, audit history, and return to the same search, with separate error and boundary cases. Mounted checks exercise the operator’s access and the denied result.
+Closed 2026-12-21 with `override_closeout`. Four phases, 17 plans, 37 tasks. Fresh generated hosts now prove passkey sign-in and alternate methods, registration in LiveView and controller-only hosts, reset request and completion, reactivation, confirmation bound to the signed-in owner, invitation signup and revocation, backup-code recovery, controller MFA, and real passkey enrollment and removal — across both Core modes and all five compositions.
 
-After closeout, the owner requested a standalone catalog. The local fixture review now opens without sign-in. Feedback can inform the next catalog expansion. Generated Auth Proof is the next proposed milestone. [Storybook](http://127.0.0.1:4389/storybook/user_flows/support_investigation) · [Approved scope](research/2026-11-21-v1.52-operator-storybook-proposal.md) · [Requirements](milestones/v1.52-REQUIREMENTS.md) · [Roadmap archive](milestones/v1.52-ROADMAP.md) · [Audit](milestones/v1.52-MILESTONE-AUDIT.md)
+Phase 275 executed all five plans but could not prove its own requirement: generated-host auth browser specs are still not exercised in the owned pull-request/push CI lane (PROOF-05), and the source tree had not been reconciled into a scoped remote ref. The milestone closed with that one known gap recorded rather than dropped, and it is Phase 276 of v1.54. [Roadmap archive](milestones/v1.53-ROADMAP.md) · [Requirements](milestones/v1.53-REQUIREMENTS.md) · [Phase artifacts](milestones/v1.53-phases/)
 
-## Current Milestone: v1.53 Generated Auth Proof
+## Current Milestone: v1.54 Operator Catalog and Authority
 
-**Goal:** Bring generated Phoenix authentication flows to adopter-grade browser proof by inventorying current output and covering high-risk behavior, recovery, and accessibility in a freshly installed host.
+**Goal:** Make the operator catalog, the admin shell, and the product vocabulary agree with one curated source of truth, and close the proof gap v1.53 left open.
 
 **Target features:**
-- Reconcile generated auth templates and routes with current browser-suite ownership, retaining the existing login and confirmation evidence.
-- Add deterministic generated-host browser proof for unproven high-risk screens and branches across passkey-primary, token-gated, and authenticated flows; validate recovery, accessible labels, and unique IDs.
-- Repair only defects reproduced in covered generated-host flows; add Storybook cases when they make review clearer.
+- Reconcile the mixed source tree into a scoped remote ref, run the generated-host auth browser proof in the owned pull-request/push CI lane, and remove the duplicate archived phase directories that make the close-out audit report resolved items as open.
+- Make `guides/reference/admin-glossary.md` the source of truth for domain language and `guides/reference/admin-persona-jtbd-rubric.md` the source of truth for jobs and flows; collapse the three-way flow duplication and derive the catalog from them.
+- Correct the admin shell: install the hook that makes the existing Light/Dark/System switch work in generated hosts, add a UTC/local timestamp preference with a hover-to-see-the-other-zone affordance, unify the timestamp formatters behind one function, and make copy-to-clipboard consistent app-wide.
+- Apply the owner's live Storybook review: drop the Outcome column, drop the Users Action column in favor of a linked name and chevron, show counts only above one, remove the nested Sessions card, restructure the audit filter hierarchy, add the audit-to-sessions path, rewrite the flow copy, and settle `end` → `revoke`.
 
-**Current proof baseline:** The generated-host smoke already exercises login presentation, keyboard disclosure, theme/reflow, and axe; its confirmation journey covers registration, code paste, retry/success feedback, and axe. The install disables passkeys. Historical confirmation-route, flash, and spaced-code findings are now covered; broad auth restyling, localization, and unrelated email-client rendering remain outside this milestone.
+**Scope input:** [batch 3 review feedback and its grill outcomes](notes/2026-12-21-storybook-review-batch-3-feedback.md). Several review items are compliance fixes against contracts that already exist — `admin-design-contract.md` already forbids nested generic cards and `admin-ui-principles.md` already mandates progressive reveal — so the milestone corrects the surfaces rather than inventing new rules. Two decisions are genuinely new: the timezone model and the theme-install fix.
+
+**Deferred:** suspicious-login *reporting* — a user's "this wasn't me" assertion, a sign-in-report record, email actions, an operator queue, and a batched digest — needs backend work in Sigra and ships as its own milestone. The UI is the source of truth for it and will ship with stubbed behaviour. Broad auth restyling, localization, and CI architecture changes stay out of scope.
 
 ## Historical Milestone: v1.51 BRAND-IDENTITY-ADOPTION
 
@@ -782,12 +785,17 @@ Sigra is a Phoenix 1.8+ authentication platform spanning the v1.0 auth stack, v1
 
 ## Requirements
 
-### Active — v1.53 Generated Auth Proof
+### Active — v1.54 Operator Catalog and Authority
 
-- [ ] Generated auth screens, routes, configuration branches, and current browser-test ownership are inventoried against a freshly installed host.
-- [ ] High-risk generated auth flows without equivalent browser proof are exercised across passkey, token, and authenticated states, including recovery paths.
-- [ ] Browser evidence checks post-interaction accessibility, meaningful feedback, and unique label/ID associations on the covered generated output.
-- [ ] Only defects reproduced by the new generated-host proof are repaired, with generated-output parity maintained.
+- [ ] The mixed source tree is reconciled into a scoped remote ref, generated-host auth browser proof runs in the owned pull-request/push lane, and duplicate archived phase directories no longer make the close-out audit report resolved items as open.
+- [ ] `admin-glossary.md` owns domain language and `admin-persona-jtbd-rubric.md` owns jobs and flows; the catalog derives from both, and the three-way flow duplication is collapsed.
+- [ ] The Light/Dark/System switch works in a generated host, timestamps follow a single UTC/local preference with one formatter, and copy-to-clipboard behaves identically everywhere.
+- [ ] The owner's eleven Storybook review items are applied, with the audit filter bar surfacing applied filters and the audit-to-sessions path discoverable.
+
+### Validated — v1.53 Generated Auth Proof
+
+- ✓ **Generated auth proof:** Passkey sign-in, registration, reset, reactivation, confirmation, invitations, MFA recovery, and account settings are proven in fresh generated hosts across both Core modes.
+- ⚠ **PROOF-05 unproved:** The generated-host auth browser specs are not yet exercised in the owned pull-request/push CI lane; carried into v1.54 Phase 276.
 
 ### Validated — v1.51 BRAND-IDENTITY-ADOPTION
 
@@ -1450,4 +1458,4 @@ This document evolves at phase transitions and milestone boundaries.
 *Last updated: 2026-11-16 after Phase 261 — verified on the corrected PR #382 head; awaiting owner approval to merge before Phase 262 execution.*
 
 ---
-*Last updated 2026-11-22 at the start of v1.53 Generated Auth Proof.*
+*Last updated 2026-12-21 at the start of v1.54 Operator Catalog and Authority.*

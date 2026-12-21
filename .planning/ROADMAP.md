@@ -2,7 +2,7 @@
 
 ## Milestones
 
-- 🚧 **v1.54 Operator Catalog and CI Simplification** — Phases 276–279 (in progress). [Scope input](notes/2026-12-21-storybook-review-batch-3-feedback.md)
+- 🚧 **v1.54 Operator Catalog and Authority** — Phases 276–279 (in progress). [Scope input](notes/2026-12-21-storybook-review-batch-3-feedback.md)
 - ⚠️ **v1.53 Generated Auth Proof** — Phases 272–275 (closed 2026-12-21, `override_closeout`; PROOF-05 deferred to v1.54 Phase 276). [Roadmap archive](milestones/v1.53-ROADMAP.md) · [requirements](milestones/v1.53-REQUIREMENTS.md)
 - ✅ **v1.52 Operator Storybook** — Phases 269–271 completed locally. [Approved scope](research/2026-11-21-v1.52-operator-storybook-proposal.md) · [Roadmap archive](milestones/v1.52-ROADMAP.md) · [Requirements](milestones/v1.52-REQUIREMENTS.md) · [Audit](milestones/v1.52-MILESTONE-AUDIT.md)
 - ⚠️ **v1.51 BRAND-IDENTITY-ADOPTION** — Phases 259–268 (internal closeout 2026-11-21; audit `tech_debt`, 53/53 requirements, three TODOs acknowledged; PR #384 remains open and unmerged). [Roadmap archive](milestones/v1.51-ROADMAP.md) · [requirements](milestones/v1.51-REQUIREMENTS.md) · [audit](milestones/v1.51-MILESTONE-AUDIT.md)
@@ -25,7 +25,7 @@
 - ✅ **v1.34 ADMIN-UI-COHERENCE** — Phases 154–160 (shipped 2026-06-05).
 - ✅ **v1.33 POST-1.0-MAINTENANCE-AND-STRATEGIC-BETS** — Phases 150–153 (shipped 2026-06-02).
 
-## v1.54 — Operator Catalog and CI Simplification
+## v1.54 — Operator Catalog and Authority
 
 The catalog, the admin shell, and the product vocabulary should agree with one source of truth, and the close-out audit should stop reporting stale duplicates. This milestone carries the owner's live Storybook review: eleven concrete corrections, a domain-language and flows authority that the catalog derives from, the shell features those corrections depend on, and the reconciliation that v1.53 left open. Scope input: [batch 3 review feedback and grill outcomes](notes/2026-12-21-storybook-review-batch-3-feedback.md).
 

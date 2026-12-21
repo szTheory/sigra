@@ -1,38 +1,34 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.54
-milestone_name: Operator Catalog and CI Simplification
+milestone_name: Operator Catalog and Authority
 status: planning
-stopped_at: v1.53 closed with override_closeout; v1.54 promoted with phases 276-279, none planned yet
-last_updated: "2026-12-21T16:14:32.000Z"
+last_updated: "2026-12-21T16:23:10.144Z"
 last_activity: 2026-12-21
-last_activity_desc: Closed v1.53 and promoted v1.54 Operator Catalog and CI Simplification
-state_head: 909067e93cc7f5e5af24ef6cba76240a92fe411a
 progress:
-  total_phases: 4
+  total_phases: 0
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
   percent: 0
-current_phase: 276
-current_phase_name: Reconcile and Close the Proof Gap
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-22)
+See: .planning/PROJECT.md (updated 2026-12-21)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
 **Current focus:** Phase 276 — Reconcile and Close the Proof Gap
 
 ## Current Position
 
-Phase: 276 — Reconcile and Close the Proof Gap
+Phase: Not started (defining requirements)
 Plan: —
-Status: Planning (v1.54 promoted; no phase planned yet)
-Last activity: 2026-12-21 — Closed v1.53 with `override_closeout` and promoted v1.54
+Status: Defining requirements
+Last activity: 2026-12-21 — Milestone v1.54 started
+
 
 ## v1.54 Planning Context
 
