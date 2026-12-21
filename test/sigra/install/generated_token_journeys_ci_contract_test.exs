@@ -41,6 +41,25 @@ defmodule Sigra.Install.GeneratedTokenJourneysCiContractTest do
            "raw JUnit and browser attachments must stay inside the disposable runner workdir"
   end
 
+  # PROOF-07: the generated-host auth browser specs ride the owned pull-request
+  # lane. The trigger assertion is the load-bearing one: a bare branch push runs
+  # no CI (the push trigger covers only main and the release-please branch), so
+  # the pull request is the lane that carries the proof into main. The job-body
+  # assertions keep the auth step from being moved out of the job that lane runs.
+  test "the generated-host auth smoke rides the pull-request lane into main" do
+    workflow = read(".github/workflows/ci.yml")
+    job = section(workflow, "  generated_admin_playwright_smoke:\n", "  ci-gate:\n")
+
+    assert workflow =~ ~r/^  pull_request:\n    branches: \[main\]/m
+
+    assert job =~ "id: generated_public_auth"
+
+    assert job =~
+             "run: scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts"
+
+    assert job =~ "name: generated-public-auth-results-${{ github.run_id }}"
+  end
+
   test "the install-smoke job runs the focused controller probe behind its docs-only gate" do
     workflow = read(".github/workflows/ci.yml")
     job = section(workflow, "  install_smoke:\n", "  upgrade_smoke:\n")
