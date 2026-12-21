@@ -295,10 +295,11 @@ test.describe('Phase 190 org admin flow (FLOW-01..03, DATA-01)', () => {
 
         // Apply a date range that precedes all seeded and test-created events.
         // Seed reference timestamp is 2026-05-15; a 2020 range has zero events.
-        // Field names: `from` and `to` (audit_index_live.ex:120-128).
-        // Phase 228 (v1.46) flattened the advanced filters out of the collapsed
-        // "More filters" <details> disclosure into the always-visible
-        // sg-filter-panel form, so the from/to date inputs are directly actionable.
+        // Field names: `from` and `to` (audit_index_live.ex advanced filters).
+        // The advanced filters live inside the CSS-only "More filters" <details>
+        // disclosure (browser-owned open state, no LiveView round-trip), so open
+        // it before filling the from/to date inputs.
+        await page.getByText('More filters', { exact: true }).click();
         await page.fill('input[name="from"]', '2020-01-01');
         await page.fill('input[name="to"]', '2020-01-02');
         await page.getByRole('button', { name: 'Apply filters' }).click();

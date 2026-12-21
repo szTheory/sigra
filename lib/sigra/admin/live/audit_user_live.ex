@@ -271,28 +271,46 @@ defmodule Sigra.Admin.Live.AuditUserLive do
 
   def filter_panel(assigns) do
     ~H"""
-    <form method="get" action={index_path(@admin_scope, @user_id)} class="sg-filter-panel sg-stack">
-      <div class="sg-form-grid sg-form-grid--cols">
+    <form
+      method="get"
+      action={index_path(@admin_scope, @user_id)}
+      role="search"
+      aria-label="Audit filters"
+      class="sg-stack sg-stack--3"
+    >
+      <div class="sg-search-row">
         <.filter_input
           label="Action prefix"
           name="action_prefix"
           value={param_value(@current_params, "action_prefix")}
           placeholder="e.g. session or admin.impersonation"
         />
-        <.filter_select
-          label="Outcome"
-          name="outcome"
-          value={param_value(@current_params, "outcome")}
-          options={[{"Any", ""}, {"Success", "success"}, {"Failure", "failure"}]}
-        />
-        <.filter_input label="Actor" name="actor" value={param_value(@current_params, "actor")} />
-        <.filter_input label="Occurred from" name="from" type="date" value={param_value(@current_params, "from")} />
-        <.filter_input label="Occurred to" name="to" type="date" value={param_value(@current_params, "to")} />
-      </div>
-
-      <div class="sg-cluster">
         <.filter_submit>Apply filters</.filter_submit>
         <a href={clear_path(@admin_scope, @user_id, @return_to)} class="sg-btn sg-btn--ghost">Clear</a>
+      </div>
+
+      <details class="sg-stack sg-stack--3">
+        <summary class="sg-btn sg-btn--ghost sg-btn--sm sg-self-start sg-filter-disclosure">
+          <svg class="sg-filter-disclosure__chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          More filters
+        </summary>
+
+        <div class="sg-form-grid sg-form-grid--cols">
+          <.filter_select
+            label="Outcome"
+            name="outcome"
+            value={param_value(@current_params, "outcome")}
+            options={[{"Any", ""}, {"Success", "success"}, {"Failure", "failure"}]}
+          />
+          <.filter_input label="Actor" name="actor" value={param_value(@current_params, "actor")} />
+          <.filter_input label="Occurred from" name="from" type="date" value={param_value(@current_params, "from")} />
+          <.filter_input label="Occurred to" name="to" type="date" value={param_value(@current_params, "to")} />
+        </div>
+      </details>
+
+      <div class="sg-cluster">
         <a href={export_path(@admin_scope, @user_id, export_params(@current_params, @return_to))} class="sg-btn sg-btn--secondary">
           Export CSV
         </a>
