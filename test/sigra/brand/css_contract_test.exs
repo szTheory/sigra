@@ -347,6 +347,49 @@ defmodule Sigra.Brand.CssContractTest do
       refute opaque_hex?("#EFE9E180")
       refute opaque_hex?("var(--sg-color-panel)")
     end
+
+    test "a tone row paints its edge with an inset shadow instead of a collapsed border",
+         %{css: css} do
+      for tone <- ~w(ok warn risk info) do
+        selector = ~s(.sg-table tbody tr[data-tone="#{tone}"] td:first-child)
+
+        bodies = rule_bodies_all(css, selector)
+        assert bodies != [], "no rule found for #{selector}"
+
+        assert declares?(css, selector, "box-shadow", "inset 3px 0 0 var(--sg-color-#{tone})"),
+               "#{selector} must paint its tone edge with an inset shadow"
+
+        refute Enum.any?(bodies, &(&1 =~ ~r/(?:^|;)\s*border-left\s*:/)),
+               "#{selector} must not declare border-left: a collapsed border shifts the grid"
+      end
+
+      planted =
+        ~s|.sg-table tbody tr[data-tone="ok"] td:first-child { border-left: 3px solid var(--sg-color-ok); }|
+
+      refute declares?(
+               planted,
+               ~s(.sg-table tbody tr[data-tone="ok"] td:first-child),
+               "box-shadow",
+               "inset 3px 0 0 var(--sg-color-ok)"
+             ),
+             "a border-left tone edge must not satisfy the inset-shadow check"
+    end
+
+    test "the info tone carries no bare-letter glyph while the base non-colour cue stays",
+         %{css: css} do
+      info_selector = ~s(.sg-status-pill[data-tone="info"]::before)
+      base_selector = ".sg-status-pill[data-tone]::before"
+
+      assert rule_bodies(css, base_selector) != [],
+             "the shared non-colour glyph cue must stay defined"
+
+      assert rule_bodies(css, info_selector) == [],
+             "the info tone must not add a bare-letter ::before glyph"
+
+      planted = ~s(.sg-status-pill[data-tone="info"]::before { content: "i"; })
+      assert rule_bodies(planted, info_selector) != [],
+             "a planted info-tone glyph must be detected"
+    end
   end
 
   describe "arrow glyph guard (BTOK-06)" do

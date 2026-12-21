@@ -274,6 +274,26 @@ test('review suspected compromise: scope the response and verify the sessions', 
   await expect(stepTwoAuditResults).toContainText('2026-05-14 07:10:12');
   await expect(stepTwoAuditResults).toContainText('Suspicious sign-in detected');
 
+  const headerGround = await stepTwoAuditResults.locator('thead th').first().evaluate((th) => {
+    const panel = th.closest('.sg-table-panel');
+    if (!panel) throw new Error("audit header ground must reach the panel's left edge: no panel ancestor");
+    return { thX: th.getBoundingClientRect().x, panelX: panel.getBoundingClientRect().x };
+  });
+  expect(
+    Math.abs(headerGround.thX - headerGround.panelX),
+    "audit header ground must reach the panel's left edge",
+  ).toBeLessThan(0.5);
+
+  const toneRow = stepTwoAuditResults.locator('tbody tr[data-tone]').first();
+  await expect(toneRow).toBeVisible();
+  const toneEdge = await toneRow.locator('td').first().evaluate((td) => {
+    const style = getComputedStyle(td);
+    return { borderLeftWidth: style.borderLeftWidth, boxShadow: style.boxShadow };
+  });
+  expect(toneEdge.borderLeftWidth, 'tone edge must not use a collapsed border').toBe('0px');
+  expect(toneEdge.boxShadow, 'tone edge must be an inset shadow').toContain('inset');
+  expect(toneEdge.boxShadow, 'tone edge must paint a 3px stripe').toContain('3px');
+
   const sessionsSelector = `iframe[title="Step 3: Alice's Sessions screen"]`;
   await flow.locator(sessionsSelector).scrollIntoViewIfNeeded();
   const sessions = page.frameLocator(sessionsSelector);
