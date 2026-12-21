@@ -1548,7 +1548,7 @@ test.describe('Design gallery board snapshots', () => {
     await expect(auditBoard.locator('.sg-status-pill[data-tone="risk"]')).toHaveCount(1);
     await expect(auditBoard.locator('code.sg-code')).toHaveCount(2);
     await expect(auditBoard.getByText('uuid-5678', { exact: true })).toBeVisible();
-    await expect(auditBoard.getByText('admin.impersonation.start', { exact: true })).toBeVisible();
+    await expect(auditBoard.getByText('session.create', { exact: true })).toBeVisible();
   });
 
   test('help states open and close with Escape without trapping focus', async ({ page }) => {

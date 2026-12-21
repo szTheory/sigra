@@ -448,8 +448,8 @@ defmodule ExampleWeb.Admin.DesignGalleryLive do
                   %{
                     id: "uuid-5678",
                     inserted_at: ~N[2026-01-15 11:00:00],
-                    action: "admin.impersonation.start",
-                    action_label: "Impersonation started",
+                    action: "session.create",
+                    action_label: "Session Create",
                     action_badge: "Impersonation",
                     actor_label: "admin@example.test",
                     effective_user_label: "alice@example.test",

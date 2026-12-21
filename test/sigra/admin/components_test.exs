@@ -83,17 +83,19 @@ defmodule Sigra.Admin.ComponentsTest do
   #   Timestamp: ~U[2026-06-04 12:30:00Z] → "2026-06-04 12:30" (no seconds, %Y-%m-%d %H:%M).
   #
   # Full variant (show_detail=true, show_codes=true):
-  #   Impersonation row: action_badge="Impersonation", outcome="success" → audit_tone="info".
+  #   Cross-actor row: action_badge="Impersonation", outcome="success" → audit_tone="info".
   #   Shows Actor/Effective-user lines and id/action code lines.
   #
-  # Tone golden (D-10): risk row → data-tone="risk"; impersonation → data-tone="info"; success → omitted.
+  # Tone golden (D-10): risk row → data-tone="risk"; cross-actor badge → data-tone="info";
+  # success → omitted. An admin.impersonation.* row carries its label alone and no tone,
+  # because its label already names impersonation.
   # ---------------------------------------------------------------------------
 
   # Compact: success row, no badge, show_detail=false, show_codes=false
   @audit_row_compact_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \">\n  <div class=\"sg-cluster sg-cluster--2\">\n    \n    <span class=\"sg-status-pill\">Impersonation started</span>\n    \n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com</span>\n  \n  \n  <time class=\"sg-muted sg-text-xs sg-nowrap\">2026-06-04 12:30</time>\n  \n  \n</article>"
 
-  # Full: impersonation row, badge="Impersonation", show_detail=true, show_codes=true
-  @audit_row_full_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \" data-tone=\"info\">\n  <div class=\"sg-cluster sg-cluster--2\">\n    \n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation started</span>\n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation</span>\n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com acting as user@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Actor: admin@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Effective user: user@example.com</span>\n  <time class=\"sg-muted sg-text-xs sg-nowrap\">2026-06-04 12:30</time>\n  <code class=\"sg-code\">uuid-5678</code>\n  <code class=\"sg-code\">admin.impersonation.start</code>\n</article>"
+  # Full: cross-actor row, badge="Impersonation", show_detail=true, show_codes=true
+  @audit_row_full_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \" data-tone=\"info\">\n  <div class=\"sg-cluster sg-cluster--2\">\n    \n    <span class=\"sg-status-pill\" data-tone=\"info\">Session Create</span>\n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation</span>\n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com acting as user@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Actor: admin@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Effective user: user@example.com</span>\n  <time class=\"sg-muted sg-text-xs sg-nowrap\">2026-06-04 12:30</time>\n  <code class=\"sg-code\">uuid-5678</code>\n  <code class=\"sg-code\">session.create</code>\n</article>"
 
   # Fixed rows for audit_row tests
   @compact_row %{
@@ -111,9 +113,21 @@ defmodule Sigra.Admin.ComponentsTest do
   @impersonation_row %{
     id: "uuid-5678",
     inserted_at: ~U[2026-06-04 12:30:00Z],
+    action: "session.create",
+    action_label: "Session Create",
+    action_badge: "Impersonation",
+    actor_label: "admin@example.com",
+    effective_user_label: "user@example.com",
+    actor_summary: "admin@example.com acting as user@example.com",
+    outcome: "success"
+  }
+
+  @impersonation_event_row %{
+    id: "uuid-7777",
+    inserted_at: ~U[2026-06-04 12:30:00Z],
     action: "admin.impersonation.start",
     action_label: "Impersonation started",
-    action_badge: "Impersonation",
+    action_badge: nil,
     actor_label: "admin@example.com",
     effective_user_label: "user@example.com",
     actor_summary: "admin@example.com acting as user@example.com",
@@ -715,6 +729,23 @@ defmodule Sigra.Admin.ComponentsTest do
 
     assert html == @audit_row_full_golden,
            "audit_row full drifted — see admin-design-contract.md; do not re-record Playwright baselines"
+  end
+
+  test "audit_row renders one pill and no tone for an impersonation event row" do
+    html =
+      render_component(&Components.audit_row/1,
+        row: @impersonation_event_row,
+        show_detail: true
+      )
+
+    refute html =~ "data-tone",
+           "an admin.impersonation.* row must carry its label alone, without an info tone"
+
+    assert length(Regex.scan(~r/<span class="sg-status-pill"/, html)) == 1,
+           "an admin.impersonation.* row must render exactly one status pill"
+
+    refute html =~ ">Impersonation</span>",
+           "an admin.impersonation.* row must not repeat its label in a second badge"
   end
 
   # ---------------------------------------------------------------------------

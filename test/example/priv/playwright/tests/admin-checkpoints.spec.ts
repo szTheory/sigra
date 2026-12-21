@@ -349,10 +349,13 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // Shared lib-owned chrome present on every project:
     await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
     await expect(page.getByText('Global audit explorer', { exact: true })).toHaveCount(0);
-    // D-06 HARD-FAIL + tone proof: assert a VISIBLE loaded impersonation row
-    // carrying data-tone="info" (the exact tone the ExUnit golden pins), in the
+    // D-06 HARD-FAIL: assert a VISIBLE loaded impersonation row in the
     // project-appropriate layout — NOT just .phx-connected. This user was
     // impersonated immediately above, so admin.impersonation.* rows exist.
+    // Those rows carry their label alone and no info tone (the label already
+    // names impersonation), so assert the single label pill instead of a
+    // data-tone attribute. The info-tone proof lives in the ExUnit tone golden
+    // and the design-gallery board (a cross-actor row with the badge).
     const isMobileProject = testInfo.project.name.includes('mobile');
     if (isMobileProject) {
       const mobileResults = page.locator('[data-testid="admin-audit-user-mobile-results"]');
@@ -360,18 +363,28 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
       await expect(
         page.locator('[data-testid="admin-audit-user-desktop-results"]'),
       ).toBeHidden();
-      await expect(
-        mobileResults.locator('article[data-tone="info"]').first(),
-      ).toBeVisible();
+      const mobileImpersonationRow = mobileResults
+        .locator('article', { hasText: /Impersonation (started|ended)/ })
+        .first();
+      await expect(mobileImpersonationRow).toBeVisible();
+      await expect(mobileImpersonationRow.locator('.sg-status-pill')).toHaveCount(1);
+      await expect(mobileImpersonationRow.locator('.sg-status-pill')).toHaveText(
+        /^Impersonation (started|ended)$/,
+      );
     } else {
       const desktopResults = page.locator('[data-testid="admin-audit-user-desktop-results"]');
       await expect(desktopResults).toBeVisible();
       await expect(
         page.locator('[data-testid="admin-audit-user-mobile-results"]'),
       ).toBeHidden();
-      await expect(
-        desktopResults.locator('tbody tr[data-tone="info"]').first(),
-      ).toBeVisible();
+      const desktopImpersonationRow = desktopResults
+        .locator('tbody tr', { hasText: /Impersonation (started|ended)/ })
+        .first();
+      await expect(desktopImpersonationRow).toBeVisible();
+      await expect(desktopImpersonationRow.locator('.sg-status-pill')).toHaveCount(1);
+      await expect(desktopImpersonationRow.locator('.sg-status-pill')).toHaveText(
+        /^Impersonation (started|ended)$/,
+      );
     }
     await captureAndVerify(page, testInfo, 'user-audit');
     await assertCheckpointScreenshot(page, testInfo, 'user-audit');
