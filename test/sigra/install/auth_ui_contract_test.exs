@@ -341,8 +341,10 @@ defmodule Sigra.Install.AuthUIContractTest do
     submit_handler = confirmation |> String.split("defp do_confirm(socket, code)") |> Enum.at(1)
 
     assert confirmation =~ "def handle_event(\"validate\""
+
     assert confirmation =~
              "{:noreply, socket |> clear_flash(:error) |> assign(form: form, code_error: nil)}"
+
     assert submit_handler =~ "String.replace(code, \" \", \"\")"
     assert submit_handler =~ "~r/\\A[0-9]{6}\\z/"
 

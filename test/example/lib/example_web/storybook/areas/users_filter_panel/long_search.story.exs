@@ -8,5 +8,6 @@ defmodule ExampleWeb.Storybook.UsersFilterPanelLongSearch do
 
   @impl true
   def doc,
-    do: "A long, plus-addressed email fills the Search field and shows its removable active filter."
+    do:
+      "A long, plus-addressed email fills the Search field and shows its removable active filter."
 end

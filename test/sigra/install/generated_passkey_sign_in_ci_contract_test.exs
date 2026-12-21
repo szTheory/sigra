@@ -40,7 +40,10 @@ defmodule Sigra.Install.GeneratedPasskeySignInCIContractTest do
     script = read("scripts/ci/admin-acceptance-smoke.sh")
 
     assert script =~ "configuration=passkeys-off; playwright=--project=generated-host-chromium"
-    assert script =~ ~S|CONFIRMATION_OUTPUT="$(mktemp -d "${TMPDIR:-/tmp}/sigra-admin-confirmation-playwright.XXXXXX")"|
+
+    assert script =~
+             ~S|CONFIRMATION_OUTPUT="$(mktemp -d "${TMPDIR:-/tmp}/sigra-admin-confirmation-playwright.XXXXXX")"|
+
     assert script =~ ~S|--output "${CONFIRMATION_OUTPUT}/test-results"|
     assert script =~ "tests/generated-confirmation.spec.ts"
     assert script =~ "mix sigra.admin.revoke --email"

@@ -52,8 +52,7 @@ if Application.compile_env(:example, :storybook_review, false) do
       dave:
         {"Dave: locked and unconfirmed",
          "Dave is locked out after repeated failed sign-ins. His email is still unconfirmed."},
-      frank:
-        {"Frank: deletion scheduled", "Frank's account is scheduled for deletion."},
+      frank: {"Frank: deletion scheduled", "Frank's account is scheduled for deletion."},
       zoe:
         {"Zoe: empty detail",
          "Zoe's account is confirmed, with no sessions, identities, organizations, or activity yet."}
@@ -96,6 +95,7 @@ if Application.compile_env(:example, :storybook_review, false) do
     def mount_case(:dave, ids) do
       named_case(:dave, ids, :locked, ["Unconfirmed", "Locked"])
     end
+
     def mount_case(:frank, ids) do
       named_case(:frank, ids, :deleting, ["Deletion scheduled"])
     end

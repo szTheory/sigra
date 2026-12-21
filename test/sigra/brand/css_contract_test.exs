@@ -387,6 +387,7 @@ defmodule Sigra.Brand.CssContractTest do
              "the info tone must not add a bare-letter ::before glyph"
 
       planted = ~s(.sg-status-pill[data-tone="info"]::before { content: "i"; })
+
       assert rule_bodies(planted, info_selector) != [],
              "a planted info-tone glyph must be detected"
     end
