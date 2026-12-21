@@ -5,7 +5,7 @@ milestone_name: Operator Catalog and Authority
 current_phase: 276
 current_phase_name: Reconcile and Close the Proof Gap
 status: planning
-last_updated: "2026-12-21T16:23:10.144Z"
+last_updated: "2026-12-21T16:49:26.000Z"
 last_activity: 2026-12-21
 progress:
   total_phases: 4
