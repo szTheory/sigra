@@ -634,18 +634,18 @@ gh pr view --json isDraft,baseRefName,headRefName                       # true /
 
 ### Primary (HIGH confidence — read this session)
 
-- `/Users/jon/projects/sigra/.github/workflows/ci.yml` — read lines 1-80 (triggers, concurrency, permissions), 72-146 (`release_ref_guard`), 199-268 (`fast_checks`), 1518-1667 (`generated_admin_playwright_smoke`), 1698-1810 (`ci-gate`). Triggers verbatim at 37-40; the auth step at 1592-1602; the failure gate at 1603-1621; `ci-gate.needs` at 1711-1721.
-- `/Users/jon/.claude/gsd-core/bin/lib/audit.cjs` — `listAuditPhaseTargets` (770-804), `scanVerificationGaps` (886-943, status gate at 927), `scanDeferredItems` (1042-1092, resolved/acknowledged split at 1075-1079), `resolvePhaseTargetDir` (1392-1414), `cmdAuditAcknowledge` (1455+), the no-dedupe contract at 767-768.
-- `/Users/jon/.claude/gsd-core/bin/lib/phase-locator.cjs` — `matchPhaseDirsForLookup` (154-162), `listArchiveVersionDirs` (194-245), `listAllPhaseDirs` (718), `getArchivedPhaseDirs` (736), `getAllArchivedPhaseDirs` (767).
-- `/Users/jon/.claude/gsd-core/bin/lib/uat.cjs` — `parseDeferredItemsWithStatus` (2194-2240).
-- `/Users/jon/.claude/gsd-core/workflows/complete-milestone.md` (line 65) and `workflows/complete-milestone/detail/elaboration.md` (steps 1-3) — the `STATE.md` table is "a disclosure record only"; `audit-open acknowledge` is the suppression path.
-- `/Users/jon/projects/sigra/scripts/ci/tracked-privacy-guard.pl` — baseline parse/emit (125-165), the ratchet at 201-205.
-- `/Users/jon/projects/sigra/test/sigra/install/generated_token_journeys_ci_contract_test.exs` (full file) — the existing contract, its `section/3` and `read/1` helpers, and what it does **not** assert.
-- `/Users/jon/projects/sigra/.planning/milestones/v1.53-phases/272-generated-auth-inventory-and-sign-in/272-VALIDATION.md:59` — "The committed `admin-acceptance-smoke.sh --test all` result remains **failed/deferred**, not green: the broad run recorded 6 passed, 2 admin-only assertion failures, and 1 skipped case."
-- `/Users/jon/projects/sigra/.planning/milestones/v1.51-phases/261-tokens-type-logo-favicon-and-contrast/deferred-items.md:5-12` — `## 261-02` / `- **Status:** resolved`; and `…and-contrast.1/deferred-items.md:5-14` — `## 261-02` with no status line, then `## 261-03`.
-- `/Users/jon/projects/sigra/.planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/deferred-items.md:5-8` — `## From Plan 259-07 (enumeration parity harness)` / `- **Status:** resolved`.
-- `/Users/jon/projects/sigra/.planning/STATE.md:54-119` — the `## Deferred Items` table and the "Not acknowledged at v1.53 close (11)" paragraph.
-- `/Users/jon/projects/sigra/.planning/REQUIREMENTS.md:13-17` — PROOF-06/07/08 text.
+- `<repo>/.github/workflows/ci.yml` — read lines 1-80 (triggers, concurrency, permissions), 72-146 (`release_ref_guard`), 199-268 (`fast_checks`), 1518-1667 (`generated_admin_playwright_smoke`), 1698-1810 (`ci-gate`). Triggers verbatim at 37-40; the auth step at 1592-1602; the failure gate at 1603-1621; `ci-gate.needs` at 1711-1721.
+- `<gsd-home>/gsd-core/bin/lib/audit.cjs` — `listAuditPhaseTargets` (770-804), `scanVerificationGaps` (886-943, status gate at 927), `scanDeferredItems` (1042-1092, resolved/acknowledged split at 1075-1079), `resolvePhaseTargetDir` (1392-1414), `cmdAuditAcknowledge` (1455+), the no-dedupe contract at 767-768.
+- `<gsd-home>/gsd-core/bin/lib/phase-locator.cjs` — `matchPhaseDirsForLookup` (154-162), `listArchiveVersionDirs` (194-245), `listAllPhaseDirs` (718), `getArchivedPhaseDirs` (736), `getAllArchivedPhaseDirs` (767).
+- `<gsd-home>/gsd-core/bin/lib/uat.cjs` — `parseDeferredItemsWithStatus` (2194-2240).
+- `<gsd-home>/gsd-core/workflows/complete-milestone.md` (line 65) and `workflows/complete-milestone/detail/elaboration.md` (steps 1-3) — the `STATE.md` table is "a disclosure record only"; `audit-open acknowledge` is the suppression path.
+- `<repo>/scripts/ci/tracked-privacy-guard.pl` — baseline parse/emit (125-165), the ratchet at 201-205.
+- `<repo>/test/sigra/install/generated_token_journeys_ci_contract_test.exs` (full file) — the existing contract, its `section/3` and `read/1` helpers, and what it does **not** assert.
+- `<repo>/.planning/milestones/v1.53-phases/272-generated-auth-inventory-and-sign-in/272-VALIDATION.md:59` — "The committed `admin-acceptance-smoke.sh --test all` result remains **failed/deferred**, not green: the broad run recorded 6 passed, 2 admin-only assertion failures, and 1 skipped case."
+- `<repo>/.planning/milestones/v1.51-phases/261-tokens-type-logo-favicon-and-contrast/deferred-items.md:5-12` — `## 261-02` / `- **Status:** resolved`; and `…and-contrast.1/deferred-items.md:5-14` — `## 261-02` with no status line, then `## 261-03`.
+- `<repo>/.planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/deferred-items.md:5-8` — `## From Plan 259-07 (enumeration parity harness)` / `- **Status:** resolved`.
+- `<repo>/.planning/STATE.md:54-119` — the `## Deferred Items` table and the "Not acknowledged at v1.53 close (11)" paragraph.
+- `<repo>/.planning/REQUIREMENTS.md:13-17` — PROOF-06/07/08 text.
 
 ### Measured this session (reproducible)
 
