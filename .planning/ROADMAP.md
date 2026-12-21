@@ -29,6 +29,8 @@
 
 The catalog, the admin shell, and the product vocabulary should agree with one source of truth, and the close-out audit should stop reporting stale duplicates. This milestone carries the owner's live Storybook review: eleven concrete corrections, a domain-language and flows authority that the catalog derives from, the shell features those corrections depend on, and the reconciliation that v1.53 left open. Scope input: [batch 3 review feedback and grill outcomes](notes/2026-12-21-storybook-review-batch-3-feedback.md).
 
+The milestone also absorbs [SEED-009, admin audit active-filter visibility](seeds/SEED-009-admin-audit-active-filter-visibility.md). It was planted during the 2026-07-18 demo click-through for exactly this surface and lands in Phase 279 as FILT-01..03, so the audit filter hierarchy is corrected once rather than in two passes.
+
 ## Phases
 
 - [ ] **Phase 276: Reconcile and Close the Proof Gap** - Triage the mixed source tree into a scoped remote ref, run PROOF-05, and remove the stale duplicate archived phase directories that make the close-out audit report resolved items as open.
@@ -38,7 +40,55 @@ The catalog, the admin shell, and the product vocabulary should agree with one s
 
 ## Phase Details
 
-Phase detail is authored per phase at plan time. The settled decisions each phase implements are recorded in the [scope input note](notes/2026-12-21-storybook-review-batch-3-feedback.md#grill-outcomes-2026-12-21--resolved-decisions).
+The settled decisions each phase implements are recorded in the [scope input note](notes/2026-12-21-storybook-review-batch-3-feedback.md#grill-outcomes-2026-12-21--resolved-decisions). Deep implementation detail is authored per phase at plan time.
+
+### Phase 276: Reconcile and Close the Proof Gap
+**Goal**: This milestone's work has one reviewable provenance, the generated-host auth browser proof runs and passes in the owned pull-request/push lane, and the close-out audit stops reporting resolved items as open.
+**Depends on**: Nothing (first phase)
+**Requirements**: PROOF-06, PROOF-07, PROOF-08
+**Success Criteria** (what must be TRUE):
+  1. A reviewer can read this milestone's changes as one scoped ref against a named base; no phase work exists only in an unpushed local branch.
+  2. Generated-host auth browser specs appear in the owned pull-request/push CI lane and pass there on a real run.
+  3. The close-out audit reports zero open items that resolve to an already-resolved archived phase directory.
+  4. The 11 items carried as un-acknowledged at v1.53 close read as acknowledged or resolved, and no duplicate directory remains for archived phases `259-…`, `260-….1`, or `261-…`.
+**Plans**: TBD
+
+### Phase 277: Authority Consolidation
+**Goal**: `admin-glossary.md` is the single authority for operator-facing domain language and `admin-persona-jtbd-rubric.md` is the single authority for operator jobs and flows, so the catalog derives from them instead of restating them.
+**Depends on**: Phase 276
+**Requirements**: LANG-01, LANG-02, LANG-03, LANG-04, FLOW-01, FLOW-02, FLOW-03
+**Success Criteria** (what must be TRUE):
+  1. Every noun a shipped admin surface displays resolves to a glossary entry, and no surface uses a synonym the glossary marks banned.
+  2. Every glossary term's code anchor resolves against the current tree, including the anchors the grill recorded as stale.
+  3. "suspicious sign-in" and "sign-in report" are separate glossary entries with separate definitions, and no shipped surface uses one to mean the other.
+  4. Each operator flow is defined in exactly one file — the rubric — and neither the catalog stories nor the support-investigation planning note restates one.
+**Plans**: TBD
+
+### Phase 278: Admin Shell Correctness
+**Goal**: The admin shell's controls work in a generated host, and time and clipboard behaviour is the same on every admin surface.
+**Depends on**: Phase 276
+**Requirements**: SHELL-01, SHELL-02, SHELL-03, SHELL-04, SHELL-05, SHELL-06, SHELL-07
+**Success Criteria** (what must be TRUE):
+  1. In a freshly generated host, the theme switch changes the rendered theme and survives a reload.
+  2. An operator can choose UTC or Local timestamps; the choice persists across sessions and defaults to UTC.
+  3. Every admin timestamp renders through one formatter, prints no zone inline, and reveals the complementary zone on hover.
+  4. A copied timestamp pastes as an ISO-8601 UTC string ending in `Z`.
+  5. Copying any copyable admin element gives the same confirmation, and catalog previews default to UTC while the in-app theme control stays present in Sigra's own screens.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 279: Catalog and Table Corrections
+**Goal**: The catalog and tables carry the owner's review corrections, and the audit surfaces say what is filtering the results and where to go next.
+**Depends on**: Phase 277, Phase 278
+**Requirements**: CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06, CAT-07, FILT-01, FILT-02, FILT-03
+**Success Criteria** (what must be TRUE):
+  1. The Users table has no Action column: each row's name is the link with a trailing chevron, the mobile card uses that same name link, and no surface displays a count of one while counts above one still appear.
+  2. The audit table has no Outcome column, and a failed event is still distinguishable from a successful one by the Event pill's risk tone.
+  3. The Sessions surface renders as a table panel with no card around it, and every control that terminates a session or device reads "revoke".
+  4. The per-user audit header offers a "Manage sessions" action that reaches that user's sessions, and the suspected-compromise copy names the mechanism: Sigra detected the new-IP sign-in and emailed the user, who forwarded that email.
+  5. On the audit surface, applied filters show as removable pills with the panel collapsed, quick filters and Export CSV are visible by default with Action prefix under More filters, and applying an empty form adds no query parameters to the URL.
+**Plans**: TBD
+**UI hint**: yes
 
 ## Verification and Scope
 

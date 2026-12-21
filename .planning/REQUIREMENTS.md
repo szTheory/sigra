@@ -130,4 +130,4 @@ The UI is the source of truth for this feature and ships with stubbed behaviour;
 
 ---
 *Requirements defined: 2026-12-21*
-*Last updated: 2026-12-21 after milestone v1.54 requirements definition*
+*Last updated: 2026-12-21 — traceability verified against the v1.54 roadmap (Phases 276–279); 27/27 mapped, 0 unmapped*
