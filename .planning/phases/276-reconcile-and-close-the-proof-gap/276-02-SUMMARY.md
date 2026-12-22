@@ -146,3 +146,18 @@ None - no external service configuration required.
 - FOUND: `595cbf85e` (task 2 commit)
 - FOUND: `.github/workflows/ci.yml` clean (`git status --porcelain` empty for the path)
 
+
+## Post-review strengthening
+
+The code review of this phase found two vacuous-assertion defects in the assertions this plan shipped,
+both fixed in `e6713e64c`:
+
+- **WR-01** — the unconditioned-job guard truncated at `    services:`, so a job-level `if:` placed
+  after that block (valid YAML) slipped past. It now asserts `refute job =~ ~r/^    if:/m` over the
+  whole job body at the four-space job-key indent. `job_header/1` was removed as dead code.
+- **WR-02** — the fail-closed pin asserted the exit test but never the two `failed=true`
+  accumulations, so deleting them left the gate fail-open while the suite stayed green. Both
+  accumulations are now pinned by count (2, one per guarded step).
+
+Each fix was proven by mutation: reverting either one fails the test. The description above records
+the assertions as originally shipped.
