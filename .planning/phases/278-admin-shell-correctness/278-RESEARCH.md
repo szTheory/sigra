@@ -700,7 +700,7 @@ Target: `target.closest("[data-copy]")`, payload `el.getAttribute("data-copy")` 
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should `mix sigra.upgrade` deliver the theme fix to already-installed hosts?**
    - What we know: `Sigra.Upgrade.injections_to_apply/2` returns only the version sentinel and (optionally) the vault child injection (`[VERIFIED: lib/sigra/upgrade.ex:151-158]`); it never re-runs feature `files/1` or `injections/1`.
