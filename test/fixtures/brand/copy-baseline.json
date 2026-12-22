@@ -1,7 +1,7 @@
 {
   "entries": [
-    {"file": "priv/templates/sigra.install/admin/components/admin_shell.ex", "kind": "banned_term", "line": "Org ·", "scope": "admin"},
-    {"file": "priv/templates/sigra.install/admin/components/admin_shell.ex", "kind": "banned_term", "line": "Workspace", "scope": "admin"},
+    {"file": "lib/sigra/admin/scope_switcher.ex", "kind": "banned_term", "line": "Org ·", "scope": "admin"},
+    {"file": "lib/sigra/admin/scope_switcher.ex", "kind": "banned_term", "line": "Org ·", "scope": "admin"},
     {"file": "priv/templates/sigra.install/core/emails.ex", "kind": "banned_term", "line": "Click the link below to log in to your account. This link expires in 10 minutes.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/emails.ex", "kind": "banned_term", "line": "Hi, click the button below to log in to your account. This link expires in 10 minutes.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/emails.ex", "kind": "banned_term", "line": "Hi, it looks like you signed up using %{provider}. You can log in with %{provider} instead, or set a password from your account settings.", "scope": "generated"},
