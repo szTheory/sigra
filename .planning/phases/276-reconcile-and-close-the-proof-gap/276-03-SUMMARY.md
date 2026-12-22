@@ -92,6 +92,8 @@ status: complete
 
 The job is red because the same job also runs the admin acceptance smoke whose admin-only assertions were deferred by Phase 272. The auth proof is the step plus the artifact, both green. A reviewer must not read the red job as a failed auth proof.
 
+The SUMMARY commit changes no code under test, so the cited run remains the evidence for the code tree it verified at `e4efa28a1`; the SUMMARY commit itself was not separately re-verified.
+
 ### Why the step conclusion alone is not the proof
 
 The auth step carries `continue-on-error: true`, so GitHub reports a **failed** step as `conclusion: success` while its `outcome` is `failure`. The first run (50956310102) demonstrated this: the API reported `conclusion: success`, but the fail-closed gate step failed, no artifact existed, and the log showed all five compositions failing at `rg: command not found`. The evidence is therefore read from the gate step and the artifact, not the step conclusion in isolation.
