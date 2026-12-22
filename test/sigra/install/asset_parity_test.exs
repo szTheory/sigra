@@ -162,6 +162,10 @@ defmodule Sigra.Install.AssetParityTest do
   # An injected snippet has no counterpart to compare; the guard is that an
   # installer feature still reads it.
   @snippet_readers %{
+    "#{@templates_dir}/admin/app_js_admin_hooks_injection.js" => %{
+      reader: "lib/sigra/install/features/admin.ex",
+      reference: "admin/app_js_admin_hooks_injection.js"
+    },
     "#{@templates_dir}/passkeys/app_js_passkeys_injection.js" => %{
       reader: "lib/sigra/install/features/passkeys.ex",
       reference: "passkeys/app_js_passkeys_injection.js"
@@ -171,6 +175,12 @@ defmodule Sigra.Install.AssetParityTest do
   # The injection snippet row is declared separately so the table above reads as
   # the copied assets only; both lists together are the classified set.
   @snippet_rows [
+    %{
+      template: "#{@templates_dir}/admin/app_js_admin_hooks_injection.js",
+      example: nil,
+      golden: nil,
+      relation: :injected_snippet
+    },
     %{
       template: "#{@templates_dir}/passkeys/app_js_passkeys_injection.js",
       example: nil,

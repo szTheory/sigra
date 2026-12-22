@@ -67,6 +67,12 @@ defmodule Sigra.Install.Features.AdminTest do
 
       assert {:eex, "admin/sigra_admin.css", "priv/static/assets/sigra_admin.css"} in files
     end
+
+    test "emits admin_hooks.js installer template to host assets/js/ (SHELL-01)" do
+      files = Admin.files(otp_app: :my_app, web_module: "MyAppWeb")
+
+      assert {:eex, "admin/admin_hooks.js", "assets/js/admin_hooks.js"} in files
+    end
   end
 
   describe "migrations/1" do
@@ -92,10 +98,11 @@ defmodule Sigra.Install.Features.AdminTest do
                "lib/my_app_web/router.ex",
                "lib/my_app_web/components/layouts.ex",
                "lib/my_app_web/components/layouts.ex",
-               "lib/my_app_web/auth_error_handler.ex"
+               "lib/my_app_web/auth_error_handler.ex",
+               "assets/js/app.js"
              ]
 
-      [router, layouts_import, layouts_admin, error_handler] = injections
+      [router, layouts_import, layouts_admin, error_handler, app_js] = injections
 
       assert router.marker == "# Sigra admin"
       assert router.anchor == :before_last_end
@@ -123,6 +130,11 @@ defmodule Sigra.Install.Features.AdminTest do
       assert error_handler.anchor == :before_last_end
       assert error_handler.content =~ ":insufficient_scope"
       assert error_handler.content =~ ":not_found"
+
+      assert app_js.marker == "// Sigra admin hooks:start"
+      assert app_js.anchor == :app_js_admin_hooks
+      assert app_js.content =~ ~s(import "./admin_hooks")
+      assert app_js.content =~ "// Sigra admin hooks:end"
     end
   end
 
