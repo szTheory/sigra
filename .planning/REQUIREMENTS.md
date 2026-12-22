@@ -18,9 +18,9 @@ Closes what v1.53 could not prove.
 
 ### Domain Language Authority
 
-- [ ] **LANG-01**: `guides/reference/admin-glossary.md` is the single source of truth for operator-facing domain language, and its term set covers every noun the admin surfaces display.
+- [x] **LANG-01**: `guides/reference/admin-glossary.md` is the single source of truth for operator-facing domain language, and its term set covers every noun the admin surfaces display.
 - [ ] **LANG-02**: Every glossary term's code anchor resolves against the current tree; the stale anchors recorded during the grill are corrected.
-- [ ] **LANG-03**: "suspicious sign-in" (Sigra's own detection event) and "sign-in report" (a user's assertion that a sign-in was not theirs) are defined as distinct terms.
+- [x] **LANG-03**: "suspicious sign-in" (Sigra's own detection event) and "sign-in report" (a user's assertion that a sign-in was not theirs) are defined as distinct terms.
 - [ ] **LANG-04**: Shipped admin surfaces use glossary terms verbatim, with no synonyms or invented phrasing left behind.
 
 ### Jobs and Flows Authority
@@ -98,9 +98,9 @@ The UI is the source of truth for this feature and ships with stubbed behaviour;
 | PROOF-06 | Phase 276 | Complete |
 | PROOF-07 | Phase 276 | Complete |
 | PROOF-08 | Phase 276 | Complete |
-| LANG-01 | Phase 277 | Pending |
+| LANG-01 | Phase 277 | Complete |
 | LANG-02 | Phase 277 | Pending |
-| LANG-03 | Phase 277 | Pending |
+| LANG-03 | Phase 277 | Complete |
 | LANG-04 | Phase 277 | Pending |
 | FLOW-01 | Phase 277 | Pending |
 | FLOW-02 | Phase 277 | Pending |
