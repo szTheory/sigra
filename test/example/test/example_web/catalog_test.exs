@@ -263,7 +263,7 @@ defmodule ExampleWeb.CatalogTest do
       seeded = "2026-05-14 12:00"
 
       html =
-        ~s(<span>Last activity: 2026-11-15 18:40</span><i>2026-11-15 18:40:07</i><b>#{seeded}</b>)
+        ~s(<span>Last activity: 2026-11-15 18:40</span><i>2026-11-15 18:40:07</i><time datetime="2026-11-15T18:40:07Z">2026-11-15 18:40:07</time><b>#{seeded}</b>)
 
       out = replace_capture_stamps(html, [capture])
 
@@ -271,6 +271,12 @@ defmodule ExampleWeb.CatalogTest do
       refute out =~ "2026-11-15 18:40"
       assert out =~ "<b>#{seeded}</b>"
       assert out =~ "<i>{{CAPTURE_SESSION_ACTIVITY}}</i>"
+
+      assert out =~ ~s(datetime="{{CAPTURE_SESSION_ACTIVITY}}"),
+             "the ISO-8601 copy payload must be scrubbed, not just the space-separated forms"
+
+      refute out =~ "2026-11-15T18:40:07Z",
+             "a capture stamp must not survive in its ISO-8601 form"
     end
 
     test "the clock control fails on a token dated today" do
@@ -574,13 +580,21 @@ defmodule ExampleWeb.CatalogTest do
     """
   end
 
-  # Replaces the capturing session's own activity stamp, by exact string only. Both
-  # renderings are listed longest first so the seconds form is not left half replaced.
+  # Replaces the capturing session's own activity stamp, by exact string only. Every
+  # rendering is listed longest first so a shorter form is never replaced inside a
+  # longer one: the ISO-8601 copy payload (20 chars) leads, then the space-separated
+  # seconds form, then the minute form. The ISO form is required because the new
+  # `data-utc` / `data-copy` / `<time datetime>` attributes carry it and it is below
+  # the opaque-value length threshold the clock control scrubs.
   defp replace_capture_stamps(html, stamps) do
     stamps
     |> Enum.filter(&match?(%DateTime{}, &1))
     |> Enum.flat_map(fn stamp ->
-      [Calendar.strftime(stamp, "%Y-%m-%d %H:%M:%S"), Calendar.strftime(stamp, "%Y-%m-%d %H:%M")]
+      [
+        Calendar.strftime(stamp, "%Y-%m-%dT%H:%M:%SZ"),
+        Calendar.strftime(stamp, "%Y-%m-%d %H:%M:%S"),
+        Calendar.strftime(stamp, "%Y-%m-%d %H:%M")
+      ]
     end)
     |> Enum.uniq()
     |> Enum.sort_by(&(-String.length(&1)))
