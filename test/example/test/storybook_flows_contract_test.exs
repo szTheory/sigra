@@ -4,6 +4,8 @@ defmodule StorybookFlowsContractTest do
   alias ExampleWeb.Storybook.Flows
 
   @story_dir "../lib/example_web/storybook/user_flows/support_investigations"
+  @note_path Path.expand("../../../.planning/notes/sigra-support-investigation-flows.md", __DIR__)
+  @rubric_path Path.expand("../../../guides/reference/admin-persona-jtbd-rubric.md", __DIR__)
 
   # Flow atom -> {story basename, kind}. Built flows render step titles; draft
   # flows render step instructions through FlowDraft.
@@ -148,6 +150,22 @@ defmodule StorybookFlowsContractTest do
   test "the support-investigations index still lists seven entries" do
     index = File.read!(Path.expand("#{@story_dir}/_support_investigations.index.exs", __DIR__))
     assert length(Regex.scan(~r/def entry\("/, index)) == 7
+  end
+
+  test "the planning note points at the rubric and restates no step title" do
+    note = File.read!(@note_path)
+    assert note =~ "guides/reference/admin-persona-jtbd-rubric.md"
+
+    for {flow, _ids} <- @step_ids, title <- Flows.step_titles(flow) do
+      refute note =~ title, "the planning note restates #{inspect(title)} from #{flow}"
+    end
+  end
+
+  test "the rubric carries no planning path and no home-path literal" do
+    rubric = File.read!(@rubric_path)
+    refute rubric =~ ".planning"
+    refute rubric =~ "/Users/"
+    refute rubric =~ "/home/"
   end
 
   defp read_story(name) do
