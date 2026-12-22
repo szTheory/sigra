@@ -36,6 +36,8 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "phx-hook=\"ThemeSwitch\""
       assert html =~ "data-sg-admin-js"
       assert html =~ "data-sg-admin-theme-preference"
+      assert html =~ ~s(id="sg-timestamp-copy-hint")
+      assert html =~ "Copies the timestamp in UTC"
       assert html =~ "sg-admin-loading-bar"
       assert html =~ "data-sg-admin-loading-bar"
       assert html =~ "aria-hidden=\"true\""
