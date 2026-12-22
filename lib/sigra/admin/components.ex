@@ -829,8 +829,9 @@ defmodule Sigra.Admin.Components do
   `audit_tone/1` helper, which is the authoritative source replacing the divergent
   `row_tone/1` helpers previously present in `AuditIndexLive` and `AuditUserLive`.
 
-  The `format_date/1` helper handles `%DateTime{}` and `%NaiveDateTime{}` values,
-  renders `nil` as `"—"`, and raises `ArgumentError` on any other type (D-09 fix).
+  Both timestamp positions render through `timestamp/1`, the single admin datetime
+  helper: it accepts `%DateTime{}` and `%NaiveDateTime{}` (treated as UTC), renders
+  `nil` as `"—"`, and raises `ArgumentError` on any other type (T-158-01).
 
   ## Examples
 
@@ -874,14 +875,14 @@ defmodule Sigra.Admin.Components do
         <strong :if={@flat} class="sg-audit-row__action">{@row.action_label}</strong>
         <span :if={!@flat} class="sg-status-pill" data-tone={audit_tone(@row)}>{@row.action_label}</span>
         <span :if={not is_nil(@row.action_badge) and not @flat} class="sg-status-pill" data-tone="info">{@row.action_badge}</span>
-        <time :if={@flat} class="sg-muted sg-text-xs sg-nowrap">{format_date(@row.inserted_at)}</time>
+        <.timestamp :if={@flat} value={@row.inserted_at} class="sg-muted sg-text-xs sg-nowrap" />
       </div>
       <span class="sg-muted sg-text-sm">{@row.actor_summary}</span>
       <span :if={@show_detail} class="sg-muted sg-text-sm">Actor: {@row.actor_label}</span>
       <span :if={@show_detail and not is_nil(@row.action_badge)} class="sg-muted sg-text-sm">Effective user: {@row.effective_user_label}</span>
-      <time :if={!@flat} class="sg-muted sg-text-xs sg-nowrap">{format_date(@row.inserted_at)}</time>
-      <code :if={@show_codes} class="sg-code">{@row.id}</code>
-      <code :if={@show_codes} class="sg-code">{@row.action}</code>
+      <.timestamp :if={!@flat} value={@row.inserted_at} class="sg-muted sg-text-xs sg-nowrap" />
+      <code :if={@show_codes} class="sg-code" data-copy={@row.id} title="Click to copy">{@row.id}</code>
+      <code :if={@show_codes} class="sg-code" data-copy={@row.action} title="Click to copy">{@row.action}</code>
     </article>
     """
   end
@@ -939,8 +940,8 @@ defmodule Sigra.Admin.Components do
           <details>
             <summary class="sg-text-sm sg-muted">Event codes</summary>
             <div class="sg-stack sg-stack--1">
-              <code class="sg-code">{@row.id}</code>
-              <code class="sg-code">{@row.action}</code>
+              <code class="sg-code" data-copy={@row.id} title="Click to copy">{@row.id}</code>
+              <code class="sg-code" data-copy={@row.action} title="Click to copy">{@row.action}</code>
             </div>
           </details>
         </div>
@@ -1359,20 +1360,6 @@ defmodule Sigra.Admin.Components do
 
   defp utc_render(%NaiveDateTime{} = ndt), do: Calendar.strftime(ndt, "%Y-%m-%d %H:%M:%S")
 
-  # Date formatting helper for audit timestamps (D-09 fix).
-  # Handles %DateTime{} and %NaiveDateTime{} (formats as "%Y-%m-%d %H:%M", no seconds).
-  # nil → "—" (explicit nil placeholder).
-  # Any other value raises ArgumentError — the catch-all must NOT silently render
-  # a populated-but-wrong-typed value into user-facing HEEx (T-158-01 mitigation).
-  defp format_date(%DateTime{} = dt), do: Calendar.strftime(dt, "%Y-%m-%d %H:%M")
-  defp format_date(%NaiveDateTime{} = ndt), do: Calendar.strftime(ndt, "%Y-%m-%d %H:%M")
-  defp format_date(nil), do: "—"
-
-  defp format_date(value) do
-    raise ArgumentError,
-          "format_date/1 expected %DateTime{}, %NaiveDateTime{}, or nil, got: #{inspect(value)}"
-  end
-
   # ---------------------------------------------------------------------------
   # Session render helpers — promoted from UserSessionsLive and UserShowLive (D-11)
   # Both LiveViews already import Sigra.Admin.Components, so these are
@@ -1386,16 +1373,6 @@ defmodule Sigra.Admin.Components do
 
   @doc false
   def session_type(%{type: type}), do: to_string(type)
-
-  @doc false
-  def activity_value(%DateTime{} = at) do
-    at
-    |> DateTime.shift_zone!("Etc/UTC")
-    |> Calendar.strftime("%Y-%m-%d %-I:%M %p %Z")
-  end
-
-  @doc false
-  def activity_value(_), do: "Not available"
 
   @doc false
   # Coarse human-readable recency cue beside the absolute timestamp.

@@ -221,7 +221,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
             </td>
             <td>
               <div class="sg-stack sg-stack--1 sg-text-sm">
-                <span>Last activity: <span :if={activity_date(row)} class="sg-nowrap">{activity_date(row)}</span><span :if={is_nil(activity_date(row))}>None recorded</span></span>
+                <span>Last activity: <.timestamp :if={row.last_active_at} value={row.last_active_at} class="sg-nowrap" /><span :if={is_nil(row.last_active_at)}>None recorded</span></span>
                 <span class="sg-muted">Registered: <span class="sg-nowrap">{registered_date(row)}</span></span>
                 <span :for={column <- row.extra_columns} class="sg-muted">{column_text(column, row.user)}</span>
               </div>
@@ -257,7 +257,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
           </div>
           <div>
             <dt class="sg-meta-label">Activity</dt>
-            <dd class="sg-meta-value"><span>Last activity: <span :if={activity_date(row)} class="sg-nowrap">{activity_date(row)}</span><span :if={is_nil(activity_date(row))}>None recorded</span></span></dd>
+            <dd class="sg-meta-value"><span>Last activity: <.timestamp :if={row.last_active_at} value={row.last_active_at} class="sg-nowrap" /><span :if={is_nil(row.last_active_at)}>None recorded</span></span></dd>
           </div>
           <div>
             <dt class="sg-meta-label">Registered</dt>
@@ -707,13 +707,6 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
 
   defp primary_name(row) do
     Map.get(row.user, :display_name) || row.display_name || row.user.email
-  end
-
-  defp activity_date(row) do
-    case row.last_active_at do
-      %DateTime{} = at -> Calendar.strftime(at, "%Y-%m-%d %H:%M")
-      _ -> nil
-    end
   end
 
   defp registered_date(row) do

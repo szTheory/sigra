@@ -164,7 +164,7 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
                 <td><span class="sg-strong">{session_type(session)}</span></td>
                 <td><code class="sg-code">{session.ip || "Unknown IP"}</code></td>
                 <td class="sg-muted">
-                  <span class="sg-summary-facts__num sg-nowrap">{activity_value(session.last_active_at)}</span>
+                  <.timestamp value={session.last_active_at} class="sg-summary-facts__num sg-nowrap" />
                   <span :if={relative_activity(session.last_active_at)} class="sg-muted sg-text-xs">
                     {relative_activity(session.last_active_at)}
                   </span>

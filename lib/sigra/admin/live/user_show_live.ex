@@ -67,7 +67,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
         <dl class="sg-summary-facts">
           <div>
             <dt class="sg-kv__term">Last seen</dt>
-            <dd class="sg-kv__value sg-nowrap">{last_activity(@detail.sessions)}</dd>
+            <dd class="sg-kv__value sg-nowrap"><.timestamp value={last_activity(@detail.sessions)} /></dd>
           </div>
         </dl>
 
@@ -107,7 +107,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
                 <td><span class="sg-strong">{session_type(session)}</span></td>
                 <td><code class="sg-code">{session.ip || "Unknown IP"}</code></td>
                 <td class="sg-muted">
-                  <span class="sg-summary-facts__num sg-nowrap">{activity_value(session.last_active_at)}</span>
+                  <.timestamp value={session.last_active_at} class="sg-summary-facts__num sg-nowrap" />
                   <span :if={relative_activity(session.last_active_at)} class="sg-muted sg-text-xs">
                     {relative_activity(session.last_active_at)}
                   </span>
@@ -335,19 +335,20 @@ defmodule Sigra.Admin.Live.UserShowLive do
   defp mfa_value(%{enabled_at: %DateTime{}}), do: "Enabled"
   defp mfa_value(_status), do: "Not configured"
 
-  # Most-recent session activity across all sessions, reusing the absolute
-  # formatter. Guards the empty case so Enum.max is never called on [].
+  # Most-recent session activity across all sessions, as the raw value so the
+  # shared timestamp/1 component owns its rendering. nil (no sessions, or no
+  # session with a DateTime) renders the em dash rather than a bespoke string.
   defp last_activity(sessions) when is_list(sessions) do
     sessions
     |> Enum.map(&Map.get(&1, :last_active_at))
     |> Enum.filter(&match?(%DateTime{}, &1))
     |> case do
-      [] -> activity_value(nil)
-      stamps -> activity_value(Enum.max(stamps, DateTime))
+      [] -> nil
+      stamps -> Enum.max(stamps, DateTime)
     end
   end
 
-  defp last_activity(_), do: activity_value(nil)
+  defp last_activity(_), do: nil
 
   # Single highest-priority headline issue for the foregrounded callout.
   # Priority: locked > unconfirmed > no-MFA. Healthy accounts return nil.

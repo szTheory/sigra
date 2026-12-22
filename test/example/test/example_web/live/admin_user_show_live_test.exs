@@ -134,7 +134,7 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
       assert html =~ "return_to=%2Fadmin%2Fusers%3Fq%3Ddetail-sessions-link"
       assert html =~ ~s(data-status="unconfirmed")
       assert html =~ target.email
-      assert html =~ "2025-02-02 2:07 PM UTC"
+      assert html =~ "2025-02-02 14:07:00"
 
       # The revoke flow lives on UserSessionsLive now — confirm it is absent here.
       refute html =~ "Revoke session"

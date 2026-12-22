@@ -34,7 +34,7 @@ defmodule ExampleWeb.AdminUserSessionsLiveTest do
       assert html =~ target.email
       assert html =~ ~s(data-status="unconfirmed")
       assert html =~ "standard"
-      assert html =~ "2025-02-02 2:07 PM UTC"
+      assert html =~ "2025-02-02 14:07:00"
 
       html =
         render_click(view, :open_revoke_session, %{
