@@ -52,10 +52,13 @@ Second source, cross-checked: `grep -oE "\.sg-[a-z0-9-]+(__[a-z0-9-]+)?" test/ex
 | `.sg-theme-switch` / `.sg-theme-switch__button` | `sigra_admin.css` | The existing segmented control; its construction is reused by `.sg-time-switch` |
 | `.sg-toast` / `.sg-toast-region` | `sigra_admin.css` | The one confirmation surface for every copy |
 | `.sg-code` | `sigra_admin.css` | Existing copyable mono chip; migrates onto `[data-copy]` |
-| `.sg-nowrap`, `.sg-muted`, `.sg-text-sm`, `.sg-summary-facts__num`, `.sr-only` | `sigra_admin.css` | Reused utilities; no new utility is added |
+| `.sg-nowrap`, `.sg-muted`, `.sg-text-sm`, `.sg-summary-facts__num` | `sigra_admin.css` | Reused utilities; no new utility is added |
+| `.sr-only` | the host's `default.css` (also scoped in `sigra_auth.css`) | Pre-existing host-CSS dependency, not an admin utility; the admin already relies on it. Do not add a duplicate to `sigra_admin.css`. |
 
 New class names introduced by this phase (justified in the Timestamp and Toggle contracts):
 `.sg-time-switch`, `.sg-time-switch__button`, `.sg-timestamp`.
+
+`.sg-timestamp` carries `user-select: text`. The timestamp is a real `<button>` styled as text, and Chromium does not permit drag-selecting inside a button by default — verified against this repo's Playwright Chromium build. Without the rule, the copy-failure recovery instruction ("Select the text and copy it") names an action the operator cannot perform on the element that failed.
 
 ---
 
@@ -85,6 +88,7 @@ This phase adds **no new size and no new weight**. Declared roles:
 |------|------|--------|-------------|
 | Preference segment label | 11px (`--sg-text-2xs`) | 700 (`--sg-weight-bold`) | 1 |
 | Timestamp display (table cell) | 14px (`--sg-text-sm`) | 400 (`--sg-weight-regular`) | 1.5 (`--sg-leading-normal`) |
+| Timestamp display (mobile audit row) | 12px (`--sg-text-xs`) | 400 | 1.5 |
 | Toast text | 14px (`--sg-text-sm`) | 400 (`--sg-weight-regular`) | 1.5 (`--sg-leading-normal`) |
 | Dense secondary (relative recency, `221d ago`) | 12px (`--sg-text-xs`) | 400 | 1.5 |
 
@@ -133,7 +137,7 @@ Hover-title strings (the complementary rendering, not visible copy):
 
 | Mode | `title` value |
 |------|---------------|
-| UTC selected | `Local: 2026-05-14 03:07:13 EDT` — the local rendering plus the browser's short zone name from `Intl`; when no zone name is available, `Local: 2026-05-14 03:07:13` |
+| UTC selected | `Local: 2026-05-14 03:10:13 EDT` — the local rendering plus the browser's short zone name from `Intl`; when no zone name is available, `Local: 2026-05-14 03:10:13` |
 | Local selected | `UTC: 2026-05-14 07:10:13` |
 
 ---
@@ -155,7 +159,7 @@ YYYY-MM-DD HH:MM:SS
 - Local mode: the same pattern applied in the browser's zone. Digits change; the shape does not.
 - Rationale: this is already the audit table's format (`%Y-%m-%d %H:%M:%S`), it is the only format
   that stacks cleanly by digit with tabular numerals, it is locale-independent, and it minimises
-  churn — the audit surface is unchanged, the Sessions surface loses ` UTC` and gains seconds, the
+  churn — the desktop audit table is unchanged, the mobile `audit_row` timestamp gains seconds (it renders `format_date` today, `%Y-%m-%d %H:%M` at `sg-text-xs`), the Sessions surface loses ` UTC` and gains seconds, the
   Users-index activity cell gains seconds.
 - `nil` renders `—` (the existing `format_date(nil)` behaviour) and is **not** copyable: no
   `data-utc`, no `data-copy`, no `title`.
@@ -235,6 +239,14 @@ The flash only exists in Local mode, because the server text already equals the 
 - With no JS, or in UTC mode, the rule never matches: UTC text is always visible (correct default).
 - If the formatter throws, the error fallback above marks every `[data-utc]` as formatted, leaving
   UTC text visible rather than blank.
+- **Failsafe (required).** The inline bootstrap sets `data-sg-admin-js="true"` unconditionally, so if
+  the hooks bundle never executes — the very bug this phase fixes — nothing ever clears the hidden
+  state and every timestamp in Local mode stays blank forever. A per-element error handler cannot
+  cover this, because no element handler runs. The rule must therefore be time-bounded: the
+  bootstrap sets a deadline (a `data-sg-time-ready` attribute written by the formatter on first
+  success, or a `setTimeout` fallback that removes `data-sg-admin-js`), after which the suppression
+  stops applying and the UTC text becomes visible. State the deadline value in the plan and test the
+  "bundle missing" path explicitly: with the hooks import removed, timestamps must remain readable.
 
 ### Copy payload
 
@@ -252,11 +264,12 @@ The flash only exists in Local mode, because the server text already equals the 
 - **Payload.** `el.getAttribute("data-copy")`. Empty or missing ⇒ do nothing, never throw. The
   payload is copied verbatim (trimmed only of surrounding whitespace).
 - **One confirmation for every element.** Success shows one toast, `Copied to clipboard`, in the
-  existing `.sg-toast-region` (`role="status"`, `aria-live="polite"`), using the existing
+  existing `.sg-toast-region` (the region carries `aria-live="polite"`; the toast itself carries
+  `role="status"`), using the existing
   `.sg-toast` / `sg-toast--enter` / `sg-toast--leave` classes and their `--sg-motion-pop` /
   `--sg-motion-press` animations. Visible 2000ms, removed 240ms after the leave class (never shorter
   than the animation).
-- **No stacking.** A second copy within the toast's lifetime replaces the current copy toast rather
+- **No stacking.** A second copy of any kind within the toast's lifetime replaces the current copy toast rather
   than appending a second identical message.
 - **Failure is honest.** If `navigator.clipboard` is unavailable or the write is rejected, show
   `Could not copy. Select the text and copy it.` in the same toast. Silent failure is not acceptable
@@ -304,13 +317,26 @@ zero churn on the theme control.
 
 The control is correct; only its script is missing. No visual change is in scope.
 
+**Copying the file is not sufficient — it must also be bundled.** The generated host's
+`assets/js/app.js` is the esbuild entry point, so a sibling file that nothing imports is never
+bundled, and a bare `<script src>` tag to it would 404 because esbuild copies no unbundled files.
+Adding `admin_hooks.js` to `files/1` alone therefore cannot satisfy SHELL-01. The passkeys feature
+already solves exactly this problem with an `assets/js/app.js` injection
+(`lib/sigra/install/features/passkeys.ex:52-55`, `app_js_passkeys_injection.js`); the admin feature
+must do the same.
+
 - Add `admin_hooks.js` to `lib/sigra/install/features/admin.ex` `files/1` (target
   `assets/js/admin_hooks.js`).
-- Add the same file to the golden tree (`test/fixtures/install_golden/tree/assets/js/admin_hooks.js`)
-  so the golden-diff fixture matches.
-- The host layout must load the hooks file (the example's readable `app.js` tail already does). The
-  contract: a freshly generated host shows the theme switch (`html[data-sg-admin-js="true"]` is set by
-  the inline bootstrap) and a click changes the rendered theme and survives a reload.
+- Add an `assets/js/app.js` `Injection` to the same feature, with its own marker pair
+  (`// Sigra admin hooks:start` / `:end`) and a template that imports the hooks module, mirroring
+  `app_js_passkeys_injection.js`. The two injections must not collide — distinct markers, and the
+  anchor must tolerate the passkeys block already being present when both features are installed.
+- Add the same files to the golden tree (`test/fixtures/install_golden/tree/…`) so the golden-diff
+  fixture matches.
+- The contract: a freshly generated host shows the theme switch (`html[data-sg-admin-js="true"]` is set by
+  the inline bootstrap) **and** the imported hooks module actually executes — assert on a
+  hooks-set marker, not merely on the attribute, because the inline bootstrap sets the attribute
+  regardless of whether the bundle loaded.
 - The switch stays visible in Sigra's own screens; the Storybook harness keeps pinning preview theme
   via `data-storybook-theme`.
 
@@ -334,9 +360,9 @@ Applicable state considerations resolved: 5 covered, 2 backstop, 0 unresolved.
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
-| loading | timestamp cells (static-content) | ✅ covered | In Local mode, unformatted timestamps are `visibility: hidden` (box preserved, no layout shift) until the formatter writes the correct zone; in UTC mode the server text is already correct and is never hidden. No-JS keeps UTC text visible. |
+| loading | timestamp cells (static-content) | ✅ covered | In Local mode, unformatted timestamps are `visibility: hidden` (box preserved, no layout shift) until the formatter writes the correct zone; in UTC mode the server text is already correct and is never hidden. No-JS keeps UTC text visible, and a time-bounded failsafe reveals UTC text if the hooks bundle never runs. |
 | error | timestamp formatter (static-content) | ✅ covered | A formatter failure leaves the server UTC text visible and marks the element formatted; it never leaves a blank cell. No error copy is shown. |
-| error | copy action (interactive-control) | ✅ covered | Clipboard rejection or unavailability shows `Could not copy. Select the text and copy it.`; the handler never throws and never fails silently. |
+| error | copy action (interactive-control) | ✅ covered | Clipboard rejection or unavailability shows `Could not copy. Select the text and copy it.`; `.sg-timestamp` carries `user-select: text` so that instruction is actually performable on the button; the handler never throws and never fails silently. |
 | long-text | timestamp display (static-content) | ✅ covered | The display format is fixed-width (`YYYY-MM-DD HH:MM:SS`, 19 characters); cells keep `.sg-nowrap` and tabular numerals, so the string cannot reflow or truncate differently per row. |
 | zero-one-many | timestamp preference (interactive-control) | ✅ covered | Exactly two segments; the selected one is always present, so the control never reads as empty or ambiguous. The radio group always reports one checked option. |
 | overflow | topbar preference cluster (nav) | 🧪 backstop | On narrow viewports the topbar cluster wraps below the brand row and both controls keep their segments at the existing reduced width. Verified by a held-out viewport check, not by copy. |
