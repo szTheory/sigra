@@ -1593,6 +1593,27 @@
     color: var(--sg-color-ink);
   }
 
+  /* Timestamp button — a real <button> styled as text. It is the single copy
+   * affordance for every admin datetime. `user-select: text` is required, not
+   * cosmetic: a button does not permit drag-selection by default, and the
+   * copy-failure recovery instruction tells the operator to select the text. */
+  .sg-timestamp {
+    border: 0;
+    border-radius: var(--sg-radius-xs);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    padding: 0;
+    text-align: left;
+    user-select: text;
+  }
+  .sg-timestamp:focus-visible {
+    outline: none;
+    box-shadow: var(--sg-focus-ring);
+  }
+
   /* --------------------------------------------------------------------------
    * METRICS
    * ------------------------------------------------------------------------*/

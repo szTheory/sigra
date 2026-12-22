@@ -47,6 +47,7 @@ defmodule ExampleWeb.Components.AdminShell do
       })();
     </script>
     <section class="sg-admin-shell" data-scope={scope_mode(@admin_scope)}>
+      <span id="sg-timestamp-copy-hint" class="sr-only">Copies the timestamp in UTC</span>
       <.admin_topbar
         admin_scope={@admin_scope}
         admin_scope_directory={@admin_scope_directory}

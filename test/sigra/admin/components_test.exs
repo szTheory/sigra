@@ -857,4 +857,82 @@ defmodule Sigra.Admin.ComponentsTest do
   test "activity_value keeps the unavailable timestamp fallback" do
     assert Components.activity_value(nil) == "Not available"
   end
+
+  # ---------------------------------------------------------------------------
+  # timestamp/1 — the single admin datetime contract (SHELL-03/04/05)
+  # ---------------------------------------------------------------------------
+
+  test "timestamp derives data-copy, data-utc, <time datetime>, and display from one input" do
+    html =
+      render_component(&Components.timestamp/1,
+        value: ~U[2026-05-14 07:10:13Z],
+        class: "sg-text-sm"
+      )
+
+    iso = "2026-05-14T07:10:13Z"
+
+    assert html =~ ~s(class="sg-timestamp sg-text-sm"),
+           "timestamp drifted: the caller class must merge onto sg-timestamp"
+
+    assert html =~ ~s(data-copy="#{iso}"),
+           "timestamp drifted: data-copy must be the full-precision ISO-8601 UTC string"
+
+    assert html =~ ~s(data-utc="#{iso}"),
+           "timestamp drifted: data-utc must be the same ISO-8601 string as data-copy"
+
+    assert html =~ ~s(<time datetime="#{iso}">2026-05-14 07:10:13</time>),
+           "timestamp drifted: <time datetime> and display text must derive from the same input"
+
+    assert html =~ ~s(aria-describedby="sg-timestamp-copy-hint"),
+           "timestamp drifted: the copy hint association must be present"
+
+    refute html =~ "UTC",
+           "timestamp drifted: no zone may print inline"
+
+    refute html =~ ~r/\d{1,2}:\d{2}(:\d{2})? [AP]M/,
+           "timestamp drifted: the display must be a 24-hour clock"
+
+    refute html =~ "title=",
+           "timestamp drifted: title is reserved for the complementary zone, written by the client"
+  end
+
+  test "timestamp renders a muted em dash with no copy affordance for nil" do
+    html = render_component(&Components.timestamp/1, value: nil)
+
+    assert html =~ "—", "timestamp drifted: nil must render the em dash placeholder"
+    refute html =~ "<button", "timestamp drifted: nil must not render a copy button"
+    refute html =~ "<time", "timestamp drifted: nil must not render a time element"
+    refute html =~ "data-copy", "timestamp drifted: nil must not carry a copy payload"
+    refute html =~ "data-utc", "timestamp drifted: nil must not carry data-utc"
+    refute html =~ "title=", "timestamp drifted: nil must not carry a title"
+  end
+
+  test "timestamp treats a NaiveDateTime as UTC" do
+    html = render_component(&Components.timestamp/1, value: ~N[2026-01-15 10:30:00])
+
+    assert html =~ ~s(data-copy="2026-01-15T10:30:00Z"),
+           "timestamp drifted: a NaiveDateTime must be treated as UTC"
+
+    assert html =~ ~s(<time datetime="2026-01-15T10:30:00Z">2026-01-15 10:30:00</time>),
+           "timestamp drifted: a NaiveDateTime must render the seconds-bearing UTC text"
+  end
+
+  test "timestamp raises ArgumentError on a wrong-typed value instead of rendering a blank" do
+    assert_raise ArgumentError, ~r/timestamp\/1 expected/, fn ->
+      render_component(&Components.timestamp/1, value: ~D[2026-06-04])
+    end
+  end
+
+  test "audit_table_row renders the Occurred cell through timestamp/1" do
+    html = render_component(&Components.audit_table_row/1, row: @compact_row)
+
+    assert html =~ ~s(class="sg-timestamp sg-text-sm"),
+           "audit_table_row drifted: the Occurred cell must render through timestamp/1"
+
+    assert html =~ ~s(data-utc="2026-06-04T12:30:00Z"),
+           "audit_table_row drifted: the Occurred cell must carry data-utc"
+
+    assert html =~ ~s(<time datetime="2026-06-04T12:30:00Z">2026-06-04 12:30:00</time>),
+           "audit_table_row drifted: the Occurred cell must render seconds-bearing UTC text"
+  end
 end

@@ -26,6 +26,7 @@ defmodule Sigra.Admin.Components do
     - `field_help/1` — Label-adjacent explanatory tooltip trigger
     - `skeleton/1` — Loading-shape placeholder
     - `audit_row/1` — Audit event card (sg-list-row) with unified tone and date formatting
+    - `timestamp/1` — The single admin datetime renderer (UTC display, ISO copy payload)
     - `detail_input/1` — Text input field for the auth branding Details panel (D-05)
     - `color_field/1` — Colour picker control for auth branding Light/Dark palettes (D-05)
     - `preview_pair/1` — Login + email preview rail for auth branding panels (D-05)
@@ -752,6 +753,65 @@ defmodule Sigra.Admin.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # timestamp/1
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders one admin datetime through the single timestamp contract.
+
+  The server always renders the UTC value and derives three strings from one
+  input so they cannot drift:
+
+    * `data-utc` and `data-copy` — the full-precision ISO-8601 UTC string
+      (`YYYY-MM-DDTHH:MM:SSZ`)
+    * `<time datetime>` — the same ISO-8601 string
+    * the display text — `YYYY-MM-DD HH:MM:SS` (24-hour, second precision)
+
+  No zone is printed inline; the shell-level preference control states the zone,
+  hover carries the complementary rendering, and copy carries the ISO string.
+  `nil` renders a muted em dash with no copy affordance and no `data-utc`.
+  A `%DateTime{}` is shifted to UTC; a `%NaiveDateTime{}` is treated as UTC. Any
+  other non-nil value raises `ArgumentError` rather than rendering a
+  populated-but-wrong value (T-158-01).
+
+  Date-only values (`%Date{}`) are not timestamps and must not use this
+  component — see the Users-index registered date and invitation expiry.
+
+  ## Examples
+
+      <.timestamp value={@row.inserted_at} class="sg-text-sm" />
+
+  """
+  attr :value, :any, required: true, doc: "a %DateTime{}, %NaiveDateTime{}, or nil"
+  attr :class, :any, default: nil, doc: "additional CSS classes merged onto the root element"
+
+  def timestamp(assigns) do
+    iso = iso(assigns.value)
+    assigns = assign(assigns, :iso, iso)
+
+    assigns =
+      if iso do
+        assign(assigns, :utc_render, utc_render(assigns.value))
+      else
+        assigns
+      end
+
+    ~H"""
+    <button
+      :if={@iso}
+      type="button"
+      class={["sg-timestamp", @class]}
+      data-copy={@iso}
+      data-utc={@iso}
+      aria-describedby="sg-timestamp-copy-hint"
+    >
+      <time datetime={@iso}>{@utc_render}</time>
+    </button>
+    <span :if={!@iso} class={["sg-muted", @class]}>—</span>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # audit_row/1
   # ---------------------------------------------------------------------------
 
@@ -850,8 +910,8 @@ defmodule Sigra.Admin.Components do
   exactly 2 (D-06 contract preserved).
 
   Tone is derived via the shared private `audit_tone/1` (single source of truth, D-08).
-  Timestamp uses `format_timestamp/1` (with-seconds) for forensic precision, consistent
-  across both pages.
+  The Occurred cell renders through `timestamp/1`, the single admin datetime helper,
+  so the display text, `<time datetime>`, and copy payload derive from one input.
 
   ## Examples
 
@@ -867,7 +927,7 @@ defmodule Sigra.Admin.Components do
     <tr data-tone={audit_tone(@row)}>
       <td class="sg-nowrap">
         <div class="sg-stack sg-stack--1">
-          <span class="sg-text-sm">{format_timestamp(@row.inserted_at)}</span>
+          <.timestamp value={@row.inserted_at} class="sg-text-sm" />
         </div>
       </td>
       <td>
@@ -1271,11 +1331,33 @@ defmodule Sigra.Admin.Components do
     not is_nil(meta.previous_page) or not is_nil(meta.next_page)
   end
 
-  # Timestamp formatter (with seconds) for the desktop audit table Occurred column.
-  # Used by audit_table_row/1 to display forensic-precision timestamps.
-  # Matches the private format_timestamp/1 in AuditIndexLive (same format string).
-  defp format_timestamp(%DateTime{} = dt), do: Calendar.strftime(dt, "%Y-%m-%d %H:%M:%S")
-  defp format_timestamp(_timestamp), do: ""
+  # Single producer of the timestamp ISO-8601 string (UTC, second precision,
+  # explicit Z). `data-utc`, `data-copy`, and `<time datetime>` all read this one
+  # value, so they cannot drift. nil stays nil; a wrong-typed non-nil value
+  # raises rather than rendering a populated-but-wrong value (T-158-01).
+  defp iso(nil), do: nil
+
+  defp iso(%DateTime{} = dt) do
+    dt
+    |> DateTime.shift_zone!("Etc/UTC")
+    |> Calendar.strftime("%Y-%m-%dT%H:%M:%SZ")
+  end
+
+  defp iso(%NaiveDateTime{} = ndt), do: Calendar.strftime(ndt, "%Y-%m-%dT%H:%M:%SZ")
+
+  defp iso(value) do
+    raise ArgumentError,
+          "timestamp/1 expected %DateTime{}, %NaiveDateTime{}, or nil, got: #{inspect(value)}"
+  end
+
+  # Display text in the one admin format: 24-hour, second precision, no zone.
+  defp utc_render(%DateTime{} = dt) do
+    dt
+    |> DateTime.shift_zone!("Etc/UTC")
+    |> Calendar.strftime("%Y-%m-%d %H:%M:%S")
+  end
+
+  defp utc_render(%NaiveDateTime{} = ndt), do: Calendar.strftime(ndt, "%Y-%m-%d %H:%M:%S")
 
   # Date formatting helper for audit timestamps (D-09 fix).
   # Handles %DateTime{} and %NaiveDateTime{} (formats as "%Y-%m-%d %H:%M", no seconds).

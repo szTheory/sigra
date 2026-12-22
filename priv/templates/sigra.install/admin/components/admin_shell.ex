@@ -44,6 +44,7 @@ defmodule <%= web_module %>.Components.AdminShell do
       })();
     </script>
     <section class="sg-admin-shell" data-scope={scope_mode(@admin_scope)}>
+      <span id="sg-timestamp-copy-hint" class="sr-only">Copies the timestamp in UTC</span>
       <header class="sg-admin-topbar">
         <div class="sg-admin-topbar-inner sg-container sg-cluster sg-cluster--between sg-cluster--3">
           <div class="sg-admin-topbar__identity sg-cluster">
