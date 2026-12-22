@@ -546,11 +546,11 @@ run_mode() (
       return 1
     fi
     local compile_warnings
-    compile_warnings="$(rg -c 'warning:' "${compile_log}" | awk -F: '{sum += $NF} END {print sum + 0}' || true)"
+    compile_warnings="$(grep -c 'warning:' "${compile_log}" | awk -F: '{sum += $NF} END {print sum + 0}' || true)"
     compile_warnings="${compile_warnings:-0}"
     echo "==> generated-public-auth: controller compile passed; warnings=${compile_warnings} (controller-only route references)"
     if [[ "${compile_warnings}" != "0" ]]; then
-      rg -n 'warning:' "${compile_log}" | tail -n 20 || true
+      grep -n 'warning:' "${compile_log}" | tail -n 20 || true
     fi
   fi
   generated_compile_elapsed=$(( $(date +%s) - stage_started_at ))
@@ -777,7 +777,7 @@ run_mode() (
       continue
     fi
     if curl --connect-timeout 1 --max-time 2 -fsS "${base_url}/users/log_in" -o "${run_root}/sign-in.html" \
-      && rg -q 'Create an account' "${run_root}/sign-in.html"; then
+      && grep -q 'Create an account' "${run_root}/sign-in.html"; then
       ready=true
       break
     fi
@@ -797,7 +797,7 @@ run_mode() (
   fi
   host_ready_elapsed=$(( $(date +%s) - host_started_at ))
   if [[ -f "${active_host_log}" ]]; then
-    fixtures_elapsed="$(rg -o 'fixture_setup_seconds=[0-9]+' "${active_host_log}" | tail -n 1 | cut -d= -f2 || true)"
+    fixtures_elapsed="$(grep -oE 'fixture_setup_seconds=[0-9]+' "${active_host_log}" | tail -n 1 | cut -d= -f2 || true)"
     fixtures_elapsed="${fixtures_elapsed:-0}"
   fi
   echo "==> generated-public-auth: actual generated sign-in surface is ready at ${base_url}/users/log_in"
