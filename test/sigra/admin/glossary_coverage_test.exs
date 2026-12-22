@@ -232,8 +232,11 @@ defmodule Sigra.Admin.GlossaryCoverageTest do
     |> String.split("\n")
     |> Enum.drop_while(&(String.trim(&1) != @canonical_heading))
     |> case do
-      [] -> ""
-      [_heading | rest] -> rest |> Enum.take_while(&(not String.starts_with?(&1, "## "))) |> Enum.join("\n")
+      [] ->
+        ""
+
+      [_heading | rest] ->
+        rest |> Enum.take_while(&(not String.starts_with?(&1, "## "))) |> Enum.join("\n")
     end
   end
 
