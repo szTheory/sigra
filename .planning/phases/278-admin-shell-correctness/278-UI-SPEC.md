@@ -1,7 +1,8 @@
 ---
 phase: "278"
 slug: "admin-shell-correctness"
-status: draft
+status: approved
+reviewed_at: "2026-12-22"
 shadcn_initialized: false
 preset: none
 created: "2026-12-22"
@@ -196,8 +197,11 @@ place.
 - The button is a real `<button>`: focusable, Enter/Space activatable, `aria-describedby` announces
   the copy action. It is styled as text (transparent background, no border, `font: inherit`,
   `color: inherit`, `padding: 0`, `text-align: left`, `cursor: pointer`,
-  `border-radius: var(--sg-radius-xs)`, `font-variant-numeric: tabular-nums`). It gains a
-  `:focus-visible` `box-shadow: var(--sg-focus-ring)`.
+  `border-radius: var(--sg-radius-xs)`, `font-variant-numeric: tabular-nums`,
+  **`user-select: text`**). The `user-select: text` is required, not optional: a button does not
+  permit drag-selection by default, and without it the copy-failure recovery instruction names an
+  action the operator cannot perform. It gains a `:focus-visible`
+  `box-shadow: var(--sg-focus-ring)`.
 - **No hover fill and no text change on hover** (brand book: "the text itself never moves or
   changes"). Discoverability is the pointer cursor plus the toast on first use. Do not add
   `title="Click to copy"` to a timestamp — `title` is reserved for the complementary zone.
@@ -243,10 +247,16 @@ The flash only exists in Local mode, because the server text already equals the 
   the hooks bundle never executes — the very bug this phase fixes — nothing ever clears the hidden
   state and every timestamp in Local mode stays blank forever. A per-element error handler cannot
   cover this, because no element handler runs. The rule must therefore be time-bounded: the
-  bootstrap sets a deadline (a `data-sg-time-ready` attribute written by the formatter on first
-  success, or a `setTimeout` fallback that removes `data-sg-admin-js`), after which the suppression
-  stops applying and the UTC text becomes visible. State the deadline value in the plan and test the
-  "bundle missing" path explicitly: with the hooks import removed, timestamps must remain readable.
+  bootstrap sets a deadline, after which the suppression stops applying and the UTC text becomes
+  visible.
+  The deadline must be **timestamp-scoped**: use a dedicated `data-sg-admin-time-js` attribute,
+  cleared by a `setTimeout` fallback, rather than removing `data-sg-admin-js`. That attribute also
+  gates `.sg-theme-switch` visibility (`sigra_admin.css:670`) and neither hooks file re-sets it, so
+  removing it on a slow bundle would hide a working theme switch until reload. A
+  `data-sg-time-ready` readiness marker alone does not bound the suppression — pair it with the
+  timer. State the deadline value in the plan and test the "bundle missing" path explicitly: with
+  the hooks import removed, timestamps must remain readable **and** the theme switch must remain
+  visible.
 
 ### Copy payload
 
@@ -331,8 +341,10 @@ must do the same.
   (`// Sigra admin hooks:start` / `:end`) and a template that imports the hooks module, mirroring
   `app_js_passkeys_injection.js`. The two injections must not collide — distinct markers, and the
   anchor must tolerate the passkeys block already being present when both features are installed.
-- Add the same files to the golden tree (`test/fixtures/install_golden/tree/…`) so the golden-diff
-  fixture matches.
+- Add the same files to the golden tree at their exact paths —
+  `test/fixtures/install_golden/tree/assets/js/admin_hooks.js` and the corresponding
+  `test/fixtures/install_golden/tree/assets/js/app.js` — so the golden-diff fixture matches. Regenerate
+  via the golden-diff runbook rather than hand-editing the fixture.
 - The contract: a freshly generated host shows the theme switch (`html[data-sg-admin-js="true"]` is set by
   the inline bootstrap) **and** the imported hooks module actually executes — assert on a
   hooks-set marker, not merely on the attribute, because the inline bootstrap sets the attribute
