@@ -128,6 +128,18 @@ defmodule Sigra.Admin.GlossaryTest do
                "lib/sigra/admin/scope_switcher.ex"
              ) == []
     end
+
+    test "the account ban keeps the glossary's 'account takeover' security idiom" do
+      assert violations_for(
+               [~s'~H"""', ~s'<p>Account takeover attempt blocked.</p>', ~s'"""'],
+               "lib/sigra/admin/live/users_index_live.ex"
+             ) == []
+
+      assert violations_for(
+               [~s'~H"""', ~s'<p>Account settings</p>', ~s'"""'],
+               "lib/sigra/admin/live/users_index_live.ex"
+             ) != []
+    end
   end
 
   describe "ADR 005 catalog-only specimen" do
@@ -205,6 +217,9 @@ defmodule Sigra.Admin.GlossaryTest do
   # "suspended" fires everywhere in the admin lane except the catalog-only
   # `status_label(:suspended)` specimen in components.ex, which @carve_outs
   # exempts by file and exact segment (ADR 005 Decision 6).
+  #
+  # "account" is banned as a person-noun only. The negative lookahead keeps the
+  # glossary's documented security-idiom exception ("account takeover") honest.
   # ---------------------------------------------------------------------------
 
   defp banned_terms do
@@ -232,7 +247,10 @@ defmodule Sigra.Admin.GlossaryTest do
       # No shipped surface may say "Suspended" — the only permitted appearance is
       # the ADR 005 catalog-only specimen, carved out by file and exact segment.
       {"\\bsuspended\\b", "suspend (no shipped surface may say Suspended)",
-       "Suspended (no product state)"}
+       "Suspended (no product state)"},
+      # "account" as a person-noun; "account takeover" is the allowed security idiom.
+      {"\\baccount\\b(?!\\s+takeover)", "user",
+       "account (as person-noun; 'account takeover' is the allowed security idiom)"}
     ]
   end
 end

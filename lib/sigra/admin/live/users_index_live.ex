@@ -131,7 +131,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
         User health
       </h2>
       <.empty_state :if={total_users == 0 and not @compact} title="No users to monitor yet">
-        <p class="sg-muted sg-text-sm">Account health, lockouts, and scheduled deletions will appear here once there are users in this directory.</p>
+        <p class="sg-muted sg-text-sm">User health, lockouts, and scheduled deletions will appear here once there are users in this directory.</p>
       </.empty_state>
       <dl
         :if={total_users > 0}

@@ -100,7 +100,7 @@ defmodule Sigra.Admin.Live.BrandingLive do
         <p class="sg-page-kicker">Branding</p>
         <h1 class="sg-page-title">Auth forms and emails</h1>
         <p class="sg-page-copy">
-          Tune the generated sign-in, account, invitation, and transactional email defaults without replacing the host-owned templates.
+          Tune the generated sign-in, email confirmation, invitation, and transactional email defaults without replacing your app's templates.
         </p>
       </header>
 
