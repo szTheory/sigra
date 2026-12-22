@@ -41,27 +41,29 @@ created: "2026-12-22"
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
 | 278-01-01 | 01 | 1 | SHELL-01 | T-278-01 | The hooks file ships and the generated `app.js` carries a side-effect import whose value is not undefined | unit | `MIX_ENV=test mix test test/sigra/install/features/admin_js_test.exs` | ❌ W0 | ⬜ pending |
-| 278-01-02 | 01 | 1 | SHELL-01 | T-278-01 | The new `:app_js_admin_hooks` anchor merges without adding a second `hooks:` key, and coexists with the passkeys block | unit | `MIX_ENV=test mix test test/sigra/install/injector_test.exs` | ✅ | ⬜ pending |
+| 278-01-02 | 01 | 1 | SHELL-01 | T-278-01 | The new `:app_js_admin_hooks` anchor merges without adding a second `hooks:` key, and a later passkeys install still auto-injects | unit | `MIX_ENV=test mix test test/sigra/install/injector_test.exs` | ✅ | ⬜ pending |
 | 278-01-03 | 01 | 1 | SHELL-01 | T-278-02 | The golden fixture reflects only the intended STDOUT delta | unit | `MIX_ENV=test mix ci.install_golden` | ✅ | ⬜ pending |
-| 278-02-01 | 02 | 1 | SHELL-03 | T-278-03 | One formatter renders every in-scope timestamp and raises on a wrong type | unit | `MIX_ENV=test mix test test/sigra/admin/components_test.exs` | ✅ | ⬜ pending |
-| 278-02-02 | 02 | 1 | SHELL-03, SHELL-05 | T-278-03 | Every timestamp carries `data-utc` and a UTC-`Z` `data-copy`; no zone prints inline | unit | `MIX_ENV=test mix test test/sigra/admin/components_test.exs` | ✅ | ⬜ pending |
-| 278-02-03 | 02 | 1 | SHELL-03 | T-278-04 | The golden tree and the parity-pinned CSS match their templates | unit | `MIX_ENV=test mix ci.install_golden` | ✅ | ⬜ pending |
-| 278-03-01 | 03 | 2 | SHELL-02, SHELL-04 | T-278-05 | The toggle mounts, persists to localStorage, and hover reveals the complementary zone | browser | `npx playwright test tests/admin-theme.spec.ts` | ✅ | ⬜ pending |
-| 278-03-02 | 03 | 2 | SHELL-02 | T-278-05 | The `data-sg-admin-time-js` failsafe reveals UTC text without hiding the theme switch | browser | `npx playwright test tests/admin-theme.spec.ts` | ✅ | ⬜ pending |
-| 278-04-01 | 04 | 3 | SHELL-06 | T-278-06 | Every `[data-copy]` copies UTC-`Z` and shows one toast; a second copy replaces rather than stacks | unit | `node test/example/priv/playwright/harness/copy_delegate_test.mjs` | ❌ W0 | ⬜ pending |
-| 278-04-02 | 04 | 3 | SHELL-06 | T-278-06 | Clipboard failure names a recovery the operator can perform on the element | browser | `npx playwright test tests/admin-theme.spec.ts` | ✅ | ⬜ pending |
-| 278-05-01 | 05 | 4 | SHELL-07 | T-278-07 | Catalog previews default to UTC and hide both switches | unit | `MIX_ENV=test mix test test/example/test/admin_shell_test.exs` | ✅ | ⬜ pending |
-| 278-05-02 | 05 | 4 | SHELL-01, SHELL-07 | T-278-07 | A generated host's theme switch registers, changes the theme, and survives a reload | integration | `scripts/ci/admin-acceptance-smoke.sh --test all` | ✅ | ⬜ pending |
-| 278-05-03 | 05 | 4 | SHELL-03, SHELL-04, SHELL-05, SHELL-06 | T-278-08 | The phase gate passes with only the recorded pre-existing reds outstanding | command | `MIX_ENV=test mix ci` | ✅ | ⬜ pending |
+| 278-02-01 | 02 | 2 | SHELL-03 | T-278-03 | One formatter renders every in-scope timestamp and raises on a wrong type | unit | `MIX_ENV=test mix test test/sigra/admin/components_test.exs` | ✅ | ⬜ pending |
+| 278-02-02 | 02 | 2 | SHELL-03, SHELL-05 | T-278-03 | Every timestamp carries `data-utc` and a UTC-`Z` `data-copy`; no zone prints inline | unit | `MIX_ENV=test mix test test/sigra/admin/components_test.exs` | ✅ | ⬜ pending |
+| 278-02-03 | 02 | 2 | SHELL-03 | T-278-04 | The golden tree and the parity-pinned CSS match their templates | unit | `MIX_ENV=test mix ci.install_golden` | ✅ | ⬜ pending |
+| 278-03-01 | 03 | 3 | SHELL-02, SHELL-04 | T-278-05 | The toggle mounts, persists to localStorage, and hover reveals the complementary zone | browser | `cd test/example/priv/playwright && npx playwright test tests/admin-theme.spec.ts` | ✅ | ⬜ pending |
+| 278-03-02 | 03 | 3 | SHELL-02 | T-278-06 | The `data-sg-admin-time-js` failsafe reveals UTC text without hiding the theme switch | browser | `cd test/example/priv/playwright && npx playwright test tests/admin-theme.spec.ts` | ✅ | ⬜ pending |
+| 278-04-01 | 04 | 4 | SHELL-06 | T-278-08 | Every `[data-copy]` copies UTC-`Z` and shows one toast; a second copy replaces rather than stacks | unit | `MIX_ENV=test mix test test/sigra/install/features/admin_hooks_js_test.exs` | ❌ W0 | ⬜ pending |
+| 278-04-02 | 04 | 4 | SHELL-06 | T-278-09 | Clipboard failure names a recovery the operator can perform on the element | browser | `cd test/example/priv/playwright && npx playwright test tests/admin-theme.spec.ts` | ✅ | ⬜ pending |
+| 278-05-01 | 05 | 5 | SHELL-07 | T-278-11 | Catalog previews default to UTC and hide both switches | unit | `cd test/example && MIX_ENV=test mix test test/example_web/admin_shell_test.exs` | ✅ | ⬜ pending |
+| 278-05-02 | 05 | 5 | SHELL-01, SHELL-07 | T-278-12 | A generated host's theme switch registers, changes the theme, and survives a reload | integration | `scripts/ci/admin-acceptance-smoke.sh --test all` | ✅ | ⬜ pending |
+| 278-05-03 | 05 | 5 | SHELL-03, SHELL-04, SHELL-05, SHELL-06 | T-278-13 | The phase gate passes with only the recorded pre-existing reds outstanding | command | `MIX_ENV=test mix ci` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+Plan 05's third task is the `checkpoint:human-verify` snapshot recapture; it has no automated command and is recorded under Manual-Only below.
 
 ---
 
 ## Wave 0 Requirements
 
 - [ ] `test/sigra/install/features/admin_js_test.exs` — scaffold test modelled on `passkeys_js_test.exs`; added to the `ci.install_golden` alias so the merge proof runs in the phase gate.
-- [ ] `test/example/priv/playwright/harness/copy_delegate_test.mjs` — Node harness for the formatter and the delegated copy handler.
+- [ ] `test/sigra/install/features/admin_hooks_js_test.exs` — the node harness plan 04 creates for the delegated copy handler (an inline `document`/`window`/`navigator` stub; no `.mjs` file and no `playwright/harness/` directory).
 
 ---
 
