@@ -30,9 +30,47 @@ defmodule Sigra.Admin.GlossaryCoverageTest do
   @exclusion_heading "### Excluded chrome words"
   @columns ["Canonical", "Banned synonyms", "Context rule", "Enforcement"]
 
+  # The two detection terms LANG-03 keeps apart: Sigra's own detection event and
+  # a user's assertion that a sign-in was not theirs.
+  @detection_term "suspicious sign-in"
+  @report_term "sign-in report"
+
   # The nouns the admin copy sweep measured as displayed on a shipped surface.
+  # Nouns the sweep measured as absent are deliberately not here: network, known
+  # device, backup codes, magic link, your app, role, permission, sign out (as a
+  # phrase) and sign-in report all name no shipped admin surface.
   @domain_nouns [
-    "device"
+    "actor",
+    "activity",
+    "audit history",
+    "branding",
+    "delete",
+    "device",
+    "event",
+    "impersonation",
+    "invitation",
+    "IP address",
+    "lockout",
+    "logo",
+    "MFA",
+    "organization",
+    "Org ·",
+    "outcome",
+    "palette",
+    "passkey",
+    "remove",
+    "revoke",
+    "scheduled deletion",
+    "scope",
+    "session",
+    "sign in",
+    "sign-in",
+    "sign-in preview",
+    "suspend",
+    "suspicious sign-in",
+    "theme",
+    "user",
+    "user health"
   ]
 
   # The committed chrome boundary. `back` is deliberately absent: at this HEAD it
@@ -99,6 +137,53 @@ defmodule Sigra.Admin.GlossaryCoverageTest do
     end
   end
 
+  describe "LANG-03: the two detection terms stay separate" do
+    test "suspicious sign-in and sign-in report each head a row with its own predicate" do
+      text = glossary()
+      detection = row_for(text, @detection_term)
+      report = row_for(text, @report_term)
+
+      assert detection != nil, "no row heads #{inspect(@detection_term)}"
+      assert report != nil, "no row heads #{inspect(@report_term)}"
+
+      detection_rule = Enum.at(detection, 2)
+      report_rule = Enum.at(report, 2)
+
+      refute detection_rule == report_rule, "the two detection terms share one definition"
+      assert detection_rule =~ ~r/detection event/i
+      assert report_rule =~ ~r/user's assertion/i
+    end
+
+    test "the sign-in report row does not define itself as detection" do
+      report = row_for(glossary(), @report_term)
+
+      assert report != nil
+
+      report_rule = Enum.at(report, 2)
+      refute report_rule =~ ~r/new IP/i
+      refute report_rule =~ ~r/detected/i
+    end
+
+    test "the shipped suspicious sign-in label is pinned" do
+      line =
+        root()
+        |> Path.join("lib/sigra/admin/audit/presenter.ex")
+        |> File.read!()
+        |> String.split("\n")
+        |> Enum.at(47)
+
+      assert line ==
+               ~s'  defp action_label("security.suspicious_login"), do: "Suspicious sign-in detected"'
+    end
+
+    test "no admin surface claims a sign-in report" do
+      claiming = Enum.filter(copy_segments(), &Regex.match?(~r/sign-in report/i, &1))
+
+      assert claiming == [],
+             "an admin surface shows a sign-in report that does not ship: #{inspect(claiming)}"
+    end
+  end
+
   # ---------------------------------------------------------------------------
   # Helpers
   # ---------------------------------------------------------------------------
@@ -116,14 +201,28 @@ defmodule Sigra.Admin.GlossaryCoverageTest do
     cells != [] and Enum.all?(cells, &Regex.match?(~r/^:?-{3,}:?$/, &1))
   end
 
+  # The cells of the one body row whose Canonical cell starts with `**term**`.
+  defp row_for(text, term) do
+    prefix = "**" <> term <> "**"
+
+    text
+    |> body_rows()
+    |> Enum.find(fn [first | _rest] -> String.starts_with?(first, prefix) end)
+  end
+
   # The trimmed Canonical cell of every body row of every four-column table.
   defp canonical_cells(text) do
+    text
+    |> body_rows()
+    |> Enum.map(&hd/1)
+  end
+
+  defp body_rows(text) do
     text
     |> String.split("\n")
     |> Enum.filter(&String.starts_with?(&1, "|"))
     |> Enum.map(&cells/1)
     |> Enum.reject(&(length(&1) != 4 or &1 == @columns or separator?(&1)))
-    |> Enum.map(&hd/1)
   end
 
   # The nouns from `nouns` that no Canonical cell contains, case-insensitively.
