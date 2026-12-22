@@ -26,8 +26,9 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       anchor must name a file that exists, a line inside it, and a line that
       still holds the term the row cites, so a later edit that moves the copy
       turns this test red instead of leaving a stale citation. Every anchor in
-      the section must also sit on a line that holds a term registered for its
-      file, so no single anchor can drift while a sibling anchor still passes;
+      the whole document must also sit on a line that holds a term registered
+      for its file, so no single anchor can drift while a sibling anchor still
+      passes;
     * the anchor floor: a section with too few anchors fails;
     * hygiene: the published section carries no planning citation, and the
       Enforcement column names a test file that exists or the word "editorial".
@@ -60,22 +61,27 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   # Fewer full-path anchors than this in the section is a failure.
   @min_anchors 6
 
-  # {term, file}: the section must cite, for the file, at least one line that
-  # holds the term.
+  # {term, file}: the document must cite, for the file, at least one line that
+  # holds the term. Every anchor in the document must be vouched for by one of
+  # these pairs, so an anchor cannot point at a line none of them accounts for.
   @anchor_pairs [
-    {"Locked", "lib/sigra/admin/live/user_show_live.ex"},
-    {"Deletion scheduled", "lib/sigra/admin/live/user_show_live.ex"},
-    {"Deleted", "lib/sigra/admin/live/user_show_live.ex"},
-    {"Manage sessions", "lib/sigra/admin/live/user_show_live.ex"},
-    {"auto-unlocks", "lib/sigra/lockout.ex"},
     {"Log in", "test/example/lib/example_web/controllers/session_html.ex"},
-    {"Confirmed", "lib/sigra/admin/live/user_show_live.ex"},
-    {"Unconfirmed", "lib/sigra/admin/live/user_show_live.ex"},
+    {"auto-unlocks", "lib/sigra/lockout.ex"},
+    {"Locked", "lib/sigra/admin/live/user_show_live.ex"},
+    {"Locked", "lib/sigra/admin/components.ex"},
+    {"Deletion scheduled", "lib/sigra/admin/components.ex"},
+    {"Deleted", "lib/sigra/admin/components.ex"},
+    {"Active", "lib/sigra/admin/components.ex"},
+    {"Unconfirmed", "lib/sigra/admin/components.ex"},
+    {"Email unconfirmed", "lib/sigra/admin/live/user_show_live.ex"},
+    {"Manage sessions", "lib/sigra/admin/live/user_show_live.ex"},
     {"Active", "lib/sigra/admin/live/index_live.ex"},
     {"Review users", "lib/sigra/admin/live/index_live.ex"},
     {"No users need review.", "lib/sigra/admin/live/index_live.ex"},
     {"Review users", "lib/sigra/admin/components.ex"},
-    {"Admin (operator)", "test/example/lib/example/demo/personas.ex"}
+    {"Admin (operator)", "test/example/lib/example/demo/personas.ex"},
+    {"Session revoked.", "lib/sigra/admin/live/user_sessions_live.ex"},
+    {"All active sessions revoked.", "lib/sigra/admin/live/user_sessions_live.ex"}
   ]
 
   # --- file and text helpers ------------------------------------------------
@@ -479,13 +485,13 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   describe "anchors" do
     test "every anchor names a file that exists and a line inside it" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       # Act
-      bad = bad_anchors(slice)
+      bad = bad_anchors(content)
 
       # Assert
-      assert slice != ""
+      assert content != ""
       assert bad == [], "anchors that do not resolve: #{inspect(bad)}"
     end
 
@@ -550,15 +556,15 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       assert short == ["user_show_live.ex:81"]
     end
 
-    test "every anchor in the section sits on a line that holds a registered term" do
+    test "every anchor in the document sits on a line that holds a registered term" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       # Act
-      unverified = unverified_anchors(slice, @anchor_pairs)
+      unverified = unverified_anchors(content, @anchor_pairs)
 
       # Assert
-      assert slice != ""
+      assert content != ""
 
       assert unverified == [],
              "anchors on a line that holds none of the registered terms for that file: #{inspect(unverified)}"
@@ -584,20 +590,20 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       assert unverified == [{drifted, off}, {"lib/sigra/admin/live/audit_index_live.ex", 1}]
     end
 
-    test "each cited term sits on a line the section actually cites" do
+    test "each cited term sits on a line the document actually cites" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       for {term, file} <- @anchor_pairs do
         # Act
         lines = term_lines(file, term)
-        hits = anchor_hits(slice, file, lines)
+        hits = anchor_hits(content, file, lines)
 
         # Assert
         assert MapSet.size(lines) > 0, "#{file} no longer contains #{inspect(term)}"
 
         assert hits != [],
-               "no anchor in the section points at a line of #{file} that contains #{inspect(term)}; " <>
+               "no anchor in the document points at a line of #{file} that contains #{inspect(term)}; " <>
                  "the lines that do are #{inspect(Enum.sort(lines))}"
       end
     end
