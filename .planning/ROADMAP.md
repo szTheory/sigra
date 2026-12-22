@@ -68,7 +68,17 @@ The settled decisions each phase implements are recorded in the [scope input not
   2. Every glossary term's code anchor resolves against the current tree, including the anchors the grill recorded as stale.
   3. "suspicious sign-in" and "sign-in report" are separate glossary entries with separate definitions, and no shipped surface uses one to mean the other.
   4. Each operator flow is defined in exactly one file — the rubric — and neither the catalog stories nor the support-investigation planning note restates one.
-**Plans**: TBD
+**Plans:** 4 plans
+
+**Wave 1**
+- [ ] 277-01-PLAN.md — rubric absorbs all seven operator flows as ```flow blocks; `Flows` parses them at compile time; stories derive; planning note becomes a pointer; UAT image copies the rubric
+- [ ] 277-02-PLAN.md — resolve every glossary anchor across the whole document; repair the nine stale references; bind each anchor to its own row's term
+
+**Wave 2** *(blocked on Wave 1)*
+- [ ] 277-03-PLAN.md — fix the banned-term copy; move the drift guard onto `CopyScan`; rule on the scope pill; re-point the shrink-only baseline
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 277-04-PLAN.md — run the coverage sweep; commit the coverage rule and exclusion list; add the missing entries and the two detection terms; close the phase gate
 
 ### Phase 278: Admin Shell Correctness
 **Goal**: The admin shell's controls work in a generated host, and time and clipboard behaviour is the same on every admin surface.
