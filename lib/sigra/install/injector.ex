@@ -14,6 +14,8 @@ defmodule Sigra.Install.Injector do
   @jwt_marker "# Sigra JWT"
   @passkeys_start_marker "// Sigra passkeys:start"
   @passkeys_end_marker "// Sigra passkeys:end"
+  @admin_hooks_start_marker "// Sigra admin hooks:start"
+  @admin_hooks_spread "...(window.SigraAdminHooks || {})"
   @doc """
   Injects authentication pipeline and routes into the router file.
 
@@ -134,10 +136,11 @@ defmodule Sigra.Install.Injector do
     if String.contains?(file_contents, @passkeys_start_marker) do
       {:already_injected, file_contents}
     else
-      with {:ok, import_lines, hooks_line, startup_lines} <-
+      with {:ok, import_lines, _hooks_line, startup_lines} <-
              extract_passkey_injection_parts(injection_template),
            {:ok, import_anchor} <- find_colocated_hooks_import(file_contents),
-           {:ok, hooks_anchor} <- find_colocated_hooks_line(file_contents) do
+           {:ok, hooks_anchor, hooks_indent, hooks_inner, hooks_comma} <-
+             find_colocated_hooks_line(file_contents) do
         import_block =
           Enum.join([@passkeys_start_marker] ++ import_lines ++ [@passkeys_end_marker], "\n")
 
@@ -146,7 +149,8 @@ defmodule Sigra.Install.Injector do
             global: false
           )
 
-        merged_hooks_line = hooks_line <> ","
+        merged_hooks_line =
+          merge_hooks_line(hooks_indent, hooks_inner, hooks_comma, "...PasskeyHooks")
 
         injected_hooks =
           String.replace(injected_imports, hooks_anchor, merged_hooks_line, global: false)
@@ -158,6 +162,46 @@ defmodule Sigra.Install.Injector do
       else
         _ ->
           {:manual_action, passkey_manual_instructions()}
+      end
+    end
+  end
+
+  @doc """
+  Injects the admin hook side-effect import and merges
+  `...(window.SigraAdminHooks || {})` into the `assets/js/app.js` hooks object.
+
+  `admin_hooks.js` is an IIFE that assigns `window.SigraAdminHooks` and has no
+  `export`, so the import must be a side-effect import (`import "./admin_hooks"`)
+  rather than a named binding. ES module evaluation runs the imported module
+  before the importing module body, so the global is populated before the hooks
+  object is built.
+
+  Marker detection is authoritative: once `// Sigra admin hooks:start` exists,
+  the file is treated as already injected on re-runs.
+  """
+  @spec inject_app_js_admin_hooks(String.t(), String.t()) ::
+          {:ok, String.t()} | {:already_injected, String.t()} | {:manual_action, String.t()}
+  def inject_app_js_admin_hooks(file_contents, injection_template) do
+    if String.contains?(file_contents, @admin_hooks_start_marker) do
+      {:already_injected, file_contents}
+    else
+      with {:ok, import_anchor} <- find_colocated_hooks_import(file_contents),
+           {:ok, hooks_anchor, hooks_indent, hooks_inner, hooks_comma} <-
+             find_any_hooks_line(file_contents) do
+        import_block = String.trim(injection_template)
+
+        injected_imports =
+          String.replace(file_contents, import_anchor, import_anchor <> "\n" <> import_block,
+            global: false
+          )
+
+        merged_hooks_line =
+          merge_hooks_line(hooks_indent, hooks_inner, hooks_comma, @admin_hooks_spread)
+
+        {:ok, String.replace(injected_imports, hooks_anchor, merged_hooks_line, global: false)}
+      else
+        _ ->
+          {:manual_action, admin_manual_instructions()}
       end
     end
   end
@@ -611,6 +655,14 @@ defmodule Sigra.Install.Injector do
     end
   end
 
+  defp apply_anchor(:app_js_admin_hooks, content, payload) do
+    case inject_app_js_admin_hooks(content, payload) do
+      {:ok, new_content} -> new_content
+      {:already_injected, new_content} -> new_content
+      {:manual_action, message} -> {:manual_action, message}
+    end
+  end
+
   defp apply_anchor(:mix_deps, content, payload) do
     case inject_mix_dependency(content, payload) do
       {:ok, new_content} -> new_content
@@ -692,11 +744,47 @@ defmodule Sigra.Install.Injector do
     end
   end
 
+  # Captures any single-line `hooks: { ...colocatedHooks ... }` object regardless
+  # of the spreads already merged into it, so a later feature can merge its own
+  # hook instead of degrading to manual instructions. Returns the full original
+  # line plus its indentation, object contents, and trailing comma so the caller
+  # can rewrite the contents in place without emitting a second `hooks:` key.
   defp find_colocated_hooks_line(content) do
-    case Regex.run(~r/^\s*hooks:\s*\{\s*\.\.\.colocatedHooks\s*\},?\s*$/m, content) do
-      [line] -> {:ok, line}
-      _ -> :error
+    find_hooks_line(content, "...colocatedHooks")
+  end
+
+  # The admin anchor tolerates a plain colocated-hooks object and one that has
+  # already had the passkey spreads merged in.
+  defp find_any_hooks_line(content) do
+    find_hooks_line(content, "...colocatedHooks")
+  end
+
+  defp find_hooks_line(content, required_spread) do
+    case Regex.run(~r/^([ \t]*)hooks:[ \t]*\{(.*)\}(,?)[ \t]*$/m, content) do
+      [line, indent, inner, comma] ->
+        if String.contains?(inner, required_spread) do
+          {:ok, line, indent, String.trim(inner), comma}
+        else
+          :error
+        end
+
+      _ ->
+        :error
     end
+  end
+
+  # Rewrite a hooks object's contents by appending `spread` only when it is
+  # absent, preserving the line's indentation and trailing comma. Never adds a
+  # second `hooks:` key.
+  defp merge_hooks_line(indent, inner, comma, spread) do
+    merged_inner =
+      if String.contains?(inner, spread) do
+        inner
+      else
+        inner <> ", " <> spread
+      end
+
+    indent <> "hooks: { " <> merged_inner <> " }" <> comma
   end
 
   defp passkey_manual_instructions do
@@ -712,6 +800,20 @@ defmodule Sigra.Install.Injector do
       document.addEventListener("DOMContentLoaded", () =>
         attachPasskeyLogin({ enableConditionalUI: true, silentConditionalErrors: true })
       )
+    """
+  end
+
+  defp admin_manual_instructions do
+    """
+    Sigra admin generated `assets/js/admin_hooks.js`, but Sigra could not safely edit `assets/js/app.js`.
+
+    Add the side-effect import at the top of `assets/js/app.js`:
+
+      import "./admin_hooks"
+
+    and merge the admin hooks into the LiveSocket setup:
+
+      hooks: { ...colocatedHooks, ...(window.SigraAdminHooks || {}) }
     """
   end
 

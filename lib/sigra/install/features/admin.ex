@@ -59,7 +59,8 @@ defmodule Sigra.Install.Features.Admin do
        Path.join(["lib", web, "controllers", "admin", "impersonation_controller.ex"])},
       {:eex, "admin/audit_export_controller.ex",
        Path.join(["lib", web, "controllers", "admin", "audit_export_controller.ex"])},
-      {:eex, "admin/sigra_admin.css", Path.join(["priv", "static", "assets", "sigra_admin.css"])}
+      {:eex, "admin/sigra_admin.css", Path.join(["priv", "static", "assets", "sigra_admin.css"])},
+      {:eex, "admin/admin_hooks.js", Path.join(["assets", "js", "admin_hooks.js"])}
     ]
   end
 
@@ -73,7 +74,8 @@ defmodule Sigra.Install.Features.Admin do
       router_injection(otp_app, binding),
       layouts_import_injection(otp_app, web_module),
       layouts_admin_injection(otp_app),
-      error_handler_injection(otp_app, web_module, app_module)
+      error_handler_injection(otp_app, web_module, app_module),
+      app_js_admin_hooks_injection()
     ]
   end
 
@@ -86,13 +88,17 @@ defmodule Sigra.Install.Features.Admin do
   end
 
   @impl true
-  def post_instructions(binding, _report) do
+  def post_instructions(binding, report) do
     admin_routes =
       if Keyword.get(binding, :organizations?, true) do
         "`/admin` and `/admin/organizations/:org`"
       else
         "`/admin`"
       end
+
+    manual_actions =
+      report.manual_actions
+      |> Enum.filter(&String.contains?(&1, "admin_hooks"))
 
     [
       """
@@ -118,7 +124,7 @@ defmodule Sigra.Install.Features.Admin do
            `/impersonation` stop action remains reachable from host-owned
            chrome.
       """
-    ]
+    ] ++ manual_actions
   end
 
   defp router_injection(otp_app, binding) do
@@ -176,6 +182,15 @@ defmodule Sigra.Install.Features.Admin do
           )
         end
       """
+    }
+  end
+
+  defp app_js_admin_hooks_injection do
+    %Injection{
+      target: Path.join(["assets", "js", "app.js"]),
+      marker: "// Sigra admin hooks:start",
+      anchor: :app_js_admin_hooks,
+      content: read_template!("admin/app_js_admin_hooks_injection.js")
     }
   end
 

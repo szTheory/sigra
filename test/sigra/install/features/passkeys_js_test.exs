@@ -41,7 +41,8 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
     test "injects a marker-wrapped merged hooks block into the standard Phoenix app.js shape" do
       %{app_dir: app_dir} = setup_tmp_app_with_standard_app_js!()
 
-      assert {:ok, _stdout} = InstallFixture.run_sigra_install(app_dir, ["--passkeys"])
+      assert {:ok, _stdout} =
+               InstallFixture.run_sigra_install(app_dir, ["--passkeys", "--no-admin"])
 
       app_js = InstallFixture.read_asset_file(app_dir, "js/app.js")
       browser_helper = InstallFixture.read_asset_file(app_dir, "js/passkey_browser.js")
@@ -60,8 +61,11 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
     test "rerunning install keeps a single passkey marker block" do
       %{app_dir: app_dir} = setup_tmp_app_with_standard_app_js!()
 
-      assert {:ok, _stdout} = InstallFixture.run_sigra_install(app_dir, ["--passkeys"])
-      assert {:ok, _stdout} = InstallFixture.run_sigra_install(app_dir, ["--passkeys"])
+      assert {:ok, _stdout} =
+               InstallFixture.run_sigra_install(app_dir, ["--passkeys", "--no-admin"])
+
+      assert {:ok, _stdout} =
+               InstallFixture.run_sigra_install(app_dir, ["--passkeys", "--no-admin"])
 
       app_js = InstallFixture.read_asset_file(app_dir, "js/app.js")
 
@@ -93,7 +97,8 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
 
       :ok = InstallFixture.write_asset_file(app_dir, "js/app.js", custom_app_js)
 
-      assert {:ok, stdout} = InstallFixture.run_sigra_install(app_dir, ["--passkeys"])
+      assert {:ok, stdout} =
+               InstallFixture.run_sigra_install(app_dir, ["--passkeys", "--no-admin"])
 
       assert InstallFixture.read_asset_file(app_dir, "js/app.js") == custom_app_js
       assert stdout =~ @passkey_import
