@@ -33,7 +33,7 @@ The milestone also absorbs [SEED-009, admin audit active-filter visibility](seed
 
 ## Phases
 
-- [ ] **Phase 276: Reconcile and Close the Proof Gap** - Triage the mixed source tree into a scoped remote ref, run PROOF-05, and remove the stale duplicate archived phase directories that make the close-out audit report resolved items as open.
+- [x] **Phase 276: Reconcile and Close the Proof Gap** - Triage the mixed source tree into a scoped remote ref, run PROOF-05, and remove the stale duplicate archived phase directories that make the close-out audit report resolved items as open. (completed 2026-12-21)
 - [ ] **Phase 277: Authority Consolidation** - Make `admin-glossary.md` the domain-language source of truth and the persona JTBD rubric the source of truth for jobs and flows; collapse the three-way flow duplication and make the catalog derive from them.
 - [ ] **Phase 278: Admin Shell Correctness** - Install the theme hook that makes the Light/Dark/System switch work in generated hosts, add the UTC/local timestamp preference, unify the timestamp formatters behind one function, and make copy-to-clipboard consistent app-wide.
 - [ ] **Phase 279: Catalog and Table Corrections** - Apply the eleven review items: Outcome column, Users action column, redundant organization counts, the nested Sessions card, audit filter hierarchy, the audit-to-sessions path, the flow copy, and revoke terminology.
@@ -51,13 +51,13 @@ The settled decisions each phase implements are recorded in the [scope input not
   2. Generated-host auth browser specs appear in the owned pull-request/push CI lane and pass there on a real run.
   3. The close-out audit reports zero open items that resolve to an already-resolved archived phase directory.
   4. The 11 items carried as un-acknowledged at v1.53 close read as acknowledged or resolved, and no duplicate directory remains for archived phases `259-…`, `260-….1`, or `261-…`.
-**Plans:** 3 plans
+**Plans:** 3/3 plans complete
 **Wave 1**
-- [ ] 276-01-PLAN.md — remove the three duplicate archived trees, rescue the two 261-only findings, reconcile the STATE note, clear the home-path literals
-- [ ] 276-02-PLAN.md — pin the pull-request trigger, the unconditioned job, and the fail-closed gate in the CI contract test, with negative controls
+- [x] 276-01-PLAN.md — remove the three duplicate archived trees, rescue the two 261-only findings, reconcile the STATE note, clear the home-path literals
+- [x] 276-02-PLAN.md — pin the pull-request trigger, the unconditioned job, and the fail-closed gate in the CI contract test, with negative controls
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 276-03-PLAN.md — publish the scoped ref, open the draft pull request, capture step-level hosted evidence
+- [x] 276-03-PLAN.md — publish the scoped ref, open the draft pull request, capture step-level hosted evidence
 
 ### Phase 277: Authority Consolidation
 **Goal**: `admin-glossary.md` is the single authority for operator-facing domain language and `admin-persona-jtbd-rubric.md` is the single authority for operator jobs and flows, so the catalog derives from them instead of restating them.
@@ -106,7 +106,7 @@ Out of scope are the suspicious-login reporting feature (its own milestone: it n
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 276. Reconcile and Close the Proof Gap | 0/0 | Not started | - |
+| 276. Reconcile and Close the Proof Gap | 3/3 | Complete    | 2026-12-21 |
 | 277. Authority Consolidation | 0/0 | Not started | - |
 | 278. Admin Shell Correctness | 0/0 | Not started | - |
 | 279. Catalog and Table Corrections | 0/0 | Not started | - |
