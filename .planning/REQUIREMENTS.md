@@ -19,15 +19,15 @@ Closes what v1.53 could not prove.
 ### Domain Language Authority
 
 - [x] **LANG-01**: `guides/reference/admin-glossary.md` is the single source of truth for operator-facing domain language, and its term set covers every noun the admin surfaces display.
-- [ ] **LANG-02**: Every glossary term's code anchor resolves against the current tree; the stale anchors recorded during the grill are corrected.
+- [x] **LANG-02**: Every glossary term's code anchor resolves against the current tree; the stale anchors recorded during the grill are corrected.
 - [x] **LANG-03**: "suspicious sign-in" (Sigra's own detection event) and "sign-in report" (a user's assertion that a sign-in was not theirs) are defined as distinct terms.
-- [ ] **LANG-04**: Shipped admin surfaces use glossary terms verbatim, with no synonyms or invented phrasing left behind.
+- [x] **LANG-04**: Shipped admin surfaces use glossary terms verbatim, with no synonyms or invented phrasing left behind.
 
 ### Jobs and Flows Authority
 
-- [ ] **FLOW-01**: `guides/reference/admin-persona-jtbd-rubric.md` is the source of truth for operator jobs and flows, and it absorbs the flows that currently exist only in the catalog.
-- [ ] **FLOW-02**: The three-way flow duplication — the rubric, the Storybook catalog stories, and the support-investigation planning note — is collapsed to one authority.
-- [ ] **FLOW-03**: The catalog derives its flows from the rubric rather than restating them, so a flow correction lands in exactly one place.
+- [x] **FLOW-01**: `guides/reference/admin-persona-jtbd-rubric.md` is the source of truth for operator jobs and flows, and it absorbs the flows that currently exist only in the catalog.
+- [x] **FLOW-02**: The three-way flow duplication — the rubric, the Storybook catalog stories, and the support-investigation planning note — is collapsed to one authority.
+- [x] **FLOW-03**: The catalog derives its flows from the rubric rather than restating them, so a flow correction lands in exactly one place.
 
 ### Admin Shell Correctness
 
@@ -99,12 +99,12 @@ The UI is the source of truth for this feature and ships with stubbed behaviour;
 | PROOF-07 | Phase 276 | Complete |
 | PROOF-08 | Phase 276 | Complete |
 | LANG-01 | Phase 277 | Complete |
-| LANG-02 | Phase 277 | Pending |
+| LANG-02 | Phase 277 | Complete |
 | LANG-03 | Phase 277 | Complete |
-| LANG-04 | Phase 277 | Pending |
-| FLOW-01 | Phase 277 | Pending |
-| FLOW-02 | Phase 277 | Pending |
-| FLOW-03 | Phase 277 | Pending |
+| LANG-04 | Phase 277 | Complete |
+| FLOW-01 | Phase 277 | Complete |
+| FLOW-02 | Phase 277 | Complete |
+| FLOW-03 | Phase 277 | Complete |
 | SHELL-01 | Phase 278 | Pending |
 | SHELL-02 | Phase 278 | Pending |
 | SHELL-03 | Phase 278 | Pending |

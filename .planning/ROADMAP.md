@@ -34,7 +34,7 @@ The milestone also absorbs [SEED-009, admin audit active-filter visibility](seed
 ## Phases
 
 - [x] **Phase 276: Reconcile and Close the Proof Gap** - Triage the mixed source tree into a scoped remote ref, run PROOF-05, and remove the stale duplicate archived phase directories that make the close-out audit report resolved items as open. (completed 2026-12-21)
-- [ ] **Phase 277: Authority Consolidation** - Make `admin-glossary.md` the domain-language source of truth and the persona JTBD rubric the source of truth for jobs and flows; collapse the three-way flow duplication and make the catalog derive from them.
+- [x] **Phase 277: Authority Consolidation** - Make `admin-glossary.md` the domain-language source of truth and the persona JTBD rubric the source of truth for jobs and flows; collapse the three-way flow duplication and make the catalog derive from them. (completed 2026-12-22)
 - [ ] **Phase 278: Admin Shell Correctness** - Install the theme hook that makes the Light/Dark/System switch work in generated hosts, add the UTC/local timestamp preference, unify the timestamp formatters behind one function, and make copy-to-clipboard consistent app-wide.
 - [ ] **Phase 279: Catalog and Table Corrections** - Apply the eleven review items: Outcome column, Users action column, redundant organization counts, the nested Sessions card, audit filter hierarchy, the audit-to-sessions path, the flow copy, and revoke terminology.
 
@@ -68,17 +68,17 @@ The settled decisions each phase implements are recorded in the [scope input not
   2. Every glossary term's code anchor resolves against the current tree, including the anchors the grill recorded as stale.
   3. "suspicious sign-in" and "sign-in report" are separate glossary entries with separate definitions, and no shipped surface uses one to mean the other.
   4. Each operator flow is defined in exactly one file — the rubric — and neither the catalog stories nor the support-investigation planning note restates one.
-**Plans:** 4 plans
+**Plans:** 4/4 plans complete
 
 **Wave 1**
-- [ ] 277-01-PLAN.md — rubric absorbs all seven operator flows as ```flow blocks; `Flows` parses them at compile time; stories derive; planning note becomes a pointer; UAT image copies the rubric
-- [ ] 277-02-PLAN.md — resolve every glossary anchor across the whole document; repair the nine stale references; bind each anchor to its own row's term
+- [x] 277-01-PLAN.md — rubric absorbs all seven operator flows as ```flow blocks; `Flows` parses them at compile time; stories derive; planning note becomes a pointer; UAT image copies the rubric
+- [x] 277-02-PLAN.md — resolve every glossary anchor across the whole document; repair the nine stale references; bind each anchor to its own row's term
 
 **Wave 2** *(blocked on Wave 1)*
-- [ ] 277-03-PLAN.md — fix the banned-term copy; move the drift guard onto `CopyScan`; rule on the scope pill; re-point the shrink-only baseline
+- [x] 277-03-PLAN.md — fix the banned-term copy; move the drift guard onto `CopyScan`; rule on the scope pill; re-point the shrink-only baseline
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 277-04-PLAN.md — run the coverage sweep; commit the coverage rule and exclusion list; add the missing entries and the two detection terms; close the phase gate
+- [x] 277-04-PLAN.md — run the coverage sweep; commit the coverage rule and exclusion list; add the missing entries and the two detection terms; close the phase gate
 
 ### Phase 278: Admin Shell Correctness
 **Goal**: The admin shell's controls work in a generated host, and time and clipboard behaviour is the same on every admin surface.
@@ -117,7 +117,7 @@ Out of scope are the suspicious-login reporting feature (its own milestone: it n
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 276. Reconcile and Close the Proof Gap | 3/3 | Complete    | 2026-12-21 |
-| 277. Authority Consolidation | 0/0 | Not started | - |
+| 277. Authority Consolidation | 4/4 | Complete    | 2026-12-22 |
 | 278. Admin Shell Correctness | 0/0 | Not started | - |
 | 279. Catalog and Table Corrections | 0/0 | Not started | - |
 
