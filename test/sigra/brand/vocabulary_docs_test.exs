@@ -309,8 +309,11 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   end
 
   # Planning citations that do not belong in a published guide.
+  # WR-07: the original pattern was `Plan 259|\.planning|ADR 0`, which only caught
+  # those exact literals — a "Plan 277-04" or "ADR 12" citation passed. Match any
+  # plan number and any ADR number instead of one hard-coded instance of each.
   defp forbidden_citations(slice) do
-    ~r/Plan 259|\.planning|ADR 0/ |> Regex.scan(slice) |> List.flatten()
+    ~r/Plan \d+|\.planning|ADR \d+/ |> Regex.scan(slice) |> List.flatten()
   end
 
   # A test file path, as written in an Enforcement cell.
@@ -837,7 +840,9 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       citations = forbidden_citations(text)
 
       # Assert
-      assert citations == ["Plan 259", ".planning", "ADR 0"]
+      # WR-07 widened the pattern from `ADR 0` to `ADR \d+`, so the captured span is
+      # the whole decision number. The control still proves a decision number is flagged.
+      assert citations == ["Plan 259", ".planning", "ADR 005"]
     end
 
     test "every Enforcement cell names an existing test file or the word editorial" do

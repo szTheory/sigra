@@ -28,6 +28,7 @@ defmodule Sigra.Admin.GlossaryCoverageTest do
   @glossary "guides/reference/admin-glossary.md"
   @rule_sentence "Interface chrome is out of scope."
   @exclusion_heading "### Excluded chrome words"
+  @canonical_heading "## Canonical Terms"
   @columns ["Canonical", "Banned synonyms", "Context rule", "Enforcement"]
 
   # The two detection terms LANG-03 keeps apart: Sigra's own detection event and
@@ -210,11 +211,30 @@ defmodule Sigra.Admin.GlossaryCoverageTest do
     |> Enum.find(fn [first | _rest] -> String.starts_with?(first, prefix) end)
   end
 
-  # The trimmed Canonical cell of every body row of every four-column table.
+  # The trimmed Canonical cell of every body row of every four-column table
+  # **inside the Canonical Terms section**.
+  #
+  # WR-04: this used to scan every four-column table in the document, including the
+  # brand-book reconciliation table — whose rows say things like "the glossary has no
+  # row for this term". That made a noun look covered by a row that explicitly says it
+  # is not. Scoping to the authority section is what makes the coverage claim mean
+  # what it says.
   defp canonical_cells(text) do
     text
+    |> canonical_section()
     |> body_rows()
     |> Enum.map(&hd/1)
+  end
+
+  # The Canonical Terms section: from its heading to the next level-2 heading.
+  defp canonical_section(text) do
+    text
+    |> String.split("\n")
+    |> Enum.drop_while(&(String.trim(&1) != @canonical_heading))
+    |> case do
+      [] -> ""
+      [_heading | rest] -> rest |> Enum.take_while(&(not String.starts_with?(&1, "## "))) |> Enum.join("\n")
+    end
   end
 
   defp body_rows(text) do

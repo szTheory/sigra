@@ -55,7 +55,11 @@ defmodule ExampleWeb.Storybook.FlowParser do
 
   defp collect_blocks([], _path, acc, nil), do: Enum.reverse(acc)
 
-  defp collect_blocks([], path, _acc, open_line) do
+  # CR-01: destructure the state tuple. Interpolating it raised
+  # `Protocol.UndefinedError: String.Chars not implemented for Tuple` instead of the
+  # documented ArgumentError, so the one malformed shape this clause exists to report
+  # produced an unhelpful error that did not name the rubric path or opening line.
+  defp collect_blocks([], path, _acc, {open_line, _lines}) do
     raise ArgumentError, "flow block opened at #{path}:#{open_line} is never closed"
   end
 
@@ -148,6 +152,13 @@ defmodule ExampleWeb.Storybook.FlowParser do
                   "duplicate flow key #{key} at #{path}:#{open_line}"
           end
 
+          # WR-01: a whitespace-only value is a missing value. Accepting it let a
+          # `title:` with nothing after the colon render an empty heading.
+          if value == "" do
+            raise ArgumentError,
+                  "flow key #{key} at #{path}:#{open_line} has an empty value"
+          end
+
           Map.put(acc, key, value)
 
         [_] ->
@@ -191,9 +202,12 @@ defmodule ExampleWeb.Storybook.FlowParser do
             "step row at #{path}:#{open_line} has an empty field: #{inspect(line)}"
     end
 
-    if String.contains?(instruction, " | ") do
+    # WR-02: `parts: 4` puts everything after the third separator into the
+    # instruction, so a bare `|` (no surrounding spaces) survived the `" | "` check
+    # and rendered verbatim. Any pipe in the instruction is a malformed row.
+    if String.contains?(instruction, "|") do
       raise ArgumentError,
-            "step instruction at #{path}:#{open_line} contains ` | `: #{inspect(line)}"
+            "step instruction at #{path}:#{open_line} contains `|`: #{inspect(line)}"
     end
 
     unless Regex.match?(@step_id, id) do
