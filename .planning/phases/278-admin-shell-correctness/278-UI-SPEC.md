@@ -336,21 +336,37 @@ already solves exactly this problem with an `assets/js/app.js` injection
 must do the same.
 
 - Add `admin_hooks.js` to `lib/sigra/install/features/admin.ex` `files/1` (target
-  `assets/js/admin_hooks.js`).
-- Add an `assets/js/app.js` `Injection` to the same feature, with its own marker pair
-  (`// Sigra admin hooks:start` / `:end`) and a template that imports the hooks module, mirroring
-  `app_js_passkeys_injection.js`. The two injections must not collide — distinct markers, and the
-  anchor must tolerate the passkeys block already being present when both features are installed.
-- Add the same files to the golden tree at their exact paths —
-  `test/fixtures/install_golden/tree/assets/js/admin_hooks.js` and the corresponding
-  `test/fixtures/install_golden/tree/assets/js/app.js` — so the golden-diff fixture matches. Regenerate
-  via the golden-diff runbook rather than hand-editing the fixture.
+  `assets/js/admin_hooks.js`). The template already exists at
+  `priv/templates/sigra.install/admin/admin_hooks.js` and exports `ThemeSwitch`; it is only missing
+  from `files/1`. The hook body has **three synced copies** — the install template, the example's
+  `test/example/assets/js/admin_hooks.js`, and the hand-maintained served bundle
+  `test/example/priv/static/assets/js/app.js` — and no parity test exists between the last two, so a
+  booted-server Playwright run is the only thing that catches drift.
+- Add an `assets/js/app.js` `Injection` to the same feature with its **own new anchor**
+  (`:app_js_admin_hooks`) and marker pair (`// Sigra admin hooks:start` / `:end`). The passkeys
+  anchor `:app_js_passkeys` **cannot be reused**: it matches the literal
+  `hooks: { ...colocatedHooks, ...PasskeyHooks }` shape and filters for `PasskeyHooks`-shaped lines
+  (`injector.ex:643-716`). The admin anchor's merge must tolerate a plain `hooks:`, a
+  passkeys-injected one, and admin-then-passkeys ordering, and must rewrite the hooks object's
+  contents rather than add a second `hooks:` key — a duplicate key silently drops one feature's hooks.
+- **The golden tree must NOT gain `assets/js/`.** The fixture is scaffolded with
+  `mix phx.new … --no-assets --no-install` (`test/support/install_fixture.ex:50-53`) and
+  `normalize_tree/2` tracks only `lib`, `priv/repo/migrations`, `priv/static`, `config` and
+  `test/support` (`:333-341`); `assert_tree_equal/2` compares every file under `tree/` against that
+  tracked set (`golden_diff_test.exs:135-168`), so a file under `tree/assets/` fails as "Missing from
+  generated output". The golden tree has no `assets/` directory today. The only fixture change is
+  `STDOUT.txt`, which gains one `* creating assets/js/admin_hooks.js` line; the `app.js` injection
+  prints nothing because the runner silently skips absent targets (`runner.ex:93-97`).
 - The contract: a freshly generated host shows the theme switch (`html[data-sg-admin-js="true"]` is set by
   the inline bootstrap) **and** the imported hooks module actually executes — assert on a
   hooks-set marker, not merely on the attribute, because the inline bootstrap sets the attribute
   regardless of whether the bundle loaded.
 - The switch stays visible in Sigra's own screens; the Storybook harness keeps pinning preview theme
   via `data-storybook-theme`.
+- **Already-installed hosts do not receive this fix.** `mix sigra.upgrade` does not replay a
+  feature's `files/1` or `injections/1` (`upgrade.ex:151-158`). SHELL-01 is scoped to a freshly
+  generated host, so this is out of scope — but the change must ship with a CHANGELOG and post-install
+  note rather than leaving it silent.
 
 ---
 
