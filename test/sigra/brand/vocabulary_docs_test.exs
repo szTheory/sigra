@@ -29,6 +29,9 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       the whole document must also sit on a line that holds a term registered
       for its file, so no single anchor can drift while a sibling anchor still
       passes;
+    * row binding: each anchor must also sit on a line holding a term its own
+      row registers (`@anchor_rows`), so a row cannot borrow a sibling row's
+      line, and every anchored row in the document must have a registration;
     * the anchor floor: a section with too few anchors fails;
     * hygiene: the published section carries no planning citation, and the
       Enforcement column names a test file that exists or the word "editorial".
@@ -82,6 +85,49 @@ defmodule Sigra.Brand.VocabularyDocsTest do
     {"Admin (operator)", "test/example/lib/example/demo/personas.ex"},
     {"Session revoked.", "lib/sigra/admin/live/user_sessions_live.ex"},
     {"All active sessions revoked.", "lib/sigra/admin/live/user_sessions_live.ex"}
+  ]
+
+  # {row_marker, [{term, file}]}: the glossary line that opens the row (matched
+  # by a distinctive substring) and the terms that row's own anchors may point
+  # at. A row that cites a sibling row's line is reported as :unbound, and an
+  # anchored line no marker matches is reported as :unregistered_row, so no
+  # anchor can borrow a sibling's line or skip registration.
+  @anchor_rows [
+    {"**sign in** / **sign out** (verbs)",
+     [{"Log in", "test/example/lib/example_web/controllers/session_html.ex"}]},
+    {"**lock** / **unlock** (state shown as **Locked**)",
+     [
+       {"Locked", "lib/sigra/admin/live/user_show_live.ex"},
+       {"Locked", "lib/sigra/admin/components.ex"},
+       {"auto-unlocks", "lib/sigra/lockout.ex"}
+     ]},
+    {"**Deletion scheduled** (pending-deletion status label)",
+     [
+       {"Deletion scheduled", "lib/sigra/admin/components.ex"},
+       {"Deleted", "lib/sigra/admin/components.ex"}
+     ]},
+    {"**Active**, **Unconfirmed**, **Locked**, **Deleted** (user status words)",
+     [
+       {"Active", "lib/sigra/admin/components.ex"},
+       {"Unconfirmed", "lib/sigra/admin/components.ex"},
+       {"Email unconfirmed", "lib/sigra/admin/live/user_show_live.ex"},
+       {"Active", "lib/sigra/admin/live/index_live.ex"}
+     ]},
+    {"**Admin** (the platform administrator's label)",
+     [{"Admin (operator)", "test/example/lib/example/demo/personas.ex"}]},
+    {"**Review users** (the action on a flagged-user notice)",
+     [
+       {"Review users", "lib/sigra/admin/live/index_live.ex"},
+       {"No users need review.", "lib/sigra/admin/live/index_live.ex"}
+     ]},
+    {"**Review users** (in documentation examples)",
+     [{"Review users", "lib/sigra/admin/components.ex"}]},
+    {"**1. Single-session success flash**",
+     [{"Session revoked.", "lib/sigra/admin/live/user_sessions_live.ex"}]},
+    {"**2. Multi-session success flash**",
+     [{"All active sessions revoked.", "lib/sigra/admin/live/user_sessions_live.ex"}]},
+    {"**4. Locked-user summary — current copy**",
+     [{"Locked", "lib/sigra/admin/live/user_show_live.ex"}]}
   ]
 
   # --- file and text helpers ------------------------------------------------
@@ -211,6 +257,36 @@ defmodule Sigra.Brand.VocabularyDocsTest do
           pair_file == file and line in term_lines(file, term)
         end),
         do: anchor
+  end
+
+  # Row-bound anchor violations. Every line carrying an anchor must match one
+  # row registration; each anchor on it must then point at a line holding one of
+  # that row's own registered terms, so a row cannot borrow a sibling's line.
+  # A line no marker matches is reported as {:unregistered_row, line, anchors};
+  # an anchor its own row does not register is {:unbound, line, file, anchor_line}.
+  defp row_anchor_violations(text, registrations) do
+    text
+    |> String.split("\n")
+    |> Enum.with_index(1)
+    |> Enum.flat_map(fn {line, number} ->
+      case anchors(line) do
+        [] ->
+          []
+
+        line_anchors ->
+          case Enum.find(registrations, fn {marker, _pairs} -> String.contains?(line, marker) end) do
+            nil ->
+              [{:unregistered_row, number, line_anchors}]
+
+            {_marker, pairs} ->
+              for {file, anchor_line} <- line_anchors,
+                  not Enum.any?(pairs, fn {term, pair_file} ->
+                    pair_file == file and anchor_line in term_lines(file, term)
+                  end),
+                  do: {:unbound, number, file, anchor_line}
+          end
+      end
+    end)
   end
 
   # Planning citations that do not belong in a published guide.
@@ -622,6 +698,72 @@ defmodule Sigra.Brand.VocabularyDocsTest do
         assert MapSet.size(lines) > 0, "#{file} no longer contains #{inspect(term)}"
         assert hits == [], "a line without #{inspect(term)} was accepted as an anchor in #{file}"
       end
+    end
+
+    test "every anchor sits on a line holding a term its own row registers" do
+      # Arrange
+      content = glossary()
+
+      # Act
+      violations = row_anchor_violations(content, @anchor_rows)
+
+      # Assert
+      assert content != ""
+
+      assert violations == [],
+             "anchors its own row does not register: #{inspect(violations)}"
+    end
+
+    test "planted control: a row that cites a sibling row's line is reported as unbound" do
+      # Arrange
+      registrations = [
+        {"**row A**", [{"Active", "lib/sigra/admin/components.ex"}]},
+        {"**row B**", [{"Deleted", "lib/sigra/admin/components.ex"}]}
+      ]
+
+      # Row B cites row A's line, which holds "Active" and not "Deleted".
+      text = """
+      | **row A** | x | Agrees. | `lib/sigra/admin/components.ex:1471` |
+      | **row B** | x | Agrees. | `lib/sigra/admin/components.ex:1471` |
+      """
+
+      # Act
+      violations = row_anchor_violations(text, registrations)
+
+      # Assert
+      assert violations == [{:unbound, 2, "lib/sigra/admin/components.ex", 1471}]
+    end
+
+    test "planted control: an anchored line with no row registration is reported" do
+      # Arrange
+      registrations = [{"**row A**", [{"Active", "lib/sigra/admin/components.ex"}]}]
+      text = "Loose prose citing `lib/sigra/admin/components.ex:1471`."
+
+      # Act
+      violations = row_anchor_violations(text, registrations)
+
+      # Assert
+      assert violations == [{:unregistered_row, 1, [{"lib/sigra/admin/components.ex", 1471}]}]
+    end
+
+    test "the row registry matches every anchored row in the document" do
+      # Arrange
+      lines = glossary() |> String.split("\n")
+
+      # Act
+      matched =
+        for line <- lines,
+            anchors(line) != [],
+            {marker, _pairs} <- @anchor_rows,
+            String.contains?(line, marker),
+            uniq: true,
+            do: marker
+
+      # Assert
+      missing = Enum.reject(Enum.map(@anchor_rows, &elem(&1, 0)), &(&1 in matched))
+
+      assert length(matched) == length(@anchor_rows),
+             "registered rows missing from the document: #{inspect(missing)}"
     end
   end
 
