@@ -32,8 +32,9 @@ defmodule Sigra.Brand.VocabularyDocsTest do
     * row binding: each anchor must also sit on a line holding a term its own
       row registers (`@anchor_rows`), so a row cannot borrow a sibling row's
       line, and every anchored row in the document must have a registration;
-    * the anchor floor: a section with too few anchors fails;
-    * hygiene: the published section carries no planning citation, and the
+    * the anchor floor: the document and the reconciliation section each carry
+      their own minimum number of anchors, so a row cannot lose its citation;
+    * hygiene: the published document carries no planning citation, and the
       Enforcement column names a test file that exists or the word "editorial".
 
   Every pure helper below is shown to fail on a planted bad input before its
@@ -58,11 +59,17 @@ defmodule Sigra.Brand.VocabularyDocsTest do
     "Active",
     "Admin (operator)",
     "Review users",
-    "Review accounts"
+    "Review accounts",
+    "Email unconfirmed",
+    "Manage sessions"
   ]
 
   # Fewer full-path anchors than this in the section is a failure.
   @min_anchors 6
+
+  # Fewer full-path anchors than this in the whole document is a failure, so a
+  # row cannot lose its citation while the section floor still holds.
+  @min_document_anchors 18
 
   # {term, file}: the document must cite, for the file, at least one line that
   # holds the term. Every anchor in the document must be vouched for by one of
@@ -609,15 +616,41 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       assert shortfall == @min_anchors
     end
 
-    test "the section uses full repo paths, never the short-name form" do
+    test "the document carries at least the minimum number of anchors" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       # Act
-      short = short_anchors(slice)
+      shortfall = anchor_shortfall(content, @min_document_anchors)
 
       # Assert
-      assert slice != ""
+      assert content != ""
+
+      assert shortfall == 0,
+             "the document has #{length(anchors(content))} anchors, " <>
+               "#{shortfall} short of #{@min_document_anchors}"
+    end
+
+    test "planted control: a document with fewer anchors than the minimum reports the shortfall" do
+      # Arrange
+      text = "Only one citation: `lib/sigra/lockout.ex:8`."
+
+      # Act
+      shortfall = anchor_shortfall(text, @min_document_anchors)
+
+      # Assert
+      assert shortfall == @min_document_anchors - 1
+    end
+
+    test "the document uses full repo paths, never the short-name form" do
+      # Arrange
+      content = glossary()
+
+      # Act
+      short = short_anchors(content)
+
+      # Assert
+      assert content != ""
       assert short == [], "short-name anchors cannot be checked: #{inspect(short)}"
     end
 
@@ -768,15 +801,15 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   end
 
   describe "published-text hygiene" do
-    test "the section cites no plan, planning path or decision record" do
+    test "the document cites no plan, planning path or decision record" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       # Act
-      citations = forbidden_citations(slice)
+      citations = forbidden_citations(content)
 
       # Assert
-      assert slice != ""
+      assert content != ""
       assert citations == [], "planning citations in a published guide: #{inspect(citations)}"
     end
 
