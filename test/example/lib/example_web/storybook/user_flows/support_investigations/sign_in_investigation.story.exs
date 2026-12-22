@@ -3,19 +3,43 @@ defmodule ExampleWeb.Storybook.SupportInvestigation do
 
   use PhoenixStorybook.Story, :example
 
+  alias ExampleWeb.Storybook.Flows
   alias ExampleWeb.Storybook.Tasklane
 
+  # Presentation facts keyed by rubric step id: {story route, preview id, iframe height}.
+  # The rubric owns the steps; the catalog owns how each one is shown.
+  @presentation %{
+    "find-user" => {:users, "users-search", 1200},
+    "account-detail" => {:detail_screen, "user-detail", 2040},
+    "audit" => {:audit, "user-audit", 1150},
+    "return-search" => {:users, "users-return", 1200}
+  }
+
   @impl true
-  def doc,
-    do:
-      "Alice from Acme Corp reports she can’t sign in. A support operator with global admin access checks her account and audit history for clues, then returns to the same Users search."
+  def doc, do: Flows.pointer(:flow_support_investigator)
 
   @impl true
   def mount(_params, _session, socket) do
     steps =
       case Tasklane.preview_case(:alice) do
-        {:ok, preview} -> investigation_steps(preview.projection)
-        {:error, _reason} -> []
+        {:ok, preview} ->
+          Enum.map(Flows.steps(:flow_support_investigator), fn step ->
+            {story, preview_id, height} = Map.fetch!(@presentation, step.id)
+
+            %{
+              id: "tasklane-step-" <> step.id,
+              title: step.title,
+              description:
+                Flows.bind(step.instruction, %{email: preview.projection.subject.email}),
+              screen: step.screen,
+              story: story,
+              preview: preview_id,
+              height: height
+            }
+          end)
+
+        {:error, _reason} ->
+          []
       end
 
     {:ok, Phoenix.Component.assign(socket, :steps, steps)}
@@ -62,49 +86,5 @@ defmodule ExampleWeb.Storybook.SupportInvestigation do
       </section>
     </main>
     """
-  end
-
-  defp investigation_steps(projection) do
-    [
-      %{
-        id: "tasklane-step-find-user",
-        title: "Find Alice in Users",
-        description:
-          "Search for #{projection.subject.email}. Confirm the matching account and its Acme membership before opening the record.",
-        story: :users,
-        screen: "Alice's filtered Users screen",
-        preview: "users-search",
-        height: 1200
-      },
-      %{
-        id: "tasklane-step-account-detail",
-        title: "Inspect Alice's account",
-        description:
-          "Check the account status, security settings and active sessions for clues about the sign-in problem.",
-        story: :detail_screen,
-        screen: "Alice's User Detail screen",
-        preview: "user-detail",
-        height: 2040
-      },
-      %{
-        id: "tasklane-step-audit",
-        title: "Review the audit history",
-        description:
-          "Look for Alice’s last successful sign-in and any recent support activity on the account.",
-        story: :audit,
-        screen: "Alice's User Audit screen",
-        preview: "user-audit",
-        height: 1150
-      },
-      %{
-        id: "tasklane-step-return-search",
-        title: "Return to the same Users search",
-        description: "Go back to Users. Alice’s email is still in the search field.",
-        story: :users,
-        screen: "Alice's restored Users search",
-        preview: "users-return",
-        height: 1200
-      }
-    ]
   end
 end

@@ -58,6 +58,32 @@ the happy triage path.
 
 ---
 
+## Operator Flows
+
+The rubric is the only place an operator flow's steps are defined; the Storybook catalog renders
+each flow's steps from the flow blocks below rather than restating them. Each block carries the
+flow's id, lens, entry point and title, then one `step:` row per step: step id, step title, screen,
+and the operator instruction.
+
+### flow-support-investigator — Support investigation
+
+The support investigator's full journey: find the reported user, inspect the account, review the
+audit history, and return to the same search.
+
+```flow
+id: flow-support-investigator
+lens: support_investigator
+entry: /admin/users/:id
+title: Support investigation
+
+step: find-user | Find Alice in Users | Alice's filtered Users screen | Search for {email}. Confirm the matching account and its Acme membership before opening the record.
+step: account-detail | Inspect Alice's account | Alice's User Detail screen | Check the account status, security settings and active sessions for clues about the sign-in problem.
+step: audit | Review the audit history | Alice's User Audit screen | Look for Alice’s last successful sign-in and any recent support activity on the account.
+step: return-search | Return to the same Users search | Alice's restored Users search | Go back to Users. Alice’s email is still in the search field.
+```
+
+---
+
 ## Verdict Scale
 
 The ordinal scale is `keep` / `tighten` / `kill` (3-point). Three points maximize inter-rater
