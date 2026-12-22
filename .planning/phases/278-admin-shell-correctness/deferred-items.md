@@ -22,3 +22,13 @@ Out-of-scope discoveries found during execution. Not fixed here.
 - **Tree check:** `git status --porcelain test/fixtures/install_golden/tree` is empty — no new file was added under the golden tree.
 - **Disposition:** not reblessed. Reblessing the `accounts.ex` tree and the two unrelated STDOUT lines is out of scope for this plan and would mask pre-existing drift. The reconciliation branch owner must rebless the golden fixture from a known-good template state.
 
+## Pre-existing: passkeys opt-out lane failures
+
+- **Found during:** 278-01 Task 3 (`generator_passkeys_opt_out_test.exs`, part of `ci.install_golden`)
+- **Symptom (unrelated to admin hooks):**
+  1. `--no-passkeys` install: "unexpected residue `enroll_passkey` in generated app" — some non-passkey template still references the passkey enrollment helper.
+  2. `--no-passkeys --no-organizations` install: `mix compile --warnings-as-errors` fails because `admin_shell.ex` emits `~p"/admin/organizations/#{slug}"` links that have no route when Organizations is disabled.
+- **278-01 impact:** none. Neither failure involves `admin.ex`, `injector.ex`, the new `admin_hooks.js`, or the `app.js` injection. `double_install_test` and `idempotency_test` (also in the lane) pass.
+- **Disposition:** out of scope for 278-01; left untouched for the admin-shell/organizations owners.
+
+
