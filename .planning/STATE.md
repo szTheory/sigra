@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-21)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 276 — Reconcile and Close the Proof Gap
+**Current focus:** Phase 277 — Authority Consolidation
 
 ## Current Position
 
@@ -135,7 +135,7 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-11-29T23:02:51Z
+Last session: 2026-12-22T03:52:00Z
 Stopped at: Phase 276 complete, ready to plan Phase 277
 Resume file: None
 
@@ -397,6 +397,10 @@ Resume file: None
 - [Phase 275]: Use short-lived, single-use email step-up bound to the current account and browser session, followed by deliberate POST confirmation.
 - [Phase 275]: Keep existing password sudo and MFA requirements intact; recheck first-password eligibility and proof at the write boundary.
 - [Phase 275]: Retain sanitized browser receipts and keep local generated-host proof distinct from hosted CI evidence.
+- [Phase 276]: A hosted CI job's step conclusion is not evidence when the step carries `continue-on-error: true` — GitHub reports a failed step as `success`. Read the fail-closed gate step's log and the uploaded artifact instead.
+- [Phase 276]: `rg` (ripgrep) is not installed on the hosted `ubuntu-24.04` runner; a script that calls it under `|| true` silently reports zero. Prefer `grep`.
+- [Phase 276]: Deleting the duplicate archived phase trees resolves the audit on its own — the maintained originals already carry resolved status, and the acknowledge writer refuses a resolved entry.
+- [Phase 276]: Publishing the reconciliation branch as a scoped ref + draft PR is what finally ran the generated-host auth lane; the branch had never been pushed, so no CI lane had ever exercised it.
 
 ## Operator Review
 

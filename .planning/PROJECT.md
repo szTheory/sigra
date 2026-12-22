@@ -787,15 +787,21 @@ Sigra is a Phoenix 1.8+ authentication platform spanning the v1.0 auth stack, v1
 
 ### Active — v1.54 Operator Catalog and Authority
 
-- [ ] The mixed source tree is reconciled into a scoped remote ref, generated-host auth browser proof runs in the owned pull-request/push lane, and duplicate archived phase directories no longer make the close-out audit report resolved items as open.
 - [ ] `admin-glossary.md` owns domain language and `admin-persona-jtbd-rubric.md` owns jobs and flows; the catalog derives from both, and the three-way flow duplication is collapsed.
 - [ ] The Light/Dark/System switch works in a generated host, timestamps follow a single UTC/local preference with one formatter, and copy-to-clipboard behaves identically everywhere.
 - [ ] The owner's eleven Storybook review items are applied, with the audit filter bar surfacing applied filters and the audit-to-sessions path discoverable.
 
+### Validated — v1.54 Phase 276 Reconcile and Close the Proof Gap
+
+- ✓ **PROOF-06:** The mixed source tree is published as one reviewable scoped ref — `origin/milestone/v1.54-reconcile-and-proof`, draft PR #393 against `main`, base `8ab038970`. No phase work exists only in a local branch.
+- ✓ **PROOF-07:** Generated-host auth browser specs run and pass in the owned pull-request lane (hosted run `50960886529`, five compositions green, artifact retained). Closed v1.53's unproved PROOF-05.
+- ✓ **PROOF-08:** The duplicate archived phase trees are gone and the close-out audit reports zero phantom open items. The two `261-03`/`261-04` findings that lived only in a duplicate were rescued into the maintained original.
+- ✓ **Root-cause fix:** `scripts/ci/generated-public-auth-smoke.sh` and `scripts/ci/install-smoke.sh` no longer depend on `rg`, which is absent on the hosted `ubuntu-24.04` runner. That missing binary — not a browser defect — is why the generated-host proof had never passed.
+
 ### Validated — v1.53 Generated Auth Proof
 
 - ✓ **Generated auth proof:** Passkey sign-in, registration, reset, reactivation, confirmation, invitations, MFA recovery, and account settings are proven in fresh generated hosts across both Core modes.
-- ⚠ **PROOF-05 unproved:** The generated-host auth browser specs are not yet exercised in the owned pull-request/push CI lane; carried into v1.54 Phase 276.
+- ✓ **PROOF-05 closed:** Proved in v1.54 Phase 276 — the specs now run and pass in the owned pull-request lane.
 
 ### Validated — v1.51 BRAND-IDENTITY-ADOPTION
 
@@ -1458,4 +1464,4 @@ This document evolves at phase transitions and milestone boundaries.
 *Last updated: 2026-11-16 after Phase 261 — verified on the corrected PR #382 head; awaiting owner approval to merge before Phase 262 execution.*
 
 ---
-*Last updated 2026-12-21 at the start of v1.54 Operator Catalog and Authority.*
+*Last updated 2026-12-21 after Phase 276 (v1.54).*
