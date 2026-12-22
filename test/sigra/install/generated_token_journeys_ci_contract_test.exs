@@ -230,10 +230,6 @@ defmodule Sigra.Install.GeneratedTokenJourneysCiContractTest do
 
   defp read(path), do: File.read!(Path.join(@root, path))
 
-  # The job body carries step-level `if:` expressions, so absence is checked over
-  # the header only: everything before the job's `services:` block.
-  defp job_header(job), do: job |> String.split("    services:\n") |> hd()
-
   defp named_step!(source, name) do
     pattern =
       Regex.compile!(

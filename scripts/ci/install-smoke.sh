@@ -236,10 +236,10 @@ else
     tail -n 100 "${compile_log}" >&2 || true
     exit 1
   fi
-  compile_warnings="$(rg -c 'warning:' "${compile_log}" | awk -F: '{sum += $NF} END {print sum + 0}' || true)"
+  compile_warnings="$(grep -c 'warning:' "${compile_log}" | awk -F: '{sum += $NF} END {print sum + 0}' || true)"
   compile_warnings="${compile_warnings:-0}"
   echo "==> install-smoke: controller compile passed; warnings=${compile_warnings}"
-  if [[ "${compile_warnings}" != "0" ]]; then rg -n 'warning:' "${compile_log}" | tail -n 20 || true; fi
+  if [[ "${compile_warnings}" != "0" ]]; then grep -n 'warning:' "${compile_log}" | tail -n 20 || true; fi
 fi
 
 echo "==> install-smoke: creating + migrating fresh DB"
