@@ -64,7 +64,11 @@ defmodule Sigra.Install.GeneratedTokenJourneysCiContractTest do
     workflow = read(".github/workflows/ci.yml")
     job = section(workflow, "  generated_admin_playwright_smoke:\n", "  ci-gate:\n")
 
-    refute job_header(job) =~ "if:",
+    # WR-01: assert over the WHOLE job body, not the truncated header. `services:` is not
+    # necessarily the last job-level key, so a job-level `if:` placed after it is valid YAML
+    # and would slip past a header-only check. A job-level key sits at exactly four spaces of
+    # indentation; the gate's step-level conditions are at eight.
+    refute job =~ ~r/^    if:/m,
            "the job must run on every event including pull requests; a reintroduced " <>
              "job-level condition is the Phase 231 GATE-02 / D-06 defect restated"
 
@@ -76,6 +80,18 @@ defmodule Sigra.Install.GeneratedTokenJourneysCiContractTest do
 
     assert gate =~ ~S([ "$failed" = "false" ]),
            "the gate must keep its fail-closed exit test so either failing step fails the job"
+
+    # WR-02: the exit test alone is not the gate. Without both `failed=true` accumulations the
+    # final comparison is vacuous and the gate fails OPEN while every assertion above still
+    # holds — so pin each accumulation, once per guarded step.
+    assert gate =~ ~S(failed=true),
+           "the gate must accumulate a failure, not merely test a variable it never sets"
+
+    failed_accumulations = gate |> String.split(~S(failed=true)) |> length() |> Kernel.-(1)
+
+    assert failed_accumulations == 2,
+           "each of the two guarded steps (admin acceptance, public auth) must set failed=true; " <>
+             "found #{failed_accumulations}"
   end
 
   test "the install-smoke job runs the focused controller probe behind its docs-only gate" do
