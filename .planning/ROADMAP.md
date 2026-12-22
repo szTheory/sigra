@@ -90,7 +90,21 @@ The settled decisions each phase implements are recorded in the [scope input not
   3. Every admin timestamp renders through one formatter, prints no zone inline, and reveals the complementary zone on hover.
   4. A copied timestamp pastes as an ISO-8601 UTC string ending in `Z`.
   5. Copying any copyable admin element gives the same confirmation, and catalog previews default to UTC while the in-app theme control stays present in Sigra's own screens.
-**Plans**: TBD
+**Plans:** 5 plans
+
+**Wave 1**
+- [ ] 278-01-PLAN.md — ship `admin_hooks.js` in the Admin feature and bundle it through a new `:app_js_admin_hooks` anchor
+- [ ] 278-02-PLAN.md — collapse every timestamp renderer onto one server helper with an ISO copy payload and hover source
+
+**Wave 2** *(blocked on Wave 1)*
+- [ ] 278-03-PLAN.md — add the UTC/Local preference, pre-paint bootstrap, formatter, and bounded failsafe
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 278-04-PLAN.md — unify copy-to-clipboard on one delegated `[data-copy]` handler with an honest toast
+
+**Wave 4** *(blocked on Waves 2-3)*
+- [ ] 278-05-PLAN.md — pin the catalog to UTC, prove the generated host, and hand the CI-native recapture to the operator
+
 **UI hint**: yes
 
 ### Phase 279: Catalog and Table Corrections
