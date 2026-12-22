@@ -1,0 +1,189 @@
+defmodule Sigra.Admin.GlossaryCoverageTest do
+  use ExUnit.Case, async: true
+
+  @moduledoc """
+  Holds both directions of the glossary coverage rule (LANG-01).
+
+  The boundary that makes "every noun a shipped admin surface displays resolves
+  to a glossary entry" satisfiable is written in `guides/reference/admin-glossary.md`
+  itself: a noun naming a product entity, a lifecycle state, an operator action or
+  a concept the operator must tell apart from a sibling needs an entry, and
+  interface chrome does not. The rule's closing sentence is asserted here so the
+  boundary cannot be dropped from the document.
+
+  Direction one — coverage: every noun in `@domain_nouns` (the nouns the admin
+  copy sweep measured as displayed) appears in a Canonical cell.
+
+  Direction two — the exclusion list does not rot: every word in the committed
+  `### Excluded chrome words` block still appears in at least one copy segment of
+  `CopyScan.files_for(:admin)`, so a word cannot linger on the list after the
+  surfaces stop displaying it.
+
+  Both assertions are paired with a planted control: a noun that matches no cell
+  is reported, and a word that appears in no copy segment is reported.
+  """
+
+  alias Sigra.Test.Brand.CopyScan
+
+  @glossary "guides/reference/admin-glossary.md"
+  @rule_sentence "Interface chrome is out of scope."
+  @exclusion_heading "### Excluded chrome words"
+  @columns ["Canonical", "Banned synonyms", "Context rule", "Enforcement"]
+
+  # The nouns the admin copy sweep measured as displayed on a shipped surface.
+  @domain_nouns [
+    "device"
+  ]
+
+  # The committed chrome boundary. `back` is deliberately absent: at this HEAD it
+  # appears only inside a `@doc` example, which CopyScan correctly skips, so no
+  # shipped admin surface displays it and the anti-staleness direction would
+  # reject it as a stale entry.
+  @excluded_words [
+    "page",
+    "search",
+    "clear",
+    "open",
+    "showing",
+    "total",
+    "name",
+    "email",
+    "type",
+    "filter",
+    "quick filters",
+    "more filters",
+    "export",
+    "CSV",
+    "prefix",
+    "occurred"
+  ]
+
+  describe "the coverage rule is written in the document" do
+    test "the glossary carries the boundary and its closing sentence" do
+      content = glossary()
+
+      assert content =~ "\n## Coverage Rule\n"
+      assert content =~ @rule_sentence
+      assert content =~ "\n" <> @exclusion_heading <> "\n"
+    end
+  end
+
+  describe "coverage: every displayed domain noun resolves to a Canonical cell" do
+    test "each @domain_nouns entry appears in a Canonical cell" do
+      uncovered = uncovered_nouns(glossary(), @domain_nouns)
+
+      assert uncovered == [],
+             "domain nouns with no Canonical cell: #{inspect(uncovered)}"
+    end
+
+    test "planted control: a noun that matches no cell is reported" do
+      assert uncovered_nouns(glossary(), ["zzz planted noun"]) == ["zzz planted noun"]
+    end
+  end
+
+  describe "the committed exclusion block" do
+    test "parses to exactly the committed words" do
+      assert excluded_words(glossary()) == @excluded_words
+    end
+
+    test "every excluded word still appears in shipped admin copy" do
+      segments = copy_segments()
+      stale = stale_words(@excluded_words, segments)
+
+      assert segments != []
+      assert stale == [], "excluded chrome words no shipped surface displays: #{inspect(stale)}"
+    end
+
+    test "planted control: a word that appears in no copy segment is reported" do
+      assert stale_words(["zzzplantedword"], copy_segments()) == ["zzzplantedword"]
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Helpers
+  # ---------------------------------------------------------------------------
+
+  defp root, do: Path.expand("../../..", __DIR__)
+  defp read!(rel), do: root() |> Path.join(rel) |> File.read!()
+  defp glossary, do: read!(@glossary)
+
+  # The cells of one table line. Cells carry no pipe character.
+  defp cells(line) do
+    line |> String.trim() |> String.trim("|") |> String.split("|") |> Enum.map(&String.trim/1)
+  end
+
+  defp separator?(cells) do
+    cells != [] and Enum.all?(cells, &Regex.match?(~r/^:?-{3,}:?$/, &1))
+  end
+
+  # The trimmed Canonical cell of every body row of every four-column table.
+  defp canonical_cells(text) do
+    text
+    |> String.split("\n")
+    |> Enum.filter(&String.starts_with?(&1, "|"))
+    |> Enum.map(&cells/1)
+    |> Enum.reject(&(length(&1) != 4 or &1 == @columns or separator?(&1)))
+    |> Enum.map(&hd/1)
+  end
+
+  # The nouns from `nouns` that no Canonical cell contains, case-insensitively.
+  defp uncovered_nouns(text, nouns) do
+    cells = canonical_cells(text) |> Enum.map(&String.downcase/1)
+
+    Enum.reject(nouns, fn noun ->
+      down = String.downcase(noun)
+      Enum.any?(cells, &String.contains?(&1, down))
+    end)
+  end
+
+  # The lines of the fenced block under the exclusion heading.
+  defp excluded_words(text) do
+    lines = String.split(text, "\n")
+
+    case Enum.find_index(lines, &(String.trim(&1) == @exclusion_heading)) do
+      nil ->
+        []
+
+      index ->
+        lines
+        |> Enum.drop(index + 1)
+        |> fenced_lines()
+    end
+  end
+
+  defp fenced_lines(lines) do
+    case Enum.find_index(lines, &String.starts_with?(String.trim(&1), "```")) do
+      nil ->
+        []
+
+      open ->
+        lines
+        |> Enum.drop(open + 1)
+        |> Enum.take_while(&(not String.starts_with?(String.trim(&1), "```")))
+        |> Enum.map(&String.trim/1)
+        |> Enum.reject(&(&1 == ""))
+    end
+  end
+
+  # Every copy segment the admin scope scans, in file order.
+  defp copy_segments do
+    for file <- CopyScan.files_for(:admin),
+        segment <-
+          CopyScan.copy_segments(
+            :admin,
+            file,
+            root() |> Path.join(file) |> File.read!() |> String.split("\n")
+          ),
+        do: segment
+  end
+
+  # The words from `words` that no copy segment displays as a whole word.
+  defp stale_words(words, segments) do
+    Enum.reject(words, fn word ->
+      pattern =
+        Regex.compile!("(?<![[:alnum:]])" <> Regex.escape(word) <> "(?![[:alnum:]])", "iu")
+
+      Enum.any?(segments, &Regex.match?(pattern, &1))
+    end)
+  end
+end

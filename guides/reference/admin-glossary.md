@@ -30,6 +30,7 @@ Canonical term table and voice rubric for the Sigra admin interface. One concept
 | **effective user** / **impersonated user** | target, victim, subject (in audit context) | Audit surfaces: the user being acted on during an impersonation session. "effective user" is the established term in audit column headers. | editorial |
 | **scope** | — | All surfaces: the operator's current scope is either global (all organizations) or one organization. "scope" is the product's own noun for this boundary; the `permission` row's "scope (in UI prose)" ban applies only where "scope" would mean a capability. | editorial |
 | **Org ·** | org (anywhere else in visible copy) | All surfaces: the compact scope pill in the admin shell renders `Org · <organization name>`. This is the only place a visible "org" is permitted, because the pill is width-constrained; every other visible surface spells "organization" out. | `test/sigra/admin/glossary_test.exs` |
+| **device** | browser (as the noun for a signed-in device) | All surfaces: one browser or hardware client that holds a session. A device is distinct from the session itself; the sessions table identifies it by its IP address and last activity. | editorial |
 
 **Boundary rule — user vs member:**
 - Global / platform surfaces (no org context) → `user`
@@ -37,6 +38,33 @@ Canonical term table and voice rubric for the Sigra admin interface. One concept
 - "account" as a person-noun in admin chrome → **banned**; first-person self-service copy ("your account settings") is the only acceptable use.
 
 **Security idiom exception:** "account takeover" is a compound security phrase (industry-standard terminology, not a person-noun) and is **not** a violation of the account ban. Do not flag it.
+
+## Coverage Rule
+
+A glossary entry is required for every noun a shipped admin surface displays that names a product entity, a lifecycle state, an operator action, or a concept the operator must tell apart from a sibling. The rule stops at the edge of the product's own language: navigation labels, form controls, table mechanics and counts are not product nouns and need no entry. Interface chrome is out of scope.
+
+### Excluded chrome words
+
+This list is committed here so the boundary is reviewable, and every word on it is asserted by `test/sigra/admin/glossary_coverage_test.exs` to still appear in shipped admin copy, so a word cannot stay on the list after the surfaces stop using it.
+
+```text
+page
+search
+clear
+open
+showing
+total
+name
+email
+type
+filter
+quick filters
+more filters
+export
+CSV
+prefix
+occurred
+```
 
 ## Brand book v2.0 reconciliation
 
