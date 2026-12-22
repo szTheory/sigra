@@ -3,19 +3,44 @@ defmodule ExampleWeb.Storybook.SuspectedCompromise do
 
   use PhoenixStorybook.Story, :example
 
+  alias ExampleWeb.Storybook.Flows
   alias ExampleWeb.Storybook.Tasklane
 
+  # Presentation facts keyed by rubric step id: {story route, preview id, iframe height}.
+  # The rubric owns the steps; the catalog owns how each one is shown.
+  @presentation %{
+    "confirm-account" => {:users, "users-search", 1200},
+    "compare-sign-ins" => {:audit, "user-audit", 1150},
+    "review-sessions" => {:sessions, "sessions", 1300},
+    "confirm-revocation" => {:sessions_revoke_all, "sessions-revoke-all", 1300},
+    "verify-sessions" => {:sessions_after_revocation, "sessions-after-revocation", 1000}
+  }
+
   @impl true
-  def doc,
-    do:
-      "Alice forwards a New Sign-In Detected email for a sign-in she doesn't recognize. A platform support operator with global admin access confirms the account, compares the audit history with the report, scopes the response, and verifies the sessions that remain."
+  def doc, do: Flows.pointer(:flow_suspected_compromise)
 
   @impl true
   def mount(_params, _session, socket) do
     steps =
       case Tasklane.preview_case(:alice) do
-        {:ok, preview} -> compromise_steps(preview.projection)
-        {:error, _reason} -> []
+        {:ok, preview} ->
+          Enum.map(Flows.steps(:flow_suspected_compromise), fn step ->
+            {story, preview_id, height} = Map.fetch!(@presentation, step.id)
+
+            %{
+              id: "tasklane-step-" <> step.id,
+              title: step.title,
+              description:
+                Flows.bind(step.instruction, %{email: preview.projection.subject.email}),
+              screen: step.screen,
+              story: story,
+              preview: preview_id,
+              height: height
+            }
+          end)
+
+        {:error, _reason} ->
+          []
       end
 
     {:ok, Phoenix.Component.assign(socket, :steps, steps)}
@@ -62,60 +87,5 @@ defmodule ExampleWeb.Storybook.SuspectedCompromise do
       </section>
     </main>
     """
-  end
-
-  defp compromise_steps(projection) do
-    [
-      %{
-        id: "tasklane-step-confirm-account",
-        title: "Find Alice and confirm the account",
-        description:
-          "Alice forwarded the email, so search Users for #{projection.subject.email}. Confirm the matching account and its Acme membership before opening the record.",
-        story: :users,
-        screen: "Alice's filtered Users screen",
-        preview: "users-search",
-        height: 1200
-      },
-      %{
-        id: "tasklane-step-compare-sign-ins",
-        title: "Compare recent sign-ins with the report",
-        description:
-          "Alice's email names 203.0.113.47 and the time it happened. Open her audit history and match the report to the recorded sign-ins: 07:10 from that device, 09:07 from the one she uses every day.",
-        story: :audit,
-        screen: "Alice's User Audit screen",
-        preview: "user-audit",
-        height: 1150
-      },
-      %{
-        id: "tasklane-step-review-sessions",
-        title: "Review the active sessions",
-        description:
-          "Open the sessions list. Three sessions are active; 203.0.113.47 is the address the email names and the device Alice does not recognize. Choose one device to end, or end every device if the whole account looks compromised.",
-        story: :sessions,
-        screen: "Alice's Sessions screen",
-        preview: "sessions",
-        height: 1300
-      },
-      %{
-        id: "tasklane-step-confirm-revocation",
-        title: "Confirm the sessions that will end",
-        description:
-          "Review the revoke-all confirmation. Every active session for Alice ends immediately and each device must sign in again. Cancel leaves every session untouched.",
-        story: :sessions_revoke_all,
-        screen: "Revoke all sessions confirmation",
-        preview: "sessions-revoke-all",
-        height: 1300
-      },
-      %{
-        id: "tasklane-step-verify-sessions",
-        title: "Verify which sessions remain",
-        description:
-          "Return to the sessions list. No active sessions remain, and every device Alice used must sign in again.",
-        story: :sessions_after_revocation,
-        screen: "Alice's sessions after revocation",
-        preview: "sessions-after-revocation",
-        height: 1000
-      }
-    ]
   end
 end

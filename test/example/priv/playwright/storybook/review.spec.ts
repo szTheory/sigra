@@ -100,8 +100,9 @@ test('review support flow: show each step with its production screen', async ({ 
     'Review the audit history',
     'Return to the same Users search',
   ];
-  const description = page.getByText(/Alice from Acme Corp reports she can’t sign in/);
-  await expect(description).toContainText('A support operator with global admin access');
+  await expect(
+    page.getByText(/defined in guides\/reference\/admin-persona-jtbd-rubric\.md under Operator Flows/),
+  ).toBeVisible();
   const summary = investigation.getByRole('list', { name: 'Step summary' });
   await expect(summary.getByRole('listitem')).toHaveText(titles);
   await expect(steps.getByRole('heading')).toHaveText(titles.map((title, i) => `${i + 1}. ${title}`));
