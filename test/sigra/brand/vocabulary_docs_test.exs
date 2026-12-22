@@ -164,6 +164,18 @@ defmodule Sigra.Brand.VocabularyDocsTest do
     |> MapSet.new()
   end
 
+  # A line of `rel` that holds `term` and not `excluded` — the line a borrowing
+  # row would cite. Measured at run time so a planted control built on it
+  # survives a later edit that shifts the line.
+  defp borrowed_line(rel, term, excluded) do
+    excluded_lines = term_lines(rel, excluded)
+
+    case rel |> term_lines(term) |> Enum.sort() |> Enum.find(&(&1 not in excluded_lines)) do
+      nil -> flunk("#{rel} has no line holding #{inspect(term)} and not #{inspect(excluded)}")
+      line -> line
+    end
+  end
+
   # --- pure helpers over a glossary string ------------------------------------
 
   # The text after the heading line, up to the next H2 or horizontal rule.
@@ -754,17 +766,21 @@ defmodule Sigra.Brand.VocabularyDocsTest do
         {"**row B**", [{"Deleted", "lib/sigra/admin/components.ex"}]}
       ]
 
-      # Row B cites row A's line, which holds "Active" and not "Deleted".
+      # Row B cites row A's line, which holds "Active" and not "Deleted". The
+      # line is measured from the file, so the control survives a later edit
+      # that shifts it (only the real anchor is then out of date).
+      borrowed = borrowed_line("lib/sigra/admin/components.ex", "Active", "Deleted")
+
       text = """
-      | **row A** | x | Agrees. | `lib/sigra/admin/components.ex:1471` |
-      | **row B** | x | Agrees. | `lib/sigra/admin/components.ex:1471` |
+      | **row A** | x | Agrees. | `lib/sigra/admin/components.ex:#{borrowed}` |
+      | **row B** | x | Agrees. | `lib/sigra/admin/components.ex:#{borrowed}` |
       """
 
       # Act
       violations = row_anchor_violations(text, registrations)
 
       # Assert
-      assert violations == [{:unbound, 2, "lib/sigra/admin/components.ex", 1471}]
+      assert violations == [{:unbound, 2, "lib/sigra/admin/components.ex", borrowed}]
     end
 
     test "planted control: an anchored line with no row registration is reported" do
