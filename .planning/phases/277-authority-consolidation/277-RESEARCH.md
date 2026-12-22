@@ -683,22 +683,27 @@ assert length(String.split(Flows.__doc_for__(:flow_support_investigator), "\n"))
 | A5 | Mix-task output (`priv/templates/sigra.install/admin/mix_tasks/*.ex`) is developer-facing and outside the admin copy lane | §F.2 | Low — if it is in scope, four more `account` rewrites join the list |
 | A6 | `admin scope` / `Global scope` / `Org ·` are product nouns the glossary must rule on, not automatic violations | §F.2 | Medium — resolving them the other way means renaming a visible control, which is a UI change the phase boundary excludes |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All three were settled before planning: the answers are locked in `277-CONTEXT.md` and implemented by
+the four plans. The recommendation below is the one that was taken in every case; nothing here is
+still open.
 
 1. **How many flows must the rubric absorb?**
    - What we know: FLOW-01 names `flow-support-investigator` explicitly; the catalog has two built flows and five draft outlines; the rubric names three ledger cells.
    - What's unclear: whether the five drafts are "flows that currently exist only in the catalog" (they exist as prose outlines, not as steps).
    - Recommendation: absorb all seven. A draft outline is still a flow definition living in the catalog; absorbing them also lets `FlowDraft` render titles from one authority instead of six literal lists. If the owner wants the minimum, two blocks satisfy the literal requirement.
-
+   - **RESOLVED:** absorb all seven — implemented by `277-01-PLAN.md` (seven ` ```flow ` blocks; `flow-platform-admin` stays a lens-table ledger label with no block, because the catalog has no platform-admin flow story).
 2. **Does the glossary carve out `Org ·`, or does the scope pill change?**
    - What we know: the pill reads `Org · Acme Corp`; the glossary bans "org" in visible copy; the one admin-scope baseline entry is exactly this string.
    - What's unclear: whether the owner considers the compact scope pill an intentional exception.
    - Recommendation: carve it out explicitly in the glossary (a row for the scope pill's compact label) and drop the baseline entry, because renaming the pill is a UI change the phase boundary excludes. This is the only item in the LANG-04 list that changes a control's words rather than prose.
-
+   - **RESOLVED:** carve out `Org ·` in the glossary as its own Canonical Terms row and re-point the baseline — implemented by `277-03-PLAN.md` Tasks 1–3; the pill's words do not change.
 3. **Where does the domain-noun exclusion list live?**
    - What we know: LANG-01 needs a boundary; the sweep produces one.
    - What's unclear: whether the owner wants it in the glossary (reader-visible) or in the test (machine-only).
    - Recommendation: in the glossary as a short "coverage rule + excluded chrome words" paragraph, because the glossary is the authority and a reader needs to know the boundary exists.
+   - **RESOLVED:** in the glossary, under `## Coverage Rule` / `### Excluded chrome words`, with the test asserting it both ways — implemented by `277-04-PLAN.md` Task 1.
 
 ## Environment Availability
 
