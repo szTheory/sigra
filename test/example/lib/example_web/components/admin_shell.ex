@@ -39,10 +39,24 @@ defmodule ExampleWeb.Components.AdminShell do
           } else {
             document.documentElement.setAttribute("data-sg-admin-theme", preference);
           }
+          var storedTime = window.localStorage && window.localStorage.getItem("sigra.admin.timestamps");
+          document.documentElement.setAttribute(
+            "data-sg-admin-time-preference",
+            storedTime === "local" ? "local" : "utc"
+          );
+          // Failsafe deadline: the Local-mode suppression rule is bounded by
+          // this attribute, so a hooks bundle that never executes cannot leave
+          // timestamps hidden. data-sg-admin-js is never removed — it also
+          // gates the theme switch.
+          document.documentElement.setAttribute("data-sg-admin-time-js", "true");
+          window.setTimeout(function () {
+            document.documentElement.removeAttribute("data-sg-admin-time-js");
+          }, 1500);
         } catch (err) {
           document.documentElement.setAttribute("data-sg-admin-js", "true");
           document.documentElement.setAttribute("data-sg-admin-theme-preference", "system");
           document.documentElement.removeAttribute("data-sg-admin-theme");
+          document.documentElement.setAttribute("data-sg-admin-time-preference", "utc");
         }
       })();
     </script>

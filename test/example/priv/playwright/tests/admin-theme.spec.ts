@@ -486,6 +486,67 @@ async function setColorInput(page: Page, fieldName: string, value: string) {
     }, value);
 }
 
+test.describe("admin timestamp preference", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("timestamp preference formats every timestamp and reveals the complementary zone", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+    await page.addInitScript(() => {
+      window.localStorage.setItem("sigra.admin.timestamps", "local");
+    });
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+
+    const timestamps = page.locator("[data-utc]");
+    await expect(timestamps.first()).toBeVisible();
+
+    const first = timestamps.first();
+    const iso = (await first.getAttribute("data-utc"))!;
+    expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    const utcText = iso.replace("T", " ").replace("Z", "");
+
+    const localText = (await first.locator("time").textContent())!.trim();
+    expect(localText).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    // America/New_York trails UTC, so Local mode must not render the UTC text.
+    expect(localText).not.toBe(utcText);
+
+    await expect(first).toHaveAttribute("title", `UTC: ${utcText}`);
+  });
+
+  test("a fresh context defaults to UTC and leaves the server text unchanged", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "utc",
+    );
+
+    const first = page.locator("[data-utc]").first();
+    await expect(first).toBeVisible();
+    const iso = (await first.getAttribute("data-utc"))!;
+    const utcText = iso.replace("T", " ").replace("Z", "");
+
+    await expect(first.locator("time")).toHaveText(utcText);
+    await expect(first).toHaveAttribute(
+      "title",
+      /^Local: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/,
+    );
+  });
+});
+
 test.describe("admin theme switch", () => {
   test("renders stable topbar controls and overview notice before deferred app JS", async ({
     page,

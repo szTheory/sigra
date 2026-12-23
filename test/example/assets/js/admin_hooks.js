@@ -2,7 +2,7 @@
 // pasted into the hand-maintained app.js readable tail).
 //
 // Defines window.SigraAdminHooks = { CmdK, CopyToClipboard, ThemeSwitch,
-// AuthBrandingPreview }:
+// TimeSwitch, AuthBrandingPreview }:
 //   - CmdK: a fully client-side Cmd-K / Ctrl-K command palette bound to the
 //     topbar trigger. Opens an ARIA dialog/listbox with focus trap, scope-aware
 //     nav + find-a-user free text. No server round-trips (window.location.assign
@@ -14,6 +14,11 @@
 //   - ThemeSwitch: a Light/Dark/System segmented control. Persists an explicit
 //     choice in localStorage; System removes the override and follows
 //     prefers-color-scheme through CSS.
+//   - TimeSwitch: a UTC/Local segmented control. Persists the display
+//     preference in localStorage and rewrites every [data-utc] timestamp in the
+//     chosen zone, writing the complementary zone into the element's title.
+//   - installTimestampFormatter: one client formatter that owns every
+//     [data-utc] element on load, on LiveView page-loading stop, and on toggle.
 //   - PageLoadingIndicator: listens to LiveView page-loading events and toggles
 //     a restrained admin topbar loading rail for route navigation only.
 //   - MetricHelp: delegated metric help popovers for hover, keyboard, and touch.
@@ -25,6 +30,7 @@
 
   var THEME_STORAGE_KEY = "sigra.admin.theme";
   var THEMES = ["light", "dark", "system"];
+  var TIME_STORAGE_KEY = "sigra.admin.timestamps";
   var PAGE_LOADING_DELAY_MS = 180;
   var PAGE_LOADING_MIN_VISIBLE_MS = 220;
   var PAGE_LOADING_FADE_MS = 160;
@@ -82,6 +88,202 @@
   }
 
   applyTheme(storedTheme());
+
+  // ---- timestamp display preference (UTC / Local) -------------------------
+  // The server always renders the UTC value. This one formatter rewrites the
+  // display text in the chosen zone and puts the complementary rendering in
+  // the element's `title`. A stored value is only ever `local` or `utc`, so a
+  // crafted localStorage string cannot select anything else (T-278-05).
+  function storedTimePreference() {
+    try {
+      var value =
+        window.localStorage && window.localStorage.getItem(TIME_STORAGE_KEY);
+      return value === "local" ? "local" : "utc";
+    } catch (err) {
+      return "utc";
+    }
+  }
+
+  function applyTimePreference(value) {
+    var preference = value === "local" ? "local" : "utc";
+    document.documentElement.setAttribute(
+      "data-sg-admin-time-preference",
+      preference,
+    );
+    return preference;
+  }
+
+  function currentTimePreference() {
+    return document.documentElement.getAttribute(
+      "data-sg-admin-time-preference",
+    ) === "local"
+      ? "local"
+      : "utc";
+  }
+
+  function padTwo(value) {
+    return value < 10 ? "0" + value : String(value);
+  }
+
+  // Deterministic YYYY-MM-DD HH:MM:SS in UTC, no locale punctuation.
+  function renderUtc(date) {
+    return (
+      date.getUTCFullYear() +
+      "-" +
+      padTwo(date.getUTCMonth() + 1) +
+      "-" +
+      padTwo(date.getUTCDate()) +
+      " " +
+      padTwo(date.getUTCHours()) +
+      ":" +
+      padTwo(date.getUTCMinutes()) +
+      ":" +
+      padTwo(date.getUTCSeconds())
+    );
+  }
+
+  // Deterministic YYYY-MM-DD HH:MM:SS in the browser zone, assembled from
+  // formatToParts so the shape never picks up locale separators.
+  function renderLocal(date) {
+    var parts = new Intl.DateTimeFormat("en-US", {
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(date);
+    var get = function (type) {
+      for (var i = 0; i < parts.length; i += 1) {
+        if (parts[i].type === type) return parts[i].value;
+      }
+      return "";
+    };
+    return (
+      get("year") +
+      "-" +
+      get("month") +
+      "-" +
+      get("day") +
+      " " +
+      get("hour") +
+      ":" +
+      get("minute") +
+      ":" +
+      get("second")
+    );
+  }
+
+  function shortZoneName(date) {
+    try {
+      var parts = new Intl.DateTimeFormat(undefined, {
+        timeZoneName: "short",
+      }).formatToParts(date);
+      for (var i = 0; i < parts.length; i += 1) {
+        if (parts[i].type === "timeZoneName") return parts[i].value;
+      }
+      return "";
+    } catch (err) {
+      return "";
+    }
+  }
+
+  // A per-element failure must degrade to the server's UTC text, never a blank
+  // cell, so the marker is set even when the body throws (T-278-07).
+  function formatTimestamp(element, preference) {
+    try {
+      var iso = element.getAttribute("data-utc");
+      if (!iso) return;
+      var date = new Date(iso);
+      if (isNaN(date.getTime())) return;
+      var target = element.querySelector("time") || element;
+      var local = renderLocal(date);
+      var text;
+      if (preference === "local") {
+        text = local;
+        element.setAttribute("title", "UTC: " + renderUtc(date));
+      } else {
+        var zone = shortZoneName(date);
+        text = renderUtc(date);
+        element.setAttribute(
+          "title",
+          "Local: " + local + (zone ? " " + zone : ""),
+        );
+      }
+      // Compare before writing: a LiveView patch rewrites this text node, and
+      // an unconditional write would make the observer re-trigger forever.
+      if (target.textContent !== text) target.textContent = text;
+    } catch (err) {
+      // Leave the server's UTC text in place.
+    } finally {
+      element.setAttribute("data-sg-time-formatted", "");
+    }
+  }
+
+  function formatAllTimestamps(preference) {
+    var elements = document.querySelectorAll(
+      "[data-utc]:not([data-sg-time-formatted])",
+    );
+    for (var i = 0; i < elements.length; i += 1) {
+      formatTimestamp(elements[i], preference);
+    }
+  }
+
+  function rewriteAllTimestamps(preference) {
+    var elements = document.querySelectorAll("[data-utc]");
+    for (var i = 0; i < elements.length; i += 1) {
+      formatTimestamp(elements[i], preference);
+    }
+  }
+
+  function installTimestampFormatter() {
+    if (window.__sigraTimestampFormatterInstalled) return;
+    window.__sigraTimestampFormatterInstalled = true;
+
+    var run = function () {
+      formatAllTimestamps(currentTimePreference());
+    };
+
+    if (document.readyState === "complete") {
+      run();
+    } else {
+      document.addEventListener("DOMContentLoaded", run);
+    }
+    window.addEventListener("phx:page-loading-stop", run);
+
+    var shell = document.querySelector(".sg-admin-shell");
+    if (shell && typeof window.MutationObserver === "function") {
+      // LiveView patches the <time> text node in place and drops the marker
+      // attributes, so a mutation anywhere inside a [data-utc] must re-format
+      // that element. Text is only written when it differs, so the observer's
+      // own write cannot re-trigger it.
+      var observer = new window.MutationObserver(function (mutations) {
+        var preference = currentTimePreference();
+        var seen = [];
+        var format = function (element) {
+          if (seen.indexOf(element) !== -1) return;
+          seen.push(element);
+          formatTimestamp(element, preference);
+        };
+        for (var i = 0; i < mutations.length; i += 1) {
+          var target = mutations[i].target;
+          var host =
+            target && target.closest ? target.closest("[data-utc]") : null;
+          if (host) format(host);
+          var added = mutations[i].addedNodes;
+          for (var j = 0; j < added.length; j += 1) {
+            var node = added[j];
+            if (!node || node.nodeType !== 1) continue;
+            if (node.matches("[data-utc]")) format(node);
+            var nested = node.querySelectorAll("[data-utc]");
+            for (var k = 0; k < nested.length; k += 1) format(nested[k]);
+          }
+        }
+      });
+      observer.observe(shell, { subtree: true, childList: true });
+    }
+  }
 
   // ---- shared toast helper (reuses Stage-0 sg-toast classes) --------------
   function ensureToastRegion() {
@@ -1189,7 +1391,93 @@
     },
   };
 
+  var TimeSwitch = {
+    mounted: function () {
+      var self = this;
+      this.buttons = Array.prototype.slice.call(
+        this.el.querySelectorAll("[data-time-value]"),
+      );
+      this._onClick = function (event) {
+        var button = event.target.closest("[data-time-value]");
+        if (!button || self.buttons.indexOf(button) === -1) return;
+        event.preventDefault();
+        self.setTimePreference(button.dataset.timeValue || "utc", true);
+      };
+      this.el.addEventListener("click", this._onClick);
+      this._onKeydown = function (event) {
+        self.handleKeydown(event);
+      };
+      this.el.addEventListener("keydown", this._onKeydown);
+      this._onStorage = function (event) {
+        if (event.key === TIME_STORAGE_KEY) {
+          self.setTimePreference(storedTimePreference(), false);
+        }
+      };
+      window.addEventListener("storage", this._onStorage);
+      this.setTimePreference(storedTimePreference(), false);
+    },
+
+    setTimePreference: function (value, persist) {
+      var preference = applyTimePreference(value);
+      if (persist) {
+        try {
+          window.localStorage.setItem(TIME_STORAGE_KEY, preference);
+        } catch (err) {}
+      }
+      this.buttons.forEach(function (button) {
+        var selected = button.dataset.timeValue === preference;
+        button.setAttribute("aria-checked", selected ? "true" : "false");
+        button.setAttribute("tabindex", selected ? "0" : "-1");
+        button.classList.toggle("is-active", selected);
+      });
+      rewriteAllTimestamps(preference);
+    },
+
+    handleKeydown: function (event) {
+      var currentIndex = this.buttons.indexOf(document.activeElement);
+      if (currentIndex === -1) return;
+      var key = event.key;
+      var nextIndex = currentIndex;
+      if (key === "ArrowRight" || key === "ArrowDown") {
+        nextIndex = (currentIndex + 1) % this.buttons.length;
+      } else if (key === "ArrowLeft" || key === "ArrowUp") {
+        nextIndex =
+          (currentIndex - 1 + this.buttons.length) % this.buttons.length;
+      } else if (key === "Home") {
+        nextIndex = 0;
+      } else if (key === "End") {
+        nextIndex = this.buttons.length - 1;
+      } else if (key === " " || key === "Enter") {
+        event.preventDefault();
+        this.setTimePreference(
+          document.activeElement.dataset.timeValue || "utc",
+          true,
+        );
+        return;
+      } else {
+        return;
+      }
+      event.preventDefault();
+      var next = this.buttons[nextIndex];
+      next.focus();
+      this.setTimePreference(next.dataset.timeValue || "utc", true);
+    },
+
+    destroyed: function () {
+      if (this.el && this._onClick) {
+        this.el.removeEventListener("click", this._onClick);
+      }
+      if (this.el && this._onKeydown) {
+        this.el.removeEventListener("keydown", this._onKeydown);
+      }
+      if (this._onStorage) {
+        window.removeEventListener("storage", this._onStorage);
+      }
+    },
+  };
+
   installCopyDelegate();
+  installTimestampFormatter();
   installDemoPasswordFill();
   installDemoPersonaSwitch();
   installMetricHelp();
@@ -1202,5 +1490,6 @@
     ConfirmDialog: ConfirmDialog,
     CopyToClipboard: CopyToClipboard,
     ThemeSwitch: ThemeSwitch,
+    TimeSwitch: TimeSwitch,
   };
 })();
