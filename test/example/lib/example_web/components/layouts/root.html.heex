@@ -31,6 +31,11 @@
         const root = document.documentElement;
         const theme = root.dataset.storybookTheme;
         root.dataset.sgAdminThemePreference = theme;
+        // Catalog previews are pinned to UTC so a reviewer's stored timestamp
+        // preference cannot leak into a captured artifact. The shell's own
+        // bootstrap is gated off under storybook_preview, and admin_hooks.js
+        // never applies the stored preference at module load, so this holds.
+        root.dataset.sgAdminTimePreference = "utc";
         if (theme === "system") {
           root.removeAttribute("data-sg-admin-theme");
         } else {

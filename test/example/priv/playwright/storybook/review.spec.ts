@@ -540,6 +540,61 @@ test('review fidelity: preserve native shell and prove the production Users ifra
   }
 });
 
+test.describe('review catalog time preference', () => {
+  // A zone that differs from UTC, so a leaked Local preference would visibly
+  // change the rendered timestamp text.
+  test.use({ timezoneId: 'America/New_York' });
+
+  test('pin previews to UTC despite a stored reviewer choice', async ({ page }) => {
+    // A reviewer who prefers Local in the app must not change what the catalog
+    // captures. Seed the stored preference before any frame loads.
+    await page.addInitScript(() => {
+      window.localStorage.setItem('sigra.admin.timestamps', 'local');
+    });
+
+    await page.goto('/storybook/screens/user_audit');
+    const audit = page.frameLocator('iframe[title="Tasklane user audit preview"]');
+    await audit.locator('[data-phx-parent-id].phx-connected').waitFor({ state: 'attached' });
+
+    // The iframe root carries the layout's forced UTC pin, not the stored Local
+    // preference: the shell's own bootstrap is gated off under storybook_preview
+    // and admin_hooks.js never applies the stored preference at module load.
+    await expect(audit.locator('html')).toHaveAttribute('data-sg-admin-time-preference', 'utc');
+
+    // Both preference switches are hidden in the catalog; the in-app shell keeps
+    // them (proven by the ExUnit render test).
+    await expect(audit.locator('.sg-time-switch')).toHaveCount(0);
+    await expect(audit.locator('.sg-theme-switch')).toHaveCount(0);
+
+    const timestamps = audit.locator('[data-utc]');
+    await expect.poll(() => timestamps.count()).toBeGreaterThan(0);
+
+    // Every timestamp still shows the server-rendered UTC text. If the stored
+    // Local preference had leaked through, the formatter would have written the
+    // New York rendering here instead.
+    const rows = await timestamps.evaluateAll((elements) =>
+      elements.map((element) => {
+        const iso = element.getAttribute('data-utc') ?? '';
+        const date = new Date(iso);
+        const pad = (value: number) => String(value).padStart(2, '0');
+        const utc =
+          `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}` +
+          ` ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
+        return {
+          text: (element.querySelector('time') ?? element).textContent?.trim() ?? '',
+          utc,
+        };
+      }),
+    );
+
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.text).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+      expect(row.text).toBe(row.utc);
+    }
+  });
+});
+
 test('review navigation: browse the catalog and switch themes in one click', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'light' });

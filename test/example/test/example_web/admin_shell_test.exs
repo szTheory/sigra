@@ -298,6 +298,35 @@ defmodule ExampleWeb.AdminShellTest do
       refute html =~ "Dismiss"
       refute html =~ "Hide banner"
     end
+
+    test "hides both preference switches in a catalog preview and keeps them in the app shell" do
+      preview =
+        render_component(&AdminShell.admin_shell/1,
+          admin_scope: %{mode: :global, platform_admin?: true},
+          current_scope: nil,
+          storybook_preview: true,
+          inner_block: [%{inner_block: fn _, _ -> "Body" end}]
+        )
+
+      refute preview =~ ~s(id="admin-time-switch")
+      refute preview =~ ~s(id="admin-theme-switch")
+      refute preview =~ "sg-time-switch"
+      refute preview =~ "sg-theme-switch"
+      refute preview =~ ~s(phx-hook="TimeSwitch")
+      refute preview =~ ~s(phx-hook="ThemeSwitch")
+
+      in_app =
+        render_component(&AdminShell.admin_shell/1,
+          admin_scope: %{mode: :global, platform_admin?: true},
+          current_scope: nil,
+          inner_block: [%{inner_block: fn _, _ -> "Body" end}]
+        )
+
+      assert in_app =~ ~s(id="admin-time-switch")
+      assert in_app =~ ~s(id="admin-theme-switch")
+      assert in_app =~ "sg-time-switch"
+      assert in_app =~ "sg-theme-switch"
+    end
   end
 
   defp flat_admin_navigation?(html) do
