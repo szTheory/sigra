@@ -6,10 +6,10 @@ current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
 stopped_at: Phase 277 complete, ready to plan Phase 278
-last_updated: "2026-12-22T23:28:15.097Z"
+last_updated: "2026-12-22T23:28:44.691Z"
 last_activity: 2026-12-22
-last_activity_desc: Phase 277 complete, transitioned to Phase 278
-state_head: a3ade51a90347c1642377dff0b58ac681ed98383
+last_activity_desc: Phase 278 execution started
+state_head: 6bc39a661ea6dbe1eff79413eb4cbd299214459b
 progress:
   total_phases: 4
   completed_phases: 2
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-21)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 277 — Authority Consolidation
+**Current focus:** Phase 278 — Admin Shell Correctness
 
 ## Current Position
 
-Phase: 278 (Admin Shell Correctness) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-22 — Phase 277 complete, transitioned to Phase 278
+Phase: 278 (Admin Shell Correctness) — EXECUTING
+Plan: 1 of 5
+Status: Executing Phase 278
+Last activity: 2026-12-22 — Phase 278 execution started
 
 
 ## v1.54 Planning Context
@@ -414,3 +414,9 @@ None
 ## Operator Next Steps
 
 - Start the next milestone with /gsd-new-milestone
+
+## Deferred Verification
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 278 | verification_deferred_human | dispatch `gh workflow run ci.yml --ref milestone/v1.54-reconcile-and-proof -f recapture_branch=milestone/v1.54-reconcile-and-proof` once the Bandit `HTTP/2 StreamError` warning no longer fails `mix compile --warnings-as-errors` in the example app (run 51221038927 failed at that step); then review the recapture PR against the intended slugs and canaries, merge, and reset both `snapshot-allowlist` files |
