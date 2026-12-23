@@ -31,4 +31,22 @@ Out-of-scope discoveries found during execution. Not fixed here.
 - **278-01 impact:** none. Neither failure involves `admin.ex`, `injector.ex`, the new `admin_hooks.js`, or the `app.js` injection. `double_install_test` and `idempotency_test` (also in the lane) pass.
 - **Disposition:** out of scope for 278-01; left untouched for the admin-shell/organizations owners.
 
+## Pre-existing: shipped CSS misses two emitted classes
+
+- **Found during:** 278-02 Task 1 (`css_undefined_classes_test.exs`)
+- **Symptom:** `sg-admin-crumbs` and `sg-page-header--user-detail` are emitted by `admin_shell.ex` and `user_show_live.ex` / `audit_user_live.ex` but are not defined in `priv/templates/sigra.install/admin/sigra_admin.css`. `CssGap.check_coverage/2` reports both. `HEAD`'s CSS lacks them too.
+- **278-02 impact:** none. The plan's `.sg-timestamp` is defined; the failure names only these two pre-existing classes.
+- **Disposition:** out of scope; the admin CSS owners must define or remove them.
+
+## Pre-existing: copy-inventory drift
+
+- **Found during:** 278-02 Task 3 (`SIGRA_BRAND_COPY=regen`)
+- **Symptom:**
+  1. `raw_auth.tsv` was stale by 341 lines against the current templates (left un-regenerated — it is not part of this plan).
+  2. `generated.tsv` / `library.tsv` were stale from the v1.52/v1.53 reconciliation; regenerating them for this plan's new strings also absorbed that drift (e.g. the vanished `Deletion scheduled` / `Locked` anchors, renamed admin copy).
+  3. `CopyInventoryTest`'s product-truth anchor test still fails because `user_show_live.ex` no longer contains `Deletion scheduled` or `Locked`.
+  4. `CopyContractTest` fails on a generated banned-term baseline that no longer matches `priv/templates/sigra.install/core/settings_live.ex`.
+- **278-02 impact:** none on the new copy; the `generated` and `library` currency tests pass and `Copies the timestamp in UTC` is present.
+- **Disposition:** the anchor/baseline updates belong to the copy-vocabulary owner, not this plan.
+
 

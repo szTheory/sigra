@@ -237,7 +237,11 @@ None. No placeholder data or unwired component was introduced.
 - `test/sigra/install/asset_parity_test.exs` fails on `passkeys/passkey_hooks.js` (example copy diverged from the template; untouched here).
 - `test/sigra/brand/copy_inventory_test.exs` fails on the product-truth anchors (`Deletion scheduled`, `Locked` no longer exist in `user_show_live.ex`) and on the un-regenerated `raw_auth` lane.
 - `test/sigra/brand/copy_contract_test.exs` fails on a generated banned-term baseline that no longer matches `settings_live.ex`.
-- The golden tree differs from a fresh install in 11 files (`accounts.ex`, `emails.ex`, `sudo_*`, `mfa_*`, `settings_live`, `router.ex`, an audit migration, and `STDOUT.txt`). These were deliberately not absorbed; `mix ci.install_golden` therefore cannot be green on this branch.
+- The golden tree differs from a fresh install in 11 files (`accounts.ex`, `emails.ex`, `sudo_*`, `mfa_*`, `settings_live`, `router.ex`, an audit migration, and `STDOUT.txt`). These were deliberately not absorbed.
+- `mix ci.install_golden` was run end-to-end: 43 tests, 4 failures, all pre-existing and all recorded by 278-01 in `deferred-items.md`:
+  - `GoldenDiffTest` (2): the committed tree's `accounts.ex` is stale (expected 48955 bytes, actual 58544) and `STDOUT.txt` lacks the passkeys migration line plus carries an older admin post-instruction line-wrap.
+  - `GeneratorPasskeysOptOutTest` (2): `--no-passkeys` leaves `enroll_passkey` residue, and `--no-passkeys --no-organizations` fails `compile --warnings-as-errors` on `admin_shell.ex` org-route warnings.
+  - This plan's two golden files (`admin_shell.ex` +1 hint line, `sigra_admin.css` +21-line block) match the generated output; `asset_parity_test` proves the CSS byte-identity.
 - `test/example` compiles with pre-existing `ExampleWeb.Storybook.Tasklane` undefined warnings.
 
 ## User Setup Required
