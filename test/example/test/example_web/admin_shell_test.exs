@@ -36,6 +36,19 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "phx-hook=\"ThemeSwitch\""
       assert html =~ "data-sg-admin-js"
       assert html =~ "data-sg-admin-theme-preference"
+      assert html =~ "data-sg-admin-time-preference"
+      assert html =~ "data-sg-admin-time-js"
+
+      time_switch = time_switch_markup(html)
+      assert time_switch =~ ~s(role="radiogroup")
+      assert time_switch =~ ~s(aria-label="Timestamps")
+      assert time_switch =~ ~s(phx-hook="TimeSwitch")
+      [utc_half, local_half] = String.split(time_switch, ~s(data-time-value="local"))
+      assert utc_half =~ ~s(data-time-value="utc")
+      assert utc_half =~ ~s(aria-checked="true")
+      assert utc_half =~ ~s(tabindex="0")
+      assert local_half =~ ~s(aria-checked="false")
+      assert local_half =~ ~s(tabindex="-1")
       assert html =~ ~s(id="sg-timestamp-copy-hint")
       assert html =~ "Copies the timestamp in UTC"
       assert html =~ "sg-admin-loading-bar"
@@ -332,6 +345,21 @@ defmodule ExampleWeb.AdminShellTest do
     [_before, after_nav] = String.split(html, ~s(<nav aria-label="Admin navigation"), parts: 2)
     [fragment | _] = String.split(after_nav, "</nav>", parts: 2)
     fragment
+  end
+
+  defp time_switch_markup(html) do
+    case :binary.match(html, ~s(id="admin-time-switch")) do
+      {start, _} ->
+        fragment = binary_part(html, start, min(1_200, byte_size(html) - start))
+
+        case :binary.match(fragment, "</div>") do
+          {stop, length} -> binary_part(fragment, 0, stop + length)
+          :nomatch -> fragment
+        end
+
+      :nomatch ->
+        ""
+    end
   end
 
   defp refute_live_nav_link(html, href) do

@@ -547,6 +547,176 @@ test.describe("admin timestamp preference", () => {
   });
 });
 
+test.describe("admin timestamp switch", () => {
+  test("defaults to UTC, persists Local across reload, and formats every timestamp", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const switcher = page.getByRole("radiogroup", { name: "Timestamps" });
+    await expect(switcher).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: "UTC", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      page.getByRole("radio", { name: "Local", exact: true }),
+    ).toHaveAttribute("aria-checked", "false");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "utc",
+    );
+
+    await page.getByRole("radio", { name: "Local", exact: true }).click();
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+    await expect(
+      page.getByRole("radio", { name: "Local", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      page.getByRole("radio", { name: "UTC", exact: true }),
+    ).toHaveAttribute("aria-checked", "false");
+    expect(
+      await page.evaluate(() =>
+        window.localStorage.getItem("sigra.admin.timestamps"),
+      ),
+    ).toBe("local");
+
+    const counts = await page.evaluate(() => ({
+      all: document.querySelectorAll("[data-utc]").length,
+      formatted: document.querySelectorAll(
+        "[data-utc][data-sg-time-formatted]",
+      ).length,
+    }));
+    expect(counts.all).toBeGreaterThan(0);
+    expect(counts.formatted).toBe(counts.all);
+
+    await page.reload();
+    await waitForLiveViewReady(page);
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+    await expect(
+      page.getByRole("radio", { name: "Local", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("keyboard navigation uses radiogroup semantics", async ({ page }) => {
+    await logInAsPlatformAdmin(page);
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const utc = page.getByRole("radio", { name: "UTC", exact: true });
+    const local = page.getByRole("radio", { name: "Local", exact: true });
+
+    await utc.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(local).toBeFocused();
+    await expect(local).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(utc).toBeFocused();
+    await expect(utc).toHaveAttribute("aria-checked", "true");
+
+    await page.keyboard.press("End");
+    await expect(local).toBeFocused();
+    await expect(local).toHaveAttribute("aria-checked", "true");
+
+    await page.keyboard.press("Home");
+    await expect(utc).toBeFocused();
+    await expect(utc).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "utc",
+    );
+
+    await local.focus();
+    await page.keyboard.press(" ");
+    await expect(local).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+
+    await utc.focus();
+    await page.keyboard.press("Enter");
+    await expect(utc).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "utc",
+    );
+  });
+
+  test("keeps working in memory when storage is unavailable", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = function () {
+        throw new Error("storage unavailable");
+      };
+    });
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    await page.getByRole("radio", { name: "Local", exact: true }).click();
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+    await expect(
+      page.getByRole("radio", { name: "Local", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator(".sg-toast")).toHaveCount(0);
+  });
+
+  test("a missing hooks bundle reveals UTC text and keeps the theme switch visible", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("sigra.admin.timestamps", "local");
+    });
+    await logInAsPlatformAdmin(page);
+    await page.route("**/assets/js/app.js*", (route) => route.abort());
+
+    await page.goto("/admin/audit");
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+
+    // The timestamp-scoped failsafe deadline clears the suppression attribute.
+    await expect
+      .poll(() => page.locator("html").getAttribute("data-sg-admin-time-js"), {
+        timeout: 10_000,
+      })
+      .toBeNull();
+
+    const timestamps = page.locator("[data-utc]");
+    await expect(timestamps.first()).toBeVisible();
+    await expect(timestamps.first().locator("time")).toHaveText(
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+    );
+
+    // data-sg-admin-js is never the failsafe lever: the theme switch survives.
+    await expect(page.getByRole("radiogroup", { name: "Theme" })).toBeVisible();
+  });
+});
+
 test.describe("admin theme switch", () => {
   test("renders stable topbar controls and overview notice before deferred app JS", async ({
     page,

@@ -656,8 +656,13 @@
     gap: var(--sg-space-4) var(--sg-space-5);
   }
 
-  /* Theme segmented control — Light / Dark / System */
-  .sg-theme-switch {
+  /* Theme segmented control — Light / Dark / System
+   * Timestamp segmented control — UTC / Local
+   * Both controls share the same structural rules; only their active-segment
+   * rules are separate (theme keys on data-sg-admin-theme-preference, time on
+   * data-sg-admin-time-preference). */
+  .sg-theme-switch,
+  .sg-time-switch {
     display: none;
     align-items: center;
     gap: var(--sg-space-1);
@@ -667,10 +672,12 @@
     background: var(--sg-color-panel-alt);
     box-shadow: inset 0 0 0 1px var(--sg-color-control-edge);
   }
-  html[data-sg-admin-js="true"] .sg-theme-switch {
+  html[data-sg-admin-js="true"] .sg-theme-switch,
+  html[data-sg-admin-js="true"] .sg-time-switch {
     display: inline-flex;
   }
-  .sg-theme-switch__button {
+  .sg-theme-switch__button,
+  .sg-time-switch__button {
     min-height: 2rem;
     min-width: 2.5rem;
     border: 0;
@@ -733,12 +740,46 @@
       color: var(--sg-color-on-brand-solid);
     }
   }
-  .sg-theme-switch__button:focus-visible {
+  .sg-theme-switch__button:focus-visible,
+  .sg-time-switch__button:focus-visible {
     outline: none;
     box-shadow: var(--sg-focus-ring);
   }
-  .sg-theme-switch__button:active {
+  .sg-theme-switch__button:active,
+  .sg-time-switch__button:active {
     transform: scale(0.96);
+  }
+  /* Timestamp segments: the rail-accent fill and ink text, keyed on the
+   * timestamp preference rather than the theme preference. */
+  html[data-sg-admin-time-preference="utc"]
+    .sg-time-switch__button[data-time-value="utc"],
+  html[data-sg-admin-time-preference="local"]
+    .sg-time-switch__button[data-time-value="local"] {
+    background: var(--sg-logo-rail-accent);
+    color: var(--sg-color-ink);
+    box-shadow: 0 10px 20px -16px var(--sg-logo-rail-accent);
+  }
+  html[data-sg-admin-theme="dark"][data-sg-admin-time-preference="utc"]
+    .sg-time-switch__button[data-time-value="utc"],
+  html[data-sg-admin-theme="dark"][data-sg-admin-time-preference="local"]
+    .sg-time-switch__button[data-time-value="local"],
+  html[data-sg-admin-time-preference="utc"]
+    .sg-admin-shell[data-theme="dark"]
+    .sg-time-switch__button[data-time-value="utc"],
+  html[data-sg-admin-time-preference="local"]
+    .sg-admin-shell[data-theme="dark"]
+    .sg-time-switch__button[data-time-value="local"] {
+    color: var(--sg-color-on-brand-solid);
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-sg-admin-theme])[data-sg-admin-time-preference="utc"]
+      .sg-admin-shell:not([data-theme])
+      .sg-time-switch__button[data-time-value="utc"],
+    html:not([data-sg-admin-theme])[data-sg-admin-time-preference="local"]
+      .sg-admin-shell:not([data-theme])
+      .sg-time-switch__button[data-time-value="local"] {
+      color: var(--sg-color-on-brand-solid);
+    }
   }
   @media (hover: hover) and (pointer: fine) {
     html[data-sg-admin-theme-preference="light"]
@@ -746,7 +787,11 @@
     html[data-sg-admin-theme-preference="dark"]
       .sg-theme-switch__button:not([data-theme-value="dark"]):hover,
     html[data-sg-admin-theme-preference="system"]
-      .sg-theme-switch__button:not([data-theme-value="system"]):hover {
+      .sg-theme-switch__button:not([data-theme-value="system"]):hover,
+    html[data-sg-admin-time-preference="utc"]
+      .sg-time-switch__button:not([data-time-value="utc"]):hover,
+    html[data-sg-admin-time-preference="local"]
+      .sg-time-switch__button:not([data-time-value="local"]):hover {
       color: var(--sg-color-brand-strong);
       background: var(--sg-color-brand-soft);
     }
@@ -1613,6 +1658,16 @@
     outline: none;
     box-shadow: var(--sg-focus-ring);
   }
+  /* Local mode: hide the not-yet-formatted text until the client formatter
+   * writes the correct zone (visibility, not display, so the box is stable and
+   * nothing shifts). The suppression is bounded by data-sg-admin-time-js, which
+   * the inline bootstrap clears after 1500 ms — so a hooks bundle that never
+   * executes cannot hide timestamps forever. data-sg-admin-js is never the
+   * lever here: it also gates the theme switch. */
+  html[data-sg-admin-js="true"][data-sg-admin-time-js="true"][data-sg-admin-time-preference="local"]
+    [data-utc]:not([data-sg-time-formatted]) {
+    visibility: hidden;
+  }
 
   /* --------------------------------------------------------------------------
    * METRICS
@@ -1998,7 +2053,8 @@
     .sg-admin-topbar-inner {
       align-items: flex-start;
     }
-    .sg-theme-switch__button {
+    .sg-theme-switch__button,
+    .sg-time-switch__button {
       min-width: 2rem;
       padding-inline: var(--sg-space-2);
     }

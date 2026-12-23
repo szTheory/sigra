@@ -97,6 +97,35 @@ defmodule <%= web_module %>.Components.AdminShell do
 
           <div class="sg-cluster sg-cluster--2">
             <div
+              id="admin-time-switch"
+              class="sg-time-switch"
+              phx-hook="TimeSwitch"
+              role="radiogroup"
+              aria-label="Timestamps"
+            >
+              <button
+                type="button"
+                class="sg-time-switch__button"
+                role="radio"
+                data-time-value="utc"
+                aria-checked="true"
+                tabindex="0"
+              >
+                UTC
+              </button>
+              <button
+                type="button"
+                class="sg-time-switch__button"
+                role="radio"
+                data-time-value="local"
+                aria-checked="false"
+                tabindex="-1"
+              >
+                Local
+              </button>
+            </div>
+
+            <div
               id="admin-theme-switch"
               class="sg-theme-switch"
               phx-hook="ThemeSwitch"

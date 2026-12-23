@@ -49,4 +49,21 @@ Out-of-scope discoveries found during execution. Not fixed here.
 - **278-02 impact:** none on the new copy; the `generated` and `library` currency tests pass and `Copies the timestamp in UTC` is present.
 - **Disposition:** the anchor/baseline updates belong to the copy-vocabulary owner, not this plan.
 
+## Pre-existing: admin-theme Playwright assertions stale on this branch
+
+- **Found during:** 278-03 Task 2 (`npx playwright test tests/admin-theme.spec.ts --project=chromium --grep "admin theme switch"`)
+- **Symptom:** 23 passed, 3 failed, none caused by the timestamp toggle:
+  1. `users summary metrics expose accessible help on desktop and mobile` — the locked-users metric no longer renders a `% of total users` subvalue.
+  2. `user detail uses breadcrumbs for filtered list context` — the breadcrumb's `Overview` link is absent on the filtered user-detail page.
+  3. `lockup keeps 2T clear space at 96px minimum in Light and Dark` — measured topbar height is 69px against a `<= 65` ceiling. Measured directly with and without the new `.sg-time-switch` in the DOM: **69px both ways**, so the toggle is not the cause.
+- **278-03 impact:** none. The three assertions target metric copy, breadcrumb structure, and topbar height; none involves timestamps, `[data-utc]`, or either preference attribute.
+- **Disposition:** out of scope; the branch owner must reconcile these admin-theme expectations with the current shell/markup state.
+
+## Pre-existing: golden STDOUT passkeys line and wrap drift
+
+- **Found during:** 278-03 Task 2 (`mix sigra.fixture.rebless_golden` + `golden_diff_test.exs`)
+- **Symptom:** the rebless rewrote 13 golden files. Only `tree/lib/sigra_install_golden_tmp_web/components/admin_shell.ex` and `tree/priv/static/assets/sigra_admin.css` belong to this plan; the other 11 (STDOUT.txt, accounts.ex, accounts/emails.ex, sudo_controller.ex, sudo_html.ex, session_live.ex, mfa_challenge_live.ex, mfa_settings_live.ex, settings_live.ex, router.ex, TIMESTAMP_create_audit_events.exs) were reverted.
+- **Post-revert state:** `GoldenDiffTest` still reports the pre-existing `accounts.ex` drift (expected 48955 bytes, actual 58544) and the STDOUT passkeys/wrap drift already recorded above by 278-01. Neither names the two files this plan reblessed.
+- **Disposition:** not masked. The reconciliation branch owner must rebless the golden fixture from a known-good template state.
+
 
