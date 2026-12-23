@@ -765,6 +765,83 @@ test.describe("admin copy contract", () => {
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(chipPayload);
   });
+
+  test("a second copy replaces the toast instead of stacking a duplicate", async ({
+    page,
+  }) => {
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const timestamp = page.locator("[data-utc]").first();
+    await expect(timestamp).toBeVisible();
+    await timestamp.click();
+    await expect(page.locator(".sg-toast")).toHaveText("Copied to clipboard");
+
+    const chip = page.locator("code.sg-code").first();
+    await chip.evaluate((code) => {
+      const details = code.closest("details");
+      if (details) (details as HTMLDetailsElement).open = true;
+    });
+    await expect(chip).toBeVisible();
+    await chip.click();
+
+    const toasts = page.locator(".sg-toast");
+    await expect(toasts).toHaveCount(1);
+    await expect(toasts).toHaveText("Copied to clipboard");
+  });
+
+  test("a rejected clipboard write reports the failure instead of silence", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: () => Promise.reject(new Error("clipboard blocked")),
+        },
+      });
+    });
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const timestamp = page.locator("[data-utc]").first();
+    await expect(timestamp).toBeVisible();
+    await timestamp.click();
+
+    await expect(page.locator(".sg-toast")).toHaveText(
+      "Could not copy. Select the text and copy it.",
+    );
+  });
+
+  test("an unavailable clipboard reports the failure instead of silence", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: undefined,
+      });
+    });
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const timestamp = page.locator("[data-utc]").first();
+    await expect(timestamp).toBeVisible();
+    await timestamp.click();
+
+    await expect(page.locator(".sg-toast")).toHaveText(
+      "Could not copy. Select the text and copy it.",
+    );
+  });
 });
 
 test.describe("admin theme switch", () => {

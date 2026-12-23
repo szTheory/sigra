@@ -51,7 +51,7 @@ defmodule ExampleWeb.Components.DemoBar do
       <span :if={@persona} class="vt-demo-switch__identity">
         <strong class="vt-demo-switch__name">{@persona.display_name}</strong>
         <span :if={@persona.feature} class="vt-demo-switch__desc">{@persona.feature}</span>
-        <code class="vt-code vt-code--copy">{@persona.email}</code>
+        <code class="vt-code vt-code--copy" data-copy={@persona.email} title="Click to copy">{@persona.email}</code>
       </span>
       <span :if={is_nil(@persona)} class="vt-demo-switch__label">
         Demo personas — never use in production

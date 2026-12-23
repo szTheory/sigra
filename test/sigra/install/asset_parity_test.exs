@@ -53,9 +53,8 @@ defmodule Sigra.Install.AssetParityTest do
       golden: nil,
       relation:
         {:documented_divergence,
-         "the example copy is a superset of the template: it widens the click-to-copy chip " <>
-           "selector to the public demo credential chips (code.vt-code--copy) and adds the " <>
-           "demo password fill and persona switch helpers that only the Tasklane demo uses"}
+         "the example copy is a superset of the template: it adds the demo password " <>
+           "fill and persona switch helpers that only the Tasklane demo uses"}
     },
     %{
       template: "#{@templates_dir}/admin/sigra-logo-primary-dark.svg",
@@ -130,11 +129,7 @@ defmodule Sigra.Install.AssetParityTest do
         "AuthBrandingPreview: AuthBrandingPreview"
       ],
       only_in_template: [],
-      only_in_example: [
-        "code.vt-code--copy",
-        "installDemoPasswordFill",
-        "installDemoPersonaSwitch"
-      ]
+      only_in_example: ["installDemoPasswordFill", "installDemoPersonaSwitch"]
     },
     "#{@templates_dir}/passkeys/passkey_browser.js" => %{
       ceiling: nil,
