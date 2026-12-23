@@ -6,6 +6,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { contrastRatio, rgbChannels } from "../helpers/brandContrast";
 import { assertBrandFontsLoaded } from "../helpers/brandFonts";
 import { brandTokensJson, repoRoot, tokenValue } from "../helpers/brandSource";
+import { DEMO_ADMIN_EMAIL, loginDemoAdmin } from "../helpers/adminFlows";
 import { TEST_PASSWORD } from "../helpers/fixtures";
 import {
   assertGenericRegistrationResponse,
@@ -544,6 +545,69 @@ test.describe("admin timestamp preference", () => {
       "title",
       /^Local: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/,
     );
+  });
+});
+
+test.describe("admin timestamp formatter completeness", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("every admin surface formats every timestamp and keeps a complementary title", async ({
+    page,
+  }) => {
+    await loginDemoAdmin(page);
+
+    // Open the demo admin's own detail page so every per-user surface has
+    // sessions and audit events to render.
+    await page.goto(`/admin/users?q=${encodeURIComponent(DEMO_ADMIN_EMAIL)}`);
+    await waitForLiveViewReady(page);
+    await page.getByRole("link", { name: "Open user" }).first().click();
+    await waitForLiveViewReady(page);
+    await expect(page).toHaveURL(/\/admin\/users\/[^/?]+/);
+    const userId = new URL(page.url()).pathname.match(/\/admin\/users\/([^/]+)/)?.[1];
+    expect(userId, "user detail URL carries the user id").toBeTruthy();
+
+    const screens = [
+      "/admin/audit",
+      "/admin/users",
+      `/admin/users/${userId}`,
+      `/admin/users/${userId}/audit`,
+      `/admin/users/${userId}/sessions`,
+    ];
+
+    for (const screen of screens) {
+      await page.goto(screen);
+      await waitForLiveViewReady(page);
+
+      // Poll until the one formatter has visited every timestamp on this screen.
+      await expect
+        .poll(() =>
+          page.locator("[data-utc]:not([data-sg-time-formatted])").count(),
+        )
+        .toBe(0);
+
+      const timestamps = page.locator("[data-utc]");
+      expect(
+        await timestamps.count(),
+        `${screen} renders timestamps`,
+      ).toBeGreaterThan(0);
+
+      const rows = await timestamps.evaluateAll((elements) =>
+        elements.map((element) => ({
+          text:
+            (element.querySelector("time") ?? element).textContent?.trim() ?? "",
+          title: element.getAttribute("title") ?? "",
+        })),
+      );
+
+      for (const row of rows) {
+        expect(row.text, `${screen} timestamp text`).toMatch(
+          /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+        );
+        expect(row.title, `${screen} complementary title`).toMatch(
+          /^(Local|UTC): \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/,
+        );
+      }
+    }
   });
 });
 

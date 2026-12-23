@@ -59,6 +59,45 @@ Out-of-scope discoveries found during execution. Not fixed here.
 - **278-03 impact:** none. The three assertions target metric copy, breadcrumb structure, and topbar height; none involves timestamps, `[data-utc]`, or either preference attribute.
 - **Disposition:** out of scope; the branch owner must reconcile these admin-theme expectations with the current shell/markup state.
 
+## Pre-existing: root `mix format --check-formatted` fails on a sibling plan's file
+
+- **Found during:** 278-05 Task 2 (`MIX_ENV=test mix ci`)
+- **Symptom:** `mix format --check-formatted` exits 1 on `test/sigra/admin/components_test.exs` (last touched by 278-02, commit `d9351eff8`): the `refute html =~ ~r/\b\d{1,2}:\d{2}(?::\d{2})?\s?[AP]M\b/, "..."` assertion is one long line. `mix ci` aborts at its first alias step, so none of the remaining steps run through the alias.
+- **278-05 impact:** none — the file is not this plan's. Every later `mix ci` step was run individually (`deps.get --check-locked`, `deps.unlock --check-unused`, `compile --warnings-as-errors`, both CSS guards, `test --exclude scaffold`, `ci.install_golden`, `sigra.dep_off`) and recorded in the SUMMARY.
+- **Disposition:** not reformatted here (another plan's file); the branch owner should run `mix format` on it so `mix ci` can run end to end.
+
+## Observation: the formatter's marker and title are stripped inside the storybook iframe
+
+- **Found during:** 278-05 Task 1 (storybook review spec)
+- **Symptom:** in `/storybook/iframe/screens/user_audit`, the timestamp formatter runs (12/12 formatted at `phx:page-loading-stop`) and then the nested LiveView's post-connect patch removes `data-sg-time-formatted` and `title` from every `[data-utc]` within ~3 ms, because `installTimestampFormatter` observes `childList` only. The rendered text is unaffected in UTC mode (server text already matches); in Local mode the text-node replacement is a childList mutation, so the observer does re-format. Net user-visible effect: a preview's complementary-zone tooltip can disappear after the patch.
+- **278-05 impact:** none on the assertion the plan asks for — the preview root pin and the server-rendered UTC text are both proven at the iframe level. The plan's marker/title assertions live in the example app lane, where the formatter's markers and titles persist (50/50 on `/admin/audit`, and on all five timestamp-bearing admin screens).
+- **Disposition:** out of scope for this plan (it would change all three synced hook copies); the admin-hooks owner should add `attributes: true` (with an `attributeFilter`) to the formatter's observer.
+
+## Pre-existing: 34 reds in the root library/planning suite on this branch
+
+- **Found during:** 278-05 Task 2 (`MIX_ENV=test mix test --exclude scaffold` → `3701 tests, 34 failures, 12 skipped`)
+- **Symptom:** all 34 are in `test/sigra/**` (install, brand, planning, templates). None is in `test/example/**`, and 278-05 changed only example Playwright specs plus one example ExUnit test, so none can be caused by this plan. The set is the reconciliation branch's accumulated drift; the copy-inventory, passkey-hooks, undefined-CSS, and golden items above are members of it.
+- **Files/areas:** `AssetParityTest` (passkey hooks), `CssUndefinedClassesTest`, `CopyInventoryTest` (×3), `CopyContractTest`, `GeneratorEmissionAuditTest`, `IsolationTest` (52-template count), `TemplatesLayoutTest`, `Brand.CatalogTest` (×12, tier-1 state matrix + write!/2), `Brand.VocabularyDocsTest` (×3), `Brand.FrozenSurfaceTest` (×2), `GeneratedImpersonationParityTest`, `OldAdminCssCompatibilityTest`, and the Phase 233/235/236 planning contract tests.
+- **278-05 impact:** none. The plan's own ExUnit file (`test/example/test/example_web/admin_shell_test.exs`) passes 16/16.
+- **Disposition:** not touched. The branch owner must reconcile these against the current templates/markup before the phase gate can be green.
+
+## Pre-existing: three reds in the generated-host acceptance lane
+
+- **Found during:** 278-05 Task 2 (`scripts/ci/admin-acceptance-smoke.sh`, `--grep-invert @generated-passkeys-on` → 6 passed, 1 skipped, 3 failed)
+- **Symptom:** all three are unmodified tests that fail on this branch's generated markup:
+  1. `generated host admin shell renders on desktop and mobile` and
+  2. `generated host admin denial responses show explicit copy` — the `adminShellHeader` helper filters `header` elements that contain the literal text `Admin`; the current topbar header renders the brand link (aria-label `Sigra admin overview`), the scope pill, and both switches, but no `Admin` text node, so the locator matches nothing.
+  3. `generated audit presets expose one effective filter value and visible applied state` — the `Actor` input exists in the DOM but is not visible (the filter panel is collapsed in the current audit markup).
+- **278-05 impact:** none. 278-05's own generated-host test (`generated host admin hooks execute and a theme choice survives a reload`) passes, as do the global users index, organization settings, audit CSV export, impersonation start, and the passkeys-off slices.
+- **Disposition:** not touched — the helpers and audit filter markup belong to the generated-host parity owners. Re-anchor `adminShellHeader` on `.sg-admin-topbar` and expose the Actor filter (or expand the panel in the test) when reconciling.
+
+## Pre-existing: one red in the example app suite
+
+- **Found during:** 278-05 Task 2 (`cd test/example && MIX_ENV=test mix test --include example_app` → 490 tests, 1 failure)
+- **Symptom:** `ExampleWeb.AdminAuditUserLiveTest` "204 Event-codes disclosure archetype (WR-01 / D-07) desktop Event cell wraps event id and action code in a default-collapsed `<details>`" fails at `admin_audit_user_live_test.exs:288`: the rendered audit row no longer contains `<code class="sg-code">#{event_id}</code>`. The audit-row markup drifted on this branch (the code chip now carries `data-copy`; 278-04 changed the copy selector, not the chip's class).
+- **278-05 impact:** none — 278-05 changed only example Playwright specs and the storybook root layout script.
+- **Disposition:** not touched. The audit-row markup owner must either restore the `sg-code` wrapper or re-anchor the test.
+
 ## Pre-existing: golden STDOUT passkeys line and wrap drift
 
 - **Found during:** 278-03 Task 2 (`mix sigra.fixture.rebless_golden` + `golden_diff_test.exs`)

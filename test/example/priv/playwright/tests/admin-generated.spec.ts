@@ -1123,6 +1123,63 @@ test("generated host admin shell renders on desktop and mobile", async ({
   });
 });
 
+test("generated host admin hooks execute and a theme choice survives a reload", async ({
+  page,
+}) => {
+  await logIn(page, platformAdminEmail, adminPassword);
+  await page.goto("/admin");
+  await waitForLiveViewReady(page);
+
+  // The bootstrap attribute alone proves nothing: the inline script sets it
+  // before any bundle runs. Assert the hooks module actually executed and
+  // installed its delegates. A LiveView hook is an object with lifecycle
+  // callbacks, so a callable `mounted` is the proof the hook is wired.
+  const hooks = await page.evaluate(() => {
+    const testWindow = window as unknown as {
+      SigraAdminHooks?: Record<string, { mounted?: unknown }>;
+      __sigraCopyDelegateInstalled?: boolean;
+    };
+    const namespace = testWindow.SigraAdminHooks ?? {};
+    return {
+      namespace: typeof testWindow.SigraAdminHooks,
+      themeSwitchMounted: typeof namespace.ThemeSwitch?.mounted,
+      timeSwitchMounted: typeof namespace.TimeSwitch?.mounted,
+      copyDelegate: testWindow.__sigraCopyDelegateInstalled === true,
+    };
+  });
+  expect(hooks.namespace).toBe("object");
+  expect(hooks.themeSwitchMounted).toBe("function");
+  expect(hooks.timeSwitchMounted).toBe("function");
+  expect(hooks.copyDelegate).toBe(true);
+
+  // A real click must change the rendered theme, not only localStorage. Light
+  // then Dark guarantees the attribute changes regardless of the system scheme.
+  await page.getByRole("radio", { name: "Light", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-sg-admin-theme", "light");
+  await page.getByRole("radio", { name: "Dark", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-sg-admin-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-sg-admin-theme-preference",
+    "dark",
+  );
+  expect(
+    await page.evaluate(() => window.localStorage.getItem("sigra.admin.theme")),
+  ).toBe("dark");
+
+  // ROADMAP SC1: the choice survives a reload — the inline bootstrap resolves
+  // the stored preference before paint and the switch reflects it.
+  await page.reload();
+  await waitForLiveViewReady(page);
+  await expect(page.locator("html")).toHaveAttribute("data-sg-admin-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-sg-admin-theme-preference",
+    "dark",
+  );
+  await expect(
+    page.getByRole("radio", { name: "Dark", exact: true }),
+  ).toHaveAttribute("aria-checked", "true");
+});
+
 test("generated host admin denial responses show explicit copy", async ({
   browser,
 }) => {
