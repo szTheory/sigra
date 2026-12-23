@@ -717,6 +717,56 @@ test.describe("admin timestamp switch", () => {
   });
 });
 
+test.describe("admin copy contract", () => {
+  test("copies the attribute payload from data-copy and confirms once", async ({
+    page,
+  }) => {
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const timestamp = page.locator("[data-utc]").first();
+    await expect(timestamp).toBeVisible();
+
+    const payload = (await timestamp.getAttribute("data-copy"))!;
+    expect(payload).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+
+    const displayText = (await timestamp.locator("time").textContent())!.trim();
+    expect(displayText).not.toBe(payload);
+
+    await timestamp.click();
+
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(payload);
+
+    const toasts = page.locator(".sg-toast");
+    await expect(toasts).toHaveCount(1);
+    await expect(toasts).toHaveText("Copied to clipboard");
+
+    // The audit table keeps its raw codes inside a disclosure.
+    const chip = page.locator("code.sg-code").first();
+    await chip.evaluate((code) => {
+      const details = code.closest("details");
+      if (details) (details as HTMLDetailsElement).open = true;
+    });
+
+    await expect(chip).toBeVisible();
+    const chipPayload = (await chip.getAttribute("data-copy"))!;
+    expect(chipPayload.length).toBeGreaterThan(0);
+
+    await chip.click();
+
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(chipPayload);
+  });
+});
+
 test.describe("admin theme switch", () => {
   test("renders stable topbar controls and overview notice before deferred app JS", async ({
     page,

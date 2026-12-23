@@ -7897,6 +7897,8 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     redirect: true,
   };
   var AUTH_BRANDING_HEX = /^#[0-9a-fA-F]{6}$/;
+  var COPY_SUCCESS_MESSAGE = "Copied to clipboard";
+  var COPY_FAILURE_MESSAGE = "Could not copy. Select the text and copy it.";
   var AUTH_BRANDING_COLOR_TOKENS = {
     accent_color: "--sigra-auth-light-accent",
     accent_foreground: "--sigra-auth-light-on-accent",
@@ -8154,6 +8156,12 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
 
   function showToast(message) {
     var region = ensureToastRegion();
+    var existing = region.querySelectorAll(".sg-toast");
+    for (var i = 0; i < existing.length; i += 1) {
+      if (existing[i].parentNode) {
+        existing[i].parentNode.removeChild(existing[i]);
+      }
+    }
     var toast = document.createElement("div");
     toast.className = "sg-toast sg-toast--enter";
     toast.setAttribute("role", "status");
@@ -8515,40 +8523,44 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     window.__sigraCopyDelegateInstalled = true;
 
     document.addEventListener("click", function (event) {
-      var target = event.target;
-      if (!target || typeof target.closest !== "function") return;
-      var code = target.closest(".sg-admin-shell code.sg-code, code.vt-code--copy");
-      if (!code) return;
-
-      var text = (code.textContent || "").trim();
-      if (!text) return;
-
-      var done = function () {
-        showToast("Copied");
-      };
+      var source;
 
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done, function () {});
-        }
-      } catch (err) {}
-    });
+        var target = event && event.target;
+        source =
+          target && typeof target.closest === "function"
+            ? target.closest("[data-copy]")
+            : null;
+      } catch (err) {
+        return;
+      }
 
-    var label = function () {
-      var chips = document.querySelectorAll(
-        ".sg-admin-shell code.sg-code, code.vt-code--copy",
-      );
-      chips.forEach(function (chip) {
-        if (!chip.getAttribute("title")) {
-          chip.setAttribute("title", "Click to copy");
-        }
-      });
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", label);
-    } else {
-      label();
-    }
+      if (!source) return;
+
+      var payload = (source.getAttribute("data-copy") || "").trim();
+      if (!payload) return;
+
+      var clipboard =
+        typeof navigator === "undefined" ? null : navigator.clipboard;
+
+      if (!clipboard || typeof clipboard.writeText !== "function") {
+        showToast(COPY_FAILURE_MESSAGE);
+        return;
+      }
+
+      try {
+        clipboard.writeText(payload).then(
+          function () {
+            showToast(COPY_SUCCESS_MESSAGE);
+          },
+          function () {
+            showToast(COPY_FAILURE_MESSAGE);
+          },
+        );
+      } catch (err) {
+        showToast(COPY_FAILURE_MESSAGE);
+      }
+    });
   }
 
   function installDemoPasswordFill() {
@@ -9308,7 +9320,6 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
       AuthBrandingPreview: (window.SigraAdminHooks || {}).AuthBrandingPreview,
       CmdK: (window.SigraAdminHooks || {}).CmdK,
       ConfirmDialog: (window.SigraAdminHooks || {}).ConfirmDialog,
-      CopyToClipboard: (window.SigraAdminHooks || {}).CopyToClipboard,
       ThemeSwitch: (window.SigraAdminHooks || {}).ThemeSwitch,
       TimeSwitch: (window.SigraAdminHooks || {}).TimeSwitch,
     },

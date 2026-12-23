@@ -7,9 +7,10 @@
 //     topbar trigger. Opens an ARIA dialog/listbox with focus trap, scope-aware
 //     nav + find-a-user free text. No server round-trips (window.location.assign
 //     only).
-//   - CopyToClipboard: a delegated click handler on `.sg-admin-shell code.sg-code`
-//     id chips — copies the text and shows a transient Stage-0 sg-toast. No
-//     per-LiveView markup edits required.
+//   - CopyToClipboard: ONE delegated click handler on `[data-copy]` — copies
+//     that element's own attribute payload (never its display text) and shows a
+//     single transient sg-toast. Adding a copyable element means adding the
+//     attribute, never wiring a handler.
 //   - ThemeSwitch: a Light/Dark/System segmented control. Persists an explicit
 //     choice in localStorage; System removes the override and follows
 //     prefers-color-scheme through CSS.
@@ -40,6 +41,11 @@
     redirect: true,
   };
   var AUTH_BRANDING_HEX = /^#[0-9a-fA-F]{6}$/;
+  // One confirmation surface for every copy: one message on success, one honest
+  // message on failure that names a recovery the operator can perform on the
+  // element that failed.
+  var COPY_SUCCESS_MESSAGE = "Copied to clipboard";
+  var COPY_FAILURE_MESSAGE = "Could not copy. Select the text and copy it.";
   var AUTH_BRANDING_COLOR_TOKENS = {
     accent_color: "--sigra-auth-light-accent",
     accent_foreground: "--sigra-auth-light-on-accent",
@@ -298,6 +304,16 @@
 
   function showToast(message) {
     var region = ensureToastRegion();
+
+    // One toast at a time: a second copy within the current toast's lifetime
+    // replaces it rather than stacking an identical duplicate.
+    var existing = region.querySelectorAll(".sg-toast");
+    for (var i = 0; i < existing.length; i += 1) {
+      if (existing[i].parentNode) {
+        existing[i].parentNode.removeChild(existing[i]);
+      }
+    }
+
     var toast = document.createElement("div");
     toast.className = "sg-toast sg-toast--enter";
     toast.setAttribute("role", "status");
@@ -693,48 +709,56 @@
   };
 
   // ---- CopyToClipboard (delegated; no per-LiveView markup) ----------------
+  // One listener serves every `[data-copy]` element. The payload is always the
+  // clicked element's own attribute — never its display text — so a timestamp
+  // copies its ISO-8601 UTC string in either display mode, and the handler reads
+  // no ancestor text and makes no network call (T-278-08).
   function installCopyDelegate() {
     if (window.__sigraCopyDelegateInstalled) return;
     window.__sigraCopyDelegateInstalled = true;
 
     document.addEventListener("click", function (event) {
-      var target = event.target;
-      if (!target || typeof target.closest !== "function") return;
-      var code = target.closest(".sg-admin-shell code.sg-code");
-      if (!code) return;
+      var source;
 
-      var text = (code.textContent || "").trim();
-      if (!text) return;
+      // A non-element target (text node, document) must never throw (T-278-10).
+      try {
+        var target = event && event.target;
+        source =
+          target && typeof target.closest === "function"
+            ? target.closest("[data-copy]")
+            : null;
+      } catch (err) {
+        return;
+      }
 
-      var done = function () {
-        showToast("Copied");
-      };
+      if (!source) return;
+
+      var payload = (source.getAttribute("data-copy") || "").trim();
+      if (!payload) return;
+
+      // Honest failure (T-278-09): an unavailable clipboard or a rejected write
+      // says what happened instead of silently pretending the copy worked.
+      var clipboard =
+        typeof navigator === "undefined" ? null : navigator.clipboard;
+
+      if (!clipboard || typeof clipboard.writeText !== "function") {
+        showToast(COPY_FAILURE_MESSAGE);
+        return;
+      }
 
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done, function () {
-            // swallow rejection — clipboard may be blocked; no throw
-          });
-        }
+        clipboard.writeText(payload).then(
+          function () {
+            showToast(COPY_SUCCESS_MESSAGE);
+          },
+          function () {
+            showToast(COPY_FAILURE_MESSAGE);
+          },
+        );
       } catch (err) {
-        // ignore — never throw from a click handler
+        showToast(COPY_FAILURE_MESSAGE);
       }
     });
-
-    // Hint affordance: label admin id chips on first pass.
-    var label = function () {
-      var chips = document.querySelectorAll(".sg-admin-shell code.sg-code");
-      chips.forEach(function (chip) {
-        if (!chip.getAttribute("title")) {
-          chip.setAttribute("title", "Click to copy");
-        }
-      });
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", label);
-    } else {
-      label();
-    }
   }
 
   function adminShell() {
@@ -1174,9 +1198,10 @@
     });
   }
 
-  // CopyToClipboard is a no-op LiveView hook shell; the real behavior is the
-  // delegated document listener installed once below. Registering it as a hook
-  // keeps the LiveSocket hooks map symmetric and lets hosts opt in by name.
+  // CopyToClipboard is a no-op LiveView hook shell kept only for adopter
+  // compatibility: a host's own markup may still name `phx-hook="CopyToClipboard"`.
+  // No admin markup registers it — the delegated document listener installed
+  // once below is the only copy path.
   var CopyToClipboard = {
     mounted: function () {
       installCopyDelegate();
