@@ -843,7 +843,9 @@ defmodule Sigra.Admin.ComponentsTest do
 
     html = render_component(&Components.audit_table_row/1, row: @compact_row)
     refute html =~ ~r/\b(?:UTC|GMT)\b/, "audit_table_row drifted: no zone suffix inline"
-    refute html =~ ~r/\b\d{1,2}:\d{2}(?::\d{2})?\s?[AP]M\b/, "audit_table_row drifted: no 12-hour clock"
+
+    refute html =~ ~r/\b\d{1,2}:\d{2}(?::\d{2})?\s?[AP]M\b/,
+           "audit_table_row drifted: no 12-hour clock"
   end
 
   test "audit pagination renders a non-link Previous control at the first cursor page" do
