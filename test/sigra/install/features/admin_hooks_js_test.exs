@@ -1,7 +1,7 @@
 defmodule Sigra.Install.Features.AdminHooksJsTest do
   use ExUnit.Case, async: true
 
-  # Hermetic coverage for the ONE delegated `[data-copy]` handler. The hook is a
+  # Hermetic coverage for timestamp formatting and the delegated copy handler. The hook is a
   # plain script with no exports, so it is executed inside a `node:vm` context
   # whose `document` / `window` / `navigator` are minimal stubs — no browser, no
   # scaffolded app, no npm install. Deliberately NOT `:scaffold`-tagged: this
@@ -56,6 +56,18 @@ defmodule Sigra.Install.Features.AdminHooksJsTest do
     else
       flunk("node executable is required for the admin hooks copy-delegate harness")
     end
+  end
+
+  test "attribute-only timestamp patches restore metadata and settle without writes" do
+    result = run_harness!(System.find_executable("node"))
+    assert "Local: " <> _ = result["restoredTitle"]
+    assert result["restoredMarker"] == ""
+    assert result["restoredText"] == "2026-05-14 07:10:13"
+    assert result["updatedText"] == "2026-05-14 08:10:13"
+    assert result["updatedTitle"] != result["restoredTitle"]
+    assert result["settledWrites"] == 0
+    assert result["fallbackText"] == "server UTC"
+    assert result["fallbackMarker"] == ""
   end
 
   defp run_harness!(node) do
@@ -295,6 +307,56 @@ defmodule Sigra.Install.Features.AdminHooksJsTest do
       results.copyListenersAfterFirstLoad = copyListenerCount(harness);
       load(harness);
       results.copyListenersAfterSecondLoad = copyListenerCount(harness);
+    }
+
+    // Simulate delivery of only the records the formatter actually subscribed to.
+    {
+      const harness = createHarness();
+      const { document, window } = harness.context;
+      const host = makeElement({ "data-utc": "2026-05-14T07:10:13.123456Z" });
+      const time = makeElement();
+      time.textContent = "2026-05-14 07:10:13";
+      host.closest = (selector) => selector === "[data-utc]" ? host : null;
+      host.querySelector = (selector) => selector === "time" ? time : null;
+      document.querySelector = (selector) => selector === ".sg-admin-shell" ? document.body : null;
+      document.querySelectorAll = (selector) => selector.startsWith("[data-utc]") ? [host] : [];
+
+      let callback, options;
+      window.MutationObserver = class {
+        constructor(fn) { callback = fn; }
+        observe(_shell, config) { options = config; }
+      };
+      load(harness);
+      const deliver = (...names) => {
+        const records = names
+          .filter((name) => options.attributes && options.attributeFilter.includes(name))
+          .map((attributeName) => ({ type: "attributes", target: host, attributeName, addedNodes: [] }));
+        if (records.length) callback(records);
+      };
+      host.removeAttribute("title");
+      host.removeAttribute("data-sg-time-formatted");
+      deliver("title", "data-sg-time-formatted");
+      results.restoredTitle = host.getAttribute("title");
+      results.restoredMarker = host.getAttribute("data-sg-time-formatted");
+      results.restoredText = time.textContent;
+
+      host.setAttribute("data-utc", "2026-05-14T08:10:13.123456Z");
+      deliver("data-utc");
+      results.updatedText = time.textContent;
+      results.updatedTitle = host.getAttribute("title");
+      let writes = 0;
+      const setAttribute = host.setAttribute;
+      host.setAttribute = (...args) => { writes++; setAttribute(...args); };
+      deliver("title", "data-sg-time-formatted");
+      callback([{ type: "childList", target: host, addedNodes: [] }]);
+      results.settledWrites = writes;
+
+      time.textContent = "server UTC";
+      host.removeAttribute("data-sg-time-formatted");
+      host.setAttribute("data-utc", "invalid");
+      deliver("data-utc", "data-sg-time-formatted");
+      results.fallbackText = time.textContent;
+      results.fallbackMarker = host.getAttribute("data-sg-time-formatted");
     }
 
     console.log(JSON.stringify(results));

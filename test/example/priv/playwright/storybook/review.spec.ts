@@ -568,6 +568,7 @@ test.describe('review catalog time preference', () => {
 
     const timestamps = audit.locator('[data-utc]');
     await expect.poll(() => timestamps.count()).toBeGreaterThan(0);
+    await expect(timestamps.first()).toHaveAttribute('title', /^Local: /);
 
     // Every timestamp still shows the server-rendered UTC text. If the stored
     // Local preference had leaked through, the formatter would have written the
@@ -580,8 +581,13 @@ test.describe('review catalog time preference', () => {
         const utc =
           `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}` +
           ` ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
+        const local =
+          `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+          ` ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
         return {
           text: (element.querySelector('time') ?? element).textContent?.trim() ?? '',
+          title: element.getAttribute('title'),
+          local,
           utc,
         };
       }),
@@ -591,7 +597,18 @@ test.describe('review catalog time preference', () => {
     for (const row of rows) {
       expect(row.text).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
       expect(row.text).toBe(row.utc);
+      expect(row.title).toMatch(new RegExp(`^Local: ${row.local} (EST|EDT)$`));
     }
+
+    const first = timestamps.first();
+    await first.evaluate((element) => {
+      element.removeAttribute('title');
+      element.removeAttribute('data-sg-time-formatted');
+    });
+    await expect(first).toHaveAttribute('title', rows[0].title!);
+    await expect(first).toHaveAttribute('data-sg-time-formatted', '');
+    await expect(first.locator('time')).toHaveText(rows[0].utc);
+    await expect(audit.locator('.sg-time-switch, .sg-theme-switch')).toHaveCount(0);
   });
 });
 
