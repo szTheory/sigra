@@ -5,7 +5,7 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: "Phase 278 task 3 blocked by mobile design canary drift and stale checkpoint baselines"
+stopped_at: "Phase 278 task 3 awaiting separate canary baseline decision in PR #394"
 last_updated: "2026-12-24T15:17:23.253Z"
 last_activity: 2026-12-22
 last_activity_desc: Phase 278 execution started
@@ -135,8 +135,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-24T15:54:00Z
-Stopped at: The mobile design canary changed. Checkpoint CI passed without a PR, but the review screenshots show stale committed images. Preserve the canaries until the owner decides whether to authorize a separate baseline review.
+Last session: 2026-12-24T16:18:19Z
+Stopped at: Two fresh CI samples matched after the mobile crop and fixture corrections. Review the six replacement PNGs in PR #394 before accepting the new baselines and running the timestamp refresh.
 Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
@@ -419,4 +419,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Blocked on canary review | [Recapture evidence](phases/278-admin-shell-correctness/278-05-RECAPTURE.md). Both allowlists are empty. Resolve the mobile crop and impersonation fixture before rerunning the exact-byte guard. |
+| 278 | Awaiting canary baseline decision | [Recapture evidence](phases/278-admin-shell-correctness/278-05-RECAPTURE.md). Both allowlists are empty. [PR #394](https://github.com/szTheory/sigra/pull/394) isolates the proposed replacements. Run the scoped refresh after the baseline decision. |

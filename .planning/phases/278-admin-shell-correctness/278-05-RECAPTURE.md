@@ -28,7 +28,7 @@ The second checkpoint job passed in 5m05s. It opened no PR and published no bran
 
 The runner defaults to changed-only updates, which can retain stale PNGs inside the visual tolerance. The follow-up sets scoped checkpoint updates to all so the guard sees exact bytes. This change passed static workflow validation and awaits a hosted run after the canary decision. No PNGs changed in the repository. Both allowlists are empty.
 
-## Decision needed
+## Prior decision
 
 Preserve the existing baseline and stop Phase 278 here. To proceed, approve a separate review of the canaries. First keep the mobile board clear of the sticky header and make the impersonation fixture deterministic. Then review replacements for the affected canaries separately before rerunning Phase 278. Neither canary belongs on an allowlist.
 
@@ -43,3 +43,21 @@ The second dispatch took 15m40s for generated-host smoke, including 10m18s for p
 The first dispatch exposed an incompatibility with the full design inventory contract. The final workflow runs the full design suite and limits eligible changes at the guard. The Phase 230 contract passed and Playwright listed 150 tests including setup. The CI admin evaluation also found a timestamp with no focus indicator after programmatic focus. Timestamp buttons now use the existing focus token for focus, including keyboard and programmatic focus. A headless Chromium check after pointer input verified the two-layer ring in both themes. The shipped, example and golden CSS match byte for byte.
 
 The next hosted run must confirm both fixes. The larger branch still has unrelated failures, including golden fixture drift, privacy findings and the outdated example audit code assertion. The last two CI runs used the earlier workflow and CSS.
+
+## Separate canary review
+
+The owner approved a separate review of the canaries on December 24. The [review dispatch](https://github.com/szTheory/sigra/actions/runs/51621074171) uses independent seeded databases. Recapture uses stable, project-specific account and organization names in fresh databases. The mobile board screenshot temporarily keeps the topbar and bottom navigation in normal flow, leaving the board unobstructed. Reused databases retain unique fixture names. The review job collects candidates as artifacts with read-only permissions and no automatic publication.
+
+Workflow validation, both inventory contracts and Playwright test discovery passed before dispatch. Both samples were byte-identical for all six PNGs. The impersonation images show the target, operator and End impersonation action at each size. The mobile design candidate still showed the header. Playwright's assertion reads a stylesheet using stylePath, so the inline style had no effect. The first candidates were rejected. The [corrected review](https://github.com/szTheory/sigra/actions/runs/51622103343) uses a dedicated stylesheet.
+
+The corrected CI samples matched across all six PNGs. Compared with the rejected samples, only the mobile notice changed. It now shows the title, all five tones and the complete link without overlap from either sticky edge. The three impersonation images retain the demo bar, stable project-specific identities and the End impersonation action.
+
+[Canary PR #394](https://github.com/szTheory/sigra/pull/394) contains only the six reviewed PNGs. [Sample 1](https://github.com/szTheory/sigra/actions/runs/51622103343/artifacts/17784110117) and [sample 2](https://github.com/szTheory/sigra/actions/runs/51622103343/artifacts/17783635333) are the comparison sources. The separate change leaves both allowlists empty. The milestone branch still needs the replacement baseline decision and the scoped timestamp refresh.
+
+## Review run follow-up
+
+The first review dispatch's admin evaluation still flagged the timestamp. The desktop probe was calling focus on a button in the hidden mobile-only audit list. The fix checks rendering before probing and the regression case keeps a visible defective control next to a hidden copy. Headless Chromium detected the visible defect at 1280 and 390 pixels, and detected the mobile defect only at 390 pixels. The rendered timestamp passed. Both review runs predate the probe fix.
+
+The review jobs finished in under six minutes. The first review dispatch's admin evaluation took 18m26s and generated-host smoke took 13m45s. The full-inventory contract failure cleared. The archived-plan privacy failure and broader branch failures remain. The review PR targets the milestone ref, outside the main-only PR trigger. It has no required status and remains open for the separate baseline decision.
+
+The corrected review ran both samples in parallel in 5m09s and 4m31s. General CI took 17m47s for admin evaluation and 15m41s for generated-host smoke. The latter exceeded its time limit. The hidden mobile timestamp finding repeated on the pre-fix probe. The next dispatch should verify the updated probe. Keeping a dedicated review dispatch independent of general CI would avoid the long unrelated setup and repeated failures. The normal required CI gates would still apply.
