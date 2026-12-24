@@ -5,7 +5,7 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: "Paused at 278/5-3: dispatch the CI snapshot recapture once the Bandit warning clears, then close Phase 278"
+stopped_at: "Phase 278 task 3 blocked by mobile design canary drift and stale checkpoint baselines"
 last_updated: "2026-12-24T15:17:23.253Z"
 last_activity: 2026-12-22
 last_activity_desc: Phase 278 execution started
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 ## Current Position
 
 Phase: 278 (Admin Shell Correctness) — EXECUTING
-Plan: 1 of 5
+Plan: 5 of 5
 Status: Executing Phase 278
 Last activity: 2026-12-22 — Phase 278 execution started
 
@@ -135,9 +135,9 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-24T15:17:22.591Z
-Stopped at: Paused at 278/5-3: dispatch the CI snapshot recapture once the Bandit warning clears, then close Phase 278
-Resume file: None
+Last session: 2026-12-24T15:54:00Z
+Stopped at: The mobile design canary changed. Checkpoint CI passed without a PR, but the review screenshots show stale committed images. Preserve the canaries until the owner decides whether to authorize a separate baseline review.
+Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
 
@@ -419,4 +419,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | verification_deferred_human | dispatch `gh workflow run ci.yml --ref milestone/v1.54-reconcile-and-proof -f recapture_branch=milestone/v1.54-reconcile-and-proof` once the Bandit `HTTP/2 StreamError` warning no longer fails `mix compile --warnings-as-errors` in the example app (run 51221038927 failed at that step); then review the recapture PR against the intended slugs and canaries, merge, and reset both `snapshot-allowlist` files |
+| 278 | Blocked on canary review | [Recapture evidence](phases/278-admin-shell-correctness/278-05-RECAPTURE.md). Both allowlists are empty. Resolve the mobile crop and impersonation fixture before rerunning the exact-byte guard. |
