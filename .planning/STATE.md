@@ -5,10 +5,10 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: "Phase 278 snapshot review complete. Full design and general CI remain red."
+stopped_at: "Phase 277 re-verification found a malformed flow fence gap. Phase 279 depends on verification of both 277 and 278."
 last_updated: "2026-12-24T19:04:16Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 278 snapshot refresh merged and allowlists reset
+last_activity_desc: Phase 277 re-verification identified a parser gap
 state_head: 33325147a81d4fca5a02a5d3ee332f78526cbd8d
 progress:
   total_phases: 4
@@ -135,8 +135,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-24T19:04:16Z
-Stopped at: Merged the reviewed snapshots in PRs #395 and #396. The full design and general CI checks still require reconciliation.
+Last session: 2026-12-24T19:39:13Z
+Stopped at: Phase 277 re-verification found a parser gap. Its report records the failure and the repairs to glossary references, regression coverage and the scoped canary guard. Phase 278 still needs its own report.
 Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
