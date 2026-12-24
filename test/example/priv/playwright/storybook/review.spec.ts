@@ -528,7 +528,7 @@ test('review fidelity: preserve native shell and prove the production Users ifra
     if (width === 390) {
       const email = cards.getByTitle('alice@demo.tasklane.test', { exact: true });
       await expect(email).toHaveAttribute('title', 'alice@demo.tasklane.test');
-      const aliceId = (await cards.locator('code.sg-code').first().textContent())?.trim();
+      const aliceId = (await cards.getByRole('button', { name: /^Copy user ID / }).first().textContent())?.trim();
       expect(aliceId).toMatch(/^[0-9a-f-]{36}$/);
       expect(aliceId).not.toBe('00000000-0000-4000-8000-000000000002');
       const dimensions = await page.evaluate(() => ({
@@ -1386,7 +1386,7 @@ test('review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct
   const mountedDave = page.getByRole('main');
   await expect(mountedDave.getByRole('heading', { name: 'Dave', exact: true })).toBeVisible();
   await expect(mountedDave.getByRole('definition').filter({ hasText: 'dave@demo.tasklane.test' })).toBeVisible();
-  await expect(mountedDave.locator('code.sg-code').filter({ hasText: daveId })).toBeVisible();
+  await expect(mountedDave.getByRole('button', { name: `Copy user ID ${daveId}`, exact: true })).toBeVisible();
   await expect(mountedDave.locator('.sg-status-mark[data-status="unconfirmed"]')).toBeVisible();
   await expect(mountedDave.locator('.sg-status-mark[data-status="locked"]')).toHaveCount(0);
 

@@ -422,9 +422,15 @@ async function firstTexts(root: Locator, selector: string, limit = 1) {
 }
 
 async function assertUserResultEquivalence(desktop: Locator, mobile: Locator, label: string) {
+  // The gallery uses static code specimens. Mounted users expose copy buttons.
+  const idChip = 'code.sg-code, button.sg-code[data-copy]';
+  const id = normalizeText(await desktop.locator(idChip).first().textContent());
+  expect(id, `${label}: desktop should expose a user ID`).not.toBe('');
+  await expect(mobile.locator(idChip).first()).toHaveText(id);
+
   const tokens = [
     ...(await firstTexts(desktop, '.sg-strong', 1)),
-    ...(await firstTexts(desktop, 'code.sg-code', 1)),
+    id,
     ...(await firstTexts(desktop, '.sg-status-pill', 2)),
     ...(await firstTexts(desktop, 'td:nth-child(3) span', 2)),
     ...(await firstTexts(desktop, 'td:nth-child(4) span', 2)),
