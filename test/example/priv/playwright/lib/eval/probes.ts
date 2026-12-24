@@ -709,6 +709,10 @@ export async function probeFocusRing(page: Page, boardRoot?: string): Promise<Pr
       if (el.hasAttribute(SUPPRESS) || el.closest(`[${SUPPRESS}]`)) continue;
       if (!(el instanceof HTMLElement)) continue;
 
+      // A responsive layout can keep an alternate list mounted under display:none.
+      // Its controls cannot receive focus until the list is rendered.
+      if (!el.checkVisibility({ visibilityProperty: true })) continue;
+
       const before = getComputedStyle(el);
       const beforeShadow = before.boxShadow;
       const beforeOutline = before.outline;

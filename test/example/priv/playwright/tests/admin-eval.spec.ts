@@ -615,11 +615,18 @@ test.describe('Admin eval — render matrix, probes, bundles', () => {
       `;
       document.head.appendChild(style);
       document.getElementById('probe-scope-root')!.appendChild(el);
+      const hiddenList = document.createElement('div');
+      hiddenList.hidden = true;
+      const hiddenButton = el.cloneNode(true) as HTMLElement;
+      hiddenButton.setAttribute('data-testid', 'probe7-hidden');
+      hiddenList.appendChild(hiddenButton);
+      document.getElementById('probe-scope-root')!.appendChild(hiddenList);
     });
 
     const findings = await probeFocusRing(page, '#probe-scope-root');
     const defectFindings = findings.filter((f) => f.anchor.includes('probe7-defect'));
     expect(defectFindings.length, 'probe #7 must flag element with no focus indicator').toBeGreaterThan(0);
+    expect(findings.some((f) => f.anchor.includes('probe7-hidden'))).toBe(false);
 
     // Clean: existing sg-btn controls should have --sg-focus-ring box-shadow on focus
     // (gallery page has sg-btn elements that properly implement focus via sigra_admin.css)
