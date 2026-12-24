@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { contrastRatio } from '../helpers/brandContrast';
 import { assertBrandFontsLoaded } from '../helpers/brandFonts';
 import { hexToRgbString } from '../helpers/brandSource';
@@ -344,7 +345,7 @@ async function assertBoardScreenshot(page: Page, testInfo: TestInfo, boardId: st
   // A locator capture scrolls the board into view. Keep the shell in flow
   // so neither sticky edge can paint over the mobile board during capture.
   await expect(locator).toHaveScreenshot(`${boardId}.png`, {
-    style: mobile ? '.sg-admin-topbar, .sg-bottom-nav { position: static !important; }' : undefined,
+    stylePath: mobile ? join(__dirname, '../helpers/mobile-board-capture.css') : undefined,
     maxDiffPixels: isCfgBoard
       ? (ci ? 300_000 : dark ? 120_000 : mobile ? 80_000 : 50_000)
       : (ci ? 200_000 : dark ? 75_000 : mobile ? 45_000 : 30_000),
