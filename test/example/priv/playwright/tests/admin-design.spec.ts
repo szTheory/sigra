@@ -341,7 +341,10 @@ async function assertBoardScreenshot(page: Page, testInfo: TestInfo, boardId: st
   // Apply a higher maxDiffPixels/maxDiffPixelRatio budget to absorb rendering variance (D-10).
   const isCfgBoard = boardId.startsWith('board-cfg-');
   const locator = page.locator(`#${boardId}`);
+  // A locator capture scrolls the board into view. Keep the shell in flow
+  // so neither sticky edge can paint over the mobile board during capture.
   await expect(locator).toHaveScreenshot(`${boardId}.png`, {
+    style: mobile ? '.sg-admin-topbar, .sg-bottom-nav { position: static !important; }' : undefined,
     maxDiffPixels: isCfgBoard
       ? (ci ? 300_000 : dark ? 120_000 : mobile ? 80_000 : 50_000)
       : (ci ? 200_000 : dark ? 75_000 : mobile ? 45_000 : 30_000),

@@ -191,7 +191,11 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
   test('captures curated admin review pages across desktop/mobile/dark', async ({
     page,
   }, testInfo) => {
-    const suffix = Date.now();
+    // Each recapture job starts with a fresh database. Keep the visible names
+    // stable across runs while keeping all three projects distinct.
+    const suffix = process.env.SIGRA_FRESH_CHECKPOINT_DB === '1'
+      ? testInfo.project.name.replace('admin-checkpoints-', '')
+      : Date.now();
     const password = TEST_PASSWORD;
     const targetEmail = `checkpoint-target-${suffix}@example.test`;
     // Example.SigraAdminPolicy grants platform-admin to users whose email

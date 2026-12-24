@@ -20,6 +20,10 @@ on:
         required: false
         type: string
         default: ''
+      review_canaries:
+        description: 'Capture two independent sets of canaries for review without publishing baselines.'
+        type: boolean
+        default: false
       scoped_recapture:
         description: 'Restrict published changes to the admin timestamp snapshots and preserve both canaries.'
         type: boolean
@@ -1844,6 +1848,63 @@ jobs:
           export BODY
           bash scripts/ci/notify-failure-issue.sh
 
+  review_admin_canaries:
+    name: Review admin canaries
+    if: github.event_name == 'workflow_dispatch' && inputs.review_canaries && inputs.recapture_branch == github.ref_name && github.ref_type == 'branch' && !inputs.phase_244_final_main && !inputs.phase_246_ci_evidence
+    needs: release_ref_guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [1, 2]
+    services:
+      postgres:
+        image: docker.io/library/postgres:15@sha256:baa22e6286bf832cb147b8bb5aa9d8bc999846d69c21d11bf63f58fbeed1fa48
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Boot isolated example and seed a fresh database
+        uses: ./.github/actions/example-playwright-boot
+        with:
+          database-name: sigra_canary_review
+          app-port: "4000"
+          base-url: http://localhost:4000
+          server-log: /tmp/example-canary-review.log
+          browsers: chromium webkit
+      - name: Render canary candidates
+        working-directory: test/example/priv/playwright
+        env:
+          SIGRA_EXAMPLE_URL: "http://localhost:4000"
+          SIGRA_FRESH_CHECKPOINT_DB: "1"
+        run: |
+          set -euo pipefail
+          npx playwright test tests/admin-checkpoints.spec.ts \
+            --project=admin-checkpoints-chromium --project=admin-checkpoints-mobile \
+            --project=admin-checkpoints-dark --update-snapshots=all
+          npx playwright test tests/admin-design.spec.ts --grep 'board: board-notice( |$)' \
+            --project=admin-design-chromium --project=admin-design-mobile \
+            --project=admin-design-dark --update-snapshots=all
+          mkdir -p "$RUNNER_TEMP/canaries"
+          for project in chromium mobile dark; do
+            cp "tests/admin-checkpoints.spec.ts-snapshots/impersonation-banner-admin-checkpoints-$project.png" "$RUNNER_TEMP/canaries/"
+            cp "tests/admin-design.spec.ts-snapshots/board-notice-admin-design-$project.png" "$RUNNER_TEMP/canaries/"
+          done
+      - name: Upload canary candidates for comparison
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: canary-review-${{ matrix.sample }}
+          path: ${{ runner.temp }}/canaries/*.png
+          if-no-files-found: error
+          retention-days: 7
+
   # D-09 (197-04): dedicated non-PR-gated job that recaptures the 84 admin-design
   # baselines (28 boards × chromium/mobile/dark) in-CI so the committed PNGs match
   # what ubuntu CI renders. This job
@@ -1856,7 +1917,7 @@ jobs:
     name: Recapture admin-design baselines (in-CI)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true
+    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true && !inputs.review_canaries
     needs: release_ref_guard
     permissions:
       contents: write   # REQUIRED — workflow default is `contents: read` (ci.yml:26)
@@ -2117,7 +2178,7 @@ jobs:
     name: Recapture admin-checkpoint baselines (in-CI)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true
+    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true && !inputs.review_canaries
     needs: release_ref_guard
     permissions:
       contents: write   # REQUIRED — workflow default is `contents: read` (ci.yml:26)
@@ -2172,6 +2233,7 @@ jobs:
         env:
           CI: "true"
           SIGRA_EXAMPLE_URL: "http://localhost:4000"
+          SIGRA_FRESH_CHECKPOINT_DB: "1"
         run: |
           # Scoped recapture must exercise the byte guard even within Playwright's visual tolerance.
           update_mode=changed
