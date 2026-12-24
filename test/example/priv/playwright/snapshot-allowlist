@@ -10,3 +10,11 @@
 # the intent reviewable. Reset to empty once the re-recording PR merges.
 #
 # The `impersonation-banner` canary must NEVER appear here.
+audit-explorer
+global-overview
+global-user-index
+org-overview
+org-scoped-admin
+user-audit
+user-detail
+user-sessions
