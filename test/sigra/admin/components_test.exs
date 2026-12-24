@@ -878,15 +878,28 @@ defmodule Sigra.Admin.ComponentsTest do
     refute html =~ ~s(href="/admin/audit?cursor=next-cursor")
   end
 
+  test "timestamp preserves fractional precision in every ISO attribute" do
+    for {value, iso} <- [
+          {~U[2026-05-14 07:10:13.123456Z], "2026-05-14T07:10:13.123456Z"},
+          {~N[2026-05-14 07:10:13.654321], "2026-05-14T07:10:13.654321Z"},
+          {~N[2026-05-14 07:10:13.120], "2026-05-14T07:10:13.120Z"}
+        ] do
+      html = render_component(&Components.timestamp/1, value: value)
+      assert html =~ ~s(data-copy="#{iso}")
+      assert html =~ ~s(data-utc="#{iso}")
+      assert html =~ ~s(<time datetime="#{iso}">2026-05-14 07:10:13</time>)
+    end
+  end
+
   test "timestamp renders equivalent offsets as the same UTC instant" do
-    utc = ~U[2025-02-02 14:07:00Z]
+    utc = ~U[2025-02-02 14:07:00.120Z]
     plus_two = %{utc | hour: 16, utc_offset: 7_200, time_zone: "UTC+02", zone_abbr: "+02"}
     minus_five = %{utc | hour: 9, utc_offset: -18_000, time_zone: "UTC-05", zone_abbr: "-05"}
 
     for value <- [utc, plus_two, minus_five] do
       html = render_component(&Components.timestamp/1, value: value)
 
-      assert html =~ ~s(data-utc="2025-02-02T14:07:00Z"),
+      assert html =~ ~s(data-utc="2025-02-02T14:07:00.120Z"),
              "timestamp drifted: every offset must copy the same UTC instant"
 
       assert html =~ "2025-02-02 14:07:00",

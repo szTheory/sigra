@@ -279,6 +279,21 @@ defmodule ExampleWeb.CatalogTest do
              "a capture stamp must not survive in its ISO-8601 form"
     end
 
+    test "fractional capture stamps are scrubbed in all ISO attributes" do
+      stamp = ~U[2026-11-15 18:40:07.123456Z]
+      iso = "2026-11-15T18:40:07.123456Z"
+      seeded = "2026-05-14T12:00:00.654321Z"
+      html = ~s(<button data-copy="#{iso}" data-utc="#{iso}"><time datetime="#{iso}">2026-11-15 18:40:07</time></button><time datetime="#{seeded}"></time>)
+      out = replace_capture_stamps(html, [stamp])
+
+      for attr <- ~w(data-copy data-utc datetime) do
+        assert out =~ ~s(#{attr}="{{CAPTURE_SESSION_ACTIVITY}}")
+      end
+
+      assert out =~ ~s(datetime="#{seeded}")
+      refute out =~ iso
+    end
+
     test "the clock control fails on a token dated today" do
       today = Date.utc_today()
 
