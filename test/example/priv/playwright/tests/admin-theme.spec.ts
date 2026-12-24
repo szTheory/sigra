@@ -725,18 +725,29 @@ test.describe("admin timestamp switch", () => {
   test("keeps working in memory when storage is unavailable", async ({
     page,
   }) => {
-    await page.addInitScript(() => {
-      Storage.prototype.setItem = function () {
-        throw new Error("storage unavailable");
-      };
-    });
     await logInAsPlatformAdmin(page);
 
     await page.goto("/admin/audit");
     await waitForLiveViewReady(page);
 
+    // Fail the preference write after LiveView has connected. Registration and
+    // session storage must work for this test to reach the timestamp control.
+    const blockedWrites = await page.evaluateHandle(() => {
+      const attempts: string[] = [];
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (this === window.localStorage && key === "sigra.admin.timestamps") {
+          attempts.push(value);
+          throw new Error("storage unavailable");
+        }
+        setItem.call(this, key, value);
+      };
+      return attempts;
+    });
     await page.getByRole("radio", { name: "Local", exact: true }).click();
 
+    expect(await blockedWrites.jsonValue()).toEqual(["local"]);
+    await expect(page.locator("[data-utc]").first()).toHaveAttribute("title", /^UTC: /);
     await expect(page.locator("html")).toHaveAttribute(
       "data-sg-admin-time-preference",
       "local",
