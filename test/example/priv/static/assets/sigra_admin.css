@@ -1654,7 +1654,7 @@
     text-align: left;
     user-select: text;
   }
-  .sg-timestamp:focus-visible {
+  .sg-timestamp:focus {
     outline: none;
     box-shadow: var(--sg-focus-ring);
   }
