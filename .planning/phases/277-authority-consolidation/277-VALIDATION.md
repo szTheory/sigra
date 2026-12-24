@@ -53,6 +53,9 @@ created: "2026-12-22"
 | 277-04-02 | 04 | 3 | LANG-01, LANG-03 | T-277-14 | The two detection terms exist and are distinct; the sixteen new rows are present | unit | `MIX_ENV=test mix test test/sigra/admin/glossary_coverage_test.exs` | ✅ | ✅ green |
 | 277-04-03 | 04 | 3 | LANG-01, LANG-02, LANG-03, LANG-04 | T-277-14 | The phase gate passes over the whole documentation + copy suite, allowing only the recorded pre-existing reds | unit | `MIX_ENV=test mix test test/sigra/brand/vocabulary_docs_test.exs test/sigra/admin/glossary_test.exs test/sigra/admin/glossary_coverage_test.exs` | ✅ | ✅ green |
 
+| 277-05-01 | 05 | 4 | FLOW-01 | T-277-19 | Compilation rejects a malformed second flow | unit | `cd test/example && MIX_ENV=test mix test test/storybook_flows_contract_test.exs` | ✅ | ✅ green |
+| 277-05-02 | 05 | 4 | FLOW-03 | T-277-20 | Nested examples fail and ordinary fences preserve the catalog | unit | `cd test/example && MIX_ENV=test mix test test/storybook_flows_contract_test.exs` | ✅ | ✅ green |
+
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
 ---

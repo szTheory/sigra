@@ -47,6 +47,8 @@ created: "2026-12-22"
 | T-277-16 | Repudiation | Enforcement column overclaiming | medium | mitigate | Both new detection rows take `editorial` because no surface displays "sign-in report" yet; the existing enforcement test still requires every section row to name a real test path or `editorial`. | closed |
 | T-277-17 | Tampering | exclusion list rotting | medium | mitigate | Anti-staleness assertion: every excluded word must still occur in at least one admin copy segment, with a planted control for a word that appears nowhere. This is why `back` was dropped — it occurs only in a `@doc` example that `CopyScan` correctly skips, so listing it would have made the assertion unsatisfiable. | closed |
 | T-277-18 | Tampering | phase gate widened to hide a regression | high | mitigate | The allowed pre-existing-red set is the file captured before any phase edit, compared by set membership. Verified independently: 3683 tests, 31 failures, **0 new**, 5 baseline entries now passing. | closed |
+| T-277-19 | Tampering | Flow opener | high | mitigate | Compilation rejects a malformed second opener at line 9. | closed |
+| T-277-20 | Spoofing | Fenced examples | high | mitigate | Nested openers fail at the inner line across both delimiter types. | closed |
 | T-277-SC | Tampering | npm/pip/cargo installs | low | accept | No plan installs a package or adds a dependency. | closed |
 
 *Status: open · closed · open — below high threshold (non-blocking)*

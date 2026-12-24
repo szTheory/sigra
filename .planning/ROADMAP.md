@@ -68,7 +68,7 @@ The settled decisions each phase implements are recorded in the [scope input not
   2. Every glossary term's code anchor resolves against the current tree, including the anchors the grill recorded as stale.
   3. "suspicious sign-in" and "sign-in report" are separate glossary entries with separate definitions, and no shipped surface uses one to mean the other.
   4. Each operator flow is defined in exactly one file — the rubric — and neither the catalog stories nor the support-investigation planning note restates one.
-**Plans:** 4/4 plans complete
+**Plans:** 5/5 plans complete
 
 **Wave 1**
 - [x] 277-01-PLAN.md — rubric absorbs all seven operator flows as ```flow blocks; `Flows` parses them at compile time; stories derive; planning note becomes a pointer; UAT image copies the rubric
@@ -79,6 +79,8 @@ The settled decisions each phase implements are recorded in the [scope input not
 
 **Wave 3** *(blocked on Wave 2)*
 - [x] 277-04-PLAN.md — run the coverage sweep; commit the coverage rule and exclusion list; add the missing entries and the two detection terms; close the phase gate
+
+- [x] 277-05-PLAN.md — reject malformed and nested flow fences at their source line
 
 ### Phase 278: Admin Shell Correctness
 **Goal**: The admin shell's controls work in a generated host, and time and clipboard behaviour is the same on every admin surface.
@@ -133,7 +135,7 @@ Out of scope are the suspicious-login reporting feature (its own milestone: it n
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 276. Reconcile and Close the Proof Gap | 3/3 | Complete    | 2026-12-21 |
-| 277. Authority Consolidation | 4/4 | Complete    | 2026-12-22 |
+| 277. Authority Consolidation | 5/5 | Complete    | 2026-12-22 |
 | 278. Admin Shell Correctness | 0/0 | Not started | - |
 | 279. Catalog and Table Corrections | 0/0 | Not started | - |
 
