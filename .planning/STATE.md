@@ -4,11 +4,11 @@ milestone: v1.54
 milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
-status: executing
-stopped_at: "Phase 278 CI repair plans are ready. Phase 279 remains paused until the required gates pass."
-last_updated: "2026-12-24T21:27:52Z"
+status: blocked
+stopped_at: "Phase 278 plan 07 requires a decision about redacting historical evidence."
+last_updated: "2026-12-24T21:38:47Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 278 shell repairs verified and remaining CI repairs planned
+last_activity_desc: Privacy preflight found historical paths requiring a redaction decision
 state_head: 181c87e1e6047b2eed4606e78aa998edc9bf3acb
 progress:
   total_phases: 4
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 
 ## Current Position
 
-Phase: 278 (Admin Shell Correctness) — EXECUTING
+Phase: 278 (Admin Shell Correctness) — BLOCKED
 Plan: 6 of 13 complete
-Status: Ready to execute the CI repair plans
-Last activity: 2026-12-24 — Shell repairs verified and CI repairs planned
+Status: Awaiting a decision on archived privacy findings
+Last activity: 2026-12-24 — Privacy preflight blocked on historical evidence
 
 
 ## v1.54 Planning Context
@@ -135,8 +135,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-24T21:27:52Z
-Stopped at: Phase 277 passed re-verification. Phase 278 passed all 30 behavior checks. The remaining CI gates require plans 07 through 13 before Phase 279.
+Last session: 2026-12-24T21:38:47Z
+Stopped at: Phase 278 plan 07 privacy preflight. See [the blocker](phases/278-admin-shell-correctness/278-07-BLOCKER.md). Phase 279 remains paused.
 Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
