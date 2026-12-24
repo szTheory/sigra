@@ -283,7 +283,10 @@ defmodule ExampleWeb.CatalogTest do
       stamp = ~U[2026-11-15 18:40:07.123456Z]
       iso = "2026-11-15T18:40:07.123456Z"
       seeded = "2026-05-14T12:00:00.654321Z"
-      html = ~s(<button data-copy="#{iso}" data-utc="#{iso}"><time datetime="#{iso}">2026-11-15 18:40:07</time></button><time datetime="#{seeded}"></time>)
+
+      html =
+        ~s(<button data-copy="#{iso}" data-utc="#{iso}"><time datetime="#{iso}">2026-11-15 18:40:07</time></button><time datetime="#{seeded}"></time>)
+
       out = replace_capture_stamps(html, [stamp])
 
       for attr <- ~w(data-copy data-utc datetime) do
@@ -597,15 +600,16 @@ defmodule ExampleWeb.CatalogTest do
 
   # Replaces the capturing session's own activity stamp, by exact string only. Every
   # rendering is listed longest first so a shorter form is never replaced inside a
-  # longer one: the ISO-8601 copy payload (20 chars) leads, then the space-separated
-  # seconds form, then the minute form. The ISO form is required because the new
-  # `data-utc` / `data-copy` / `<time datetime>` attributes carry it and it is below
-  # the opaque-value length threshold the clock control scrubs.
+  # longer one. Keep the exact ISO payload and its whole-second equivalent
+  # alongside the space-separated seconds and minute forms.
   defp replace_capture_stamps(html, stamps) do
     stamps
     |> Enum.filter(&match?(%DateTime{}, &1))
     |> Enum.flat_map(fn stamp ->
+      stamp = DateTime.shift_zone!(stamp, "Etc/UTC")
+
       [
+        DateTime.to_iso8601(stamp),
         Calendar.strftime(stamp, "%Y-%m-%dT%H:%M:%SZ"),
         Calendar.strftime(stamp, "%Y-%m-%d %H:%M:%S"),
         Calendar.strftime(stamp, "%Y-%m-%d %H:%M")

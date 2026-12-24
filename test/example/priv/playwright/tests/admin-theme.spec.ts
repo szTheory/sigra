@@ -511,8 +511,8 @@ test.describe("admin timestamp preference", () => {
 
     const first = timestamps.first();
     const iso = (await first.getAttribute("data-utc"))!;
-    expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-    const utcText = iso.replace("T", " ").replace("Z", "");
+    expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/);
+    const utcText = iso.slice(0, 19).replace("T", " ");
 
     const localText = (await first.locator("time").textContent())!.trim();
     expect(localText).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
@@ -538,7 +538,7 @@ test.describe("admin timestamp preference", () => {
     const first = page.locator("[data-utc]").first();
     await expect(first).toBeVisible();
     const iso = (await first.getAttribute("data-utc"))!;
-    const utcText = iso.replace("T", " ").replace("Z", "");
+    const utcText = iso.slice(0, 19).replace("T", " ");
 
     await expect(first.locator("time")).toHaveText(utcText);
     await expect(first).toHaveAttribute(
@@ -782,6 +782,36 @@ test.describe("admin timestamp switch", () => {
 });
 
 test.describe("admin copy contract", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("copies the same fractional instant in UTC and Local", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await logInAsPlatformAdmin(page);
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+    const timestamp = page.locator("[data-utc]").first();
+    const iso = "2026-05-14T07:10:13.123456Z";
+    await timestamp.evaluate((element, value) => {
+      element.setAttribute("data-copy", value);
+      element.setAttribute("data-utc", value);
+      element.querySelector("time")!.setAttribute("datetime", value);
+    }, iso);
+
+    for (const [mode, display] of [
+      ["UTC", "2026-05-14 07:10:13"],
+      ["Local", "2026-05-14 03:10:13"],
+    ]) {
+      await page.getByRole("radio", { name: mode, exact: true }).click();
+      await expect(timestamp.locator("time")).toHaveText(display);
+      await page.evaluate(() => navigator.clipboard.writeText(""));
+      await timestamp.click();
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toBe(iso);
+      await expect(page.locator(".sg-toast")).toHaveText("Copied to clipboard");
+    }
+  });
+
   test("copies the attribute payload from data-copy and confirms once", async ({
     page,
   }) => {
@@ -797,7 +827,7 @@ test.describe("admin copy contract", () => {
     await expect(timestamp).toBeVisible();
 
     const payload = (await timestamp.getAttribute("data-copy"))!;
-    expect(payload).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    expect(payload).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/);
 
     const displayText = (await timestamp.locator("time").textContent())!.trim();
     expect(displayText).not.toBe(payload);

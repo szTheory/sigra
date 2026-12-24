@@ -1332,7 +1332,7 @@ defmodule Sigra.Admin.Components do
     not is_nil(meta.previous_page) or not is_nil(meta.next_page)
   end
 
-  # Single producer of the timestamp ISO-8601 string (UTC, second precision,
+  # Single producer of the timestamp ISO-8601 string (UTC, input precision,
   # explicit Z). `data-utc`, `data-copy`, and `<time datetime>` all read this one
   # value, so they cannot drift. nil stays nil; a wrong-typed non-nil value
   # raises rather than rendering a populated-but-wrong value (T-158-01).
@@ -1341,10 +1341,10 @@ defmodule Sigra.Admin.Components do
   defp iso(%DateTime{} = dt) do
     dt
     |> DateTime.shift_zone!("Etc/UTC")
-    |> Calendar.strftime("%Y-%m-%dT%H:%M:%SZ")
+    |> DateTime.to_iso8601()
   end
 
-  defp iso(%NaiveDateTime{} = ndt), do: Calendar.strftime(ndt, "%Y-%m-%dT%H:%M:%SZ")
+  defp iso(%NaiveDateTime{} = ndt), do: NaiveDateTime.to_iso8601(ndt) <> "Z"
 
   defp iso(value) do
     raise ArgumentError,
