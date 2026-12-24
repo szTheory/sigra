@@ -21,7 +21,7 @@ affects: [the CI-native snapshot recapture handoff (this plan's checkpoint), the
 # Actuals (#2632) — same estimateTokens scale (chars/4 over the realized diff)
 actuals:
   tokens: 4681
-  tasks: 2
+  tasks: 3
   commits: 2
 
 # Tech tracking
@@ -88,18 +88,18 @@ coverage:
         status: pass
     human_judgment: false
   - id: D5
-    description: "The amd64-only snapshot recapture and allowlist review are handed to the operator with the intended slugs named; nothing is recaptured locally."
+    description: "The intended checkpoint and design PNGs were refreshed on amd64 CI and reviewed. Both approved canaries were preserved and both allowlists reset."
     requirement: SHELL-07
     verification:
       - kind: other
-        ref: "Task 3 checkpoint: dispatch commands and intended slugs recorded in this SUMMARY; no local recapture run"
-        status: pending
+        ref: "278-05-RECAPTURE.md, PRs #395 and #396, and the post-merge canary and allowlist checks"
+        status: pass
     human_judgment: true
 
 # Metrics
 duration: 45min
-completed: 2026-12-22
-status: checkpoint
+completed: 2026-12-24
+status: complete
 commits: 2
 plan_head_before: c07078be92ed12086cbf7d667370024c0d4c5a43
 plan_head_after: 553a9a20ace626f79de02f5c8e0af67f2068089d
@@ -107,12 +107,12 @@ plan_head_after: 553a9a20ace626f79de02f5c8e0af67f2068089d
 
 # Phase 278 Plan 05: Catalog UTC Pin, Generated-Host Proof, and Formatter Completeness Summary
 
-**Catalog previews are pinned to UTC at the root layout and proven preference-independent at the iframe level, the generated host now proves its hooks actually execute and a theme choice survives a reload, and every timestamp on every timestamp-bearing admin screen is formatted with a complementary title — with the amd64 recapture handed to the operator as a checkpoint.**
+**Catalog previews are pinned to UTC at the root layout and proven preference-independent at the iframe level, the generated host now proves its hooks actually execute and a theme choice survives a reload, and every timestamp on every timestamp-bearing admin screen is formatted with a complementary title — with the amd64 recapture reviewed and merged separately.**
 
 ## Performance
 
 - **Duration:** ~45 min
-- **Tasks:** 2/3 executed (Task 3 is the `checkpoint:human-verify` and was not started, by design)
+- **Tasks:** 3/3 executed. The separate recapture review finished on December 24.
 - **Files modified:** 5 code/test files + `deferred-items.md`
 
 ## Accomplishments
@@ -130,7 +130,7 @@ Each task was committed atomically:
 1. **Task 1: Catalog preview UTC pin, hidden switches, and the iframe proof** — `f9d9ea5a4` (feat)
 2. **Task 2: Generated-host hook execution, formatter completeness, and the phase gate** — `553a9a20a` (feat)
 
-**Task 3 (checkpoint):** not executed — awaiting the operator's CI-native recapture.
+**Task 3 (checkpoint):** the reviewed CI images were merged in PRs #395 and #396. See [recapture evidence](278-05-RECAPTURE.md).
 
 **Plan metadata:** see the final `docs(278-05)` commit.
 
@@ -185,7 +185,7 @@ None. Every assertion reads server data or a shipped attribute; no placeholder p
 
 ## Issues Encountered
 
-**Verification results, including pre-existing reds (all recorded in `deferred-items.md`):**
+**Original implementation checks from December 22 (see `deferred-items.md`):**
 
 - `cd test/example && MIX_ENV=test mix test test/example_web/admin_shell_test.exs` → 16 tests, **0 failures**.
 - `npx playwright test --config=storybook/playwright.config.ts --grep "review catalog time preference"` → **1 passed**; `--grep "review fidelity"` → **1 passed**.
@@ -198,7 +198,7 @@ None. Every assertion reads server data or a shipped attribute; no placeholder p
 
 ## Threat Flags
 
-None beyond the plan's `<threat_model>`. T-278-11 is mitigated by the layout-level UTC pin plus the hidden switches; T-278-13 by asserting the hook object and its callable `mounted` plus a real theme click and reload. T-278-12 (recapture) is untouched — it is the Task 3 checkpoint.
+None beyond the plan's `<threat_model>`. T-278-11 is mitigated by the layout-level UTC pin plus the hidden switches; T-278-13 by asserting the hook object and its callable `mounted` plus a real theme click and reload. T-278-12 was checked against the approved canary baseline. Both allowlists were reset after merge.
 
 ## User Setup Required
 
@@ -206,25 +206,10 @@ None.
 
 ## Next Phase Readiness
 
-- **Task 3 is the open checkpoint.** Both snapshot-recapture paths are `workflow_dispatch`-only amd64 CI jobs; nothing was recaptured locally.
-- **Dispatch (once, on this branch):**
-  ```
-  gh workflow run ci.yml --ref reconcile/v1.52-v1.53-local \
-    -f recapture_branch=reconcile/v1.52-v1.53-local
-  ```
-  This runs `admin_checkpoint_recapture` and `admin_design_recapture` (plus the rest of the workflow) and opens recapture PRs whose base is `reconcile/v1.52-v1.53-local`.
-- **Intended checkpoint slugs:** `audit-explorer`, `global-overview`, `global-user-index`, `org-overview`, `org-scoped-admin`, `user-audit`, `user-detail`, `user-sessions`. `impersonation-banner` is the canary: it must not appear in either allowlist.
-- **Intended design boards:** `board-audit_row`, `board-cfg-audit`, `board-cfg-user-detail`, plus any board the job reports embedding an audit row. `board-notice` is the canary.
-- **After merge:** reset `test/example/priv/playwright/snapshot-allowlist` and `snapshot-allowlist-design` to empty in a follow-up change.
-- **Branch-level blockers** remain the pre-existing reds in `deferred-items.md` (including the `mix format` blocker that stops `mix ci` at step 1). None is caused by this plan.
+- **Task 3 is complete.** The [recapture evidence](278-05-RECAPTURE.md) records the approved canary replacement, independent CI samples, image review, exact canary comparison, and both allowlist resets.
+- **Phase verification remains open.** The full gallery and branch CI failures require separate reconciliation. The focused image review does not establish a green full suite.
 
 ---
 
 *Phase: 278-admin-shell-correctness*
-*Completed: 2026-12-22 (tasks 1-2; task 3 checkpoint pending)*
-
-## Self-Check: PASSED
-
-- Both task commits (`f9d9ea5a4`, `553a9a20a`) are ancestors of HEAD.
-- Created/modified files exist: the layout, the shell test, both Playwright specs, the storybook spec, and `deferred-items.md`.
-- `STATE.md` / `ROADMAP.md` untouched by this plan.
+*Completed: 2026-12-24 (task 3, after the December 22 implementation)*

@@ -61,3 +61,25 @@ The first review dispatch's admin evaluation still flagged the timestamp. The de
 The review jobs finished in under six minutes. The first review dispatch's admin evaluation took 18m26s and generated-host smoke took 13m45s. The full-inventory contract failure cleared. The archived-plan privacy failure and broader branch failures remain. The review PR targets the milestone ref, outside the main-only PR trigger. It has no required status and remains open for the separate baseline decision.
 
 The corrected review ran both samples in parallel in 5m09s and 4m31s. General CI took 17m47s for admin evaluation and 15m41s for generated-host smoke. The latter exceeded its time limit. The hidden mobile timestamp finding repeated on the pre-fix probe. The next dispatch should verify the updated probe. Keeping a dedicated review dispatch independent of general CI would avoid the long unrelated setup and repeated failures. The normal required CI gates would still apply.
+
+## Approved baseline and scoped refresh
+
+The owner approved merging PR #394. The repository requires squash merges. The merged tree matches the six reviewed PNGs byte for byte, with both allowlists empty. Local inventory contracts, discovery and both canary guards passed. The [scoped refresh](https://github.com/szTheory/sigra/actions/runs/51646064570) uses this tree as its reference.
+
+[Checkpoint PR #395](https://github.com/szTheory/sigra/pull/395) refreshed the eight intended pages across three projects. The review confirmed the UTC/Local toggle, the rendered timestamps and the intended slugs. The allowlist matched the eight pages. The PR merged and the allowlist was reset to its original comments.
+
+The full design job failed before the publication guard. The active Branding link uses the current ink and selected tokens, while the test expects the older on-brand and brand pair. The mobile branding editor's color inputs failed the touch target check. At 320px the users-list board had horizontal overflow. The job also recorded changes to unrelated boards, including the users list and the mobile notice link. The full inventory failure remains open. The [separate timestamp review](https://github.com/szTheory/sigra/actions/runs/51647751966) collects the five intended boards in three projects, renders the notice canary, and checks that it is byte-identical to the merged baseline before uploading the review images.
+
+The full run's admin evaluation passed after the focus-probe fix. Its broader CI gate remained red. Both timestamp review samples matched across all 15 candidate files. Visual review found the sticky topbar overlapping the desktop and dark audit rows, user detail and audit feed. The board capture stylesheet now applies at every width. The [corrected review](https://github.com/szTheory/sigra/actions/runs/51648473249) repeats the comparison and checks the notice canary again.
+
+## Merged timestamp snapshots
+
+[Design PR #396](https://github.com/szTheory/sigra/pull/396) used [sample 1](https://github.com/szTheory/sigra/actions/runs/51648473249/artifacts/17794070681) after checking [sample 2](https://github.com/szTheory/sigra/actions/runs/51648473249/artifacts/17794500641). All 15 intended images were inspected. The desktop and dark boards now show the full content without the sticky header. Fourteen files matched byte for byte. MG-10 Chromium differed only at 13 pixels around the loading placeholders, with a maximum channel difference of five. Both independent runs checked the notice canary against the merged baseline. The strict design guard with --require-all passed on the review branch, and the five entries were cleared after merge.
+
+The final tree at 7b82230d3faae4650cc854837a226864ae9485de differs from the approved canary baseline by exactly 39 PNGs. All six canary images and both allowlists match the reference byte for byte. The checkpoint and design guards passed on the final tree. No snapshots were captured locally. The scoped image review is complete. The full design job and general CI still have outstanding failures.
+
+## Remaining verification
+
+The three hosted runs passed admin evaluation, with durations of 15m07s, 13m47s and 12m49s. The scoped review pairs took under four minutes. The two later runs both started before the design snapshots were merged, so their gallery comparisons still used the old PNGs. The final run's general gate failed. Generated-host smoke still failed on the two admin header checks and the audit preset check identified in the earlier summary. The archived-plan privacy scan, library and installation checks also remain red. The full design job's unrelated failures require separate follow-up. These results leave Phase 278 verification open.
+
+A read-only review dispatch that runs independently of the general gate would avoid repeating the generated-host setup and public auth smoke for each screenshot correction. Keep the full inventory check and normal PR and release gates.

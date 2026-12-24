@@ -5,10 +5,10 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: "Phase 278 task 3 awaiting separate canary baseline decision in PR #394"
-last_updated: "2026-12-24T15:17:23.253Z"
-last_activity: 2026-12-22
-last_activity_desc: Phase 278 execution started
+stopped_at: "Phase 278 snapshot review complete. Full design and general CI remain red."
+last_updated: "2026-12-24T19:04:16Z"
+last_activity: 2026-12-24
+last_activity_desc: Phase 278 snapshot refresh merged and allowlists reset
 state_head: 33325147a81d4fca5a02a5d3ee332f78526cbd8d
 progress:
   total_phases: 4
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 Phase: 278 (Admin Shell Correctness) — EXECUTING
 Plan: 5 of 5
 Status: Executing Phase 278
-Last activity: 2026-12-22 — Phase 278 execution started
+Last activity: 2026-12-24 — Snapshot refresh merged and allowlists reset
 
 
 ## v1.54 Planning Context
@@ -135,8 +135,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-24T16:18:19Z
-Stopped at: Two fresh CI samples matched after the mobile crop and fixture corrections. Review the six replacement PNGs in PR #394 before accepting the new baselines and running the timestamp refresh.
+Last session: 2026-12-24T19:04:16Z
+Stopped at: Merged the reviewed snapshots in PRs #395 and #396. The full design and general CI checks still require reconciliation.
 Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
@@ -419,4 +419,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Awaiting canary baseline decision | [Recapture evidence](phases/278-admin-shell-correctness/278-05-RECAPTURE.md). Both allowlists are empty. [PR #394](https://github.com/szTheory/sigra/pull/394) isolates the proposed replacements. Run the scoped refresh after the baseline decision. |
+| 278 | Refresh complete, phase verification open | [Recapture evidence](phases/278-admin-shell-correctness/278-05-RECAPTURE.md). Both allowlists are empty. [PR #394](https://github.com/szTheory/sigra/pull/394) established the new canaries. The refresh preserved both. Reconcile the full gallery failures and outstanding branch checks before closing the phase. |
