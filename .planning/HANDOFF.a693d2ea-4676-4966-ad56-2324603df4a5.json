@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-24T15:14:18.545Z",
+  "session_id": "a693d2ea-4676-4966-ad56-2324603df4a5",
+  "role": null,
+  "role_id": null,
+  "phase": "278",
+  "phase_name": "Admin Shell Correctness",
+  "phase_dir": ".planning/phases/278-admin-shell-correctness",
+  "plan": 5,
+  "task": 3,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "278-01 ship and bundle admin_hooks.js", "status": "done", "commit": "dbfa53283"},
+    {"id": 2, "name": "278-02 single timestamp component with ISO copy payload", "status": "done", "commit": "be91e7ccb"},
+    {"id": 3, "name": "278-03 UTC/Local toggle with bounded failsafe", "status": "done", "commit": "2c01b13b5"},
+    {"id": 4, "name": "278-04 delegated copy handler", "status": "done", "commit": "3d2d10a39"},
+    {"id": 5, "name": "278-05 catalog UTC pin + generated-host reload proof", "status": "done", "commit": "f9d9ea5a4"}
+  ],
+  "remaining_tasks": [
+    {"id": 6, "name": "278-05 task 3: CI-native snapshot recapture and allowlist review", "status": "not_started"}
+  ],
+  "blockers": [
+    {
+      "description": "Snapshot recapture cannot run: ci.yml run 51221038927 failed at `mix compile --warnings-as-errors` on a Bandit dependency warning ('HTTP/2 StreamError recovery rolls back connection state and bypasses per-connection limits in Bandit'). Both recapture jobs failed; no PR was created and both snapshot-allowlist files are unchanged (12 and 18 lines).",
+      "type": "external",
+      "workaround": "Resolve the Bandit warning (dep version or scoped strict-compile flag), then re-dispatch: gh workflow run ci.yml --ref milestone/v1.54-reconcile-and-proof -f recapture_branch=milestone/v1.54-reconcile-and-proof"
+    },
+    {
+      "description": "PR #393 CI is red from accumulated v1.52/v1.53 branch rot, not from phases 276-278. ~34 root `mix test --exclude scaffold` failures, 4 `mix ci.install_golden` failures, 2 undefined CSS classes, 3 stale admin-theme assertions, passkey_hooks example/template divergence, golden accounts.ex/STDOUT drift, ~44-row copy-inventory staleness.",
+      "type": "technical",
+      "workaround": "Compare every failure against .planning/phases/277-authority-consolidation/277-01-baseline-red.txt before treating it as a regression. This needs its own phase; do not fix inside a feature phase."
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "Dispatch the snapshot recapture once the Bandit warning is resolved, review the resulting PR against the intended slugs and canaries, merge it, and reset both snapshot-allowlist files to empty.",
+      "context": "Phase 278 SHELL-03/04/05 change timestamp rendering, so 9 checkpoint slugs x 3 projects plus a subset of design boards will legitimately shift. Both recapture paths are workflow_dispatch-only amd64 CI jobs and must never run on darwin.",
+      "blocking": true
+    }
+  ],
+  "decisions": [
+    {"decision": "Server always renders UTC; each timestamp carries data-utc and a data-copy ISO-8601 Z payload; one client-side formatter applies the display preference", "rationale": "Matches the owner's grill outcome and keeps the preference purely browser-local", "phase": "278"},
+    {"decision": "Preference in localStorage under sigra.admin.timestamps, UTC default", "rationale": "Browser-local display preference needs no server round-trip", "phase": "278"},
+    {"decision": "One delegated click handler for every [data-copy]", "rationale": "Identical copy behaviour by construction rather than per-element wiring", "phase": "278"},
+    {"decision": "Fix the theme control's installation rather than rebuild it", "rationale": "The control was already correct; admin_hooks.js was simply never shipped or bundled", "phase": "278"},
+    {"decision": "Use a side-effect import plus window.SigraAdminHooks spread, never a named binding", "rationale": "admin_hooks.js is an IIFE with no export and the same body is mirrored into a classic-script bundle where an ES export cannot exist; a named binding resolves to undefined via esbuild's import-is-undefined warning", "phase": "278"},
+    {"decision": "The timestamp failsafe uses data-sg-admin-time-js, never removing data-sg-admin-js", "rationale": "data-sg-admin-js also gates .sg-theme-switch visibility, so removing it would hide a working theme switch until reload", "phase": "278"},
+    {"decision": "Fix the passkeys incremental-install merge rather than document a manual path", "rationale": "A later `mix sigra.install --passkeys` on an admin-installed host would otherwise silently fall back to manual instructions", "phase": "278"}
+  ],
+  "uncommitted_files": [" M .planning/state.json"],
+  "next_action": "Decide whether to (a) clear the Bandit warning and dispatch the recapture to close Phase 278, or (b) start Phase 279 (Catalog and Table Corrections) and leave the recapture deferred. If (b), run /gsd-autonomous --from 279.",
+  "context_notes": "Phases 276 and 277 are complete and verified (14/14 and 20/20). Phase 278's code is complete and verified live in the real admin app: 50 timestamps on /admin/audit, UTC->'2026-12-23 23:03:50', Local->'2026-12-23 18:03:50', hover titles swap, copy payload stays '2026-12-23T23:03:50Z', preference persists. The only outstanding item is the PNG baseline recapture. A Storybook review server is running under launchd (label sigra_sb) on port 4011 with SIGRA_STORYBOOK=1; stop it with `launchctl remove sigra_sb`. Note that Storybook previews cannot demonstrate hover/copy because the admin hooks run in the outer shell, not inside the preview iframe - that limitation is recorded in the phase deferred-items.md. Two process traps cost time this session: anything launched from a tool call is SIGTERM'd with its process group (use launchctl), and an open Playwright browser holding LiveView long-poll sockets will starve the dev server so every request times out."
+}
