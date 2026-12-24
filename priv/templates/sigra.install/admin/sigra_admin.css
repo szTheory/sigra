@@ -1629,10 +1629,23 @@
     font-variant-numeric: tabular-nums;
     padding: var(--sg-code-pad-y) var(--sg-space-1);
   }
-  .sg-admin-shell code.sg-code {
+  .sg-admin-shell button.sg-code {
+    border: 0;
+    font-family: var(--sg-font-mono);
+    text-align: left;
+    user-select: text;
+    overflow-wrap: anywhere;
+  }
+  .sg-admin-shell button.sg-code:focus-visible {
+    outline: none;
+    box-shadow: var(--sg-focus-ring);
+  }
+  .sg-admin-shell button.sg-code,
+  .sg-admin-shell code.sg-code[data-copy] {
     cursor: pointer;
     transition: var(--sg-transition-tone);
   }
+  .sg-admin-shell button.sg-code:hover,
   .sg-admin-shell code.sg-code:hover {
     background: color-mix(in oklab, var(--sg-color-ink) 9%, transparent);
     color: var(--sg-color-ink);

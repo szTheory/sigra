@@ -75,7 +75,7 @@ defmodule Sigra.Admin.Live.AuditUserLive do
           </div>
           <div>
             <dt class="sg-kv__term">User ID</dt>
-            <dd><code class="sg-code" data-copy={@detail.user.id} title="Click to copy">{@detail.user.id}</code></dd>
+            <dd><.copy_code value={@detail.user.id} label="user ID" /></dd>
           </div>
         </dl>
       </header>

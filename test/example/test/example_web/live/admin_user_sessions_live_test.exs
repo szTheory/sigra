@@ -20,12 +20,13 @@ defmodule ExampleWeb.AdminUserSessionsLiveTest do
     for suffix <- ["", "/sessions"] do
       {:ok, view, _html} = live(conn, "/admin/users/#{target.id}#{suffix}")
       assert has_element?(view, "td:nth-child(2)", "Unknown IP")
+      refute has_element?(view, "td:nth-child(2) button", "Unknown IP")
       refute has_element?(view, "td:nth-child(2) [data-copy]", "Unknown IP")
       refute has_element?(view, "td:nth-child(2) [title]", "Unknown IP")
 
       assert has_element?(
                view,
-               ~s(code.sg-code[data-copy="#{known.ip}"][title="Click to copy"]),
+               ~s(button.sg-code[type="button"][data-copy="#{known.ip}"][title="Click to copy"][aria-label="Copy session IP #{known.ip}"]),
                known.ip
              )
     end

@@ -1533,4 +1533,25 @@ defmodule Sigra.Admin.Components do
   defp status_label(:deleting), do: "Deletion scheduled"
   defp status_label(:deleted), do: "Deleted"
   defp status_label(:suspended), do: "Suspended"
+
+  @doc "A code chip that copies its visible value, with plain text for a missing value."
+  attr :value, :any, required: true
+  attr :label, :string, required: true
+  attr :missing, :string, default: nil
+
+  def copy_code(assigns) do
+    ~H"""
+    <button
+      :if={@value}
+      type="button"
+      class="sg-code"
+      data-copy={@value}
+      aria-label={"Copy #{@label} #{@value}"}
+      title="Click to copy"
+    >
+      {@value}
+    </button>
+    <code :if={is_nil(@value)} class="sg-code">{@missing}</code>
+    """
+  end
 end

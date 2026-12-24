@@ -864,13 +864,19 @@ test.describe("admin copy contract", () => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await loginDemoAdmin(page);
     const readClipboard = () => page.evaluate(() => navigator.clipboard.readText());
-    const copyChip = async (chip: Locator, value: string) => {
+    const copyChip = async (chip: Locator, value: string, action: "click" | "Enter" | "Space") => {
       await expect(chip).toBeVisible();
       await expect(chip).toHaveText(value);
       await expect(chip).toHaveAttribute("data-copy", value);
       await expect(chip).toHaveAttribute("title", "Click to copy");
       await page.evaluate(() => navigator.clipboard.writeText(""));
-      await chip.click();
+      if (action === "click") {
+        await chip.click();
+      } else {
+        await chip.focus();
+        await expect(chip).toBeFocused();
+        await page.keyboard.press(action);
+      }
       await expect.poll(readClipboard).toBe(value);
       await expect(page.locator(".sg-toast")).toHaveCount(1);
       await expect(page.locator(".sg-toast")).toHaveText("Copied to clipboard");
@@ -882,22 +888,22 @@ test.describe("admin copy contract", () => {
     const link = row.getByRole("link", { name: "Open user" });
     const href = await link.getAttribute("href");
     const userId = href!.match(/\/admin\/users\/([^/?]+)/)![1];
-    await copyChip(row.locator("code.sg-code"), userId);
+    await copyChip(row.getByRole("button", { name: `Copy user ID ${userId}`, exact: true }), userId, "Enter");
 
-    const userID = () => page.locator("dl.sg-user-identity dd code.sg-code");
+    const userID = () => page.getByRole("button", { name: `Copy user ID ${userId}`, exact: true });
     await link.click();
     await waitForLiveViewReady(page);
-    await copyChip(userID(), userId);
+    await copyChip(userID(), userId, "Space");
     // The detail shows only three recent sessions. The latest login's IP
     // depends on the host, so follow that visible value to the sessions list.
     const latest = page.locator("table tbody tr").first().getByRole("cell").nth(1);
     const ip = (await latest.innerText()).trim();
     expect(ip).not.toBe("Unknown IP");
-    await copyChip(latest.locator("code.sg-code"), ip);
+    await copyChip(latest.getByRole("button", { name: `Copy session IP ${ip}`, exact: true }), ip, "Enter");
 
     await page.goto(`/admin/users/${userId}/audit`);
     await waitForLiveViewReady(page);
-    await copyChip(userID(), userId);
+    await copyChip(userID(), userId, "click");
 
     await page.goto(`/admin/users/${userId}/sessions`);
     await waitForLiveViewReady(page);
@@ -913,7 +919,7 @@ test.describe("admin copy contract", () => {
     await cell.getByText("Unknown IP", { exact: true }).click();
     expect(await readClipboard()).toBe("unchanged");
     await expect(page.locator(".sg-toast")).toHaveCount(0);
-    await copyChip(cell.locator("code.sg-code").filter({ hasText: ip }), ip);
+    await copyChip(cell.getByRole("button", { name: `Copy session IP ${ip}`, exact: true }), ip, "Space");
   });
 
   test("a second copy replaces the toast instead of stacking a duplicate", async ({

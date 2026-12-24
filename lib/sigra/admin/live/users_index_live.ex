@@ -468,7 +468,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     <div class="sg-stack sg-stack--1">
       <span class="sg-strong">{primary_name(@row)}</span>
       <span class="sg-muted sg-text-sm sg-truncate" title={@row.user.email}>{@row.user.email}</span>
-      <code class="sg-code" data-copy={@row.user.id} title="Click to copy">{@row.user.id}</code>
+      <.copy_code value={@row.user.id} label="user ID" />
     </div>
     """
   end
