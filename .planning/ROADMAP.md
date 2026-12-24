@@ -92,22 +92,46 @@ The settled decisions each phase implements are recorded in the [scope input not
   3. Every admin timestamp renders through one formatter, prints no zone inline, and reveals the complementary zone on hover.
   4. A copied timestamp pastes as an ISO-8601 UTC string ending in `Z`.
   5. Copying any copyable admin element gives the same confirmation, and catalog previews default to UTC while the in-app theme control stays present in Sigra's own screens.
-**Plans:** 5 plans
+**Plans:** 6/13 plans complete
 
 **Wave 1**
-- [ ] 278-01-PLAN.md — ship `admin_hooks.js` in the Admin feature and bundle it through a new `:app_js_admin_hooks` anchor
+- [x] 278-01-PLAN.md — ship `admin_hooks.js` in the Admin feature and bundle it through a new `:app_js_admin_hooks` anchor
 
 **Wave 2** *(blocked on Wave 1)*
-- [ ] 278-02-PLAN.md — collapse every timestamp renderer onto one server helper with an ISO copy payload and hover source
+- [x] 278-02-PLAN.md — collapse every timestamp renderer onto one server helper with an ISO copy payload and hover source
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 278-03-PLAN.md — add the UTC/Local preference, pre-paint bootstrap, formatter, and bounded failsafe
+- [x] 278-03-PLAN.md — add the UTC/Local preference, pre-paint bootstrap, formatter, and bounded failsafe
 
 **Wave 4** *(blocked on Wave 3)*
-- [ ] 278-04-PLAN.md — unify copy-to-clipboard on one delegated `[data-copy]` handler with an honest toast
+- [x] 278-04-PLAN.md — unify copy-to-clipboard on one delegated `[data-copy]` handler with an honest toast
 
 **Wave 5** *(blocked on Waves 3-4)*
-- [ ] 278-05-PLAN.md — pin the catalog to UTC, prove the generated host, and hand the CI-native recapture to the operator
+- [x] 278-05-PLAN.md — pin the catalog to UTC, prove the generated host, and hand the CI-native recapture to the operator
+
+**Wave 6** *(depends on Wave 5)*
+- [x] 278-06-PLAN.md — preserve timestamp precision, restore tooltip metadata and make ID and IP copies accessible
+
+**Wave 7** *(depends on Wave 6)*
+- [ ] 278-07-PLAN.md — resolve the privacy finding and restore deterministic catalog rendering
+
+**Wave 8** *(depends on Wave 7)*
+- [ ] 278-08-PLAN.md — reconcile installer ownership, vocabulary, frozen surfaces and CSS compatibility
+
+**Wave 9** *(depends on Wave 8)*
+- [ ] 278-09-PLAN.md — verify historical contracts, passkey opt-outs and golden fixtures
+
+**Wave 10** *(depends on Wave 9)*
+- [ ] 278-10-PLAN.md — restore generated-host smoke and report the admin outcome before public auth
+
+**Wave 11** *(depends on Wave 10)*
+- [ ] 278-11-PLAN.md — repair admin journeys, navigation, help and geometry checks
+
+**Wave 12** *(depends on Wave 11)*
+- [ ] 278-12-PLAN.md — verify demo personas, gallery tokens and mobile board width
+
+**Wave 13** *(depends on Wave 12)*
+- [ ] 278-13-PLAN.md — reconcile the complete local and hosted gates and refresh verification
 
 **UI hint**: yes
 
@@ -136,7 +160,7 @@ Out of scope are the suspicious-login reporting feature (its own milestone: it n
 |-------|----------------|--------|-----------|
 | 276. Reconcile and Close the Proof Gap | 3/3 | Complete    | 2026-12-21 |
 | 277. Authority Consolidation | 5/5 | Complete    | 2026-12-22 |
-| 278. Admin Shell Correctness | 0/0 | Not started | - |
+| 278. Admin Shell Correctness | 6/13 | In progress | - |
 | 279. Catalog and Table Corrections | 0/0 | Not started | - |
 
 ## v1.53 — Generated Auth Proof (closed)

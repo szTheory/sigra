@@ -5,16 +5,16 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: "Phase 277 re-verification found a malformed flow fence gap. Phase 279 depends on verification of both 277 and 278."
-last_updated: "2026-12-24T19:04:16Z"
+stopped_at: "Phase 278 CI repair plans are ready. Phase 279 remains paused until the required gates pass."
+last_updated: "2026-12-24T21:27:52Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 277 re-verification identified a parser gap
-state_head: 33325147a81d4fca5a02a5d3ee332f78526cbd8d
+last_activity_desc: Phase 278 shell repairs verified and remaining CI repairs planned
+state_head: 181c87e1e6047b2eed4606e78aa998edc9bf3acb
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 12
-  completed_plans: 12
+  total_plans: 21
+  completed_plans: 14
   percent: 50
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 ## Current Position
 
 Phase: 278 (Admin Shell Correctness) — EXECUTING
-Plan: 5 of 5
-Status: Executing Phase 278
-Last activity: 2026-12-24 — Snapshot refresh merged and allowlists reset
+Plan: 6 of 13 complete
+Status: Ready to execute the CI repair plans
+Last activity: 2026-12-24 — Shell repairs verified and CI repairs planned
 
 
 ## v1.54 Planning Context
@@ -135,14 +135,14 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-24T19:39:13Z
-Stopped at: Phase 277 re-verification found a parser gap. Its report records the failure and the repairs to glossary references, regression coverage and the scoped canary guard. Phase 278 still needs its own report.
+Last session: 2026-12-24T21:27:52Z
+Stopped at: Phase 277 passed re-verification. Phase 278 passed all 30 behavior checks. The remaining CI gates require plans 07 through 13 before Phase 279.
 Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
 
-- Current Plan: 5
-- Total Plans in Phase: 5
+- Current Plan: 7
+- Total Plans in Phase: 13
 
 ### Roadmap Evolution
 
@@ -419,4 +419,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Refresh complete, phase verification open | [Recapture evidence](phases/278-admin-shell-correctness/278-05-RECAPTURE.md). Both allowlists are empty. [PR #394](https://github.com/szTheory/sigra/pull/394) established the new canaries. The refresh preserved both. Reconcile the full gallery failures and outstanding branch checks before closing the phase. |
+| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Run `$gsd-execute-phase 278 --gaps-only` from plan 07. |
