@@ -1997,12 +1997,18 @@ jobs:
           CI: "true"
           SIGRA_EXAMPLE_URL: "http://localhost:4000"
         run: |
+          # Refresh even sub-tolerance pixel changes so the guard can compare
+          # the rendered canary to the original checkout byte for byte.
+          update_mode=changed
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            update_mode=all
+          fi
           npx playwright test \
             tests/admin-design.spec.ts \
             --project=admin-design-chromium \
             --project=admin-design-mobile \
             --project=admin-design-dark \
-            --update-snapshots
+            --update-snapshots="$update_mode"
       - name: Gate recaptured baselines via snapshot-canary-guard and commit to PR branch (OQ1, OQ2)
         # Recapture PRs open on-demand only (workflow_dispatch) — see the checkpoint
         # job for rationale. Prevents scheduled/push runs from opening baseline PRs.
