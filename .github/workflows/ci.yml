@@ -20,6 +20,10 @@ on:
         required: false
         type: string
         default: ''
+      scoped_recapture:
+        description: 'Limit recapture to the admin timestamp changes and preserve both canaries.'
+        type: boolean
+        default: false
       phase_244_final_main:
         description: 'Run required Phase 244 final-main consumers without baseline recapture jobs.'
         required: false
@@ -1880,6 +1884,7 @@ jobs:
           warmup-paths: /users/register /users/log_in /admin/_design
 
       - name: Re-establish board-notice canary (OQ1 deliberate re-baseline)
+        if: ${{ !inputs.scoped_recapture }}
         # OQ1: The global --font-sans override modifies board-notice (the design-lane
         # canary). snapshot-canary-guard.sh forbids a canary *modify* (line 104) but
         # tolerates a canary *added* (line 100). To re-establish the canary with the
@@ -1902,7 +1907,11 @@ jobs:
           CI: "true"
           SIGRA_EXAMPLE_URL: "http://localhost:4000"
         run: |
-          npx playwright test \
+          selection=()
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            selection=(--grep 'board: (board-audit_row|board-cfg-audit|board-cfg-user-detail|board-mg-6|board-mg-10|board-notice)\b')
+          fi
+          npx playwright test "${selection[@]}" \
             tests/admin-design.spec.ts \
             --project=admin-design-chromium \
             --project=admin-design-mobile \
@@ -1933,7 +1942,7 @@ jobs:
           # Compute changed slugs (tracked diff vs HEAD + untracked new files).
           # slug_of: strip -admin-design-{chromium,mobile,dark}.png suffix.
           declare -A seen_slugs=()
-          while IFS=$'\t' read -r status path; do
+          while IFS=$'\t' read -r _status path; do
             [[ -z "${path:-}" ]] && continue
             case "$path" in "${SNAP_DIR}"/*.png) ;; *) continue;; esac
             sl=$(basename "$path" | sed -E 's/-admin-design-(chromium|mobile|dark)\.png$//')
@@ -1949,17 +1958,25 @@ jobs:
 
           echo "Changed slugs: ${!seen_slugs[*]}"
 
-          # Build --allow args for all non-canary changed slugs.
+          allowlist=test/example/priv/playwright/snapshot-allowlist-design
           allow_args=()
           for sl in "${!seen_slugs[@]}"; do
             if [[ "$sl" != "board-notice" ]]; then
               allow_args+=(--allow "$sl")
             fi
           done
-
-          # Run canary guard. board-notice should appear as 'added' (deleted before
-          # recapture) which the guard tolerates (line 100 of snapshot-canary-guard.sh).
-          bash scripts/ci/snapshot-canary-guard.sh \
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            # Compare against the original checkout, including the established canary.
+            allow_args=()
+            for sl in board-audit-row board-cfg-audit board-cfg-user-detail board-mg-6 board-mg-10; do
+              allow_args+=(--allow "$sl")
+            done
+            if grep -Eq '^[[:space:]]*[^#[:space:]]' "$allowlist"; then
+              echo "Scoped recapture requires an empty allowlist"
+              exit 1
+            fi
+          fi
+          SNAP_DIR="$SNAP_DIR" bash scripts/ci/snapshot-canary-guard.sh \
             --base HEAD \
             --allowlist test/example/priv/playwright/snapshot-allowlist-design \
             --canary board-notice \
@@ -1971,6 +1988,12 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add "$SNAP_DIR/"
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            for sl in "${!seen_slugs[@]}"; do
+              printf '%s\n' "$sl"
+            done | LC_ALL=C sort >> "$allowlist"
+            git add "$allowlist"
+          fi
           if git diff --cached --quiet; then
             echo "No snapshot changes to commit -- baselines already match CI render."
           else
@@ -1978,7 +2001,7 @@ jobs:
             git push origin "$BRANCH"
             gh pr create \
               --title "ci: recapture admin-design baselines in ubuntu CI (${{ github.run_id }})" \
-              --body "Admin-design baseline recapture (automated). Triggered by the global --font-sans Space Grotesk override (Phase 197-03). OQ1: board-notice canary re-established as added (not modified). OQ2: reviewable PR instead of push to main. Merge after visual review." \
+              --body "CI recapture. Review the changed PNGs and canaries against the base branch before merging." \
               --base "${RECAPTURE_BASE:-main}" \
               --head "$BRANCH"
           fi
@@ -2117,6 +2140,7 @@ jobs:
           browsers: chromium webkit
 
       - name: Re-establish impersonation-banner canary (D-03.2 delete-rebirth)
+        if: ${{ !inputs.scoped_recapture }}
         # snapshot-canary-guard.sh forbids a canary *modify* but tolerates a canary
         # *added*. A working-tree-only delete + recreate still reads as `modified`
         # vs HEAD (HEAD retains the old bytes), so the deletion must be COMMITTED
@@ -2152,6 +2176,7 @@ jobs:
             --project=admin-checkpoints-dark \
             --update-snapshots
       - name: Recapture demo-showcase baselines (D-03.1)
+        if: ${{ !inputs.scoped_recapture }}
         # demo-showcase (4 PNGs, chromium-only) has no dedicated recapture job; fold it
         # into this job since it already boots the example on :4000. No canary/allowlist
         # choreography — the lane has neither.
@@ -2188,7 +2213,7 @@ jobs:
           # Compute changed slugs (tracked diff vs HEAD + untracked new files).
           # slug_of: strip -admin-checkpoints-{chromium,mobile,dark}.png suffix.
           declare -A seen_slugs=()
-          while IFS=$'\t' read -r status path; do
+          while IFS=$'\t' read -r _status path; do
             [[ -z "${path:-}" ]] && continue
             case "$path" in "${SNAP_DIR}"/*.png) ;; *) continue;; esac
             sl=$(basename "$path" | sed -E 's/-admin-checkpoints-(chromium|mobile|dark)\.png$//')
@@ -2205,17 +2230,25 @@ jobs:
           if [[ ${#seen_slugs[@]} -eq 0 ]]; then CHANGED="(none)"; else CHANGED="${!seen_slugs[*]}"; fi
           echo "Recaptured/changed slugs: ${CHANGED}"
 
-          # Build --allow args for all non-canary changed slugs.
+          allowlist=test/example/priv/playwright/snapshot-allowlist
           allow_args=()
           for sl in "${!seen_slugs[@]}"; do
             if [[ "$sl" != "impersonation-banner" ]]; then
               allow_args+=(--allow "$sl")
             fi
           done
-
-          # Run canary guard. impersonation-banner should appear as 'added' (deleted
-          # before recapture) which the guard tolerates.
-          bash scripts/ci/snapshot-canary-guard.sh \
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            # Compare against the original checkout, including the established canary.
+            allow_args=()
+            for sl in audit-explorer global-overview global-user-index org-overview org-scoped-admin user-audit user-detail user-sessions; do
+              allow_args+=(--allow "$sl")
+            done
+            if grep -Eq '^[[:space:]]*[^#[:space:]]' "$allowlist"; then
+              echo "Scoped recapture requires an empty allowlist"
+              exit 1
+            fi
+          fi
+          SNAP_DIR="$SNAP_DIR" bash scripts/ci/snapshot-canary-guard.sh \
             --base HEAD \
             --allowlist test/example/priv/playwright/snapshot-allowlist \
             --canary impersonation-banner \
@@ -2227,6 +2260,12 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add "$SNAP_DIR/" "$DEMO_SNAP_DIR/"
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            for sl in "${!seen_slugs[@]}"; do
+              printf '%s\n' "$sl"
+            done | LC_ALL=C sort >> "$allowlist"
+            git add "$allowlist"
+          fi
           if git diff --cached --quiet; then
             echo "No snapshot changes to commit -- baselines already match CI render."
           else
@@ -2234,7 +2273,7 @@ jobs:
             git push origin "$BRANCH"
             gh pr create \
               --title "ci: recapture admin-checkpoint + demo-showcase baselines in ubuntu CI (${{ github.run_id }})" \
-              --body "Admin-checkpoint + demo-showcase baseline recapture (automated, Phase 219 D-03). Changed admin-checkpoint slugs: ${CHANGED}. Includes the impersonation-banner canary re-baseline preserving the Phase 204-03 WCAG contrast fix (vt-status-pill color-mix corrected for WCAG AA), re-established as 'added' via delete-rebirth and guard-verified (not allowlisted). demo-showcase (4 PNGs) has no canary. Merge after reviewing the named slugs above." \
+              --body "CI recapture. Review the changed PNGs and canaries against the base branch before merging." \
               --base "${RECAPTURE_BASE:-main}" \
               --head "$BRANCH"
           fi
