@@ -246,8 +246,11 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // The targetEmail row appears on page 1 (just registered, sorted DESC).
     await page.goto('/admin/users');
     await waitForLiveViewReady(page);
-    await expect(page.locator('header').first()).toContainText('Admin');
-    await expect(page.locator('header').first()).toContainText('Global');
+    const topbar = page.locator('.sg-admin-topbar');
+    const overview = topbar.getByRole('link', { name: 'Sigra admin overview' });
+    const scope = topbar.locator('.sg-scope-pill');
+    await expect(overview).toBeVisible();
+    await expect(scope).toContainText('Global');
     await expect(adminUsersEmailLocator(page, targetEmail)).toBeVisible();
     // D-08: multi-page pagination <nav> must render (list-scale proof).
     // The nav uses class sg-cluster--between (no aria-label attribute); the prev/next
@@ -296,8 +299,8 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // data-rich org-scoped layout rather than the org landing stub.
     await page.goto(`/admin/organizations/${orgSlug}/users`);
     await waitForLiveViewReady(page);
-    await expect(page.locator('header').first()).toContainText('Admin');
-    await expect(page.locator('header').first()).toContainText(orgName);
+    await expect(overview).toBeVisible();
+    await expect(scope).toContainText(orgName);
     await captureAndVerify(page, testInfo, 'org-scoped-admin');
     await assertCheckpointScreenshot(page, testInfo, 'org-scoped-admin');
 

@@ -2102,6 +2102,14 @@ jobs:
             echo "OQ3 CLOSED: admin-checkpoints and demo-showcase pass within existing tolerance."
             echo "The global --font-sans change does not move sibling lanes -- scope stays admin-design only."
           fi
+      - name: Preserve scoped canary render for failure diagnosis
+        if: failure() && inputs.scoped_recapture
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: board-notice-diagnostic-${{ github.run_id }}
+          path: test/example/priv/playwright/tests/admin-design.spec.ts-snapshots/board-notice-admin-design-*.png
+          retention-days: 3
+          if-no-files-found: warn
       - name: Dump example app log (on failure)
         if: failure()
         # WR-04: surface the backgrounded server log directly in the failure step.
@@ -2277,6 +2285,14 @@ jobs:
               --base "${RECAPTURE_BASE:-main}" \
               --head "$BRANCH"
           fi
+      - name: Preserve scoped canary render for failure diagnosis
+        if: failure() && inputs.scoped_recapture
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: impersonation-banner-diagnostic-${{ github.run_id }}
+          path: test/example/priv/playwright/tests/admin-checkpoints.spec.ts-snapshots/impersonation-banner-admin-checkpoints-*.png
+          retention-days: 3
+          if-no-files-found: warn
       - name: Dump example app log (on failure)
         if: failure()
         run: |
