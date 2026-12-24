@@ -53,31 +53,65 @@ defmodule ExampleWeb.Storybook.FlowParser do
 
   # --- block collection -----------------------------------------------------
 
-  defp collect_blocks([], _path, acc, nil), do: Enum.reverse(acc)
+  @fence ~r/^(`{3,}|~{3,})(.*)$/
 
-  # CR-01: destructure the state tuple. Interpolating it raised
-  # `Protocol.UndefinedError: String.Chars not implemented for Tuple` instead of the
-  # documented ArgumentError, so the one malformed shape this clause exists to report
-  # produced an unhelpful error that did not name the rubric path or opening line.
-  defp collect_blocks([], path, _acc, {open_line, _lines}) do
+  defp collect_blocks([], path, _acc, {:flow, open_line, _lines}) do
     raise ArgumentError, "flow block opened at #{path}:#{open_line} is never closed"
   end
 
-  defp collect_blocks([{line, number} | rest], path, acc, nil) do
-    if String.trim(line) == "```flow" do
-      collect_blocks(rest, path, acc, {number, []})
-    else
-      collect_blocks(rest, path, acc, nil)
+  defp collect_blocks([], _path, acc, _state), do: Enum.reverse(acc)
+
+  defp collect_blocks([{line, number} | rest], path, acc, state) do
+    trimmed = String.trim(line)
+
+    fence =
+      case Regex.run(@fence, trimmed, capture: :all_but_first) do
+        [delimiter, info] -> {delimiter, String.trim(info)}
+        nil -> nil
+      end
+
+    cond do
+      state == nil and trimmed == "```flow" ->
+        collect_blocks(rest, path, acc, {:flow, number, []})
+
+      flow_candidate?(fence) ->
+        raise ArgumentError, "malformed or nested flow opener at #{path}:#{number}"
+
+      true ->
+        collect_line(rest, path, acc, state, line, fence)
     end
   end
 
-  defp collect_blocks([{line, _number} | rest], path, acc, {open_line, lines}) do
-    if String.trim(line) == "```" do
-      block = %{line: open_line, lines: Enum.reverse(lines)}
-      collect_blocks(rest, path, [block | acc], nil)
-    else
-      collect_blocks(rest, path, acc, {open_line, [line | lines]})
+  defp flow_candidate?(nil), do: false
+  defp flow_candidate?({_delimiter, info}), do: Regex.match?(~r/^flow(?:\s|$)/, info)
+
+  defp collect_line(rest, path, acc, nil, _line, nil), do: collect_blocks(rest, path, acc, nil)
+
+  defp collect_line(rest, path, acc, nil, _line, {delimiter, _info}) do
+    collect_blocks(rest, path, acc, {:example, delimiter})
+  end
+
+  defp collect_line(rest, path, acc, {:example, opening} = state, _line, fence) do
+    case fence do
+      {closing, ""} ->
+        if String.starts_with?(closing, opening) do
+          collect_blocks(rest, path, acc, nil)
+        else
+          collect_blocks(rest, path, acc, state)
+        end
+
+      _ ->
+        collect_blocks(rest, path, acc, state)
     end
+  end
+
+  defp collect_line(rest, path, acc, {:flow, open_line, lines}, _line, {"```", ""}) do
+    block = %{line: open_line, lines: Enum.reverse(lines)}
+    collect_blocks(rest, path, [block | acc], nil)
+  end
+
+  defp collect_line(rest, path, acc, {:flow, open_line, lines}, line, _fence) do
+    collect_blocks(rest, path, acc, {:flow, open_line, [line | lines]})
   end
 
   # --- one block ------------------------------------------------------------

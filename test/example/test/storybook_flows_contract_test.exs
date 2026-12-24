@@ -14,6 +14,7 @@ defmodule StorybookFlowsContractTest do
     assert Map.keys(FlowParser.parse!(good, path)) == [:flow_good]
 
     module = StorybookFlowCompileFixture
+
     on_exit(fn ->
       :code.purge(module)
       :code.delete(module)
@@ -22,13 +23,58 @@ defmodule StorybookFlowsContractTest do
     quoted =
       quote do
         defmodule unquote(module) do
-          @flows ExampleWeb.Storybook.FlowParser.parse!(unquote(good <> "\n" <> bad), unquote(path))
+          @flows ExampleWeb.Storybook.FlowParser.parse!(
+                   unquote(good <> "\n" <> bad),
+                   unquote(path)
+                 )
           def flows, do: @flows
         end
       end
 
     assert_raise ArgumentError, ~r/#{Regex.escape(path)}:9(?!\d)/, fn ->
       Code.compile_quoted(quoted)
+    end
+  end
+
+  test "rejects a four-backtick flow after a valid block" do
+    bad = String.replace_prefix(flow_fixture("bad"), "```flow", "````flow")
+    assert_flow_error(flow_fixture("good") <> "\n" <> bad, 9)
+  end
+
+  test "rejects a flow inside a longer example even after a shorter closing fence" do
+    for {example, line} <- [{"````markdown\n```", 11}, {"~~~~markdown\n~~~\n````", 12}] do
+      text = Enum.join([flow_fixture("good"), example, flow_fixture("bad")], "\n")
+      assert_flow_error(text, line)
+    end
+  end
+
+  test "reports the inner opener and preserves the original line for an unclosed flow" do
+    assert_flow_error("intro\n```flow\n" <> flow_fixture("bad"), 3)
+    assert_flow_error("intro\n```flow\nid: flow-bad", 2)
+  end
+
+  test "ordinary fences preserve both valid flows and the rubric matches the compiled catalog" do
+    first = flow_fixture("good")
+    last = flow_fixture("next")
+    path = "fixture/rubric.md"
+    expected = FlowParser.parse!(first <> "\n" <> last, path)
+
+    examples = [
+      "```yaml\nid: flow-literal\n```",
+      "````markdown\n```\nexample\n`````",
+      "```\nliteral\n```",
+      "~~~text\n```\n~~~"
+    ]
+
+    assert FlowParser.parse!(Enum.join([first | examples] ++ [last], "\n"), path) == expected
+    assert FlowParser.parse!(File.read!(@rubric_path), @rubric_path) == Flows.flows()
+  end
+
+  defp assert_flow_error(text, line) do
+    path = "fixture/rubric.md"
+
+    assert_raise ArgumentError, ~r/#{Regex.escape(path)}:#{line}(?!\d)/, fn ->
+      FlowParser.parse!(text, path)
     end
   end
 
