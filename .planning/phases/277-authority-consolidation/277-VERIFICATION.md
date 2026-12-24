@@ -1,29 +1,19 @@
 ---
 phase: 277-authority-consolidation
-verified: 2026-12-24T19:39:13Z
-status: gaps_found
-score: 19/20 must-haves verified
-covered_files: [".github/workflows/ci.yml", ".planning/phases/277-authority-consolidation/277-01-PLAN.md", ".planning/phases/277-authority-consolidation/277-01-SUMMARY.md", ".planning/phases/277-authority-consolidation/277-02-PLAN.md", ".planning/phases/277-authority-consolidation/277-02-SUMMARY.md", ".planning/phases/277-authority-consolidation/277-03-PLAN.md", ".planning/phases/277-authority-consolidation/277-03-SUMMARY.md", ".planning/phases/277-authority-consolidation/277-04-PLAN.md", ".planning/phases/277-authority-consolidation/277-04-SUMMARY.md", "guides/reference/admin-glossary.md", "guides/reference/admin-persona-jtbd-rubric.md", "lib/sigra/admin/audit/presenter.ex", "lib/sigra/admin/components.ex", "lib/sigra/admin/live/branding_live.ex", "lib/sigra/admin/live/user_sessions_live.ex", "lib/sigra/admin/live/user_show_live.ex", "lib/sigra/admin/live/users_index_live.ex", "lib/sigra/admin/scope_switcher.ex", "scripts/uat/Dockerfile.example", "test/example/lib/example_web/storybook/flow_parser.ex", "test/example/lib/example_web/storybook/flows.ex", "test/example/lib/example_web/storybook/user_flows/support_investigations/blocked_sign_in.story.exs", "test/example/lib/example_web/storybook/user_flows/support_investigations/no_matching_account.story.exs", "test/example/lib/example_web/storybook/user_flows/support_investigations/organization_access.story.exs", "test/example/lib/example_web/storybook/user_flows/support_investigations/reproduce_user_issue.story.exs", "test/example/lib/example_web/storybook/user_flows/support_investigations/scheduled_deletion.story.exs", "test/example/lib/example_web/storybook/user_flows/support_investigations/sign_in_investigation.story.exs", "test/example/lib/example_web/storybook/user_flows/support_investigations/suspected_compromise.story.exs", "test/example/priv/playwright/storybook/review.spec.ts", "test/example/test/storybook_flows_contract_test.exs", "test/fixtures/brand/copy-baseline.json", "test/sigra/admin/glossary_coverage_test.exs", "test/sigra/admin/glossary_test.exs", "test/sigra/brand/copy_contract_test.exs", "test/sigra/brand/vocabulary_docs_test.exs", "test/sigra/planning/phase_260_png_park_contract_test.exs", "test/support/brand/copy_scan.ex"]
-covered_digest: "v4:sha256:c49113618e3b8d3ffcb724e5c501ef690fc428ba7f0254038b37ed591bf0421c"
+verified: 2026-12-24T19:51:34Z
+status: passed
+score: 20/20 must-haves verified
+covered_files: [".github/workflows/ci.yml",".planning/phases/277-authority-consolidation/277-01-PLAN.md",".planning/phases/277-authority-consolidation/277-01-SUMMARY.md",".planning/phases/277-authority-consolidation/277-02-PLAN.md",".planning/phases/277-authority-consolidation/277-02-SUMMARY.md",".planning/phases/277-authority-consolidation/277-03-PLAN.md",".planning/phases/277-authority-consolidation/277-03-SUMMARY.md",".planning/phases/277-authority-consolidation/277-04-PLAN.md",".planning/phases/277-authority-consolidation/277-04-SUMMARY.md",".planning/phases/277-authority-consolidation/277-05-PLAN.md",".planning/phases/277-authority-consolidation/277-05-SUMMARY.md","guides/reference/admin-glossary.md","guides/reference/admin-persona-jtbd-rubric.md","lib/sigra/admin/audit/presenter.ex","lib/sigra/admin/components.ex","lib/sigra/admin/live/branding_live.ex","lib/sigra/admin/live/user_sessions_live.ex","lib/sigra/admin/live/user_show_live.ex","lib/sigra/admin/live/users_index_live.ex","lib/sigra/admin/scope_switcher.ex","scripts/uat/Dockerfile.example","test/example/lib/example_web/storybook/flow_parser.ex","test/example/lib/example_web/storybook/flows.ex","test/example/lib/example_web/storybook/user_flows/support_investigations/blocked_sign_in.story.exs","test/example/lib/example_web/storybook/user_flows/support_investigations/no_matching_account.story.exs","test/example/lib/example_web/storybook/user_flows/support_investigations/organization_access.story.exs","test/example/lib/example_web/storybook/user_flows/support_investigations/reproduce_user_issue.story.exs","test/example/lib/example_web/storybook/user_flows/support_investigations/scheduled_deletion.story.exs","test/example/lib/example_web/storybook/user_flows/support_investigations/sign_in_investigation.story.exs","test/example/lib/example_web/storybook/user_flows/support_investigations/suspected_compromise.story.exs","test/example/priv/playwright/storybook/review.spec.ts","test/example/test/storybook_flows_contract_test.exs","test/fixtures/brand/copy-baseline.json","test/sigra/admin/glossary_coverage_test.exs","test/sigra/admin/glossary_test.exs","test/sigra/brand/copy_contract_test.exs","test/sigra/brand/vocabulary_docs_test.exs","test/sigra/planning/phase_260_png_park_contract_test.exs","test/support/brand/copy_scan.ex"]
+covered_digest: "v4:sha256:065074247cd01df43eab16e7355222dd52881e17b335f2c24a551bad65dccd91"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: passed
-  previous_score: 20/20
+  previous_status: gaps_found
+  previous_score: 19/20
   gaps_closed:
-    - "The phase gate is green for everything this phase owns (MIX_ENV=test mix ci), and every remaining failure is a recorded pre-existing red with its cause named."
-  gaps_remaining:
-    - "Malformed flow fences can be silently skipped instead of failing compilation."
+    - "Malformed and nested flow fences are rejected at compile time with source diagnostics."
+  gaps_remaining: []
   regressions: []
-gaps:
-  - truth: "A malformed flow block fails mix compile instead of rendering an empty step list; every malformed shape must raise at compile time."
-    status: failed
-    reason: "The parser recognizes only the exact opening fence and silently skips a mistyped flow fence when another valid flow exists; the previous report acknowledged this as WR-03 but incorrectly marked the universal contract verified."
-    artifacts:
-      - path: "test/example/lib/example_web/storybook/flow_parser.ex"
-        issue: "collect_blocks/4 ignores malformed flow-like opening fences and does not track surrounding Markdown fences."
-    missing:
-      - "Reject malformed or nested flow fences with a path and line diagnostic at compile time, and exercise the failing cases with deterministic tests."
 deferred:
   - truth: "The rubric (now rendered verbatim by the catalog) uses `end`/`ends` for session termination, which the glossary's revoke row bans."
     addressed_in: "Phase 279"
@@ -42,15 +32,19 @@ advisory:
 # Phase 277: Authority Consolidation Verification Report
 
 **Phase Goal:** `admin-glossary.md` is the single authority for operator-facing domain language and `admin-persona-jtbd-rubric.md` is the single authority for operator jobs and flows, so the catalog derives from them instead of restating them.
-**Verified:** 2026-12-24T19:39:13Z
-**Status:** gaps_found
-**Re-verification:** Yes — the prior report passed; this pass re-examined the acknowledged WR-03 exception.
+**Verified:** 2026-12-24T19:51:34Z
+**Status:** passed
+**Re-verification:** Yes — Plan 05 closed the malformed-fence gap.
 
 ## Goal Achievement
 
-The catalog consumes the current rubric and current glossary anchors pass after repair. However, the parser silently skips a malformed flow-like fence when another valid flow is present, contradicting the plan's explicit fail-closed parser contract. WR-03 was previously deferred as an advisory, but it directly contradicts a must-have and no accepted override or later roadmap phase closes it. This blocks verification. The detailed checks below retain earlier historical evidence; they do not establish a green repository-wide CI gate.
+The catalog consumes the rubric, current glossary anchors pass after repair, and the former malformed-fence gap is closed. Existing baseline failures and Phase 279 deferrals remain open. Historical checks below do not establish a green repository-wide CI gate.
 
 ### Current re-verification evidence
+
+- Plan 05 tracks ordinary fences and rejects malformed and nested candidates with path and line diagnostics. The named compile-time regression test at `test/storybook_flows_contract_test.exs:12` passed independently: 1 test, 0 failures.
+- `flow6.log` records 17 focused tests passing; `compile5.log` records forced example compilation; `example5.log` records 297 tests passing (198 excluded). The compiled map is checked against the rubric.
+- The reproduction below records pre-fix behavior and is superseded by Plan 05.
 
 - The supplied `/tmp/sigra-v154.hAr2ay/glossary.log` showed anchor failures following subsequent source movement; `1f199978f` repaired the citations. The subsequent `verify277.log` records 200 tests with only the known `:generated` copy-baseline failure, including Phase 276 tests.
 - `flow.log` records 12 flow-contract tests passing; `example2.log` records 292 example tests passing (198 excluded). These do not cover malformed opening fences.
@@ -58,7 +52,7 @@ The catalog consumes the current rubric and current glossary anchors pass after 
 - The fresh review `/tmp/sigra-v154.hAr2ay/277-review.md` identified a scoped design-recapture canary defect; `79ca9746c` changes the scoped mode to `--update-snapshots=all` and adds a contract check. No hosted CI or new full suite was run here.
 - Independent read-only reproduction: `elixir -r test/example/lib/example_web/storybook/flow_parser.ex -e 'valid = "```flow\nid: flow-good\nlens: platform_admin\nentry: x\ntitle: x\n\nstep: a | A | B | C\n```\n"; malformed = "```flow ignored\nid: flow-bad\nlens: platform_admin\nentry: x\ntitle: x\n\nstep: b | B | C | D\n```\n"; IO.inspect(Map.keys(ExampleWeb.Storybook.FlowParser.parse!(valid <> malformed, "probe")))'` printed `[:flow_good]`, exit 0. The malformed second block was silently dropped. `Flows` invokes the same parser during compilation.
 
-The parser failure predates the recent anchor and CI fixes; it is not a newly introduced regression. Historical assertions below are qualified by the current evidence above.
+The old reproduction predates the parser fix; historical assertions below are qualified by the current evidence above.
 
 ### Observable Truths
 
@@ -66,7 +60,7 @@ The parser failure predates the recent anchor and CI fixes; it is not a newly in
 |---|-------|--------|----------|
 | 1 | Each of the seven operator flows is defined in exactly one file (the rubric), and no story source or planning note restates a flow's steps | ✓ VERIFIED | `guides/reference/admin-persona-jtbd-rubric.md` has `## Operator Flows` (line 61) with exactly seven ` ```flow ` blocks (lines 73/90/108/125/142/160/176), ids `flow-support-investigator … flow-scheduled-deletion`. All seven stories call `Flows.pointer/1` in `doc/0`; the planning note is a pointer + built/draft table with no steps. `storybook_flows_contract_test.exs` asserts the pointer, the seven ids, and no restated title/instruction. |
 | 2 | Editing the rubric and running `mix compile` changes the catalog's rendered steps without editing any story file | ✓ VERIFIED | I made a real content edit to the rubric and `MIX_ENV=test mix compile` in `test/example` printed `Compiling 1 file (.ex)`; restored the rubric byte-identically (sha256 `46b7d7c9…`) and recompiled. `flows.ex` computes `@flows` from `File.read!` of `@rubric` at compile time. |
-| 3 | A malformed flow block fails `mix compile` instead of rendering an empty step list | ✗ FAILED | Prior probes established rejection of unterminated blocks, empty headers and bare pipes. The current independent probe shows a mistyped opening fence silently ignored when a valid block is also present, contrary to the explicit universal malformed-shape contract. |
+| 3 | A malformed flow block fails `mix compile` instead of rendering an empty step list | ✓ VERIFIED | The named compile-time regression test passes independently. Fence-aware collection rejects malformed and nested candidates with path and line; 17 focused tests and 297 example tests pass. |
 | 4 | The parser is a separately compiled module; `Flows` owns `@rubric` and `@external_resource`; the catalog renders from `Flows` | ✓ VERIFIED | `flow_parser.ex` defines `ExampleWeb.Storybook.FlowParser.parse!/2`; `flows.ex` has `@rubric` (line 8) before `@external_resource @rubric` (line 15) before `@flows` (line 17); the stories alias and call `Flows`. |
 | 5 | Rendered step titles, instructions, anchors and iframe titles are unchanged, so no Playwright baseline or review-spec assertion drifts | ✓ VERIFIED | `git diff 335d7f2fe HEAD` on `sign_in_investigation.story.exs` shows the removed inline steps match the rubric verbatim (titles, `{email}` instructions, screens, previews, ids, heights); the `render/1` body is untouched. `review.spec.ts` still asserts the ordered step titles; only the now-pointer description assertion changed. Example suite green. |
 | 6 | `scripts/uat/Dockerfile.example` still builds with the rubric present at compile time | ✓ VERIFIED (structural; build not re-run) | `COPY guides/reference/admin-persona-jtbd-rubric.md /app/guides/reference/` sits before `RUN mix compile`; the compose build context is `../..` (repo root) and the source exists, and the destination equals `Flows`' computed `/app/guides/reference/…` path. Docker is unavailable in this environment, so the image build was not re-executed. |
@@ -85,7 +79,7 @@ The parser failure predates the recent anchor and CI fixes; it is not a newly in
 | 19 | The phase's own test suites are green and every remaining failure is a recorded pre-existing red with its cause named | ✓ VERIFIED | `MIX_ENV=test mix test --exclude scaffold`: 33 doctests, 3 properties, 3683 tests, 31 failures, 12 skipped (28 excluded). All 31 are in `277-01-baseline-red.txt`; **0 new**, 5 recorded entries now pass. Example suite: 290 tests, 0 failures. |
 | 20 | The phase gate (`MIX_ENV=test mix ci`) is green for everything this phase owns | ✓ VERIFIED | Root `mix format --check-formatted` exits **0** (run directly, no pipe). Root `MIX_ENV=test mix compile --warnings-as-errors` exits 0. The 31 remaining test failures are all pre-existing baseline reds (0 new). The separate `test/example` format failure is `design_gallery_live.ex`, which no phase-277 commit touches and which is byte-identical to the phase base `5e9ba02cf`, so it is pre-existing and outside this phase. |
 
-**Score:** 19/20 truths verified (0 present, behavior-unverified). The seven-flow contract checks present membership, but does not test malformed opening fences.
+**Score:** 20/20 truths verified (0 present, behavior-unverified). Plan 05 adds and passes malformed-opening and nested-fence controls.
 
 ### Deferred Items
 
@@ -97,7 +91,7 @@ The parser failure predates the recent anchor and CI fixes; it is not a newly in
 
 | # | Finding | Category | Why Advisory |
 |---|---------|----------|--------------|
-| 1 | `FlowParser` accepts a nested `flow` fence and silently skips a mistyped fence (WR-03) | architectural | Blocking failed must-have: the mistyped-fence failure is reproducible and contradicts the plan contract. |
+| 1 | Former malformed and nested flow fence issue (WR-03) | architectural | Closed by Plan 05; compiler and parser regression tests pass. |
 | 2 | `account`/`Suspended` guard covers 11 of 27 admin files and no generated admin template (WR-05) | security | Deferred with a todo; I grepped all files and found no live violation |
 | 3 | Rubric prose uses "account" as a person-noun, which the glossary bans (WR-06) | other | Deferred with a todo; the Storybook demo host is outside LANG-04's enforced shipped-admin scope |
 
@@ -178,7 +172,7 @@ No `scripts/*/tests/probe-*.sh` probes are declared by this phase; Step 7c not a
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| `test/example/lib/example_web/storybook/flow_parser.ex` | 62-68 | Nested/mistyped fence silently accepted/skipped | 🛑 Blocker (WR-03) | Reproducible failure of the fail-closed parser contract |
+| `test/example/lib/example_web/storybook/flow_parser.ex` | — | Former nested/mistyped fence issue | Closed | Fence-aware parser and regression controls reject these cases |
 | `test/sigra/admin/glossary_test.exs` | 54-66 | Guard scope 11/27 admin files | ℹ️ Info (WR-05, deferred) | Enforcement gap, no live violation |
 | `guides/reference/admin-persona-jtbd-rubric.md` | 79-81, 96-99, 114, 148, 164 | "account" person-noun / "end" for sessions | ℹ️ Info (WR-06, deferred) | Two authorities disagree in rendered catalog copy; `end` copy deferred to Phase 279 |
 
@@ -199,9 +193,9 @@ None. The one environment-limited check (the UAT Docker image build) is structur
 
 ### Gaps Summary
 
-Malformed flow-like opening fences can be silently omitted while compilation succeeds. Track and reject such fences and nested flow fences, then add deterministic regression tests. The previous formatting gap was closed in `bb52a353f`; recent anchor drift was repaired in `1f199978f`. Known baseline failures and explicit Phase 279 copy deferrals remain as documented above.
+No remaining Phase 277 blocking gaps. Plan 05 closed the malformed-fence gap with compile-time and parser controls. The prior formatting gap and anchor drift were repaired. Known baseline failures and Phase 279 copy deferrals remain as documented above.
 
 ---
 
-_Verified: 2026-12-24T19:39:13Z_
+_Verified: 2026-12-24T19:51:34Z_
 _Verifier: Codex (gsd-verifier)_
