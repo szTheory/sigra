@@ -8058,16 +8058,17 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
       var target = element.querySelector("time") || element;
       var local = renderLocal(date);
       var text;
+      var title;
       if (preference === "local") {
         text = local;
-        element.setAttribute("title", "UTC: " + renderUtc(date));
+        title = "UTC: " + renderUtc(date);
       } else {
         var zone = shortZoneName(date);
         text = renderUtc(date);
-        element.setAttribute(
-          "title",
-          "Local: " + local + (zone ? " " + zone : ""),
-        );
+        title = "Local: " + local + (zone ? " " + zone : "");
+      }
+      if (element.getAttribute("title") !== title) {
+        element.setAttribute("title", title);
       }
       // Compare before writing: a LiveView patch rewrites this text node, and
       // an unconditional write would make the observer re-trigger forever.
@@ -8075,7 +8076,9 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     } catch (err) {
       // Leave the server's UTC text in place.
     } finally {
-      element.setAttribute("data-sg-time-formatted", "");
+      if (element.getAttribute("data-sg-time-formatted") !== "") {
+        element.setAttribute("data-sg-time-formatted", "");
+      }
     }
   }
 
@@ -8112,10 +8115,8 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
 
     var shell = document.querySelector(".sg-admin-shell");
     if (shell && typeof window.MutationObserver === "function") {
-      // LiveView patches the <time> text node in place and drops the marker
-      // attributes, so a mutation anywhere inside a [data-utc] must re-format
-      // that element. Text is only written when it differs, so the observer's
-      // own write cannot re-trigger it.
+      // LiveView can drop timestamp metadata without changing the UTC text.
+      // Only write changed values so the observer settles after the repair.
       var observer = new window.MutationObserver(function (mutations) {
         var preference = currentTimePreference();
         var seen = [];
@@ -8139,7 +8140,12 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
           }
         }
       });
-      observer.observe(shell, { subtree: true, childList: true });
+      observer.observe(shell, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["data-utc", "title", "data-sg-time-formatted"],
+      });
     }
   }
 

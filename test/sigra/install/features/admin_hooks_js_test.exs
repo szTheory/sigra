@@ -347,6 +347,11 @@ defmodule Sigra.Install.Features.AdminHooksJsTest do
       let writes = 0;
       const setAttribute = host.setAttribute;
       host.setAttribute = (...args) => { writes++; setAttribute(...args); };
+      let text = time.textContent;
+      Object.defineProperty(time, "textContent", {
+        get: () => text,
+        set: (value) => { writes++; text = value; },
+      });
       deliver("title", "data-sg-time-formatted");
       callback([{ type: "childList", target: host, addedNodes: [] }]);
       results.settledWrites = writes;
