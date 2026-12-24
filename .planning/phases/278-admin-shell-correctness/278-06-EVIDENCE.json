@@ -1,0 +1,163 @@
+{
+  "revision": "5ca046e95",
+  "red": {
+    "metadata": {
+      "targetTest": "Sigra.Install.Features.AdminHooksJsTest test attribute-only timestamp patches restore metadata and settle without writes",
+      "expected": "Restored complementary title and marker after patch",
+      "actual": "Title and marker absent",
+      "exitCode": 2
+    },
+    "chips": {
+      "targetTest": "ExampleWeb.AdminUserSessionsLiveTest test known IPs copy on both screens and missing IPs stay inert",
+      "expected": "Known IP carries an explicit copy payload and title",
+      "actual": "No matching code with data-copy exists",
+      "exitCode": 2
+    },
+    "scrub": {
+      "targetTest": "ExampleWeb.CatalogTest test planted controls (pure, in memory) fractional capture stamps are scrubbed in all ISO attributes",
+      "expected": "Scrub fractional stamp in all ISO attributes",
+      "actual": "Original capture stamp remained",
+      "exitCode": 2
+    },
+    "precision": {
+      "targetTest": "Sigra.Admin.ComponentsTest test timestamp preserves fractional precision in every ISO attribute",
+      "expected": "Fractional ISO timestamp in data-copy",
+      "actual": "Second-only payload",
+      "exitCode": 2
+    }
+  },
+  "green": {
+    "focused_exunit": 98,
+    "example_all": 497,
+    "preview": 1,
+    "auth_isolated_retry": 1,
+    "generated_theme_reload": 1,
+    "chromium_theme": 37
+  },
+  "root_before_glossary_reanchor": {
+    "baseline": [
+      "test byte-identical assets priv/templates/sigra.install/passkeys/passkey_hooks.js: example copy equals the installer template (Sigra.Install.AssetParityTest)",
+      "test catalog-only status mark specimen Suspended renders as a pure specimen and stays out of runtime page output (Sigra.Brand.CatalogTest)",
+      "test completed ownership proof and contributor topology remain immutable (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "test every <%= web_module %>.\u2026 reference is backed by a feature files/1 template (Sigra.Templates.GeneratorEmissionAuditTest)",
+      "test generated UI and controllers propagate the current scope and handle typed denial (Sigra.Install.GeneratedImpersonationParityTest)",
+      "test generated lane the committed inventory equals the extraction (Sigra.Brand.CopyInventoryTest)",
+      "test generated lane the raw auth inventory equals its generated-source extraction (Sigra.Brand.CopyInventoryTest)",
+      "test library lane keeps the product-truth anchors the vocabulary table cites (Sigra.Brand.CopyInventoryTest)",
+      "test priv/templates/sigra.install/core/* contains exactly 52 templates (Sigra.Install.IsolationTest)",
+      "test ratchet css_classes_sg: baseline is a subset of the current surface (Sigra.Brand.FrozenSurfaceTest)",
+      "test ratchet gettext msgids stay frozen per template except for the approved rename table (Sigra.Brand.FrozenSurfaceTest)",
+      "test real scan of scope :generated (installer templates) hits equal the committed baseline exactly (no new, no stale) (Sigra.Brand.CopyContractTest)",
+      "test templates have been relocated under core/ subdirectory (Sigra.Install.TemplatesLayoutTest)",
+      "test the 1.7.1 stylesheet keeps status and session content visible without overlap (Sigra.Install.OldAdminCssCompatibilityTest)",
+      "test the shipped admin CSS coverage every class emitted by library and installer markup has a shipped selector (Sigra.Install.CssUndefinedClassesTest)",
+      "test the submit button renders verbatim (Sigra.Planning.Phase236AuditUrlOwnershipTest)",
+      "test tier 1 state matrix after mode writes a file for every tier-1 state (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix clock control: no output carries a date later than the pinned clock or on the run day (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix every state shows what its name says (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix locked user detail and list render the canonical status mark deterministically (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix no output holds a raw UUID, a csrf value or relative wall-clock text (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix the tier-1 output passes the privacy scan: personas are fictional .test addresses (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix two renders of every state normalize to identical, non-empty bytes (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix unfiltered empty users state is framed as a first-use state (Sigra.Brand.CatalogTest)",
+      "test write!/2 in after mode writes the tier-1 files under tier1-library-admin/ of the output directory (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode a raw dir with a missing lane is an error naming the lane, and writes nothing (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode lists the example sources changed against origin/main, sorted, render paths only (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode personas are the tier-1 personas plus the seeded cohort found in tier 2, not bulk rows or the capture sender (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode refuses to overwrite once MANIFEST.json exists, and changes nothing (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode writes the lane files and the manifest last, then verify_manifest/1 is clean (Sigra.Brand.CatalogTest)"
+    ],
+    "subsequently_passed": [
+      "test anchors each cited term sits on a line the document actually cites (Sigra.Brand.VocabularyDocsTest)",
+      "test anchors every anchor in the document sits on a line that holds a registered term (Sigra.Brand.VocabularyDocsTest)",
+      "test anchors every anchor sits on a line holding a term its own row registers (Sigra.Brand.VocabularyDocsTest)",
+      "test authenticated strict pass is reconciled exactly into FAST-01 and its residual (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "test semantic fixture parsing stays isolated from the authenticated default path (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)"
+    ]
+  },
+  "chromium_failures": [
+    "[chromium] \u203a tests/admin-theme.spec.ts:1231:7 \u203a admin theme switch \u203a users summary metrics expose accessible help on desktop and mobile ",
+    "[chromium] \u203a tests/admin-theme.spec.ts:1483:7 \u203a admin theme switch \u203a user detail uses breadcrumbs for filtered list context ",
+    "[chromium] \u203a tests/admin-theme.spec.ts:1678:7 \u203a admin theme switch \u203a lockup keeps 2T clear space at 96px minimum in Light and Dark "
+  ],
+  "generated_host_failures": [
+    "[admin-generated] \u203a tests/admin-generated.spec.ts:793:5 \u203a generated auth shell communicates hierarchy and survives theme and reflow states ",
+    "[admin-generated] \u203a tests/admin-generated.spec.ts:1025:5 \u203a generated host admin shell renders on desktop and mobile ",
+    "[admin-generated] \u203a tests/admin-generated.spec.ts:1183:5 \u203a generated host admin denial responses show explicit copy ",
+    "[admin-generated] \u203a tests/admin-generated.spec.ts:1279:5 \u203a generated audit presets expose one effective filter value and visible applied state "
+  ],
+  "snapshot_scope": {
+    "changed_pngs": 39,
+    "changes_since_reviewed_tree": 0,
+    "canaries": 6,
+    "active_allowlist_entries": 0
+  },
+  "hosted_run": 51664753529,
+  "final_revision": "7a950c5e5",
+  "final_root": {
+    "baseline": [
+      "test byte-identical assets priv/templates/sigra.install/passkeys/passkey_hooks.js: example copy equals the installer template (Sigra.Install.AssetParityTest)",
+      "test catalog-only status mark specimen Suspended renders as a pure specimen and stays out of runtime page output (Sigra.Brand.CatalogTest)",
+      "test completed ownership proof and contributor topology remain immutable (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "test every <%= web_module %>.\u2026 reference is backed by a feature files/1 template (Sigra.Templates.GeneratorEmissionAuditTest)",
+      "test generated UI and controllers propagate the current scope and handle typed denial (Sigra.Install.GeneratedImpersonationParityTest)",
+      "test generated lane the committed inventory equals the extraction (Sigra.Brand.CopyInventoryTest)",
+      "test generated lane the raw auth inventory equals its generated-source extraction (Sigra.Brand.CopyInventoryTest)",
+      "test library lane keeps the product-truth anchors the vocabulary table cites (Sigra.Brand.CopyInventoryTest)",
+      "test priv/templates/sigra.install/core/* contains exactly 52 templates (Sigra.Install.IsolationTest)",
+      "test ratchet css_classes_sg: baseline is a subset of the current surface (Sigra.Brand.FrozenSurfaceTest)",
+      "test ratchet gettext msgids stay frozen per template except for the approved rename table (Sigra.Brand.FrozenSurfaceTest)",
+      "test real scan of scope :generated (installer templates) hits equal the committed baseline exactly (no new, no stale) (Sigra.Brand.CopyContractTest)",
+      "test templates have been relocated under core/ subdirectory (Sigra.Install.TemplatesLayoutTest)",
+      "test the 1.7.1 stylesheet keeps status and session content visible without overlap (Sigra.Install.OldAdminCssCompatibilityTest)",
+      "test the shipped admin CSS coverage every class emitted by library and installer markup has a shipped selector (Sigra.Install.CssUndefinedClassesTest)",
+      "test the submit button renders verbatim (Sigra.Planning.Phase236AuditUrlOwnershipTest)",
+      "test tier 1 state matrix after mode writes a file for every tier-1 state (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix clock control: no output carries a date later than the pinned clock or on the run day (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix every state shows what its name says (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix locked user detail and list render the canonical status mark deterministically (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix no output holds a raw UUID, a csrf value or relative wall-clock text (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix the tier-1 output passes the privacy scan: personas are fictional .test addresses (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix two renders of every state normalize to identical, non-empty bytes (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix unfiltered empty users state is framed as a first-use state (Sigra.Brand.CatalogTest)",
+      "test write!/2 in after mode writes the tier-1 files under tier1-library-admin/ of the output directory (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode a raw dir with a missing lane is an error naming the lane, and writes nothing (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode lists the example sources changed against origin/main, sorted, render paths only (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode personas are the tier-1 personas plus the seeded cohort found in tier 2, not bulk rows or the capture sender (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode refuses to overwrite once MANIFEST.json exists, and changes nothing (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode writes the lane files and the manifest last, then verify_manifest/1 is clean (Sigra.Brand.CatalogTest)"
+    ],
+    "sandbox_only_passed_separately": [
+      "test authenticated strict pass is reconciled exactly into FAST-01 and its residual (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "test semantic fixture parsing stays isolated from the authenticated default path (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)"
+    ]
+  },
+  "keyboard": {
+    "red": "Missing named button for the known session IP",
+    "green": {
+      "example_all": 497,
+      "chromium_copy": 6,
+      "storybook": 3,
+      "gallery_with_setup": 2
+    },
+    "actions": [
+      "Enter",
+      "Space",
+      "click"
+    ],
+    "css_parity": [
+      "template",
+      "example",
+      "golden"
+    ]
+  },
+  "install_golden_before_keyboard": [
+    "test golden diff generated tree matches committed fixture byte-for-byte (migration filenames normalized) (Sigra.Install.GoldenDiffTest)",
+    "test golden diff captured stdout matches committed STDOUT.txt after normalization (Sigra.Install.GoldenDiffTest)",
+    "test mix sigra.install opt out passkeys disabled omits passkey routes, files, dependencies, and residue (Sigra.Install.GeneratorPasskeysOptOutTest)",
+    "test mix sigra.install opt out passkeys disabled with organizations disabled omits passkey routes, files, dependencies, and residue (Sigra.Install.GeneratorPasskeysOptOutTest)",
+    "test upgrade after --no-organizations install (zero-org path \u2014 ORG-02 + GEN-03 org-axis) mix sigra.upgrade --yes on a --no-organizations install emits zero ALTERs and leaves the app bootable (Sigra.UpgradeIntegrationTest)",
+    "test upgrade after default install (org-enabled path \u2014 ORG-UPGRADE-02) login after backfill-off upgrade redirects to /organizations with 302 and no 500s (Sigra.UpgradeIntegrationTest)",
+    "test mix sigra.upgrade --backfill-personal-orgs (ORG-UPGRADE-01) every user gets a personal org; re-run is a no-op (Sigra.UpgradeIntegrationTest)"
+  ]
+}

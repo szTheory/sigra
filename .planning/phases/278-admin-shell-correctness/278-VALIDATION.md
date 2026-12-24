@@ -53,6 +53,9 @@ created: "2026-12-22"
 | 278-05-01 | 05 | 5 | SHELL-07 | T-278-11 | Catalog previews default to UTC and hide both switches | unit | `cd test/example && MIX_ENV=test mix test test/example_web/admin_shell_test.exs` | ✅ | ⬜ pending |
 | 278-05-02 | 05 | 5 | SHELL-01, SHELL-07 | T-278-12 | A generated host's theme switch registers, changes the theme, and survives a reload | integration | `scripts/ci/admin-acceptance-smoke.sh --test all` | ✅ | ⬜ pending |
 | 278-05-03 | 05 | 5 | SHELL-03, SHELL-04, SHELL-05, SHELL-06 | T-278-13 | The phase gate passes with only the recorded pre-existing reds outstanding | command | `MIX_ENV=test mix ci` | ✅ | ⬜ pending |
+| 278-06-01 | 06 | 6 | SHELL-03, SHELL-05 | T-278-14 | Preserve fractional precision and scrub capture stamps | unit | `MIX_ENV=test mix test test/sigra/admin/components_test.exs` and example catalog tests | ✅ | ✅ green |
+| 278-06-02 | 06 | 6 | SHELL-04, SHELL-07 | T-278-15 | Recover titles after attribute patches and settle without further writes | browser | `npx playwright test --config=storybook/playwright.config.ts --grep "review catalog time preference"` | ✅ | ✅ green |
+| 278-06-03 | 06 | 6 | SHELL-06 | T-278-16 | Known chips copy by keyboard and click. Missing IP stays inert. | browser | `npx playwright test tests/admin-theme.spec.ts --project=chromium --grep "admin copy contract"` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
