@@ -860,6 +860,60 @@ test.describe("admin copy contract", () => {
       .toBe(chipPayload);
   });
 
+  test("copies user IDs and session IPs but ignores an unknown IP", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await loginDemoAdmin(page);
+    const readClipboard = () => page.evaluate(() => navigator.clipboard.readText());
+    const copyChip = async (chip: Locator, value: string) => {
+      await expect(chip).toBeVisible();
+      await expect(chip).toHaveText(value);
+      await expect(chip).toHaveAttribute("data-copy", value);
+      await expect(chip).toHaveAttribute("title", "Click to copy");
+      await page.evaluate(() => navigator.clipboard.writeText(""));
+      await chip.click();
+      await expect.poll(readClipboard).toBe(value);
+      await expect(page.locator(".sg-toast")).toHaveCount(1);
+      await expect(page.locator(".sg-toast")).toHaveText("Copied to clipboard");
+    };
+
+    await page.goto(`/admin/users?q=${encodeURIComponent(DEMO_ADMIN_EMAIL)}`);
+    await waitForLiveViewReady(page);
+    const row = page.getByRole("row").filter({ hasText: DEMO_ADMIN_EMAIL });
+    const link = row.getByRole("link", { name: "Open user" });
+    const href = await link.getAttribute("href");
+    const userId = href!.match(/\/admin\/users\/([^/?]+)/)![1];
+    await copyChip(row.locator("code.sg-code"), userId);
+
+    const ip = "203.0.113.10";
+    const sessionIP = () =>
+      page.getByRole("row").filter({ hasText: ip }).locator("code.sg-code");
+    const userID = () => page.locator("dl.sg-user-identity dd code.sg-code");
+    await link.click();
+    await waitForLiveViewReady(page);
+    await copyChip(userID(), userId);
+    await copyChip(sessionIP(), ip);
+
+    await page.goto(`/admin/users/${userId}/audit`);
+    await waitForLiveViewReady(page);
+    await copyChip(userID(), userId);
+
+    await page.goto(`/admin/users/${userId}/sessions`);
+    await waitForLiveViewReady(page);
+    // The seed has known IPs only. Exercise the inert cell checked by the LiveView test.
+    const cell = page.getByRole("row").filter({ hasText: ip }).getByRole("cell").nth(1);
+    await cell.evaluate((element) => {
+      const absent = document.createElement("code");
+      absent.className = "sg-code";
+      absent.textContent = "Unknown IP";
+      element.appendChild(absent);
+    });
+    await page.evaluate(() => navigator.clipboard.writeText("unchanged"));
+    await cell.getByText("Unknown IP", { exact: true }).click();
+    expect(await readClipboard()).toBe("unchanged");
+    await expect(page.locator(".sg-toast")).toHaveCount(0);
+    await copyChip(sessionIP().filter({ hasText: ip }), ip);
+  });
+
   test("a second copy replaces the toast instead of stacking a duplicate", async ({
     page,
   }) => {

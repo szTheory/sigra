@@ -11,6 +11,26 @@ defmodule ExampleWeb.AdminUserSessionsLiveTest do
   # /admin/users/:id/sessions (and the org-scoped equivalent). This is the
   # deny-path + happy-path regression coverage the new route was missing.
 
+  test "known IPs copy on both screens and missing IPs stay inert", %{conn: conn} do
+    target = user_fixture()
+    session_fixture(target, %{ip: nil})
+    known = session_fixture(target, %{ip: "203.0.113.10"})
+    conn = log_in_user(conn, platform_admin_fixture())
+
+    for suffix <- ["", "/sessions"] do
+      {:ok, view, _html} = live(conn, "/admin/users/#{target.id}#{suffix}")
+      assert has_element?(view, "td:nth-child(2)", "Unknown IP")
+      refute has_element?(view, "td:nth-child(2) [data-copy]", "Unknown IP")
+      refute has_element?(view, "td:nth-child(2) [title]", "Unknown IP")
+
+      assert has_element?(
+               view,
+               ~s(code.sg-code[data-copy="#{known.ip}"][title="Click to copy"]),
+               known.ip
+             )
+    end
+  end
+
   describe "revoke flow (happy path)" do
     test "open dialog -> confirm revokes a single session and the list updates", %{conn: conn} do
       platform_admin = platform_admin_fixture()
