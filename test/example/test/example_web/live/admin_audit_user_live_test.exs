@@ -272,24 +272,17 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
       assert html =~ "Event codes",
              "<summary> must contain the 'Event codes' disclosure label"
 
-      # The event id and action code render inside the disclosure (as sg-code elements)
+      # Verify both the visible codes and their copy payloads inside the desktop disclosure.
+      codes =
+        html
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query(~s([data-testid="admin-audit-user-desktop-results"] details code.sg-code))
+        |> Enum.map(fn code ->
+          {LazyHTML.text(code), LazyHTML.attribute(code, "data-copy")}
+        end)
+
       event_id_string = to_string(event.id)
-
-      # Extract the disclosure region (after the summary close tag) and assert both codes appear
-      disclosure_region = extract_disclosure_region(html)
-
-      assert disclosure_region =~ event_id_string,
-             "event id must appear inside the disclosure region (after <summary>)"
-
-      assert disclosure_region =~ event.action,
-             "event action code must appear inside the disclosure region (after <summary>)"
-
-      # Both values should be wrapped in code.sg-code elements
-      assert html =~ ~s(<code class="sg-code">#{event_id_string}</code>),
-             "event id must be wrapped in <code class=\"sg-code\">"
-
-      assert html =~ ~s(<code class="sg-code">#{event.action}</code>),
-             "action code must be wrapped in <code class=\"sg-code\">"
+      assert codes == [{event_id_string, [event_id_string]}, {event.action, [event.action]}]
     end
   end
 
@@ -331,30 +324,6 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
     case :binary.match(html, marker) do
       {start, _} -> binary_part(html, start, byte_size(html) - start)
       :nomatch -> ""
-    end
-  end
-
-  defp extract_disclosure_region(html) do
-    # Find the "Event codes" summary text, then slice after its </summary> close tag
-    # (there is also a "More filters" <details> earlier on the page — must target "Event codes")
-    event_codes_marker = "Event codes"
-
-    case :binary.match(html, event_codes_marker) do
-      {marker_start, _} ->
-        # Now find the </summary> that follows "Event codes"
-        html_from_marker = binary_part(html, marker_start, byte_size(html) - marker_start)
-
-        case :binary.match(html_from_marker, "</summary>") do
-          {close_start, close_len} ->
-            after_close_start = marker_start + close_start + close_len
-            binary_part(html, after_close_start, min(500, byte_size(html) - after_close_start))
-
-          :nomatch ->
-            ""
-        end
-
-      :nomatch ->
-        ""
     end
   end
 
