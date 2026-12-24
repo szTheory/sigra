@@ -234,6 +234,7 @@ defmodule Sigra.Planning.Phase233LibraryEconomicsContractTest do
       |> String.split(" ", trim: true)
       |> Enum.filter(&String.ends_with?(&1, "_test.exs"))
     end)
+    |> Enum.sort()
   end
 
   defp alias_body(mix_exs, alias_name) do
