@@ -1911,12 +1911,17 @@ jobs:
           if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
             selection=(--grep 'board: (board-audit_row|board-cfg-audit|board-cfg-user-detail|board-mg-6|board-mg-10|board-notice)\b')
           fi
+          # Scoped recapture must exercise the byte guard even within Playwright's visual tolerance.
+          update_mode=changed
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            update_mode=all
+          fi
           npx playwright test "${selection[@]}" \
             tests/admin-design.spec.ts \
             --project=admin-design-chromium \
             --project=admin-design-mobile \
             --project=admin-design-dark \
-            --update-snapshots
+            --update-snapshots="$update_mode"
       - name: Gate recaptured baselines via snapshot-canary-guard and commit to PR branch (OQ1, OQ2)
         # Recapture PRs open on-demand only (workflow_dispatch) — see the checkpoint
         # job for rationale. Prevents scheduled/push runs from opening baseline PRs.
@@ -2177,12 +2182,17 @@ jobs:
           CI: "true"
           SIGRA_EXAMPLE_URL: "http://localhost:4000"
         run: |
+          # Scoped recapture must exercise the byte guard even within Playwright's visual tolerance.
+          update_mode=changed
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            update_mode=all
+          fi
           npx playwright test \
             tests/admin-checkpoints.spec.ts \
             --project=admin-checkpoints-chromium \
             --project=admin-checkpoints-mobile \
             --project=admin-checkpoints-dark \
-            --update-snapshots
+            --update-snapshots="$update_mode"
       - name: Recapture demo-showcase baselines (D-03.1)
         if: ${{ !inputs.scoped_recapture }}
         # demo-showcase (4 PNGs, chromium-only) has no dedicated recapture job; fold it
