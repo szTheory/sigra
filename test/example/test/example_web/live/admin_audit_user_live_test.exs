@@ -276,7 +276,9 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
       codes =
         html
         |> LazyHTML.from_fragment()
-        |> LazyHTML.query(~s([data-testid="admin-audit-user-desktop-results"] details code.sg-code))
+        |> LazyHTML.query(
+          ~s([data-testid="admin-audit-user-desktop-results"] details code.sg-code)
+        )
         |> Enum.map(fn code ->
           {LazyHTML.text(code), LazyHTML.attribute(code, "data-copy")}
         end)
