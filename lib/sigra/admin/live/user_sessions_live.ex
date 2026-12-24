@@ -162,7 +162,11 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
             <tbody>
               <tr :for={session <- @detail.sessions}>
                 <td><span class="sg-strong">{session_type(session)}</span></td>
-                <td><code class="sg-code">{session.ip || "Unknown IP"}</code></td>
+                <td>
+                  <code class="sg-code" data-copy={session.ip} title={if session.ip, do: "Click to copy"}>
+                    {session.ip || "Unknown IP"}
+                  </code>
+                </td>
                 <td class="sg-muted">
                   <.timestamp value={session.last_active_at} class="sg-summary-facts__num sg-nowrap" />
                   <span :if={relative_activity(session.last_active_at)} class="sg-muted sg-text-xs">

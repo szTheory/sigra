@@ -60,7 +60,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
           </div>
           <div>
             <dt class="sg-kv__term">User ID</dt>
-            <dd><code class="sg-code">{@detail.user.id}</code></dd>
+            <dd><code class="sg-code" data-copy={@detail.user.id} title="Click to copy">{@detail.user.id}</code></dd>
           </div>
         </dl>
 
@@ -105,7 +105,11 @@ defmodule Sigra.Admin.Live.UserShowLive do
             <tbody>
               <tr :for={session <- Enum.take(@detail.sessions, 3)}>
                 <td><span class="sg-strong">{session_type(session)}</span></td>
-                <td><code class="sg-code">{session.ip || "Unknown IP"}</code></td>
+                <td>
+                  <code class="sg-code" data-copy={session.ip} title={if session.ip, do: "Click to copy"}>
+                    {session.ip || "Unknown IP"}
+                  </code>
+                </td>
                 <td class="sg-muted">
                   <.timestamp value={session.last_active_at} class="sg-summary-facts__num sg-nowrap" />
                   <span :if={relative_activity(session.last_active_at)} class="sg-muted sg-text-xs">
