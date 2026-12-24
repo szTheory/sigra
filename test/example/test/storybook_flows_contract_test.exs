@@ -1,11 +1,36 @@
 defmodule StorybookFlowsContractTest do
   use ExUnit.Case, async: true
 
-  alias ExampleWeb.Storybook.Flows
+  alias ExampleWeb.Storybook.{FlowParser, Flows}
 
   @story_dir "../lib/example_web/storybook/user_flows/support_investigations"
   @note_path Path.expand("../../../.planning/notes/sigra-support-investigation-flows.md", __DIR__)
   @rubric_path Path.expand("../../../guides/reference/admin-persona-jtbd-rubric.md", __DIR__)
+
+  test "compilation rejects a mistyped second flow opener" do
+    path = "fixture/rubric.md"
+    good = flow_fixture("good")
+    bad = String.replace_prefix(flow_fixture("bad"), "```flow", "```flow ignored")
+    assert Map.keys(FlowParser.parse!(good, path)) == [:flow_good]
+
+    module = StorybookFlowCompileFixture
+    on_exit(fn ->
+      :code.purge(module)
+      :code.delete(module)
+    end)
+
+    quoted =
+      quote do
+        defmodule unquote(module) do
+          @flows ExampleWeb.Storybook.FlowParser.parse!(unquote(good <> "\n" <> bad), unquote(path))
+          def flows, do: @flows
+        end
+      end
+
+    assert_raise ArgumentError, ~r/#{Regex.escape(path)}:9(?!\d)/, fn ->
+      Code.compile_quoted(quoted)
+    end
+  end
 
   # Flow atom -> {story basename, kind}. Built flows render step titles; draft
   # flows render step instructions through FlowDraft.
@@ -170,5 +195,9 @@ defmodule StorybookFlowsContractTest do
 
   defp read_story(name) do
     File.read!(Path.expand("#{@story_dir}/#{name}.story.exs", __DIR__))
+  end
+
+  defp flow_fixture(id) do
+    "```flow\nid: flow-#{id}\nlens: platform_admin\nentry: Example\ntitle: Example\n\nstep: first | First | Screen | Instruction\n```"
   end
 end
