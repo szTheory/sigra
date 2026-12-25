@@ -475,21 +475,27 @@ defmodule <%= web_module %>.Components.AdminShell do
   defp show_global_link?(%{platform_admin?: true}), do: true
   defp show_global_link?(_), do: false
 
+<%= if organizations? do %>
   defp overview_link(%{mode: :organization, organization_slug: slug}) when is_binary(slug) do
     ~p"/admin/organizations/#{slug}"
   end
 
+<% end %>
   defp overview_link(_), do: ~p"/admin"
 
+<%= if organizations? do %>
   defp organization_link(%{mode: :organization, organization_slug: slug}) when is_binary(slug) do
     ~p"/admin/organizations/#{slug}"
   end
 
+<% end %>
   defp organization_link(_), do: nil
 
+<%= if organizations? do %>
   defp users_link(%{mode: :organization, organization_slug: slug}) when is_binary(slug),
     do: ~p"/admin/organizations/#{slug}/users"
 
+<% end %>
   defp users_link(_admin_scope), do: ~p"/admin/users"
 
   defp audit_link(%{mode: :organization, organization_slug: slug}) when is_binary(slug),

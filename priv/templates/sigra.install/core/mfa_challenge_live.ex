@@ -178,6 +178,7 @@ defmodule <%= web_module %>.MFAChallengeLive do
         </button>
       </div>
 
+<%= if passkeys? do %>
       <div
         :if={@passkey_count > 0 and @active_method != "passkey"}
         class="sigra-auth-cluster"
@@ -209,6 +210,7 @@ defmodule <%= web_module %>.MFAChallengeLive do
         </button>
       </div>
 
+<% end %>
       <%% # TOTP Content %>
       <div
         :if={@active_method == "totp"}

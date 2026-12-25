@@ -196,7 +196,13 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
     assert live =~ ~S|return_to = "/users/settings/mfa?bootstrap_passkey=1#passkeys"|
     assert live =~ "URI.encode_www_form(return_to)"
 
-    assert live =~ "assign(confirmation_token: nil, enroll_passkey?: false, live_action: :new)"
+    generated =
+      read(
+        "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/confirmation_live.ex"
+      )
+
+    assert generated =~
+             "assign(confirmation_token: nil, enroll_passkey?: false, live_action: :new)"
   end
 
   test "generated MFA settings mounts the authenticated scope in LiveView processes" do
@@ -225,6 +231,10 @@ defmodule Sigra.Install.GeneratedConfirmationCIContractTest do
         )
 
       assert {:ok, _ast} = Code.string_to_quoted(rendered, file: template)
+
+      if passkeys?,
+        do: assert(rendered =~ "enroll_passkey"),
+        else: refute(rendered =~ "enroll_passkey")
     end
   end
 
