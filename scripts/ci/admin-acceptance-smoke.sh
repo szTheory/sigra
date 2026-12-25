@@ -152,6 +152,12 @@ mix deps.get
 echo "==> admin-acceptance: running mix sigra.install --yes Accounts User users --no-passkeys"
 mix sigra.install --yes Accounts User users --no-passkeys
 
+# Build assets before the server becomes ready. Development watchers can
+# otherwise reload the page while Playwright is exercising keyboard focus.
+printf '\nconfig :%s, %s.Endpoint, watchers: []\n' "${APP_NAME}" "${WEB_MODULE}" >> config/dev.exs
+mix assets.setup
+mix assets.build
+
 echo "==> admin-acceptance: adding deterministic organization policy"
 cat > "lib/${APP_NAME}/sigra_admin_policy.ex" <<'EOF'
 defmodule SigraAdminSmoke.SigraAdminPolicy do

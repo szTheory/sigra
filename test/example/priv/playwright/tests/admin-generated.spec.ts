@@ -873,12 +873,15 @@ test("generated auth shell communicates hierarchy and survives theme and reflow 
   await expect(alternativesSummary).toBeFocused();
   await page.keyboard.press("Space");
   await expect(alternatives).not.toHaveAttribute("open", "");
+  await expect(alternativesSummary).toBeFocused();
   await assertGeneratedSignInFields(page, primaryFields);
   await expect(page.getByLabel("Email", { exact: true })).toBeHidden();
   await expect(page.getByLabel("Password", { exact: true })).toBeHidden();
   await expect(page.getByLabel("Work email", { exact: true })).toBeHidden();
 
   // Reopen for the retained theme, reflow, screenshot, and post-disclosure axe checks.
+  await expect(page).toHaveURL(/\/users\/log_in$/);
+  await expect(alternativesSummary).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(alternatives).toHaveAttribute("open", "");
 
