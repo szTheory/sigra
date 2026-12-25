@@ -33,9 +33,12 @@ defmodule Sigra.Install.GeneratedImpersonationParityTest do
     controller = File.read!("priv/templates/sigra.install/core/session_controller.ex")
 
     assert settings =~
-             "Auth.change_password(user, current_password, attrs, scope: socket.assigns.current_scope)"
+             ~r/Auth\.change_password\(user, current_password, attrs,\s*scope: socket\.assigns\.current_scope,\s*except_token: socket\.assigns\.current_session_hash\s*\)/
 
-    assert settings =~ "Auth.schedule_deletion(user, scope: socket.assigns.current_scope)"
+    assert settings =~
+             ~r/Auth\.schedule_deletion\(user,\s*scope: socket\.assigns\.current_scope,\s*session_hash: socket\.assigns\.current_session_hash\s*\)/
+
+    assert settings =~ "{:error, :impersonation_forbidden}"
     assert settings =~ "Auth.cancel_deletion(user, scope: socket.assigns.current_scope)"
     assert mfa =~ "Auth.mfa_disable(user, code, scope: socket.assigns.current_scope)"
     assert mfa =~ "Auth.mfa_regenerate_backup_codes(user, {:totp, code}"
