@@ -764,12 +764,12 @@ test.describe('Design gallery board snapshots', () => {
       // theme tokens before checking the stable rendered contrast.
       const expectedBrandingForeground = await tokenColor(
         brandingLink,
-        mobile ? '--sg-color-brand-strong' : '--sg-color-on-brand',
+        mobile ? '--sg-color-brand-strong' : '--sg-color-ink',
       );
       await expect.poll(() => brandingLink.evaluate((node) => getComputedStyle(node).color))
         .toBe(expectedBrandingForeground);
       if (!mobile) {
-        const expectedBrandingBackground = await tokenColor(brandingLink, '--sg-color-brand');
+        const expectedBrandingBackground = await tokenColor(brandingLink, '--sg-color-selected');
         await expect.poll(() => brandingLink.evaluate((node) => getComputedStyle(node).backgroundColor))
           .toBe(expectedBrandingBackground);
       }
@@ -811,6 +811,16 @@ test.describe('Design gallery board snapshots', () => {
         contrastRatio(saveButtonColors.foreground, saveButtonColors.background),
         `${theme} Save profile button contrast`,
       ).toBeGreaterThanOrEqual(4.5);
+      if (mobile) {
+        const colorInputs = page.locator('.sg-color-field__input:visible');
+        await colorInputs.last().scrollIntoViewIfNeeded();
+        const unobscured = await colorInputs.last().evaluate((input) => {
+          const rect = input.getBoundingClientRect();
+          return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === input;
+        });
+        expect(unobscured, `${theme} color input is reachable above navigation`).toBe(true);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      }
       await assertNoAxeViolations(page, `${theme} auth branding editor`);
       await page.goto('/admin/_design');
       await waitForLiveViewReady(page);
@@ -1157,18 +1167,21 @@ test.describe('Design gallery board snapshots', () => {
             return rect.left < -1 || rect.right > window.innerWidth + 1;
           });
 
+          const overflow = [element, ...children].filter((child) => child.scrollWidth > child.clientWidth + 1)
+            .map((child) => `${child.tagName.toLowerCase()}.${Array.from(child.classList).join('.')}:${child.clientWidth}/${child.scrollWidth}`);
           return {
             boardInsideViewport: boardRect.left >= -1 && boardRect.right <= window.innerWidth + 1,
             noHorizontalOverflow: element.scrollWidth <= element.clientWidth + 1,
             overflowingChild: overflowingChild
               ? `${overflowingChild.tagName.toLowerCase()}.${Array.from(overflowingChild.classList).join('.')}`
               : null,
+            overflow,
           };
         });
 
         expect(
           fit,
-          `${boardId} should stay inside ${width}px viewport without scrollWidth overflow`,
+          `${boardId} should stay inside ${width}px viewport without scrollWidth overflow: ${JSON.stringify(fit.overflow)}`,
         ).toMatchObject({
           boardInsideViewport: true,
           noHorizontalOverflow: true,
