@@ -4,17 +4,17 @@ milestone: v1.54
 milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
-status: blocked
-stopped_at: "Phase 278 plan 07 requires a decision about redacting historical evidence."
-last_updated: "2026-12-24T21:38:47Z"
-last_activity: 2026-12-24
-last_activity_desc: Privacy preflight found historical paths requiring a redaction decision
-state_head: 181c87e1e6047b2eed4606e78aa998edc9bf3acb
+status: executing
+stopped_at: "Plan 07 passed locally. Plan 08 is next."
+last_updated: "2026-12-25T15:00:46Z"
+last_activity: 2026-12-25
+last_activity_desc: Phase 278 privacy and catalog checks passed locally
+state_head: 5e472f610bdb9040480fbd4fb9337845f765019f
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 21
-  completed_plans: 14
+  completed_plans: 15
   percent: 50
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 
 ## Current Position
 
-Phase: 278 (Admin Shell Correctness) — BLOCKED
-Plan: 6 of 13 complete
-Status: Awaiting a decision on archived privacy findings
-Last activity: 2026-12-24 — Privacy preflight blocked on historical evidence
+Phase: 278 (Admin Shell Correctness) — EXECUTING
+Plan: 7 of 13 complete
+Status: Phase 278 plan 08 pending
+Last activity: 2026-12-25 — Privacy and catalog checks passed locally
 
 
 ## v1.54 Planning Context
@@ -135,13 +135,13 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-24T21:38:47Z
-Stopped at: Phase 278 plan 07 privacy preflight. See [the blocker](phases/278-admin-shell-correctness/278-07-BLOCKER.md). Phase 279 remains paused.
+Last session: 2026-12-25T15:00:46Z
+Stopped at: Phase 278 plan 07 passed locally. Plan 08 is next. Phase 279 remains paused.
 Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
 
-- Current Plan: 7
+- Current Plan: 8
 - Total Plans in Phase: 13
 
 ### Roadmap Evolution
@@ -419,4 +419,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Run `$gsd-execute-phase 278 --gaps-only` from plan 07. |
+| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Run `$gsd-execute-phase 278 --gaps-only` from plan 08. |
