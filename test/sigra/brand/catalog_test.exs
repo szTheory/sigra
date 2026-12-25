@@ -802,8 +802,8 @@ defmodule Sigra.Brand.CatalogTest do
     @state_markers [
       {{UsersIndexLive, :populated}, "Open user"},
       {{UsersIndexLive, :empty}, "No users yet"},
-      {{UsersIndexLive, :filtered_empty}, "No users match the active filters"},
-      {{UserShowLive, :active}, "MFA + passkeys"},
+      {{UsersIndexLive, :filtered_empty}, "No users match this view"},
+      {{UserShowLive, :active}, "Enabled"},
       {{UserShowLive, :unconfirmed}, "Email unconfirmed"},
       {{UserShowLive, :locked}, "Locked — review active sessions with Manage sessions."},
       {{UserShowLive, :scheduled_deletion}, "Deletion scheduled"},
@@ -811,7 +811,7 @@ defmodule Sigra.Brand.CatalogTest do
       {{UserSessionsLive, :empty}, "This user has no active sessions in the current scope."},
       {{AuditIndexLive, :populated}, "Impersonation started"},
       {{AuditIndexLive, :empty}, "No audit events yet."},
-      {{AuditUserLive, :populated}, "Review recorded activity for this user."},
+      {{AuditUserLive, :populated}, "Impersonation started"},
       {{AuditUserLive, :empty}, "No scoped events are currently tied to this user."},
       {{OrganizationLive, :populated}, "members need review"},
       {{OrganizationLive, :empty}, "No members yet"},
@@ -915,6 +915,18 @@ defmodule Sigra.Brand.CatalogTest do
 
         assert html =~ marker, "#{inspect(entry)} does not contain #{inspect(marker)}"
       end
+
+      filtered = Catalog.tier1_html({UsersIndexLive, :filtered_empty})
+      assert filtered =~ "Adjust or clear the filters above."
+      refute filtered =~ "No users yet"
+
+      active = Catalog.tier1_html({UserShowLive, :active})
+      assert active =~ "MFA"
+      assert active =~ "1 passkey"
+
+      audit = Catalog.tier1_html({AuditUserLive, :populated})
+      assert audit =~ "User audit filter presets"
+      refute audit =~ "No scoped events are currently tied to this user."
     end
 
     test "two renders of every state normalize to identical, non-empty bytes" do

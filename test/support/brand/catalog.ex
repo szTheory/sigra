@@ -680,6 +680,7 @@ defmodule Sigra.Test.Brand.Catalog do
   defp users_index_assigns(rows, params, posture) do
     %{
       admin_scope: admin_scope(),
+      list_error: nil,
       rows: rows,
       meta: %{
         total_count: length(rows),
