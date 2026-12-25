@@ -398,7 +398,10 @@ defmodule Sigra.Brand.CopyInventoryTest do
         {"a/b.ex", "literal", "line one\nline two"},
         {"a/b.ex", "literal", "carriage\rreturn"},
         {"a/b.ex", "literal", "back\\slash and a literal \\n sequence"},
-        {"a/b.ex", "literal", "plain"}
+        {"a/b.ex", "literal", "plain"},
+        {"a/b.ex", "literal", ""},
+        {"a/b.ex", "literal", "trailing  "},
+        {"a/b.ex", "literal", "literal \\s"}
       ]
 
       parsed = CopyInventory.parse(CopyInventory.render(:host, rows))

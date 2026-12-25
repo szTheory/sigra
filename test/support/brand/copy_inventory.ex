@@ -623,14 +623,21 @@ defmodule Sigra.Test.Brand.CopyInventory do
 
   defp color_token?(value), do: Regex.match?(@hex_color, value)
 
+  defp escape(""), do: "\\e"
+
   defp escape(string) do
-    String.replace(string, ["\\", "\t", "\n", "\r"], fn
-      "\\" -> "\\\\"
-      "\t" -> "\\t"
-      "\n" -> "\\n"
-      "\r" -> "\\r"
-    end)
+    string =
+      String.replace(string, ["\\", "\t", "\n", "\r"], fn
+        "\\" -> "\\\\"
+        "\t" -> "\\t"
+        "\n" -> "\\n"
+        "\r" -> "\\r"
+      end)
+
+    Regex.replace(~r/ +$/, string, fn spaces -> String.duplicate("\\s", String.length(spaces)) end)
   end
+
+  defp unescape("\\e"), do: ""
 
   defp unescape(string) do
     Regex.replace(~r/\\(.)/su, string, fn whole, char ->
@@ -638,6 +645,7 @@ defmodule Sigra.Test.Brand.CopyInventory do
         "t" -> "\t"
         "n" -> "\n"
         "r" -> "\r"
+        "s" -> " "
         "\\" -> "\\"
         _other -> whole
       end

@@ -74,19 +74,19 @@ lib/sigra/admin/live/audit_index_live.ex	heex_text	Occurred
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Outcome
 lib/sigra/admin/live/audit_index_live.ex	heex_text	We couldn't load audit events. Refresh this page, then try again.
 lib/sigra/admin/live/audit_index_live.ex	literal	#{name} Audit
-lib/sigra/admin/live/audit_index_live.ex	literal	Action: 
-lib/sigra/admin/live/audit_index_live.ex	literal	Actor: 
+lib/sigra/admin/live/audit_index_live.ex	literal	Action:\s
+lib/sigra/admin/live/audit_index_live.ex	literal	Actor:\s
 lib/sigra/admin/live/audit_index_live.ex	literal	Audit
-lib/sigra/admin/live/audit_index_live.ex	literal	Effective user: 
+lib/sigra/admin/live/audit_index_live.ex	literal	Effective user:\s
 lib/sigra/admin/live/audit_index_live.ex	literal	Failure
-lib/sigra/admin/live/audit_index_live.ex	literal	From: 
+lib/sigra/admin/live/audit_index_live.ex	literal	From:\s
 lib/sigra/admin/live/audit_index_live.ex	literal	Global audit explorer
 lib/sigra/admin/live/audit_index_live.ex	literal	No audit events match this view
 lib/sigra/admin/live/audit_index_live.ex	literal	No audit events yet.
 lib/sigra/admin/live/audit_index_live.ex	literal	Organization-scoped audit explorer for #{name}
-lib/sigra/admin/live/audit_index_live.ex	literal	Outcome: 
+lib/sigra/admin/live/audit_index_live.ex	literal	Outcome:\s
 lib/sigra/admin/live/audit_index_live.ex	literal	Success
-lib/sigra/admin/live/audit_index_live.ex	literal	To: 
+lib/sigra/admin/live/audit_index_live.ex	literal	To:\s
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Active filters
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Actor
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Apply filters
@@ -104,15 +104,15 @@ lib/sigra/admin/live/audit_user_live.ex	heex_text	Occurred
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Outcome
 lib/sigra/admin/live/audit_user_live.ex	heex_text	User ID
 lib/sigra/admin/live/audit_user_live.ex	literal	#{detail.display_name || detail.user.email} audit
-lib/sigra/admin/live/audit_user_live.ex	literal	Action: 
-lib/sigra/admin/live/audit_user_live.ex	literal	Actor: 
+lib/sigra/admin/live/audit_user_live.ex	literal	Action:\s
+lib/sigra/admin/live/audit_user_live.ex	literal	Actor:\s
 lib/sigra/admin/live/audit_user_live.ex	literal	Audit
 lib/sigra/admin/live/audit_user_live.ex	literal	Failure
-lib/sigra/admin/live/audit_user_live.ex	literal	From: 
+lib/sigra/admin/live/audit_user_live.ex	literal	From:\s
 lib/sigra/admin/live/audit_user_live.ex	literal	Organization-scoped audit explorer for #{name}
-lib/sigra/admin/live/audit_user_live.ex	literal	Outcome: 
+lib/sigra/admin/live/audit_user_live.ex	literal	Outcome:\s
 lib/sigra/admin/live/audit_user_live.ex	literal	Success
-lib/sigra/admin/live/audit_user_live.ex	literal	To: 
+lib/sigra/admin/live/audit_user_live.ex	literal	To:\s
 lib/sigra/admin/live/audit_user_live.ex	literal	User audit
 lib/sigra/admin/live/audit_user_live.ex	literal	Users
 lib/sigra/admin/live/audit_user_live.ex	literal	We couldn't load this user's audit history. Refresh the page, then try again.
@@ -278,11 +278,11 @@ lib/sigra/admin/live/users_index_live.ex	literal	Locked
 lib/sigra/admin/live/users_index_live.ex	literal	Needs review
 lib/sigra/admin/live/users_index_live.ex	literal	No MFA
 lib/sigra/admin/live/users_index_live.ex	literal	Organization-scoped user operations for #{name}
-lib/sigra/admin/live/users_index_live.ex	literal	Organization: 
+lib/sigra/admin/live/users_index_live.ex	literal	Organization:\s
 lib/sigra/admin/live/users_index_live.ex	literal	Passkeys
-lib/sigra/admin/live/users_index_live.ex	literal	Provider: 
-lib/sigra/admin/live/users_index_live.ex	literal	Registered from: 
-lib/sigra/admin/live/users_index_live.ex	literal	Registered to: 
+lib/sigra/admin/live/users_index_live.ex	literal	Provider:\s
+lib/sigra/admin/live/users_index_live.ex	literal	Registered from:\s
+lib/sigra/admin/live/users_index_live.ex	literal	Registered to:\s
 lib/sigra/admin/live/users_index_live.ex	literal	Unconfirmed
 lib/sigra/admin/live/users_index_live.ex	literal	Users
 lib/sigra/admin/organization_directory.ex	literal	strpos(lower(?), lower(?)) > 0
@@ -299,7 +299,7 @@ lib/sigra/admin/scope_switcher.ex	heex_text	Try again
 lib/sigra/admin/scope_switcher.ex	heex_text	overview
 lib/sigra/admin/scope_switcher.ex	literal	/admin/organizations/#{URI.encode(slug, &URI.char_unreserved?/1)}
 lib/sigra/admin/scope_switcher.ex	literal	Global
-lib/sigra/admin/scope_switcher.ex	literal	Org · 
+lib/sigra/admin/scope_switcher.ex	literal	Org ·\s
 lib/sigra/admin/scope_switcher.ex	literal	Unknown scope
 lib/sigra/admin/users/detail.ex	literal	Global scope
 lib/sigra/admin/users/query.ex	literal	No organizations
