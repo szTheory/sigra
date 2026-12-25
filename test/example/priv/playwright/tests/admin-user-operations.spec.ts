@@ -91,6 +91,7 @@ test.describe('Phase 31 admin user operations browser contract (D-04 1/2)', () =
     await expectScopeChrome(page, 'Global');
 
     await page.fill('input[name="q"]', targetEmail);
+    await page.getByRole('button', { name: 'More filters' }).click();
     await page.check('input[name="confirmed"]');
     await page.click('button:has-text("Search")');
 

@@ -122,6 +122,7 @@ test.describe("Phase 159 coherence sweep", () => {
     // SCREEN 3 — Users index (/admin/users)
     await page.goto("/admin/users");
     await waitForLiveViewReady(page);
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toBeVisible();
     await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toHaveText("Global");
     // Carol has neither MFA nor a passkey, so the review warning applies.
     await page.goto("/admin/users?q=carol%40demo.tasklane.test");
@@ -141,6 +142,7 @@ test.describe("Phase 159 coherence sweep", () => {
     await page.getByRole("link", { name: /view full audit/i }).click();
     await waitForLiveViewReady(page);
     await expect(page).toHaveURL(/\/admin\/users\/[^?]+\/audit/);
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toBeVisible();
     await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toHaveText("Global");
     // Per-user audit uses breadcrumbs rather than a page-back control, which
     // keeps the nested user and list-return context explicit.
@@ -154,6 +156,7 @@ test.describe("Phase 159 coherence sweep", () => {
     // SCREEN 5 — Audit explorer (/admin/audit)
     await page.goto("/admin/audit");
     await waitForLiveViewReady(page);
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toBeVisible();
     await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toHaveText("Global");
 
     // SCREEN 6 — Org roster (/admin/organizations/acme-corp/users)

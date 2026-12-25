@@ -132,8 +132,8 @@ test.describe('Phase 31 admin impersonation browser contract (D-04 3)', () => {
 
     await page.goto(`/admin/organizations/${orgSlug}/users`);
     await waitForLiveViewReady(page);
-    await expect(page.locator('header').first()).toContainText('Admin');
-    await expect(page.locator('header').first()).toContainText(orgName);
+    await expect(page.getByRole('link', { name: 'Sigra admin overview' })).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar .sg-scope-pill')).toContainText(orgName);
     await expect(page.locator('section').filter({ hasText: 'Impersonating' }).first()).toContainText(targetEmail);
 
     await page.goto(`/organizations/${orgSlug}/members`);
@@ -145,8 +145,8 @@ test.describe('Phase 31 admin impersonation browser contract (D-04 3)', () => {
     await page.getByRole('button', { name: 'End impersonation' }).click();
     await expect(page).toHaveURL(/\/admin\/users\?.*q=/);
     await waitForLiveViewReady(page);
-    await expect(page.locator('header').first()).toContainText('Admin');
-    await expect(page.locator('header').first()).toContainText('Global');
+    await expect(page.getByRole('link', { name: 'Sigra admin overview' })).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar .sg-scope-pill')).toContainText('Global');
     await expect(page.getByRole('button', { name: 'End impersonation' })).toHaveCount(0);
   });
 });

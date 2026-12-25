@@ -179,6 +179,7 @@ test.describe('Phase 190 platform admin flow (FLOW-01..03, DATA-01)', () => {
 
       // 3. Locked + unconfirmed state indicators must be visible.
       // The detail mark prioritizes the lock; the list above also proves unconfirmed.
+      await expect(page.locator('.sg-status-mark[data-status="locked"]')).toBeVisible();
       await expect(page.locator('.sg-status-mark[data-status="locked"]')).toHaveText('Locked');
 
       // 4. Navigate to dave's per-user audit.
@@ -240,6 +241,7 @@ test.describe('Phase 190 platform admin flow (FLOW-01..03, DATA-01)', () => {
 
       // 3. Scheduled-deletion indicator visible.
       // The detail mark exposes the scheduled-deletion state.
+      await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toBeVisible();
       await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toHaveText('Deletion scheduled');
 
       // 4. Empty filter: search for a term that matches no users.

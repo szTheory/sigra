@@ -258,6 +258,7 @@ test.describe('Phase 190 support investigator flow (FLOW-01..03, DATA-01)', () =
       // Search for dave (locked account — D-04).
       await openUserDetail(page, DEMO_DAVE_EMAIL);
 
+      await expect(page.locator('.sg-status-mark[data-status="locked"]')).toBeVisible();
       await expect(page.locator('.sg-status-mark[data-status="locked"]')).toHaveText('Locked');
 
       // D-02: Boundary of this spec — does NOT attempt to impersonate dave.
@@ -276,6 +277,7 @@ test.describe('Phase 190 support investigator flow (FLOW-01..03, DATA-01)', () =
       // Search for frank (scheduled deletion — D-04 boundary case).
       await openUserDetail(page, DEMO_FRANK_EMAIL);
 
+      await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toBeVisible();
       await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toHaveText('Deletion scheduled');
     });
   });

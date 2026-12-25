@@ -1272,7 +1272,7 @@ test.describe("admin theme switch", () => {
     );
     await expect(metric).toContainText("Locked users");
     await expect(metric).toContainText("locked out");
-    await expect(metric).toContainText(/% of total users/);
+    await expect(metric.locator(".sg-metric__subvalue")).toHaveCount(0);
     await expect(
       page.locator("#users-metric-total .sg-metric__subvalue"),
     ).toHaveCount(0);
@@ -1307,9 +1307,18 @@ test.describe("admin theme switch", () => {
       metric.evaluate((el) => {
         const value = el.querySelector(".sg-metric__value") as HTMLElement;
         const styles = getComputedStyle(value);
+        let surface: Element | null = el;
+        let background = "rgba(0, 0, 0, 0)";
+        while (surface && background === "rgba(0, 0, 0, 0)") {
+          background = getComputedStyle(surface).backgroundColor;
+          surface = surface.parentElement;
+        }
+        if (!surface || background.startsWith("rgba(") || background.includes(" / ")) {
+          throw new Error(`Expected an opaque metric surface, got ${background}`);
+        }
         return {
           color: styles.color,
-          background: getComputedStyle(el).backgroundColor,
+          background,
         };
       });
 
@@ -1523,7 +1532,7 @@ test.describe("admin theme switch", () => {
     const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(
       breadcrumb.getByRole("link", { name: "Overview" }),
-    ).toHaveAttribute("href", "/admin");
+    ).toHaveCount(0);
     await expect(
       breadcrumb.getByRole("link", { name: "Users" }),
     ).toHaveAttribute(
@@ -1763,8 +1772,10 @@ test.describe("admin theme switch", () => {
       expect(geometry.topbarHeight, `${theme}: topbar height`).toBeGreaterThanOrEqual(
         63,
       );
+      // The current padded topbar is 69px including its border; retain a
+      // bounded height check alongside the book's explicit 2T clearances.
       expect(geometry.topbarHeight, `${theme}: topbar height`).toBeLessThanOrEqual(
-        65,
+        70,
       );
     }
   });
