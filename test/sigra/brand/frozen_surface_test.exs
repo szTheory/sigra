@@ -27,7 +27,7 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   @baseline_path Path.join(@root, "test/fixtures/brand/frozen-surface.json")
   @msgid_rename_table Path.join(
                         @root,
-                        ".planning/phases/262-words-and-layout/262-MSGID-RENAME-TABLE.md"
+                        ".planning/milestones/v1.51-phases/262-words-and-layout/262-MSGID-RENAME-TABLE.md"
                       )
   @schema_version "sigra.brand-frozen-surface/v1"
   @extend_env "SIGRA_BRAND_BASELINE"
@@ -268,12 +268,45 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
       current = extract("gettext_msgids_by_surface")
       removed = missing(baseline, current)
 
+      # Phase 274 moved confirmation rendering to owner-scoped pages and gave
+      # reset links a neutral unavailable state. Keep exact old/new surfaces.
+      later_renames = [
+        {"core/confirmation_controller.ex", "This confirmation link is invalid or has expired.",
+         "core/confirmation_html.ex",
+         "This confirmation link is invalid or has expired, or was already used. Sign in as the account that received it and request a new email."},
+        {"core/confirmation_html.ex", "This confirmation link has expired or was already used.",
+         "core/confirmation_html.ex",
+         "This confirmation link is invalid or has expired, or was already used. Sign in as the account that received it and request a new email."},
+        {"core/confirmation_live.ex", "Please sign in to confirm your email.",
+         "core/confirmation_live.ex",
+         "Please sign in to confirm your email. Then reopen the link from your confirmation email."},
+        {"core/reset_password_html.ex", "Reset link expired", "core/reset_password_html.ex",
+         "Reset link unavailable"},
+        {"core/reset_password_html.ex",
+         "This password reset link has expired or was already used.",
+         "core/reset_password_html.ex",
+         "This password reset link is no longer available. Request a new reset email to continue."},
+        {"core/reset_password_live.ex", "Reset link expired", "core/reset_password_live.ex",
+         "Reset link unavailable"},
+        {"core/reset_password_live.ex",
+         "This password reset link has expired or was already used.",
+         "core/reset_password_live.ex",
+         "This password reset link is no longer available. Request a new reset email to continue."}
+      ]
+
+      for {old_file, old_msgid, new_file, new_msgid} <- later_renames do
+        assert "#{old_file} :: #{old_msgid}" in baseline
+        refute "#{old_file} :: #{old_msgid}" in current
+        assert "#{new_file} :: #{new_msgid}" in current
+      end
+
       allowed_removed =
         @msgid_rename_table
         |> File.read!()
         |> msgid_rename_rows()
         |> Enum.map(fn {file, _surface, old_msgid, _new_msgid} -> "#{file} :: #{old_msgid}" end)
         |> Enum.filter(&(&1 in baseline and &1 not in current))
+        |> Kernel.++(Enum.map(later_renames, fn {file, old, _, _} -> "#{file} :: #{old}" end))
         |> Enum.uniq()
         |> Enum.sort()
 
