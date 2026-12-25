@@ -5,16 +5,16 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: Completed 278-10; continue 278-11
-last_updated: "2026-12-25T22:57:22.298Z"
+stopped_at: Completed 278-11; continue 278-12
+last_updated: "2026-12-25T23:19:02.876Z"
 last_activity: 2026-12-25
-last_activity_desc: Phase 278 plan 10 tracer and public-auth matrix passed locally
-state_head: 1f82e01d3ec3f6e43516ca8f3bcfdd819d58b808
+last_activity_desc: Phase 278 plan 11 admin behavior gate passed locally
+state_head: e688ad321fd1c10058077b2db812f9d200474d2d
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 21
-  completed_plans: 18
+  completed_plans: 19
   percent: 50
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 ## Current Position
 
 Phase: 278 (Admin Shell Correctness) — EXECUTING
-Plan: 10 of 13 complete
-Status: Plan 10 complete; phase gates remain open
-Last activity: 2026-12-25 — Generated-host tracer and public-auth matrix passed locally
+Plan: 11 of 13 complete
+Status: Plan 11 complete; phase gates remain open
+Last activity: 2026-12-25 — Admin behavior gate passed locally
 
 
 ## v1.54 Planning Context
@@ -135,8 +135,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-25T22:57:21.824Z
-Stopped at: Completed 278-10; continue 278-11
+Last session: 2026-12-25T23:19:02.382Z
+Stopped at: Completed 278-11; continue 278-12
 Resume file: .planning/phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
@@ -236,6 +236,7 @@ Resume file: .planning/phases/278-admin-shell-correctness/.continue-here.md
 | Phase 275 P01 | 170min | 2 tasks | 8 files |
 | Phase 275 P02 | 56min | 2 tasks | 12 files |
 | Phase 278 P09 | 8m | 3 tasks | 22 files |
+| Phase 278 P11 | 19min | 2 tasks | 8 files |
 
 ## Decisions
 
@@ -402,6 +403,7 @@ Resume file: .planning/phases/278-admin-shell-correctness/.continue-here.md
 - [Phase 276]: `rg` (ripgrep) is not installed on the hosted `ubuntu-24.04` runner; a script that calls it under `|| true` silently reports zero. Prefer `grep`.
 - [Phase 276]: Deleting the duplicate archived phase trees resolves the audit on its own — the maintained originals already carry resolved status, and the acknowledge writer refuses a resolved entry.
 - [Phase 276]: Publishing the reconciliation branch as a scoped ref + draft PR is what finally ran the generated-host auth lane; the branch had never been pushed, so no CI lane had ever exercised it.
+- [Phase 278]: Refresh the demo lock on seed and measure compact metric contrast against the painted opaque surface.
 
 ## Operator Review
 
@@ -420,4 +422,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Run `$gsd-execute-phase 278 --gaps-only` from plan 10. |
+| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Continue plan 12, then reconcile full gates in plan 13. |
