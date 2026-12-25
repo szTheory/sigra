@@ -115,7 +115,7 @@ The first post-commit full-diff run caught the deliberate non-test-email control
 
 PR #384 remains open and unmerged. No tag, release, package publication, announcement, or repository-setting change occurred. Required hosted CI run [44847737581](https://github.com/szTheory/sigra/actions/runs/44847737581) passed on exact PR head `b2af88bdb962197b8b274399355bc86284068300`. One initial Playwright shard attempt hit a transient Chrome DevTools response-body protocol error; the failed-job-only retry passed, and all required jobs are green on the final head.
 
-The targeted privacy and Phase 267 contract checks passed locally. A broader local `MIX_ENV=test mix test` run was attempted but ended with 14 failures and 6 invalid tests after temporary installer tests could not write the shared `/Users/jon/.hex` cache (`not owner`). This environment issue is not counted as a passing suite; fresh hosted CI on the exact final head is the full required gate.
+The targeted privacy and Phase 267 contract checks passed locally. A broader local `MIX_ENV=test mix test` run was attempted but ended with 14 failures and 6 invalid tests after temporary installer tests could not write the shared `$HOME/.hex` cache (`not owner`). This environment issue is not counted as a passing suite; fresh hosted CI on the exact final head is the full required gate.
 
 ## Next Phase Readiness
 

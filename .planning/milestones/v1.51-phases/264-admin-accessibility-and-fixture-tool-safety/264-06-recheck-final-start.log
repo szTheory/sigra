@@ -12,7 +12,7 @@
 [36m==> Waiting for Postgres to be ready[0m
 [32m    Postgres is ready[0m
 [36m==> Fetching deps for test/example[0m
-Error opening ETS file /Users/jon/.hex/cache.ets: :badfile
+Error opening ETS file $HOME/.hex/cache.ets: :badfile
 [36m==> Creating + migrating database[0m
 
 00:03:32.503 [info] == Running 20260410125242 Example.Repo.Migrations.CreateSigraAuthTables.up/0 forward

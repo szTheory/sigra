@@ -182,7 +182,7 @@ One small in-file tightening beyond the listed edits, within the plan's intent (
 | `mix test test/sigra/brand` | 331 tests, 0 failures |
 | Whole example suite (`--include example_app`) | 391 tests, 0 failures (386 at the end of Plan 259-15 plus the 5 net new) |
 | Zero shipped bytes vs `62ef40442` (lib, priv, brandbook, brand, .github, scripts) | pass; control: 645 tracked shipped files exist, and a real diff makes the same `test -z` fail |
-| Privacy gate (no `/Users/...` or `/home/...` in the diff outside the phase dir) | pass; control: planted path matched |
+| Privacy gate (no `Users directory: ...` or `home directory: ...` in the diff outside the phase dir) | pass; control: planted path matched |
 | `mix format --check-formatted` (repo root) | pass |
 | Acceptance greps (Task 1) | `at least three of the five` = 0 (HEAD 1); `@account_existence_ids` = 3; `named_surface_violations` = 11; `parity or not_proven` absent (`test -z`) |
 | Acceptance checks (Task 2) | `counted separately` on exactly the `mfa-challenge` and `confirmation-resend` note lines; `Identity = code kind, not account existence` still present; WR-08 with `resolved` on 1 line; WR-08 under Decisions needed = 0 (control: the same awk range sees WR-03 = 1); `git diff --name-only` over `.planning/todos/pending` prints exactly the one todo file |

@@ -85,7 +85,7 @@
     },
     "default_off_route_contract": {
       "command": "MIX_ENV=test SIGRA_STORYBOOK=0 SIGRA_STORYBOOK_EXPECT_ENABLED=0 mix run --no-start test/storybook_route_contract.exs",
-      "build_path": "/Users/jon/projects/sigra/test/example/_build/test",
+      "build_path": "$HOME/projects/sigra/test/example/_build/test",
       "result": "passed in a separate test build; routes are absent and Tasklane is not compiled when the Storybook flag is off"
     },
     "current_enabled_browser_suite": {
@@ -121,7 +121,7 @@
     "isolated_example_precommit": {
       "candidate_mirror": "/private/tmp/sigra-storybook-271-proof.cKCV8m/final-mirror",
       "build_path": "/private/tmp/sigra-storybook-271-proof.cKCV8m/final-example-build",
-      "command": "ERL_FLAGS='+S 2:2' MIX_ENV=test MIX_TEST_PARTITION=_271 MIX_DEPS_PATH=/Users/jon/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-271-proof.cKCV8m/final-example-build mix precommit",
+      "command": "ERL_FLAGS='+S 2:2' MIX_ENV=test MIX_TEST_PARTITION=_271 MIX_DEPS_PATH=$HOME/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-271-proof.cKCV8m/final-example-build mix precommit",
       "result": "276 tests, 0 failures (198 excluded); completed in 5 seconds",
       "mirror_integrity": "Before execution, all 1,022 tracked lib/test/manifest/lock paths matched current Git bytes. The alias reformatted ten pre-existing example files and left the lock digest unchanged; those ten paths were restored from current Git bytes. A full tracked-path comparison after restoration found zero differences.",
       "expected_discovery_note": "The standalone Storybook route/fixture scripts are outside ExUnit test discovery filters; both were invoked explicitly and passed above."
@@ -163,14 +163,14 @@
     "journey_url": "http://127.0.0.1:4389/admin/storybook/support_investigation",
     "anonymous_http_status": 302,
     "dev_server_pid": 4483,
-    "process": "beam.smp, working directory /Users/jon/projects/sigra/test/example, listening on 127.0.0.1:4389",
+    "process": "beam.smp, working directory $HOME/projects/sigra/test/example, listening on 127.0.0.1:4389",
     "persistent_launcher_session": 25705,
-    "launch_command": "MIX_ENV=dev PGDATABASE=storybook_tasklane_27001 PORT=4389 SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 MIX_DEPS_PATH=/Users/jon/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix phx.server",
+    "launch_command": "MIX_ENV=dev PGDATABASE=storybook_tasklane_27001 PORT=4389 SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 MIX_DEPS_PATH=$HOME/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix phx.server",
     "dev_database": "storybook_tasklane_27001",
     "test_database": "example_test_27001",
     "precommit_test_partition": "example_test_271",
     "build_path": "/private/tmp/sigra-storybook-270-01/build",
-    "dependency_path": "/Users/jon/projects/sigra/test/example/deps",
+    "dependency_path": "$HOME/projects/sigra/test/example/deps",
     "server_log": "/private/tmp/sigra-storybook-270-01/server.log",
     "asset_paths": "/private/tmp/sigra-storybook-271-proof.cKCV8m/current-enabled-assets.json",
     "controls_source_mtime": "2026-11-21 23:19:17 -0500",

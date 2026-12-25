@@ -1,3 +1,3 @@
 pid=71915
 start=Thu Nov 19 22:18:27 2026
-command=/Users/jon/.asdf/installs/erlang/28.5/erts-16.4/bin/beam.smp -- -root /Users/jon/.asdf/installs/erlang/28.5 -bindir /Users/jon/.asdf/installs/erlang/28.5/erts-16.4/bin -progname erl -- -home /Users/jon -- -noshell -elixir_root /Users/jon/.asdf/installs/elixir/1.19.5-otp-28/bin/../lib -pa /Users/jon/.asdf/installs/elixir/1.19.5-otp-28/bin/../lib/elixir/ebin -s elixir start_cli -- -- -extra /Users/jon/.asdf/installs/elixir/1.19.5-otp-28/bin/mix phx.server
+command=$HOME/.asdf/installs/erlang/28.5/erts-16.4/bin/beam.smp -- -root $HOME/.asdf/installs/erlang/28.5 -bindir $HOME/.asdf/installs/erlang/28.5/erts-16.4/bin -progname erl -- -home <home> -- -noshell -elixir_root $HOME/.asdf/installs/elixir/1.19.5-otp-28/bin/../lib -pa $HOME/.asdf/installs/elixir/1.19.5-otp-28/bin/../lib/elixir/ebin -s elixir start_cli -- -- -extra $HOME/.asdf/installs/elixir/1.19.5-otp-28/bin/mix phx.server

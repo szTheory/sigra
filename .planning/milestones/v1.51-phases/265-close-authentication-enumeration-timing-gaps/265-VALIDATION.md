@@ -53,7 +53,7 @@ The source checkout has advanced to `62d668a8a07f99edfc05141baf44c99f6366369b`. 
 
 Fresh focused command: `MIX_ENV=test mix test test/sigra/lockout_test.exs test/sigra/auth_test.exs:1441 test/sigra/auth_test.exs:1469 test/sigra/auth_test.exs:1506 test/sigra/auth_test.exs:1940` — **24 tests, 0 failures**. This focused refresh does not replace or extend the historical full local gate or hosted CI evidence above.
 
-The project-level regression fallback resolved to `true`, which runs no tests and is not evidence. The actual one-shot local regression suite ran as `gsd_run run-with-timeout 600 -- env HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=test mix test` with the authorized sandbox needed by the existing macOS `sandbox-exec` fixtures: **33 doctests, 3 properties, 3,626 tests, 0 failures, 12 skipped; 484.9 seconds**. An initial attempt without the isolated Hex cache hit a `/Users/jon/.hex` ownership error and sandbox restrictions; that attempt was stopped and not counted.
+The project-level regression fallback resolved to `true`, which runs no tests and is not evidence. The actual one-shot local regression suite ran as `gsd_run run-with-timeout 600 -- env HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=test mix test` with the authorized sandbox needed by the existing macOS `sandbox-exec` fixtures: **33 doctests, 3 properties, 3,626 tests, 0 failures, 12 skipped; 484.9 seconds**. An initial attempt without the isolated Hex cache hit a `$HOME/.hex` ownership error and sandbox restrictions; that attempt was stopped and not counted.
 
 ## Validation Audit 2026-11-21
 

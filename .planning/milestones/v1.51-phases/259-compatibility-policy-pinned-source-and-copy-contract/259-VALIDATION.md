@@ -83,7 +83,7 @@ These historical checks use base commit `aeda7273d` and the Phase 259 worktree. 
 # Every check captures git output first so a failing git cannot read as clean; controls are the non-empty checks.
 D=$(git diff --stat aeda7273d -- .planning) && test -n "$D" && L=$(git ls-files -- lib priv brandbook brand .github scripts | head -1) && test -n "$L" && Z=$(git diff --stat aeda7273d -- lib priv brandbook brand .github scripts) && test -z "$Z" && U=$(git status --porcelain -- lib priv brandbook brand .github scripts) && test -z "$U"
 F=$(git diff aeda7273d -- test/fixtures/brand/frozen-surface.json) && test -n "$F" && test -z "$(printf '%s\n' "$F" | grep '^-[^-]')" && printf '%s\n' "$F" | grep -q '^+[^+]'
-D=$(git diff aeda7273d --text -- . ':(exclude).planning/phases/259-*') && test -n "$D" && test -z "$(printf '%s\n' "$D" | grep -E '/Users/[^/ ]+|/home/[^/ ]+')" && printf 'x /Users/someone/y\n' | grep -qE '/Users/[^/ ]+'
+D=$(git diff aeda7273d --text -- . ':(exclude).planning/phases/259-*') && test -n "$D" && test -z "$(printf '%s\n' "$D" | grep -E '[/]Users/[^/ ]+|[/]home/[^/ ]+')" && printf 'x %s/someone/y\n' '/Users' | grep -qE '[/]Users/[^/ ]+'
 S=$(shasum -a 256 -c brand.sha256) && test -n "$S" && test "$(printf '%s\n' "$S" | grep -vc ': OK$')" = 0 && test "$(printf '%s\n' "$S" | grep -c ': OK$')" = "$(grep -c . brand.sha256)"
 ```
 

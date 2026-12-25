@@ -192,7 +192,7 @@ manifest =
   end
 ```
 Notes: sort by Elixir binary order (the order `shasum -c` does not care about but diffs do); normalize `\r\n` to `\n` when reading the committed manifest; add `.gitattributes` line `brand/** -text linguist-vendored` (no `.gitattributes` exists today `[VERIFIED: file absent at repo root]`); the test constants `@book_version "2.0"` and the date are asserted against `brand/brand.json` (`"version": "2.0"`, `"date": "November 13, 2026"`). Print the regeneration one-liner in the failure message; no new script is needed (keeps `git diff --stat scripts` empty).
-**Privacy scan (same module):** scan every file under `brand/` for home-directory path shapes (`/Users/<x>`, `/home/<x>`, `C:\Users`), emails not ending in `.test`, and, for binaries, PDF `/Author` + `/Creator` + `/Producer`, PNG text chunks (`tEXt`/`iTXt`/`zTXt`/`eXIf`), SVG `<metadata>`/`dc:creator`/`inkscape:`/`sodipodi`. Never embed a personal name in the test: personal-name and home-path checks of the pushed diff are phase-gate shell greps whose patterns are derived at run time from `$HOME` and `id -un` (word-boundary match), plus a planted-failure control. Result of the scan run this session: clean (see Verified Facts).
+**Privacy scan (same module):** scan every file under `brand/` for home-directory path shapes (`Users directory: <x>`, `home directory: <x>`, `C:\Users`), emails not ending in `.test`, and, for binaries, PDF `/Author` + `/Creator` + `/Producer`, PNG text chunks (`tEXt`/`iTXt`/`zTXt`/`eXIf`), SVG `<metadata>`/`dc:creator`/`inkscape:`/`sodipodi`. Never embed a personal name in the test: personal-name and home-path checks of the pushed diff are phase-gate shell greps whose patterns are derived at run time from `$HOME` and `id -un` (word-boundary match), plus a planted-failure control. Result of the scan run this session: clean (see Verified Facts).
 
 ### Pattern 2: Ratchet = superset check against a committed baseline, extraction from sources of truth
 **What:** for each category, extract the current set from its source of truth; assert `baseline ⊆ current`; additions pass (and may print a note). A regeneration flag in the test module may only write a baseline that is a superset of the committed one (refuses to shrink). The pure comparison function gets unit tests: removal => red, addition => green.
@@ -474,9 +474,9 @@ Not applicable: this is not a rename/refactor/migration phase. BPOL-06 edits ins
 git diff --stat aeda7273d..HEAD -- lib priv brandbook          # must print nothing
 git diff --stat aeda7273d..HEAD -- .github scripts              # nothing, or within the budget stated in the plan
 git diff aeda7273d..HEAD -- test/fixtures/brand/frozen-surface.json | grep '^-[^-]'   # nothing (ratchet only grew)
-git diff aeda7273d..HEAD --text | grep -n -E '/Users/[^/ ]+|/home/[^/ ]+'              # nothing
+git diff aeda7273d..HEAD --text | grep -n -E '[/]Users/[^/ ]+|[/]home/[^/ ]+'              # nothing
 git diff aeda7273d..HEAD --text | grep -n -i -w -F -e "$(id -un)"                      # nothing (word match; never write the name down)
-printf 'x /Users/someone/y\n' | grep -E '/Users/[^/ ]+'                                 # planted-failure control: must print a match
+printf 'x %s/someone/y\n' '/Users' | grep -E '[/]Users/[^/ ]+'                                 # planted-failure control: must print a match
 shasum -a 256 -c brand.sha256 | grep -vc ': OK$'                                       # 0
 ```
 Binary files in the diff (PNG/PDF/TTF) need the metadata checks implemented in `source_pin_test.exs`; `git diff --text` does not expose them.

@@ -4,6 +4,7 @@ use warnings;
 use Digest::SHA qw(sha256_hex);
 use Getopt::Long qw(GetOptions);
 use IPC::Open2;
+use Compress::Raw::Zlib qw(crc32 Z_OK Z_STREAM_END Z_BUF_ERROR);
 
 my ($root, $base, $baseline, $print_base, $print_current, $fixture);
 GetOptions(
@@ -85,8 +86,63 @@ sub current_blob {
   local $/;
   return <$fh> // '';
 }
+# A token in compressed pixel bytes is not text. Only decode the simple RGB
+# form emitted by the checkpoint runner. Keep the ordinary byte scan for any
+# other layout, malformed chunk, metadata, extra stream or trailing bytes.
+sub png_pixels {
+  my ($bytes) = @_;
+  return unless substr($bytes, 0, 8) eq "\x89PNG\r\n\x1a\n";
+  my $headers = substr($bytes, 0, 8);
+  my ($off, $size, $stride, $compressed, $ended) = (8, 0, 0, '', 0);
+  while ($off + 12 <= length($bytes)) {
+    my ($len, $kind) = unpack('Na4', substr($bytes, $off, 8));
+    return if $len > length($bytes) - $off - 12;
+    my $data = substr($bytes, $off + 8, $len);
+    return if crc32($kind . $data) != unpack('N', substr($bytes, $off + 8 + $len, 4));
+    if ($kind eq 'IHDR' && $off == 8 && $len == 13) {
+      my ($width, $height, $depth, $color, $compression, $filter, $interlace) = unpack('NNCCCCC', $data);
+      return unless $width && $height && $width <= 8192 && $height <= 8192 &&
+        $depth == 8 && $color == 2 && !$compression && !$filter && !$interlace;
+      $stride = 1 + 3 * $width;
+      $size = $stride * $height;
+      return if $size > 64 * 1024 * 1024;
+    } elsif ($kind eq 'IDAT' && $size) {
+      $compressed .= $data;
+    } elsif ($kind eq 'IEND' && !$len && length($compressed)) {
+      $ended = 1;
+    } else {
+      return;
+    }
+    $headers .= substr($bytes, $off, 8);
+    $headers .= $kind eq 'IDAT' ? "\0" : $data;
+    $headers .= substr($bytes, $off + $len + 8, 4);
+    $off += $len + 12;
+    last if $ended;
+  }
+  return unless $ended && $off == length($bytes);
+  my ($stream, $status) = Compress::Raw::Zlib::Inflate->new(
+    -LimitOutput => 1, -ConsumeInput => 1, -Bufsize => 65536);
+  return unless $status == Z_OK;
+  my $pixels = '';
+  while (1) {
+    my $before = length($compressed);
+    my $part = '';
+    $status = $stream->inflate($compressed, $part);
+    $pixels .= $part;
+    return if length($pixels) > $size;
+    last if $status == Z_STREAM_END;
+    return unless ($status == Z_OK || $status == Z_BUF_ERROR) &&
+      ($before > length($compressed) || length($part));
+  }
+  return if length($compressed) || length($pixels) != $size;
+  for (my $i = 0; $i < $size; $i += $stride) {
+    return if ord(substr($pixels, $i, 1)) > 4;
+  }
+  return $headers . "\0" . $pixels;
+}
+
 sub findings_for {
-  my ($files, $loader) = @_;
+  my ($files, $loader, $decode_png) = @_;
   my %found;
   for my $path (@$files) {
     my $bytes = $loader->($path);
@@ -94,7 +150,15 @@ sub findings_for {
     $bytes =~ s/\A# tracked-privacy-exceptions-v1 maintainer-token=\Q$token\E\r?\n// if $path eq $baseline_rel;
     my @matches;
     while ($bytes =~ m{(/(?:Users|home)/[^/\x00\r\n]+/)}g) { push @matches, ['home_path', $1] }
-    while ($bytes =~ /(?<![A-Za-z0-9_:\/\.\-+\@])\Q$token\E(?![A-Za-z0-9_:\/\-+\@])/ig) { push @matches, ['maintainer_name', $&] }
+    my $name_bytes = $bytes;
+    if ($decode_png && $path =~ /[.]png$/i && $bytes =~ /\Q$token\E/i) {
+      my $pixels = png_pixels($bytes);
+      if (defined $pixels) {
+        $name_bytes = $pixels;
+        while ($pixels =~ m{(/(?:Users|home)/[^/\x00\r\n]+/)}g) { push @matches, ['home_path', $1] }
+      }
+    }
+    while ($name_bytes =~ /(?<![A-Za-z0-9_:\/\.\-+\@])\Q$token\E(?![A-Za-z0-9_:\/\-+\@])/ig) { push @matches, ['maintainer_name', $&] }
     for my $match (@matches) {
       my ($kind, $value) = @$match;
       my $fingerprint = sha256_hex(join("\0", $kind, $path, lc($value)));
@@ -173,7 +237,9 @@ my @head_paths = tracked_paths(undef);
 my ($read_base_blob, $close_base_blobs) = batch_blob_reader($merge_base);
 my $base_findings = findings_for(\@base_paths, $read_base_blob);
 $close_base_blobs->();
-my $head_findings = findings_for(\@head_paths, sub { current_blob($_[0]) });
+# Historical exceptions are tied to the original raw-byte scan of the base.
+# Only the current tree receives the additional structured image check.
+my $head_findings = findings_for(\@head_paths, sub { current_blob($_[0]) }, 1);
 my $base_sizes = tree_sizes($merge_base);
 my %base_legacy = map { $_ => $base_sizes->{$_} } grep { is_ledger($_) && ($base_sizes->{$_} // 0) > $cap } keys %$base_sizes;
 my %base_f = map { $_ => 1 } @$base_findings;

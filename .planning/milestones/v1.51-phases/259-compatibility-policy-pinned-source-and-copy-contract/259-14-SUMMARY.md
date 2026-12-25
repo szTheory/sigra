@@ -177,7 +177,7 @@ The plan asked that any further example-host defect exposed by mounting or submi
 | Whole example suite (`--include example_app`) | 375 tests, 0 failures |
 | `mix test test/sigra/brand` | 331 tests, 0 failures |
 | Zero shipped bytes vs `62ef40442` (lib, priv, brandbook, brand, .github, scripts) | pass; control: tracked shipped paths exist and a non-empty shipped diff makes `test -z` fail |
-| Privacy gate (no `/Users/...` or `/home/...` in the diff outside the phase dir) | pass; control: planted path matched |
+| Privacy gate (no `Users directory: ...` or `home directory: ...` in the diff outside the phase dir) | pass; control: planted path matched |
 | `mix format --check-formatted` (repo root) | pass |
 | Acceptance greps | `ResetPasswordLive, :new` = 1; `get_user_by_email` in view = 0; not_proven = 4; parity = 4; probe = 1; register row has 0 `not proven`, 1 `bounded` |
 

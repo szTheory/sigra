@@ -196,7 +196,7 @@ Task 1 is `tdd="true"` but the plan specifies one `docs(259-18)` commit for READ
 | Example suite `cd test/example && MIX_ENV=test mix test --include example_app` | 391 tests, 0 failures |
 | `MIX_ENV=test mix ci` (repo root) | exit 0: format, deps checks, `compile --warnings-as-errors`, 2985 tests 0 failures 12 skipped, install golden 65 tests 0 failures, `sigra.dep_off` |
 | Zero shipped bytes vs `62ef40442` (lib, priv, brandbook, brand, .github, scripts) | pass; control: last commit touching `lib/` has a non-empty diff |
-| Privacy: home-path leg over the diff outside the phase dir | pass; planted `/Users/someone/y` matched |
+| Privacy: home-path leg over the diff outside the phase dir | pass; planted `<home>/y` matched |
 | Privacy: personal name over the diff | pass (self-match control passed) |
 | Privacy: personal name over the vendored brand tree (recursive) | pass (tracked-tree sample non-empty, recursive self-match passed) |
 | Privacy: vendored origin over the whole diff and the phase directory | pass (self-match control passed) |

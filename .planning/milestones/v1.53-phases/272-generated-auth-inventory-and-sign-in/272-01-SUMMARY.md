@@ -98,7 +98,7 @@ status: complete
 - Focused challenge test passed (13 tests, 0 failures), covering connection-secret signing and verification, session consumption, and configured-secret fallback.
 - `GITHUB_WORKSPACE="$PWD" scripts/ci/passkeys-default-smoke.sh --browser` passed against a fresh generated host. The `admin-generated` project listed and ran `generated passkey sign-in tries the untouched primary action`; the real response contained a challenge and an empty credential list.
 - Task 2 gate passed: CI contract, confirmation contract, and Playwright ownership contract passed (14 tests, 0 failures). The passkeys-off list included its existing generated admin/auth cases and excluded the tagged passkey-on case; the generated-host confirmation list retained its existing journey.
-- API coverage recheck: `node /Users/jon/.codex/gsd-core/bin/gsd-tools.cjs check api-coverage.verify-pre .planning/phases/272-generated-auth-inventory-and-sign-in --raw` returned `block: false`, `passed: true`, `detected: false`; no external-API coverage matrix is required.
+- API coverage recheck: `node $HOME/.codex/gsd-core/bin/gsd-tools.cjs check api-coverage.verify-pre .planning/phases/272-generated-auth-inventory-and-sign-in --raw` returned `block: false`, `passed: true`, `detected: false`; no external-API coverage matrix is required.
 
 ## Task Commits
 

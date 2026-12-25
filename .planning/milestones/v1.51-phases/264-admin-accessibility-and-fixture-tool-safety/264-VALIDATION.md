@@ -262,7 +262,7 @@ Compiling 8 files (.ex)
 Generated elixir_make app
 ==> argon2_elixir
 mkdir -p /private/var/folders/f3/f0clj9rd2zb85n2c849wcsrc0000gn/T/sigra-phase264-precommit.sOIowT/worktree/test/example/_build/test/lib/argon2_elixir/priv
-cc -g -O3 -pthread -Wall -I"/Users/jon/.asdf/installs/erlang/28.5/erts-16.4/include" -Iargon2/include -Iargon2/src -Ic_src -dynamiclib -undefined dynamic_lookup  argon2/src/argon2.c argon2/src/core.c argon2/src/blake2/blake2b.c argon2/src/thread.c argon2/src/encoding.c argon2/src/ref.c c_src/argon2_nif.c -o /private/var/folders/f3/f0clj9rd2zb85n2c849wcsrc0000gn/T/sigra-phase264-precommit.sOIowT/worktree/test/example/_build/test/lib/argon2_elixir/priv/argon2_nif.so
+cc -g -O3 -pthread -Wall -I"$HOME/.asdf/installs/erlang/28.5/erts-16.4/include" -Iargon2/include -Iargon2/src -Ic_src -dynamiclib -undefined dynamic_lookup  argon2/src/argon2.c argon2/src/core.c argon2/src/blake2/blake2b.c argon2/src/thread.c argon2/src/encoding.c argon2/src/ref.c c_src/argon2_nif.c -o /private/var/folders/f3/f0clj9rd2zb85n2c849wcsrc0000gn/T/sigra-phase264-precommit.sOIowT/worktree/test/example/_build/test/lib/argon2_elixir/priv/argon2_nif.so
 Compiling 3 files (.ex)
 Generated argon2_elixir app
 ==> decimal
@@ -517,7 +517,7 @@ Compiling 8 files (.ex)
 Generated elixir_make app
 ==> argon2_elixir
 mkdir -p /private/var/folders/f3/f0clj9rd2zb85n2c849wcsrc0000gn/T/sigra-phase264-precommit.c5s6WR/worktree/test/example/_build/test/lib/argon2_elixir/priv
-cc -g -O3 -pthread -Wall -I"/Users/jon/.asdf/installs/erlang/28.5/erts-16.4/include" -Iargon2/include -Iargon2/src -Ic_src -dynamiclib -undefined dynamic_lookup  argon2/src/argon2.c argon2/src/core.c argon2/src/blake2/blake2b.c argon2/src/thread.c argon2/src/encoding.c argon2/src/ref.c c_src/argon2_nif.c -o /private/var/folders/f3/f0clj9rd2zb85n2c849wcsrc0000gn/T/sigra-phase264-precommit.c5s6WR/worktree/test/example/_build/test/lib/argon2_elixir/priv/argon2_nif.so
+cc -g -O3 -pthread -Wall -I"$HOME/.asdf/installs/erlang/28.5/erts-16.4/include" -Iargon2/include -Iargon2/src -Ic_src -dynamiclib -undefined dynamic_lookup  argon2/src/argon2.c argon2/src/core.c argon2/src/blake2/blake2b.c argon2/src/thread.c argon2/src/encoding.c argon2/src/ref.c c_src/argon2_nif.c -o /private/var/folders/f3/f0clj9rd2zb85n2c849wcsrc0000gn/T/sigra-phase264-precommit.c5s6WR/worktree/test/example/_build/test/lib/argon2_elixir/priv/argon2_nif.so
 Compiling 3 files (.ex)
 Generated argon2_elixir app
 ==> decimal
@@ -1017,9 +1017,9 @@ UAT checkout HEAD: f2e8c62ad6412226610ab8ad228486eb595e5bf0
 UAT checkout exact app.css hunk: pass
 unique Compose project: sigra-phase264-4390
 dependency-copy result: pass
-browser cache: /Users/jon/Library/Caches/ms-playwright
+browser cache: $HOME/Library/Caches/ms-playwright
 browser cache read-only: yes
-Chromium executable: /Users/jon/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing
+Chromium executable: $HOME/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing
 browser downloads disabled: yes
 browser output isolation: pass
 UAT startup exit status: 0
@@ -1030,7 +1030,7 @@ UAT print-env cwd: /private/tmp/sigra-phase264-uat.1d4JIL/checkout
 SIGRA_EXAMPLE_URL source: file=/private/tmp/sigra-phase264-uat.1d4JIL/print-env.env; SIGRA_EXAMPLE_URL=http://127.0.0.1:4011
 browser command: npx --no-install playwright test tests/admin-design.spec.ts --project=admin-design-chromium --grep Phase\ 264\ mobile\ bottom\ navigation\ is\ Tab\ reachable\$ --retries=0 --output /private/tmp/sigra-phase264-uat.1d4JIL/playwright-output
 browser cwd: /private/tmp/sigra-phase264-uat.1d4JIL/checkout/test/example/priv/playwright
-browser runtime environment: PLAYWRIGHT_BROWSERS_PATH=/Users/jon/Library/Caches/ms-playwright PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 TMPDIR=/private/tmp/sigra-phase264-uat.1d4JIL/tmp
+browser runtime environment: PLAYWRIGHT_BROWSERS_PATH=$HOME/Library/Caches/ms-playwright PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 TMPDIR=/private/tmp/sigra-phase264-uat.1d4JIL/tmp
 browser SIGRA_EXAMPLE_URL: http://127.0.0.1:4011
 Compose purge command: env SIGRA_UAT_PROJECT=sigra-phase264-4390 COMPOSE_PROJECT_NAME=sigra-phase264-4390 SIGRA_UAT_REAP=0 docker compose -p sigra-phase264-4390 -f scripts/uat/docker-compose.yml -f scripts/uat/docker-compose.watch.yml --profile \* down -v --remove-orphans
 Compose purge cwd: /private/tmp/sigra-phase264-uat.1d4JIL/checkout
@@ -1070,7 +1070,7 @@ post-teardown volumes: none
 post-teardown volumes query status: 0
 captured Phoenix PID: 5990
 process start time: 1795132725.832509
-command identity: /Users/jon/.asdf/installs/erlang/28.5/erts-16.4/bin/beam.smp beam.smp
+command identity: $HOME/.asdf/installs/erlang/28.5/erts-16.4/bin/beam.smp beam.smp
 captured PID cleanup: success
 process gone: yes
 SOURCE_ROOT status unchanged: yes
@@ -1195,7 +1195,7 @@ Compiling 8 files (.ex)
 Generated elixir_make app
 ==> argon2_elixir
 mkdir -p /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/_build/dev/lib/argon2_elixir/priv
-cc -g -O3 -pthread -Wall -I"/Users/jon/.asdf/installs/erlang/28.5/erts-16.4/include" -Iargon2/include -Iargon2/src -Ic_src -dynamiclib -undefined dynamic_lookup  argon2/src/argon2.c argon2/src/core.c argon2/src/blake2/blake2b.c argon2/src/thread.c argon2/src/encoding.c argon2/src/ref.c c_src/argon2_nif.c -o /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/_build/dev/lib/argon2_elixir/priv/argon2_nif.so
+cc -g -O3 -pthread -Wall -I"$HOME/.asdf/installs/erlang/28.5/erts-16.4/include" -Iargon2/include -Iargon2/src -Ic_src -dynamiclib -undefined dynamic_lookup  argon2/src/argon2.c argon2/src/core.c argon2/src/blake2/blake2b.c argon2/src/thread.c argon2/src/encoding.c argon2/src/ref.c c_src/argon2_nif.c -o /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/_build/dev/lib/argon2_elixir/priv/argon2_nif.so
 Compiling 3 files (.ex)
 Generated argon2_elixir app
 ==> decimal
@@ -2478,8 +2478,8 @@ sigra-phase264-d83251f162d2-postgres-1   postgres:16-alpine   "docker-entrypoint
 - `scripts/uat/up.sh --print-env` exit: `0`; its exact output was captured at `/private/tmp/sigra-phase264-state-uat-d83251f162d2/tmp/phase264-print-env.env`; the single emitted `SIGRA_EXAMPLE_URL` was `http://127.0.0.1:4011`.
 - Phoenix live identity captured before teardown: `pid=71915
 start=Thu Nov 19 22:18:27 2026
-command=/Users/jon/.asdf/installs/erlang/28.5/erts-16.4/bin/beam.smp -- -root /Users/jon/.asdf/installs/erlang/28.5 -bindir /Users/jon/.asdf/installs/erlang/28.5/erts-16.4/bin -progname erl -- -home /Users/jon -- -noshell -elixir_root /Users/jon/.asdf/installs/elixir/1.19.5-otp-28/bin/../lib -pa /Users/jon/.asdf/installs/elixir/1.19.5-otp-28/bin/../lib/elixir/ebin -s elixir start_cli -- -- -extra /Users/jon/.asdf/installs/elixir/1.19.5-otp-28/bin/mix phx.server`.
-- Browser command from `/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright`: `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 PLAYWRIGHT_BROWSERS_PATH=/Users/jon/Library/Caches/ms-playwright SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 npx --no-install playwright test tests/admin-design.spec.ts --project=admin-design-chromium --project=admin-design-mobile --grep=Phase 264 UI state coverage --retries=0`; exit: `1`.
+command=$HOME/.asdf/installs/erlang/28.5/erts-16.4/bin/beam.smp -- -root $HOME/.asdf/installs/erlang/28.5 -bindir $HOME/.asdf/installs/erlang/28.5/erts-16.4/bin -progname erl -- -home <home> -- -noshell -elixir_root $HOME/.asdf/installs/elixir/1.19.5-otp-28/bin/../lib -pa $HOME/.asdf/installs/elixir/1.19.5-otp-28/bin/../lib/elixir/ebin -s elixir start_cli -- -- -extra $HOME/.asdf/installs/elixir/1.19.5-otp-28/bin/mix phx.server`.
+- Browser command from `/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright`: `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 PLAYWRIGHT_BROWSERS_PATH=$HOME/Library/Caches/ms-playwright SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 npx --no-install playwright test tests/admin-design.spec.ts --project=admin-design-chromium --project=admin-design-mobile --grep=Phase 264 UI state coverage --retries=0`; exit: `1`.
 - Browser stdout:
 ```text
 
@@ -2771,7 +2771,7 @@ Planning preflight passed: `gsd-tools phase-plan-index 264` reports exactly one 
 
 ## Final focused UAT browser run (headless; elevated process permission)
 
-Command: `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 PLAYWRIGHT_BROWSERS_PATH=/Users/jon/Library/Caches/ms-playwright SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 npx --no-install playwright test tests/admin-design.spec.ts --project=admin-design-chromium --project=admin-design-mobile --grep="Phase 264 UI state coverage" --retries=0`
+Command: `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 PLAYWRIGHT_BROWSERS_PATH=$HOME/Library/Caches/ms-playwright SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 npx --no-install playwright test tests/admin-design.spec.ts --project=admin-design-chromium --project=admin-design-mobile --grep="Phase 264 UI state coverage" --retries=0`
 Exit status: 0
 
 (node:8053) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.

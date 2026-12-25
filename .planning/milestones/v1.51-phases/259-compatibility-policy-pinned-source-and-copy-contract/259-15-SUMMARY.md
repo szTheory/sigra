@@ -195,7 +195,7 @@ The only choice the plan left open was commit grouping for Task 2 ("Commit types
 | Whole example suite (`--include example_app`) | 386 tests, 0 failures (384 after Task 1: 375 + 9) |
 | `mix test test/sigra/brand test/sigra/templates/installer_drift_test.exs` | 355 tests, 0 failures |
 | Zero shipped bytes vs `62ef40442` (lib, priv, brandbook, brand, .github, scripts) | pass; control: tracked shipped paths exist and a non-empty diff makes `test -z` fail |
-| Privacy gate (no `/Users/...` or `/home/...` in the diff outside the phase dir) | pass; control: planted path matched |
+| Privacy gate (no `Users directory: ...` or `home directory: ...` in the diff outside the phase dir) | pass; control: planted path matched |
 | `mix format --check-formatted` (repo root) | pass |
 | Acceptance greps | `live_session :confirmation` = 1; `assigns.current_scope.user` = 1 line (the retained binding; HEAD had 3); `test "` = 9; `confirmed_at` refs = 9; parity rows = 5 (HEAD 4, control); `probe("confirmation-resend"` = 1; register `not proven` = 0 (HEAD 1, control), `bounded` = 1; remaining not_proven rows = magic-link-rate-limit, password-reset-rate-limit, lib-moduledoc-claims |
 

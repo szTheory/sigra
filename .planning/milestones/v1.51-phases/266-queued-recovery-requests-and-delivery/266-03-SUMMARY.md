@@ -117,7 +117,7 @@ None. The existing install-smoke script already renders and executes `generated-
 
 ## Issues Encountered
 
-- The first canonical golden rebless stopped before writing fixtures because the default `/Users/jon/.hex` cache rejected a package write (`not owner`). The repository remained unchanged. Reran the same canonical task with a writable Hex cache under `/private/tmp`; the rebless and follow-up `--check` passed.
+- The first canonical golden rebless stopped before writing fixtures because the default `$HOME/.hex` cache rejected a package write (`not owner`). The repository remained unchanged. Reran the same canonical task with a writable Hex cache under `/private/tmp`; the rebless and follow-up `--check` passed.
 - An initial attempt to compile the probe through `mix run` started ExUnit at VM shutdown and ran it against `test/example`, which intentionally has an Oban dependency. That environment-specific Oban assertion failed, and the run exposed a deprecated direct flash accessor; it was replaced with `Phoenix.Flash.get`. Per the parent instruction, the probe was not rerun against `test/example`. EEx rendering, Elixir formatting/parsing, shell syntax, and the plan's generator-wiring test passed afterward.
 
 ## Verification

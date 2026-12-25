@@ -1,5 +1,5 @@
 {
-  "command": "ERL_FLAGS='+S 2:2' MIX_ENV=dev SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 PORT=4389 PGDATABASE=storybook_tasklane_27001 MIX_DEPS_PATH=/Users/jon/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix run --no-start test/storybook_tasklane_contract.exs 2>/private/tmp/sigra-storybook-270-02-red.stderr.log",
+  "command": "ERL_FLAGS='+S 2:2' MIX_ENV=dev SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 PORT=4389 PGDATABASE=storybook_tasklane_27001 MIX_DEPS_PATH=$HOME/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix run --no-start test/storybook_tasklane_contract.exs 2>/private/tmp/sigra-storybook-270-02-red.stderr.log",
   "exitCode": 1,
   "output": "TAP version 13\n1..1\nnot ok 1 - Tasklane case projection stays allowlisted, seeded, and deterministic\n",
   "targetTest": "Tasklane case projection stays allowlisted, seeded, and deterministic",

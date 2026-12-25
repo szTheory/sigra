@@ -20,7 +20,7 @@ Close the actionable CI findings carried by the v1.51 audit: ensure the Phoenix 
 
 ### Tracked-tree privacy guard
 - Add a deterministic scan of tracked text and binary metadata paths, with planted failure controls and a shrink-only baseline for existing exceptions. Keep `scripts/brand/check-public-diff-privacy.pl` intact and wire the new guard into existing `fast_checks`.
-- Treat `/Users/<name>/` and `/home/<name>/` paths as sensitive for any username. The repository already contains `/Users/jon/`; use only that evidence-backed existing identity token for plain-name checks, and do not add other inferred personal names.
+- Treat `Users directory: <name>/` and `home directory: <name>/` paths as sensitive for any username. The repository already contains `$HOME/`; use only that evidence-backed existing identity token for plain-name checks, and do not add other inferred personal names.
 - Define the one-use evidence-ledger file class narrowly. Set the smallest documented size cap that accepts the currently legitimate tracked artifacts; reject growth beyond it and test both sides of the limit.
 - Do not add a GitHub secret, repository variable, or other settings dependency for identity detection.
 

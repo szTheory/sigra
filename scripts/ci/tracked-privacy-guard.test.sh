@@ -62,6 +62,46 @@ fail 'boundary-delimited maintainer token'
 rm "$REPO/new-home.txt" "$REPO/image.bin" "$REPO/name.txt"
 git -C "$REPO" reset -q
 
+# The approved PNG contains a coincidental token in compressed image data.
+# This real, approved screenshot is a positive control for the decoder.
+cp "$SCRIPT_DIR/../../test/example/priv/playwright/tests/admin-checkpoints.spec.ts-snapshots/user-audit-admin-checkpoints-chromium.png" "$REPO/pixels.png"
+git -C "$REPO" add pixels.png
+pass 'token in the compressed bytes of a valid screenshot'
+git -C "$REPO" reset -q -- pixels.png
+rm "$REPO/pixels.png"
+python3 - "$REPO" "$MAINTAINER_TOKEN" <<'PYPNG'
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+root = Path(sys.argv[1])
+token = sys.argv[2].encode()
+def chunk(kind, payload):
+    return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
+
+def image(raw, meta=b"", suffix=b""):
+    header = struct.pack(">IIBBBBB", (len(raw) - 1) // 3, 1, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + meta + chunk(b"IDAT", zlib.compress(raw, 0) + suffix) + chunk(b"IEND", b"")
+
+raw = b"\0!" + token + b"!"
+# A literal token in decoded bytes remains a finding.
+data = image(raw)
+(root / "decoded.png").write_bytes(data)
+(root / "extra-stream.png").write_bytes(image(b"\0abc", suffix=b"!" + token + b"!"))
+(root / "bad-filter.png").write_bytes(image(b"\x05!" + token + b"!"))
+(root / "metadata.png").write_bytes(image(b"\0abc", chunk(b"tEXt", b"Author\0" + token)))
+(root / "trailing.png").write_bytes(image(b"\0abc") + b"!" + token + b"!")
+(root / "bad-crc.png").write_bytes(data[:-1] + b"\0")
+(root / "home.png").write_bytes(image(b"\0abc", chunk(b"tEXt", b"Path\0" + b"/" + b"home" + b"/example/")))
+PYPNG
+for name in decoded extra-stream bad-filter metadata trailing bad-crc home; do
+  git -C "$REPO" add "$name.png"
+  fail "PNG $name remains scanned"
+  git -C "$REPO" reset -q -- "$name.png"
+  rm "$REPO/$name.png"
+done
+
 # A PR-only finding cannot be blessed into a bootstrap baseline.
 printf 'new path %s/alice/pr-only/\n' "$HOME_PATH_PREFIX" > "$REPO/pr-only.txt"
 git -C "$REPO" add pr-only.txt

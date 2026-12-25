@@ -150,8 +150,8 @@ Wave 2 can reuse the warm example runtime:
 - **Seeded dev database:** storybook_tasklane_27001
 - **Test database:** example_test_27001
 - **Build path:** /private/tmp/sigra-storybook-270-01/build
-- **Locked dependencies:** /Users/jon/projects/sigra/test/example/deps
-- **Restart command:** from /Users/jon/projects/sigra/test/example, run MIX_ENV=dev PGDATABASE=storybook_tasklane_27001 PORT=4389 SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 MIX_DEPS_PATH=/Users/jon/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix phx.server.
+- **Locked dependencies:** $HOME/projects/sigra/test/example/deps
+- **Restart command:** from $HOME/projects/sigra/test/example, run MIX_ENV=dev PGDATABASE=storybook_tasklane_27001 PORT=4389 SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 MIX_DEPS_PATH=$HOME/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix phx.server.
 - **Cleanup owner:** Parent executor retains the server and both task-scoped databases for Wave 2, then owns their cleanup after that wave.
 
 The package lock and Storybook auth/asset boundary were not changed. ROADMAP and STATE bookkeeping remain with the parent executor.

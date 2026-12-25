@@ -152,7 +152,7 @@ Plan-level verification:
 | Check | Result |
 |-------|--------|
 | Zero shipped bytes: `git diff --stat aeda7273d -- lib priv brandbook brand .github scripts` empty, test diff non-empty, tracked-tree sample non-empty, no untracked | PASS |
-| Privacy gate: no `/Users/<x>` or `/home/<x>` in the phase diff outside the phase planning dir, with planted-failure control; new file also grepped directly | PASS |
+| Privacy gate: no `Users directory: <x>` or `home directory: <x>` in the phase diff outside the phase planning dir, with planted-failure control; new file also grepped directly | PASS |
 | `mix format --check-formatted` | PASS |
 
 ## Known Stubs

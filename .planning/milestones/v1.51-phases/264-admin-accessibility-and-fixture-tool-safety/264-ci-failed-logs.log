@@ -8,8 +8,8 @@ Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9071750Z ^[[36;1m  --retries=0^[[0m
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9085445Z shell: /usr/bin/bash -e {0}
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9085833Z env:
-Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9086067Z   INSTALL_DIR_FOR_OTP: /home/runner/work/_temp/.setup-beam/otp
-Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9086422Z   INSTALL_DIR_FOR_ELIXIR: /home/runner/work/_temp/.setup-beam/elixir
+Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9086067Z   INSTALL_DIR_FOR_OTP: <home>/work/_temp/.setup-beam/otp
+Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9086422Z   INSTALL_DIR_FOR_ELIXIR: <home>/work/_temp/.setup-beam/elixir
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9086705Z   CI: true
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9086900Z   SIGRA_EXAMPLE_URL: http://localhost:4003
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:18:00.9087131Z ##[endgroup]
@@ -98,7 +98,7 @@ Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0557853Z       937 |     await expect(page.locator('#slug-preview')).toHaveText(organizationSlug);
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0558278Z       938 |     await page.getByRole('button', { name: 'Create organization' }).click();
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0558876Z       939 |     await expect(page).toHaveURL(new RegExp(`/organizations/${organizationSlug}/members$`));
-Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0559537Z         at /home/runner/work/sigra/sigra/test/example/priv/playwright/tests/admin-design.spec.ts:936:16
+Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0559537Z         at <home>/work/sigra/sigra/test/example/priv/playwright/tests/admin-design.spec.ts:936:16
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0559878Z 
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0560202Z     attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0560793Z     test-results/admin-design-Design-galler-03573-audited-control-affordances-admin-design-chromium/test-failed-1.png
@@ -124,7 +124,7 @@ Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0567514Z       937 |     await expect(page.locator('#slug-preview')).toHaveText(organizationSlug);
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0567931Z       938 |     await page.getByRole('button', { name: 'Create organization' }).click();
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0568420Z       939 |     await expect(page).toHaveURL(new RegExp(`/organizations/${organizationSlug}/members$`));
-Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0569250Z         at /home/runner/work/sigra/sigra/test/example/priv/playwright/tests/admin-design.spec.ts:936:16
+Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0569250Z         at <home>/work/sigra/sigra/test/example/priv/playwright/tests/admin-design.spec.ts:936:16
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0569527Z 
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0569832Z     attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0570403Z     test-results/admin-design-Design-galler-03573-audited-control-affordances-admin-design-mobile/test-failed-1.png
@@ -150,7 +150,7 @@ Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0576753Z       937 |     await expect(page.locator('#slug-preview')).toHaveText(organizationSlug);
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0577161Z       938 |     await page.getByRole('button', { name: 'Create organization' }).click();
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0577615Z       939 |     await expect(page).toHaveURL(new RegExp(`/organizations/${organizationSlug}/members$`));
-Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0578117Z         at /home/runner/work/sigra/sigra/test/example/priv/playwright/tests/admin-design.spec.ts:936:16
+Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0578117Z         at <home>/work/sigra/sigra/test/example/priv/playwright/tests/admin-design.spec.ts:936:16
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0578388Z 
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0578827Z     attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
 Example Playwright shard (design_gallery)	Run design gallery behavior	2026-11-20T04:22:21.0579460Z     test-results/admin-design-Design-galler-03573-audited-control-affordances-admin-design-dark/test-failed-1.png

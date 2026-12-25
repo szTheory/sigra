@@ -174,7 +174,7 @@ Task 3 is `tdd="true"` but is one `test(259-17)` commit (test and fixture togeth
 | Mutation: registry todo pointed at a missing file | 2 failures by name, restored byte-identical to the backup |
 | `mix test test/sigra/brand` | 331 tests, 0 failures |
 | Zero shipped bytes vs `62ef40442` (lib, priv, brandbook, brand, .github, scripts) | pass; control: a diff over an older commit that touched `lib/` is non-empty |
-| Privacy gate over the diff outside the phase dir | pass; control: planted `/Users/someone/y` matched |
+| Privacy gate over the diff outside the phase dir | pass; control: planted `<home>/y` matched |
 | `mix format --check-formatted` (repo root) | pass |
 | Task 1 acceptance | is_binary 1, core.ex 4, auth.ex 2, 'read in source' on 2 lines, password-reset-request 2; duplicate grep lists no todo recording the mount crash (control: 7 phase-dir files match the pattern) |
 | Task 2 acceptance | status-update heading 1, sigra_confirmation 2, example-host evidence only 2, removed lines 0, one confirm todo tracked |

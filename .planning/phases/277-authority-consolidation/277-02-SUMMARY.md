@@ -153,7 +153,7 @@ None. The plan's measured baseline (27 tests, 4 failures) reproduced exactly bef
 - **Stale-pattern greps:** `user_show_live.ex:394|343|344|345|340`, `components.ex:532`, `user_sessions_live.ex:88|96` → all **0** occurrences.
 - **Planning citations in the published guide:** `grep -nE 'Plan 259|\.planning|ADR 0'` → **0**.
 - **Format:** `MIX_ENV=test mix format --check-formatted test/sigra/brand/vocabulary_docs_test.exs` → exit 0 at each task boundary.
-- **No home-path literal** in the plan diff (`git diff <plan_head_before>..HEAD | grep -nE '/Users/|/home/'` → empty).
+- **No home-path literal** in the plan diff (`git diff <plan_head_before>..HEAD | grep -nE '[/]Users/|[/]home/'` → empty).
 
 ## Known Stubs
 

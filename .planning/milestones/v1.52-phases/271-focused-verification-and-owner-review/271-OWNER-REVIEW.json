@@ -27,7 +27,7 @@
     "bind": "127.0.0.1:4389",
     "database": "storybook_tasklane_27001",
     "build_path": "/private/tmp/sigra-storybook-270-01/build",
-    "source_directory": "/Users/jon/projects/sigra/test/example",
+    "source_directory": "$HOME/projects/sigra/test/example",
     "log": "/private/tmp/sigra-storybook-270-01/owner-server.log",
     "anonymous_http_status": 302,
     "observed_connected_journey_mount_after_restart": true,

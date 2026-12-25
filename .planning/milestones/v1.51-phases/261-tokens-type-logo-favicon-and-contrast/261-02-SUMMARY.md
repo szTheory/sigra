@@ -215,7 +215,7 @@ None.
 - Broader root run: `mix test test/sigra/brand test/sigra/install/asset_parity_test.exs test/sigra/templates`: 675 tests, 0 failures.
 - `mix format --check-formatted` clean; `mix credo --strict` reports no issues on the new test; `mix test --warnings-as-errors` clean on the new test.
 - `git status --short -- brand priv/templates` prints nothing; `git diff --name-only <plan base>..HEAD` lists exactly the 12 `files_modified`.
-- A privacy grep over the added text lines (home paths, local file URLs, personal handles) finds nothing; the only matches of a case-insensitive `/Users/` are the Tasklane routes `/users/log_in`.
+- A privacy grep over the added text lines (home paths, local file URLs, personal handles) finds nothing; the only matches of a case-insensitive `Users directory: ` are the Tasklane routes `/users/log_in`.
 
 ## Known Stubs
 

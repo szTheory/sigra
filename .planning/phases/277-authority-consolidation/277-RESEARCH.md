@@ -126,7 +126,7 @@ Put it at `test/example/lib/example_web/storybook/flows.ex`. `__DIR__` for that 
 ```elixir
 @rubric Path.expand("../../../../../guides/reference/admin-persona-jtbd-rubric.md", __DIR__)
 ```
-[VERIFIED: `Path.expand` of that expression from `test/example/lib/example_web/storybook` resolves to `/Users/jon/projects/sigra/guides/reference/admin-persona-jtbd-rubric.md`, `os.path.isfile` → True]
+[VERIFIED: `Path.expand` of that expression from `test/example/lib/example_web/storybook` resolves to `$HOME/projects/sigra/guides/reference/admin-persona-jtbd-rubric.md`, `os.path.isfile` → True]
 
 `Mix.Project.project_file()` is not needed and would be wrong: it returns the path of the *compiling* project's `mix.exs`, which is `test/example/mix.exs`, so it would only help you walk up two levels with the same fragility. A configured root (`Application.compile_env`) is also unnecessary and would add a config surface for a value the filesystem already determines.
 

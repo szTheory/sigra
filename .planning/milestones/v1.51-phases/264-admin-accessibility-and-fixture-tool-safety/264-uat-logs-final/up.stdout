@@ -44,7 +44,7 @@ Compiling 8 files (.ex)
 Generated elixir_make app
 ==> argon2_elixir
 mkdir -p /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/_build/dev/lib/argon2_elixir/priv
-cc -g -O3 -pthread -Wall -I"/Users/jon/.asdf/installs/erlang/28.5/erts-16.4/include" -Iargon2/include -Iargon2/src -Ic_src -dynamiclib -undefined dynamic_lookup  argon2/src/argon2.c argon2/src/core.c argon2/src/blake2/blake2b.c argon2/src/thread.c argon2/src/encoding.c argon2/src/ref.c c_src/argon2_nif.c -o /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/_build/dev/lib/argon2_elixir/priv/argon2_nif.so
+cc -g -O3 -pthread -Wall -I"$HOME/.asdf/installs/erlang/28.5/erts-16.4/include" -Iargon2/include -Iargon2/src -Ic_src -dynamiclib -undefined dynamic_lookup  argon2/src/argon2.c argon2/src/core.c argon2/src/blake2/blake2b.c argon2/src/thread.c argon2/src/encoding.c argon2/src/ref.c c_src/argon2_nif.c -o /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/_build/dev/lib/argon2_elixir/priv/argon2_nif.so
 Compiling 3 files (.ex)
 Generated argon2_elixir app
 ==> decimal
