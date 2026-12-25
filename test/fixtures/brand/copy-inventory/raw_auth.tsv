@@ -864,8 +864,8 @@ core/mfa_challenge_live.ex	source_token	\n        />\n\n        <form\n         
 core/mfa_challenge_live.ex	source_token	\n        >\n          <%%= if @passkey_status == :authenticating do %>\n            Waiting for passkey...\n          <%% else %>\n            Continue with passkey\n          <%% end %>\n        </button>\n\n        <div\n          :if={@passkey_notice}\n          id=
 core/mfa_challenge_live.ex	source_token	\n        >\n          <input type=
 core/mfa_challenge_live.ex	source_token	\n        >\n          Continue with passkey\n        </button>\n\n        <button\n          :if={@active_method !=\s
-core/mfa_challenge_live.ex	source_token	\n        >\n          Use a backup code\n        </button>\n      </div>\n\n      <%% # TOTP Content %>\n      <div\n        :if={@active_method ==\s
-core/mfa_challenge_live.ex	source_token	\n        >\n          Use a backup code\n        </button>\n      </div>\n\n      <div\n        :if={@passkey_count > 0 and @active_method !=\s
+core/mfa_challenge_live.ex	source_token	\n        >\n          Use a backup code\n        </button>\n      </div>\n\n<% end %>\n      <%% # TOTP Content %>\n      <div\n        :if={@active_method ==\s
+core/mfa_challenge_live.ex	source_token	\n        >\n          Use a backup code\n        </button>\n      </div>\n\n<%= if passkeys? do %>\n      <div\n        :if={@passkey_count > 0 and @active_method !=\s
 core/mfa_challenge_live.ex	source_token	\n        >\n          Use authenticator code instead\n        </button>\n\n        <button\n          :if={@active_method !=\s
 core/mfa_challenge_live.ex	source_token	\n        class=
 core/mfa_challenge_live.ex	source_token	\n        class={[

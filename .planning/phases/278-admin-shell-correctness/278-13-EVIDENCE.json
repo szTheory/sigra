@@ -1,0 +1,1294 @@
+{
+  "phase": "278",
+  "plan": "13",
+  "task": 1,
+  "status": "blocked_for_review",
+  "tested_head": "46126349842aeb6fdf5e68860f5da53d6027425c",
+  "date_utc": "2026-12-25T23:58:35.977620+00:00",
+  "isolation": {
+    "postgres": "127.0.0.1:55482 task-owned; stopped",
+    "example": "127.0.0.1:4389 task-owned; stopped",
+    "initial_upgrade_run": "Stopped after detecting mix launcher bypassed PATH wrapper. ecto.create produced two names only on isolated server; app connection attempts hit shared port and failed. No shared DB reset.",
+    "corrected": "System.put_env PATH inside parent BEAM before invoking generated-app mix; dev and test overrides verified before compilation."
+  },
+  "preflight": {
+    "diff_check": 0,
+    "format": 0,
+    "asset_parity": 0,
+    "playwright_discovery": "477 tests in 25 files",
+    "images": "39 approved PNG differences from 0c79c574b; no PNG differences from 7b82230d3; six canaries unchanged; both allowlists empty and equal reference; both guards passed"
+  },
+  "outcomes": {
+    "admin": {
+      "exit": 0,
+      "duration_seconds": 431,
+      "command": "CI admin_behavior list from .github/workflows/ci.yml, --project=chromium --retries=0",
+      "summary": "68 passed"
+    },
+    "checkpoints": {
+      "exit": 0,
+      "duration_seconds": 107,
+      "command": "tests/admin-checkpoints.spec.ts --project=admin-checkpoints-{chromium,mobile,dark} --retries=0",
+      "summary": "3 passed"
+    },
+    "design_snapshot": {
+      "exit": 0,
+      "duration_seconds": 125,
+      "command": "tests/admin-design.spec.ts --project=admin-design-{chromium,mobile,dark} --grep @snapshot --retries=0",
+      "summary": "84 snapshot checks skipped under push policy; three setup cases passed"
+    },
+    "design_behavior": {
+      "exit": 0,
+      "duration_seconds": 160,
+      "command": "tests/admin-design.spec.ts --project=admin-design-{chromium,mobile,dark} --grep-invert @snapshot --retries=0",
+      "summary": "64 passed; two expected non-Chromium skips"
+    },
+    "non_admin": {
+      "exit": 1,
+      "duration_seconds": 164,
+      "command": "CI non_admin_smoke six-spec list from .github/workflows/ci.yml --retries=0",
+      "summary": "13 passed; three passkey failures"
+    },
+    "demo": {
+      "exit": 0,
+      "duration_seconds": 17,
+      "command": "tests/demo-showcase.spec.ts --project=demo-showcase-chromium --retries=0",
+      "summary": "4 passed"
+    },
+    "root_ci": {
+      "exit": 0,
+      "summary": "33 doctests, 3 properties, 3706 tests, 0 failures, 12 skipped, 33 excluded; separate installer lane required",
+      "command": "MIX_ENV=test mix ci (SIGRA_TEST_PG_HOSTNAME=127.0.0.1 SIGRA_TEST_PG_PORT=55482)"
+    },
+    "example": {
+      "exit": 0,
+      "summary": "497 tests, 0 failures",
+      "command": "cd test/example && MIX_ENV=test mix test --include example_app (PGHOST=127.0.0.1 PGPORT=55482)"
+    },
+    "baseline_named": {
+      "exit": 0,
+      "summary": "308 tests, 0 failures; source-owner cases and offline controls",
+      "command": "MIX_ENV=test mix test <13 baseline owner files> --trace"
+    },
+    "installer_isolated": {
+      "exit": 2,
+      "summary": "43 tests, 1 failure; golden tree differs by the required temporary database override; remaining cases, including upgrades and opt-outs, passed",
+      "command": "MIX_ENV=test mix run --no-start: put task wrapper first in BEAM PATH, then Mix.Task.run(test, the eight ci.install_golden files)"
+    },
+    "golden_check_initial": {
+      "exit": 0,
+      "qualification": "Nested mix bypassed wrapper; config override absent. No DB operation in this check; not accepted as isolated golden proof.",
+      "command": "MIX_ENV=test mix sigra.fixture.rebless_golden --check"
+    },
+    "generated_admin": {
+      "exit": 0,
+      "summary": "9 admin cases passed, revocation separately passed, 6 passkeys-on cases passed",
+      "command": "temporary isolated copy of scripts/ci/admin-acceptance-smoke.sh --test all"
+    },
+    "preview": {
+      "exit": 0,
+      "summary": "1 connected Storybook preview passed",
+      "command": "playwright test storybook/review.spec.ts -g pin previews to UTC"
+    },
+    "privacy": {
+      "exit": 0,
+      "summary": "syntax, self-test, and tree scan passed",
+      "command": "bash scripts/ci/tracked-privacy-guard.test.sh; perl scripts/ci/tracked-privacy-guard.pl --root . --base origin/main --baseline test/fixtures/ci/tracked-privacy-exceptions.tsv"
+    },
+    "public_auth_matrix": {
+      "exit": 1,
+      "summary": "4 configurations passed; live/passkeys-off failed one contrast assertion",
+      "command": "scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts"
+    },
+    "public_auth_retry": {
+      "exit": 0,
+      "summary": "single live/passkeys-off retry passed all 20 scenarios; original failure remains",
+      "command": "scripts/ci/generated-public-auth-smoke.sh --core live --passkeys off tests/generated-public-auth.spec.ts"
+    }
+  },
+  "prior_library_failures": [
+    {
+      "prior_case": "test byte-identical assets priv/templates/sigra.install/passkeys/passkey_hooks.js: example copy equals the installer template (Sigra.Install.AssetParityTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test catalog-only status mark specimen Suspended renders as a pure specimen and stays out of runtime page output (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test completed ownership proof and contributor topology remain immutable (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test every <%= web_module %>.\u2026 reference is backed by a feature files/1 template (Sigra.Templates.GeneratorEmissionAuditTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test generated UI and controllers propagate the current scope and handle typed denial (Sigra.Install.GeneratedImpersonationParityTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test generated lane the committed inventory equals the extraction (Sigra.Brand.CopyInventoryTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test generated lane the raw auth inventory equals its generated-source extraction (Sigra.Brand.CopyInventoryTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test library lane keeps the product-truth anchors the vocabulary table cites (Sigra.Brand.CopyInventoryTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test priv/templates/sigra.install/core/* contains exactly 52 templates (Sigra.Install.IsolationTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test ratchet css_classes_sg: baseline is a subset of the current surface (Sigra.Brand.FrozenSurfaceTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test ratchet gettext msgids stay frozen per template except for the approved rename table (Sigra.Brand.FrozenSurfaceTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test real scan of scope :generated (installer templates) hits equal the committed baseline exactly (no new, no stale) (Sigra.Brand.CopyContractTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test templates have been relocated under core/ subdirectory (Sigra.Install.TemplatesLayoutTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test the 1.7.1 stylesheet keeps status and session content visible without overlap (Sigra.Install.OldAdminCssCompatibilityTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test the shipped admin CSS coverage every class emitted by library and installer markup has a shipped selector (Sigra.Install.CssUndefinedClassesTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test the submit button renders verbatim (Sigra.Planning.Phase236AuditUrlOwnershipTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test tier 1 state matrix after mode writes a file for every tier-1 state (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test tier 1 state matrix clock control: no output carries a date later than the pinned clock or on the run day (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test tier 1 state matrix every state shows what its name says (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test tier 1 state matrix locked user detail and list render the canonical status mark deterministically (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test tier 1 state matrix no output holds a raw UUID, a csrf value or relative wall-clock text (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test tier 1 state matrix the tier-1 output passes the privacy scan: personas are fictional .test addresses (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test tier 1 state matrix two renders of every state normalize to identical, non-empty bytes (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test tier 1 state matrix unfiltered empty users state is framed as a first-use state (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test write!/2 in after mode writes the tier-1 files under tier1-library-admin/ of the output directory (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test write!/2 in before mode a raw dir with a missing lane is an error naming the lane, and writes nothing (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test write!/2 in before mode lists the example sources changed against origin/main, sorted, render paths only (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test write!/2 in before mode personas are the tier-1 personas plus the seeded cohort found in tier 2, not bulk rows or the capture sender (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test write!/2 in before mode refuses to overwrite once MANIFEST.json exists, and changes nothing (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    },
+    {
+      "prior_case": "test write!/2 in before mode writes the lane files and the manifest last, then verify_manifest/1 is clean (Sigra.Brand.CatalogTest)",
+      "outcome": "owner suite passed; assertions updated in plans 07-09 where previously stale"
+    }
+  ],
+  "prior_browser_failures": [
+    {
+      "prior_case": "[chromium] \u203a tests/admin-coherence-sweep.spec.ts:82:7 \u203a Phase 159 coherence sweep \u203a all 6 admin screens satisfy the coherence contract ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-flow-platform-admin.spec.ts:153:9 \u203a Phase 190 platform admin flow (FLOW-01..03, DATA-01) \u203a main-error \u2014 dave locked/unconfirmed \u203a user detail shows locked/unconfirmed state; audit shows auth.login.failure and auth.lockout.start ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-flow-platform-admin.spec.ts:218:9 \u203a Phase 190 platform admin flow (FLOW-01..03, DATA-01) \u203a boundary \u2014 frank scheduled-deletion + empty/no-data filter \u203a frank shows scheduled-deletion indicator; empty search renders empty state without error ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:171:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a happy path \u2014 alice (find \u2192 audit evidence \u2192 impersonate \u2192 return) \u203a read-only Alice audit returns to the same Users search through the breadcrumb ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:262:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a main-error \u2014 dave locked/unconfirmed \u203a investigator finds dave, user detail shows locked state indicators \u2014 no impersonation attempt ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:285:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a boundary \u2014 frank scheduled-deletion \u203a investigator finds frank, user detail shows deletion-scheduled indicator ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-theme.spec.ts:1248:7 \u203a admin theme switch \u203a users summary metrics expose accessible help on desktop and mobile ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-theme.spec.ts:1500:7 \u203a admin theme switch \u203a user detail uses breadcrumbs for filtered list context ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-theme.spec.ts:1695:7 \u203a admin theme switch \u203a lockup keeps 2T clear space at 96px minimum in Light and Dark ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/admin-user-operations.spec.ts:76:7 \u203a Phase 31 admin user operations browser contract (D-04 1/2) \u203a @smoke search -> filter -> open user -> revoke session keeps scope visible ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[chromium] \u203a tests/impersonation.spec.ts:96:7 \u203a Phase 31 admin impersonation browser contract (D-04 3) \u203a fresh sudo enables impersonation start, persistent banner visibility, and stop from a non-admin page ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[demo-showcase-chromium] \u203a tests/demo-showcase.spec.ts:890:7 \u203a demo-showcase \u203a demo personas structural assertions and evaluator screenshots ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[admin-design-chromium] \u203a tests/admin-design.spec.ts:704:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[admin-design-mobile] \u203a tests/admin-design.spec.ts:704:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[admin-design-mobile] \u203a tests/admin-design.spec.ts:1142:7 \u203a Design gallery board snapshots \u203a component and group boards do not overflow at required responsive widths ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    },
+    {
+      "prior_case": "[admin-design-dark] \u203a tests/admin-design.spec.ts:704:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme ",
+      "outcome": "passed in corresponding admin, demo or gallery behavior lane"
+    }
+  ],
+  "public_auth_sanitized_receipts": [
+    {
+      "configuration": {
+        "core": "controller",
+        "journey": "no-organizations",
+        "organizations": "off",
+        "passkeys": "off"
+      },
+      "evidence_type": "generated_host_browser",
+      "fixture": {
+        "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthcontrollerofforganizationsoffzwhfo0"
+      },
+      "gate_duration_seconds": 0.068,
+      "report": {
+        "duration_seconds": 0.575,
+        "format": "junit",
+        "stage_timings_seconds": {
+          "assets_seconds": 5.0,
+          "browser_seconds": 1.0,
+          "dependency_compile_and_install_seconds": 28.0,
+          "dependency_fetch_seconds": 2.0,
+          "fixture_setup_seconds": 0.0,
+          "generated_compile_seconds": 4.0,
+          "host_ready_seconds": 3.0,
+          "migrate_seconds": 3.0,
+          "passwordless_seed_seconds": 0.0,
+          "reactivation_seed_seconds": 0.0
+        }
+      },
+      "result": {
+        "failed_cases": 0,
+        "gate_reasons": [],
+        "passed_cases": 1,
+        "scenarios": [
+          {
+            "duration_seconds": 0.575,
+            "name": "organizations_disabled",
+            "status": "pass"
+          }
+        ],
+        "skipped_cases": 0,
+        "status": "pass",
+        "tests": 1
+      },
+      "runner_invocation": {
+        "core": "controller",
+        "journey": "no-organizations",
+        "mode": "matrix",
+        "organizations": "off",
+        "passkeys": "off",
+        "runner": "scripts/ci/generated-public-auth-smoke.sh",
+        "spec": "tests/generated-public-auth.spec.ts"
+      },
+      "schema_version": 1,
+      "source": {
+        "fingerprint_scope": [
+          "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+          "priv/templates/sigra.install/organizations/organizations.ex",
+          "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+          "priv/templates/sigra.install/core/session_live.ex",
+          "priv/templates/sigra.install/core/session_controller.ex",
+          "priv/templates/sigra.install/passkeys/router_injection.ex",
+          "priv/templates/sigra.install/core/sudo_controller.ex",
+          "priv/templates/sigra.install/core/sudo_html.ex",
+          "priv/templates/sigra.install/core/emails.ex",
+          "lib/sigra/workers/email_delivery.ex",
+          "priv/templates/sigra.install/core/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "lib/sigra/install/features/passkeys.ex",
+          "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+          "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+          "priv/templates/sigra.install/passkeys/user_passkey.ex",
+          "scripts/ci/generated-public-auth-results.py",
+          "scripts/ci/test-generated-public-auth-results.py",
+          "test/example/priv/playwright/spec-ownership.json",
+          ".github/workflows/ci.yml",
+          "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+          "priv/templates/sigra.install/core/user_auth.ex",
+          "priv/templates/sigra.install/admin/router_injection.ex",
+          "lib/sigra/install/features/admin.ex",
+          "lib/sigra/live_view/admin_scope.ex",
+          "priv/templates/sigra.install/core/create_audit_events.exs",
+          "scripts/ci/generated-public-auth-invitations.exs",
+          "scripts/ci/generated-public-auth-recovery.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+        ],
+        "fingerprint_sha256": "131434351f249783ddbaedb3b9f5299fca71b24e2e5056cbef36300f9b4c1cef",
+        "revision": "46126349842aeb6fdf5e68860f5da53d6027425c",
+        "working_tree": "dirty"
+      }
+    },
+    {
+      "configuration": {
+        "core": "controller",
+        "journey": "all-applicable",
+        "organizations": "on",
+        "passkeys": "off"
+      },
+      "evidence_type": "generated_host_browser",
+      "fixture": {
+        "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthcontrollerofforganizationsonxfhvsd"
+      },
+      "gate_duration_seconds": 0.043,
+      "report": {
+        "duration_seconds": 13.248,
+        "format": "junit",
+        "stage_timings_seconds": {
+          "assets_seconds": 4.0,
+          "browser_seconds": 14.0,
+          "dependency_compile_and_install_seconds": 22.0,
+          "dependency_fetch_seconds": 2.0,
+          "fixture_setup_seconds": 0.0,
+          "generated_compile_seconds": 3.0,
+          "host_ready_seconds": 2.0,
+          "migrate_seconds": 2.0,
+          "passwordless_seed_seconds": 0.0,
+          "reactivation_seed_seconds": 0.0
+        }
+      },
+      "result": {
+        "failed_cases": 0,
+        "gate_reasons": [],
+        "passed_cases": 11,
+        "scenarios": [
+          {
+            "duration_seconds": 2.831,
+            "name": "confirmation_code",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.173,
+            "name": "registration",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.269,
+            "name": "reset_request",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.26,
+            "name": "password_change",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.924,
+            "name": "invitation_signup",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.482,
+            "name": "invitation_existing_account_switch",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.423,
+            "name": "invitation_already_accepted",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.352,
+            "name": "invitation_invalid",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.478,
+            "name": "invitation_expired",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.382,
+            "name": "invitation_revoked",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.674,
+            "name": "controller_mfa",
+            "status": "pass"
+          }
+        ],
+        "skipped_cases": 0,
+        "status": "pass",
+        "tests": 11
+      },
+      "runner_invocation": {
+        "core": "controller",
+        "journey": "all-applicable",
+        "mode": "matrix",
+        "organizations": "on",
+        "passkeys": "off",
+        "runner": "scripts/ci/generated-public-auth-smoke.sh",
+        "spec": "tests/generated-public-auth.spec.ts"
+      },
+      "schema_version": 1,
+      "source": {
+        "fingerprint_scope": [
+          "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+          "priv/templates/sigra.install/organizations/organizations.ex",
+          "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+          "priv/templates/sigra.install/core/session_live.ex",
+          "priv/templates/sigra.install/core/session_controller.ex",
+          "priv/templates/sigra.install/passkeys/router_injection.ex",
+          "priv/templates/sigra.install/core/sudo_controller.ex",
+          "priv/templates/sigra.install/core/sudo_html.ex",
+          "priv/templates/sigra.install/core/emails.ex",
+          "lib/sigra/workers/email_delivery.ex",
+          "priv/templates/sigra.install/core/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "lib/sigra/install/features/passkeys.ex",
+          "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+          "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+          "priv/templates/sigra.install/passkeys/user_passkey.ex",
+          "scripts/ci/generated-public-auth-results.py",
+          "scripts/ci/test-generated-public-auth-results.py",
+          "test/example/priv/playwright/spec-ownership.json",
+          ".github/workflows/ci.yml",
+          "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+          "priv/templates/sigra.install/core/user_auth.ex",
+          "priv/templates/sigra.install/admin/router_injection.ex",
+          "lib/sigra/install/features/admin.ex",
+          "lib/sigra/live_view/admin_scope.ex",
+          "priv/templates/sigra.install/core/create_audit_events.exs",
+          "scripts/ci/generated-public-auth-invitations.exs",
+          "scripts/ci/generated-public-auth-recovery.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+        ],
+        "fingerprint_sha256": "131434351f249783ddbaedb3b9f5299fca71b24e2e5056cbef36300f9b4c1cef",
+        "revision": "46126349842aeb6fdf5e68860f5da53d6027425c",
+        "working_tree": "dirty"
+      }
+    },
+    {
+      "configuration": {
+        "core": "controller",
+        "journey": "all-applicable",
+        "organizations": "on",
+        "passkeys": "on"
+      },
+      "evidence_type": "generated_host_browser",
+      "fixture": {
+        "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthcontrolleronorganizationsonibzkfn"
+      },
+      "gate_duration_seconds": 0.084,
+      "report": {
+        "duration_seconds": 13.698,
+        "format": "junit",
+        "stage_timings_seconds": {
+          "assets_seconds": 5.0,
+          "browser_seconds": 15.0,
+          "dependency_compile_and_install_seconds": 25.0,
+          "dependency_fetch_seconds": 3.0,
+          "fixture_setup_seconds": 0.0,
+          "generated_compile_seconds": 4.0,
+          "host_ready_seconds": 2.0,
+          "migrate_seconds": 2.0,
+          "passwordless_seed_seconds": 0.0,
+          "reactivation_seed_seconds": 0.0
+        }
+      },
+      "result": {
+        "failed_cases": 0,
+        "gate_reasons": [],
+        "passed_cases": 10,
+        "scenarios": [
+          {
+            "duration_seconds": 3.298,
+            "name": "confirmation_code",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.406,
+            "name": "registration",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.484,
+            "name": "reset_request",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.32,
+            "name": "password_change",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.271,
+            "name": "invitation_signup",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.421,
+            "name": "invitation_existing_account_switch",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.437,
+            "name": "invitation_already_accepted",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.338,
+            "name": "invitation_invalid",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.365,
+            "name": "invitation_expired",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.358,
+            "name": "invitation_revoked",
+            "status": "pass"
+          }
+        ],
+        "skipped_cases": 0,
+        "status": "pass",
+        "tests": 10
+      },
+      "runner_invocation": {
+        "core": "controller",
+        "journey": "all-applicable",
+        "mode": "matrix",
+        "organizations": "on",
+        "passkeys": "on",
+        "runner": "scripts/ci/generated-public-auth-smoke.sh",
+        "spec": "tests/generated-public-auth.spec.ts"
+      },
+      "schema_version": 1,
+      "source": {
+        "fingerprint_scope": [
+          "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+          "priv/templates/sigra.install/organizations/organizations.ex",
+          "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+          "priv/templates/sigra.install/core/session_live.ex",
+          "priv/templates/sigra.install/core/session_controller.ex",
+          "priv/templates/sigra.install/passkeys/router_injection.ex",
+          "priv/templates/sigra.install/core/sudo_controller.ex",
+          "priv/templates/sigra.install/core/sudo_html.ex",
+          "priv/templates/sigra.install/core/emails.ex",
+          "lib/sigra/workers/email_delivery.ex",
+          "priv/templates/sigra.install/core/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "lib/sigra/install/features/passkeys.ex",
+          "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+          "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+          "priv/templates/sigra.install/passkeys/user_passkey.ex",
+          "scripts/ci/generated-public-auth-results.py",
+          "scripts/ci/test-generated-public-auth-results.py",
+          "test/example/priv/playwright/spec-ownership.json",
+          ".github/workflows/ci.yml",
+          "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+          "priv/templates/sigra.install/core/user_auth.ex",
+          "priv/templates/sigra.install/admin/router_injection.ex",
+          "lib/sigra/install/features/admin.ex",
+          "lib/sigra/live_view/admin_scope.ex",
+          "priv/templates/sigra.install/core/create_audit_events.exs",
+          "scripts/ci/generated-public-auth-invitations.exs",
+          "scripts/ci/generated-public-auth-recovery.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+        ],
+        "fingerprint_sha256": "131434351f249783ddbaedb3b9f5299fca71b24e2e5056cbef36300f9b4c1cef",
+        "revision": "46126349842aeb6fdf5e68860f5da53d6027425c",
+        "working_tree": "dirty"
+      }
+    },
+    {
+      "configuration": {
+        "core": "live",
+        "journey": "all-applicable",
+        "organizations": "on",
+        "passkeys": "off"
+      },
+      "evidence_type": "generated_host_browser",
+      "fixture": {
+        "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthliveofforganizationson95ecvk"
+      },
+      "gate_duration_seconds": 0.047,
+      "report": {
+        "duration_seconds": 35.495,
+        "format": "junit",
+        "stage_timings_seconds": {
+          "assets_seconds": 4.0,
+          "browser_seconds": 37.0,
+          "dependency_compile_and_install_seconds": 22.0,
+          "dependency_fetch_seconds": 3.0,
+          "fixture_setup_seconds": 0.0,
+          "generated_compile_seconds": 3.0,
+          "host_ready_seconds": 2.0,
+          "migrate_seconds": 2.0,
+          "passwordless_seed_seconds": 1.0,
+          "reactivation_seed_seconds": 2.0
+        }
+      },
+      "result": {
+        "failed_cases": 1,
+        "gate_reasons": [
+          "failed_settings_deletion"
+        ],
+        "passed_cases": 19,
+        "scenarios": [
+          {
+            "duration_seconds": 3.652,
+            "name": "confirmation_code",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.22,
+            "name": "registration",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.313,
+            "name": "reset_request",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.263,
+            "name": "password_change",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.689,
+            "name": "invitation_signup",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.438,
+            "name": "invitation_existing_account_switch",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.368,
+            "name": "invitation_already_accepted",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.305,
+            "name": "invitation_invalid",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.411,
+            "name": "invitation_expired",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.395,
+            "name": "invitation_revoked",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.974,
+            "name": "reactivation_keep",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.141,
+            "name": "reactivation_signout",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.708,
+            "name": "reactivation_active",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.614,
+            "name": "passwordless_step_up",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 3.441,
+            "name": "first_password",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.755,
+            "name": "settings_email",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.712,
+            "name": "settings_password",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.639,
+            "name": "settings_sessions",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 3.302,
+            "failure_location": {
+              "column": 11,
+              "file": "tests/generated-public-auth.spec.ts",
+              "line": 336
+            },
+            "failure_summary": "generated public auth account restored through the grace-period recovery path axe violations=1 rule=color-contrast impact=serious contrast={\"target\":\"main[2]>section[1]>div[1]>div[3]>div[3]>section[1]>form[3]>button[2]\",\"foreground\":\"#f3f3f3\",\"background\":\"#c54a17\",\"ratio\":4.33}",
+            "name": "settings_deletion",
+            "status": "fail"
+          },
+          {
+            "duration_seconds": 3.155,
+            "name": "settings_mfa",
+            "status": "pass"
+          }
+        ],
+        "skipped_cases": 0,
+        "status": "fail",
+        "tests": 20
+      },
+      "runner_invocation": {
+        "core": "live",
+        "journey": "all-applicable",
+        "mode": "matrix",
+        "organizations": "on",
+        "passkeys": "off",
+        "runner": "scripts/ci/generated-public-auth-smoke.sh",
+        "spec": "tests/generated-public-auth.spec.ts"
+      },
+      "schema_version": 1,
+      "source": {
+        "fingerprint_scope": [
+          "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+          "priv/templates/sigra.install/organizations/organizations.ex",
+          "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+          "priv/templates/sigra.install/core/session_live.ex",
+          "priv/templates/sigra.install/core/session_controller.ex",
+          "priv/templates/sigra.install/passkeys/router_injection.ex",
+          "priv/templates/sigra.install/core/sudo_controller.ex",
+          "priv/templates/sigra.install/core/sudo_html.ex",
+          "priv/templates/sigra.install/core/emails.ex",
+          "lib/sigra/workers/email_delivery.ex",
+          "priv/templates/sigra.install/core/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "lib/sigra/install/features/passkeys.ex",
+          "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+          "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+          "priv/templates/sigra.install/passkeys/user_passkey.ex",
+          "scripts/ci/generated-public-auth-results.py",
+          "scripts/ci/test-generated-public-auth-results.py",
+          "test/example/priv/playwright/spec-ownership.json",
+          ".github/workflows/ci.yml",
+          "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+          "priv/templates/sigra.install/core/user_auth.ex",
+          "priv/templates/sigra.install/admin/router_injection.ex",
+          "lib/sigra/install/features/admin.ex",
+          "lib/sigra/live_view/admin_scope.ex",
+          "priv/templates/sigra.install/core/create_audit_events.exs",
+          "scripts/ci/generated-public-auth-invitations.exs",
+          "scripts/ci/generated-public-auth-recovery.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+        ],
+        "fingerprint_sha256": "131434351f249783ddbaedb3b9f5299fca71b24e2e5056cbef36300f9b4c1cef",
+        "revision": "46126349842aeb6fdf5e68860f5da53d6027425c",
+        "working_tree": "dirty"
+      }
+    },
+    {
+      "configuration": {
+        "core": "live",
+        "journey": "all-applicable",
+        "organizations": "on",
+        "passkeys": "off"
+      },
+      "evidence_type": "generated_host_browser",
+      "fixture": {
+        "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthliveofforganizationsonpw0zbf"
+      },
+      "gate_duration_seconds": 0.067,
+      "report": {
+        "duration_seconds": 39.188,
+        "format": "junit",
+        "stage_timings_seconds": {
+          "assets_seconds": 4.0,
+          "browser_seconds": 40.0,
+          "dependency_compile_and_install_seconds": 25.0,
+          "dependency_fetch_seconds": 3.0,
+          "fixture_setup_seconds": 0.0,
+          "generated_compile_seconds": 4.0,
+          "host_ready_seconds": 3.0,
+          "migrate_seconds": 4.0,
+          "passwordless_seed_seconds": 2.0,
+          "reactivation_seed_seconds": 1.0
+        }
+      },
+      "result": {
+        "failed_cases": 0,
+        "gate_reasons": [],
+        "passed_cases": 20,
+        "scenarios": [
+          {
+            "duration_seconds": 3.815,
+            "name": "confirmation_code",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.255,
+            "name": "registration",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.285,
+            "name": "reset_request",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 3.005,
+            "name": "password_change",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.389,
+            "name": "invitation_signup",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.651,
+            "name": "invitation_existing_account_switch",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.507,
+            "name": "invitation_already_accepted",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.391,
+            "name": "invitation_invalid",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.372,
+            "name": "invitation_expired",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.404,
+            "name": "invitation_revoked",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.174,
+            "name": "reactivation_keep",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.333,
+            "name": "reactivation_signout",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.624,
+            "name": "reactivation_active",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.691,
+            "name": "passwordless_step_up",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 3.379,
+            "name": "first_password",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.624,
+            "name": "settings_email",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.97,
+            "name": "settings_password",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.799,
+            "name": "settings_sessions",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 4.514,
+            "name": "settings_deletion",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 3.006,
+            "name": "settings_mfa",
+            "status": "pass"
+          }
+        ],
+        "skipped_cases": 0,
+        "status": "pass",
+        "tests": 20
+      },
+      "runner_invocation": {
+        "core": "live",
+        "journey": "all-applicable",
+        "mode": "scoped",
+        "organizations": "on",
+        "passkeys": "off",
+        "runner": "scripts/ci/generated-public-auth-smoke.sh",
+        "spec": "tests/generated-public-auth.spec.ts"
+      },
+      "schema_version": 1,
+      "source": {
+        "fingerprint_scope": [
+          "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+          "priv/templates/sigra.install/organizations/organizations.ex",
+          "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+          "priv/templates/sigra.install/core/session_live.ex",
+          "priv/templates/sigra.install/core/session_controller.ex",
+          "priv/templates/sigra.install/passkeys/router_injection.ex",
+          "priv/templates/sigra.install/core/sudo_controller.ex",
+          "priv/templates/sigra.install/core/sudo_html.ex",
+          "priv/templates/sigra.install/core/emails.ex",
+          "lib/sigra/workers/email_delivery.ex",
+          "priv/templates/sigra.install/core/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "lib/sigra/install/features/passkeys.ex",
+          "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+          "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+          "priv/templates/sigra.install/passkeys/user_passkey.ex",
+          "scripts/ci/generated-public-auth-results.py",
+          "scripts/ci/test-generated-public-auth-results.py",
+          "test/example/priv/playwright/spec-ownership.json",
+          ".github/workflows/ci.yml",
+          "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+          "priv/templates/sigra.install/core/user_auth.ex",
+          "priv/templates/sigra.install/admin/router_injection.ex",
+          "lib/sigra/install/features/admin.ex",
+          "lib/sigra/live_view/admin_scope.ex",
+          "priv/templates/sigra.install/core/create_audit_events.exs",
+          "scripts/ci/generated-public-auth-invitations.exs",
+          "scripts/ci/generated-public-auth-recovery.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+        ],
+        "fingerprint_sha256": "131434351f249783ddbaedb3b9f5299fca71b24e2e5056cbef36300f9b4c1cef",
+        "revision": "46126349842aeb6fdf5e68860f5da53d6027425c",
+        "working_tree": "dirty"
+      }
+    },
+    {
+      "configuration": {
+        "core": "live",
+        "journey": "all-applicable",
+        "organizations": "on",
+        "passkeys": "on"
+      },
+      "evidence_type": "generated_host_browser",
+      "fixture": {
+        "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+        "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+        "kind": "fresh_generated_host",
+        "run_id": "sigrapublicauthliveonorganizationsonoglhkf"
+      },
+      "gate_duration_seconds": 0.035,
+      "report": {
+        "duration_seconds": 35.939,
+        "format": "junit",
+        "stage_timings_seconds": {
+          "assets_seconds": 4.0,
+          "browser_seconds": 37.0,
+          "dependency_compile_and_install_seconds": 22.0,
+          "dependency_fetch_seconds": 2.0,
+          "fixture_setup_seconds": 0.0,
+          "generated_compile_seconds": 3.0,
+          "host_ready_seconds": 2.0,
+          "migrate_seconds": 3.0,
+          "passwordless_seed_seconds": 1.0,
+          "reactivation_seed_seconds": 1.0
+        }
+      },
+      "result": {
+        "failed_cases": 0,
+        "gate_reasons": [],
+        "passed_cases": 20,
+        "scenarios": [
+          {
+            "duration_seconds": 3.538,
+            "name": "confirmation_code",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.34,
+            "name": "registration",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.356,
+            "name": "reset_request",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.306,
+            "name": "password_change",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.817,
+            "name": "invitation_signup",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.65,
+            "name": "invitation_existing_account_switch",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.374,
+            "name": "invitation_already_accepted",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.334,
+            "name": "invitation_invalid",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.438,
+            "name": "invitation_expired",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.41,
+            "name": "invitation_revoked",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 0.902,
+            "name": "reactivation_keep",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.186,
+            "name": "reactivation_signout",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.591,
+            "name": "reactivation_active",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.736,
+            "name": "passwordless_step_up",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 3.522,
+            "name": "first_password",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.679,
+            "name": "settings_email",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.498,
+            "name": "settings_password",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 1.658,
+            "name": "settings_sessions",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 4.489,
+            "name": "settings_deletion",
+            "status": "pass"
+          },
+          {
+            "duration_seconds": 2.115,
+            "name": "settings_passkeys",
+            "status": "pass"
+          }
+        ],
+        "skipped_cases": 0,
+        "status": "pass",
+        "tests": 20
+      },
+      "runner_invocation": {
+        "core": "live",
+        "journey": "all-applicable",
+        "mode": "matrix",
+        "organizations": "on",
+        "passkeys": "on",
+        "runner": "scripts/ci/generated-public-auth-smoke.sh",
+        "spec": "tests/generated-public-auth.spec.ts"
+      },
+      "schema_version": 1,
+      "source": {
+        "fingerprint_scope": [
+          "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+          "priv/templates/sigra.install/organizations/organizations.ex",
+          "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+          "priv/templates/sigra.install/core/settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_settings_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+          "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+          "priv/templates/sigra.install/core/session_live.ex",
+          "priv/templates/sigra.install/core/session_controller.ex",
+          "priv/templates/sigra.install/passkeys/router_injection.ex",
+          "priv/templates/sigra.install/core/sudo_controller.ex",
+          "priv/templates/sigra.install/core/sudo_html.ex",
+          "priv/templates/sigra.install/core/emails.ex",
+          "lib/sigra/workers/email_delivery.ex",
+          "priv/templates/sigra.install/core/auth.ex",
+          "lib/sigra/install/features/core.ex",
+          "lib/sigra/install/features/passkeys.ex",
+          "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+          "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+          "priv/templates/sigra.install/passkeys/user_passkey.ex",
+          "scripts/ci/generated-public-auth-results.py",
+          "scripts/ci/test-generated-public-auth-results.py",
+          "test/example/priv/playwright/spec-ownership.json",
+          ".github/workflows/ci.yml",
+          "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+          "priv/templates/sigra.install/core/user_auth.ex",
+          "priv/templates/sigra.install/admin/router_injection.ex",
+          "lib/sigra/install/features/admin.ex",
+          "lib/sigra/live_view/admin_scope.ex",
+          "priv/templates/sigra.install/core/create_audit_events.exs",
+          "scripts/ci/generated-public-auth-invitations.exs",
+          "scripts/ci/generated-public-auth-recovery.exs",
+          "scripts/ci/generated-public-auth-smoke.sh",
+          "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+        ],
+        "fingerprint_sha256": "131434351f249783ddbaedb3b9f5299fca71b24e2e5056cbef36300f9b4c1cef",
+        "revision": "46126349842aeb6fdf5e68860f5da53d6027425c",
+        "working_tree": "dirty"
+      }
+    }
+  ],
+  "open_issues": [
+    {
+      "gate": "installer golden tree",
+      "failure": "Generated config/dev.exs contains the required isolation override, so byte-for-byte comparison fails; the fixture was not changed.",
+      "status": "open"
+    },
+    {
+      "gate": "non-admin browser",
+      "failure": "passkey-login and passkey-options timed out waiting for enrollment completion; passkeys-hooks received registration error with localhost RP ID on 127.0.0.1 origin.",
+      "status": "open"
+    },
+    {
+      "gate": "public auth initial run",
+      "failure": "live/passkeys-off restored settings axe color contrast: foreground #f3f3f3, background #c54a17, ratio 4.33; retry passed.",
+      "status": "intermittent; original failure retained"
+    }
+  ],
+  "publication": "not attempted; independent review and hosted proof remain",
+  "planning": "deferred verification retained; no summary or phase advancement"
+}
