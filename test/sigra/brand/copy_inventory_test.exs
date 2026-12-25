@@ -274,8 +274,8 @@ defmodule Sigra.Brand.CopyInventoryTest do
     test "keeps the product-truth anchors the vocabulary table cites" do
       rows = CopyInventory.extract(:library)
 
-      assert {"lib/sigra/admin/live/user_show_live.ex", "literal", "Deletion scheduled"} in rows
-      assert {"lib/sigra/admin/live/user_show_live.ex", "literal", "Locked"} in rows
+      assert {"lib/sigra/admin/components.ex", "literal", "Deletion scheduled"} in rows
+      assert {"lib/sigra/admin/components.ex", "literal", "Locked"} in rows
     end
 
     test "Sigra.Error rows are the safe messages only, not the exception defaults" do

@@ -32,9 +32,11 @@ admin/components/admin_shell.ex	heex_text	Exit to global
 admin/components/admin_shell.ex	heex_text	Impersonating
 admin/components/admin_shell.ex	heex_text	Jump to…
 admin/components/admin_shell.ex	heex_text	Light
+admin/components/admin_shell.ex	heex_text	Local
 admin/components/admin_shell.ex	heex_text	Overview
 admin/components/admin_shell.ex	heex_text	Signed in as
 admin/components/admin_shell.ex	heex_text	System
+admin/components/admin_shell.ex	heex_text	UTC
 admin/components/admin_shell.ex	heex_text	Users
 admin/components/admin_shell.ex	heex_text	⌘K
 admin/impersonation_controller.ex	flash	End the current impersonation session before starting another one.
@@ -527,7 +529,7 @@ core/settings_live.ex	msgid	You can't change account security settings while imp
 core/settings_live.ex	msgid	You can't delete an account while impersonating.
 core/settings_live.ex	msgid	You must change your password before you can continue using your account.
 core/settings_live.ex	msgid	You recently cancelled a deletion request. Please wait before requesting again.
-core/settings_live.ex	msgid	You signed in without a password. Verify your email to set one for email login.
+core/settings_live.ex	msgid	You signed in without a password. Verify your email to set one for email sign-in.
 core/settings_live.ex	msgid	Your account is already scheduled for deletion.
 core/settings_live.ex	msgid	Your account is scheduled for deletion on
 core/settings_live.ex	msgid	Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options.

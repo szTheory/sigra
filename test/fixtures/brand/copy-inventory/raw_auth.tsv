@@ -95,7 +95,7 @@ core/auth.ex	source_token	\n  Change the user's password, verifying the current 
 core/auth.ex	source_token	\n  Check if the user must change their password.\n  
 core/auth.ex	source_token	\n  Check if the user's account is scheduled for deletion.\n  
 core/auth.ex	source_token	\n  Confirm an email change via the token from the confirmation email.\n\n  Returns `{:ok, user}` or `:error`.\n  
-core/auth.ex	source_token	\n  Confirms a user by 6-digit code entry.\n\n  Rate-limited to 5 attempts per user per 15 minutes.\n  
+core/auth.ex	source_token	\n  Confirms a user by 6-digit code entry.\n\n  Uses the configured limiter and confirmation attempt window when present.\n  Without a configured limiter, code verification remains available without an attempt limit.\n  
 core/auth.ex	source_token	\n  Confirms a user by HMAC-signed link token.\n\n  Verifies the HMAC signature, looks up the token in the database,\n  sets `confirmed_at`, and deletes all confirm/confirm_code tokens.\n  
 core/auth.ex	source_token	\n  Deletes the session identified by the given raw token from\n  Sigra's canonical `user_sessions` store. Idempotent — missing\n  tokens are no-ops.\n  
 core/auth.ex	source_token	\n  Delivers the confirmation email to the given user.\n\n  Generates both a link token (HMAC-signed) and a 6-digit code.\n  Delivers via Oban (async) or inline (sync) based on config.\n\n  Returns `{:ok, :sent}` on success, `{:error, :already_confirmed}` if\n  already confirmed.\n  
@@ -111,7 +111,7 @@ core/auth.ex	source_token	\n  Looks up both the user and the session record by r
 core/auth.ex	source_token	\n  Regenerates backup codes after verifying a TOTP code.\n\n  Requires `{:totp, code}` — backup codes **cannot** authorize rotation.\n  
 core/auth.ex	source_token	\n  Registers a user.\n\n  ## Examples\n\n      iex> register_user(%{field: value})\n      {:ok, %<%= schema_alias %>{}}\n\n      iex> register_user(%{field: bad_value})\n      {:error, %Ecto.Changeset{}}\n\n  
 core/auth.ex	source_token	\n  Request an email change. Sends confirmation to the new address and\n  notification to the old address.\n\n  Returns `{:ok, user, encoded_token}` or `{:error, changeset}`.\n  
-core/auth.ex	source_token	\n  Resets the user password.\n\n  Uses `Sigra.Auth.reset_password/4` which verifies the HMAC-signed token,\n  updates the password, and invalidates all tokens (including sessions)\n  in a single transaction. The caller creates a new session after reset.\n\n  ## Examples\n\n      iex> reset_user_password(signed_token, %{password: 
+core/auth.ex	source_token	\n  Resets the user password.\n\n  Uses `Sigra.Auth.reset_password/4` which verifies the HMAC-signed token,\n  atomically consumes it with the password update, and revokes outstanding\n  tokens and generated sessions. The user must sign in normally afterward.\n\n  ## Examples\n\n      iex> reset_user_password(signed_token, %{password: 
 core/auth.ex	source_token	\n  Returns an `%Ecto.Changeset{}` for changing the user email.\n\n  ## Examples\n\n      iex> change_user_email(user)\n      %Ecto.Changeset{data: %<%= schema_alias %>{}}\n\n  
 core/auth.ex	source_token	\n  Returns an `%Ecto.Changeset{}` for changing the user password.\n\n  ## Examples\n\n      iex> change_user_password(user)\n      %Ecto.Changeset{data: %<%= schema_alias %>{}}\n\n  
 core/auth.ex	source_token	\n  Returns an `%Ecto.Changeset{}` for tracking user changes.\n\n  ## Examples\n\n      iex> change_user_registration(user)\n      %Ecto.Changeset{data: %<%= schema_alias %>{}}\n\n  
@@ -122,6 +122,7 @@ core/auth.ex	source_token	\n  The authentication context.\n\n  This module provi
 core/auth.ex	source_token	\n  Updates the user email using the given token.\n\n  If the token matches, the user email is updated and the token is deleted.\n  The confirmed_at date is also updated to the current time.\n  
 core/auth.ex	source_token	\n  Updates the user password.\n\n  ## Examples\n\n      iex> update_user_password(user, 
 core/auth.ex	source_token	\n  Verifies a magic link token.\n\n  Returns `{:ok, user}` if valid (token is consumed), or `{:error, reason}`.\n  Also confirms unconfirmed users.\n  
+core/auth.ex	source_token	 
 core/auth.ex	source_token	      %#{schema_alias}{} ->\\n        {:error, reason}
 core/auth.ex	source_token	      %#{schema_alias}{} = user ->\\n        {:error, reason, #{app_module}.Organizations.local_auth_policy_for(user)}
 core/auth.ex	source_token	      organizations_module: #{app_module}.Organizations,
@@ -140,6 +141,8 @@ core/auth.ex	source_token	,\\n      enterprise_auth_policy: #{app_module}.Organi
 core/auth.ex	source_token	/organizations/#{slug}/sso
 core/auth.ex	source_token	/users/log_in/#{token}
 core/auth.ex	source_token	/users/reset-password/#{token}
+core/auth.ex	source_token	/users/settings/confirm-email?token=#{URI.encode_www_form(token)}
+core/auth.ex	source_token	/users/sudo/confirm/#{encoded_token}?return_to=#{URI.encode_www_form(return_to)}
 core/auth.ex	source_token	<%= app_name %>
 core/auth.ex	source_token	<%= from_email %>
 core/auth.ex	source_token	<%= otp_app %>
@@ -149,14 +152,19 @@ core/auth.ex	source_token	Authenticates a user and preserves typed denial result
 core/auth.ex	source_token	Begin MFA enrollment. Returns secret, otpauth URI, and QR code SVG.
 core/auth.ex	source_token	Check if a user has MFA enabled.
 core/auth.ex	source_token	Check if user is locked out.
+core/auth.ex	source_token	Check whether a hashed session is still active for the given user.
+core/auth.ex	source_token	Checks current-session sudo freshness against the configured window.
 core/auth.ex	source_token	Checks whether a discovered user may use passkey-primary login.
 core/auth.ex	source_token	Confirm MFA enrollment with a TOTP code. Creates credential and backup codes.
+core/auth.ex	source_token	Confirm an email link for the current passwordless account and session.
 core/auth.ex	source_token	Confirm sudo mode for a session.
+core/auth.ex	source_token	Confirms a signed link only when it belongs to the current user.
 core/auth.ex	source_token	Count passkeys for a user.
 core/auth.ex	source_token	Delete a passkey.
 core/auth.ex	source_token	Delivers a passkey registration notification email.
 core/auth.ex	source_token	Disable MFA for a user. Requires valid TOTP or backup code.
 core/auth.ex	source_token	Enqueues a lookup-free reset or magic-link request through the configured durable dispatcher.
+core/auth.ex	source_token	FOR UPDATE
 core/auth.ex	source_token	Get MFA status for a user (enrollment state, backup code count, etc.).
 core/auth.ex	source_token	Get lock status for a user.
 core/auth.ex	source_token	List all active sessions for a user.
@@ -174,6 +182,7 @@ core/auth.ex	source_token	Returns whether the generated MFA surface is available
 core/auth.ex	source_token	Returns whether the generated passkey surface is available.
 core/auth.ex	source_token	Revoke a specific session by its hashed token.
 core/auth.ex	source_token	Revoke all sessions for a user. Broadcasts PubSub disconnect.
+core/auth.ex	source_token	Send a short-lived email link that confirms the current passwordless session.
 core/auth.ex	source_token	Sigra.Auth.create_session failed: #{inspect(reason)}
 core/auth.ex	source_token	Upgrade an MFA-pending Sigra session after second-factor verification.
 core/auth.ex	source_token	Verify a TOTP code for MFA challenge.
@@ -181,11 +190,17 @@ core/auth.ex	source_token	Verify a backup code for MFA challenge.
 core/auth.ex	source_token	account.data_export
 core/auth.ex	source_token	account.deletion_cancel
 core/auth.ex	source_token	account.deletion_schedule
+core/auth.ex	source_token	account.email_change_cancel
+core/auth.ex	source_token	account.email_change_confirm
+core/auth.ex	source_token	account.email_change_request
 core/auth.ex	source_token	account.password_change
+core/auth.ex	source_token	account.password_set
+core/auth.ex	source_token	account.password_set_reauthentication
 core/auth.ex	source_token	admin.impersonation.denied
 core/auth.ex	source_token	attestationObject
 core/auth.ex	source_token	authenticatorData
 core/auth.ex	source_token	challenge
+core/auth.ex	source_token	change:
 core/auth.ex	source_token	change:#{user.email}
 core/auth.ex	source_token	clientDataJSON
 core/auth.ex	source_token	deviceHint
@@ -205,9 +220,11 @@ core/auth.ex	source_token	public
 core/auth.ex	source_token	rawId
 core/auth.ex	source_token	reset_password
 core/auth.ex	source_token	response
+core/auth.ex	source_token	second
 core/auth.ex	source_token	signature
 core/auth.ex	source_token	sigra-reset-token
 core/auth.ex	source_token	sigra_mailer
+core/auth.ex	source_token	sudo_email_link:
 core/auth.ex	source_token	transports
 core/auth.ex	source_token	userHandle
 core/auth.ex	source_token	})\n      {:ok, %<%= schema_alias %>{}}\n\n  
@@ -300,6 +317,7 @@ core/auth_mailer.ex	source_token	<%= app_name %>
 core/auth_mailer.ex	source_token	<%= from_email %>
 core/confirmation_controller.ex	source_token	
 core/confirmation_controller.ex	source_token	\n  Controller for email confirmation flow.\n\n  Handles link-based confirmation (GET), code-based confirmation (POST),\n  and resend requests. Expired and already-confirmed states render\n  dedicated pages with actionable next steps.\n\n  Generated by `mix sigra.install`. Customize freely -- this module\n  is owned by your application.\n  
+core/confirmation_controller.ex	source_token	 = params
 core/confirmation_controller.ex	source_token	)}
 core/confirmation_controller.ex	source_token	/
 core/confirmation_controller.ex	source_token	/users/confirm
@@ -310,7 +328,6 @@ core/confirmation_controller.ex	source_token	1
 core/confirmation_controller.ex	source_token	A new confirmation email has been sent.
 core/confirmation_controller.ex	source_token	Invalid confirmation code. Please try again.
 core/confirmation_controller.ex	source_token	Please sign in to confirm your email.
-core/confirmation_controller.ex	source_token	This confirmation link is invalid or has expired.
 core/confirmation_controller.ex	source_token	Too many attempts. Please wait a few minutes before trying again.
 core/confirmation_controller.ex	source_token	Your email has been confirmed.
 core/confirmation_controller.ex	source_token	Your email is already confirmed.
@@ -319,42 +336,66 @@ core/confirmation_controller.ex	source_token	enroll_passkey
 core/confirmation_controller.ex	source_token	sigra
 core/confirmation_controller.ex	source_token	token
 core/confirmation_html.ex	source_token	
+core/confirmation_html.ex	source_token	\n          action={~p
 core/confirmation_html.ex	source_token	\n          aria-label={dgettext(
+core/confirmation_html.ex	source_token	\n          aria-live=
 core/confirmation_html.ex	source_token	\n          autocomplete=
+core/confirmation_html.ex	source_token	\n          class=
 core/confirmation_html.ex	source_token	\n          label={dgettext(
-core/confirmation_html.ex	source_token	\n          maxlength=
-core/confirmation_html.ex	source_token	\n          pattern=
-core/confirmation_html.ex	source_token	\n          required\n        />\n\n        <.sigra_auth_button class=
+core/confirmation_html.ex	source_token	\n          role=
 core/confirmation_html.ex	source_token	\n          type=
+core/confirmation_html.ex	source_token	\n        />\n\n        <p\n          :if={@code_error}\n          id=
+core/confirmation_html.ex	source_token	\n        >\n          {@code_error}\n        </p>\n\n        <.sigra_auth_button class=
+core/confirmation_html.ex	source_token	\n        >\n<%= if passkeys? do %>\n          <input :if={@enroll_passkey} type=
 core/confirmation_html.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
 core/confirmation_html.ex	source_token	\n  Controller-mode confirmation templates for non-LiveView installs.\n\n  Provides code entry, already-confirmed, and expired token pages.\n\n  Generated by `mix sigra.install --no-live`. Customize freely -- this module\n  is owned by your application.\n  
+core/confirmation_html.ex	source_token	 />\n<% end %>\n          <.sigra_auth_button class=
 core/confirmation_html.ex	source_token	 action={~p
 core/confirmation_html.ex	source_token	 class=
-core/confirmation_html.ex	source_token	)}\n          class=
-core/confirmation_html.ex	source_token	)}\n          inputmode=
+core/confirmation_html.ex	source_token	 name=
+core/confirmation_html.ex	source_token	 value=
+core/confirmation_html.ex	source_token	)}\n          </.link>\n        </p>\n      </div>\n    </.sigra_auth_page>\n    
+core/confirmation_html.ex	source_token	)}\n          </:subtitle>\n        </.header>\n\n        <.form\n          for={%{}}\n          id=
+core/confirmation_html.ex	source_token	)}\n          </:subtitle>\n        </.header>\n\n        <p class=
+core/confirmation_html.ex	source_token	)}\n          <:subtitle>\n            {dgettext(
+core/confirmation_html.ex	source_token	)}\n          aria-invalid={if @code_error, do: 
+core/confirmation_html.ex	source_token	)}\n          value={@code}\n          inputmode=
+core/confirmation_html.ex	source_token	)}\n        </.link>\n      </p>\n\n      <.form for={%{}} action={~p
 core/confirmation_html.ex	source_token	)}\n        </.link>\n      </p>\n      </div>\n    </.sigra_auth_page>\n    
-core/confirmation_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <.form for={%{}} action={~p
 core/confirmation_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <.form for={%{}} id=
 core/confirmation_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <p class=
 core/confirmation_html.ex	source_token	)}\n        </button>\n      </.form>\n      </div>\n    </.sigra_auth_page>\n    
 core/confirmation_html.ex	source_token	)}\n        <:subtitle>\n          {dgettext(
 core/confirmation_html.ex	source_token	)} <span aria-hidden=
 core/confirmation_html.ex	source_token	, 
+core/confirmation_html.ex	source_token	, else: nil}\n          aria-describedby={if @code_error, do: 
+core/confirmation_html.ex	source_token	, else: nil}\n          class=
+core/confirmation_html.ex	source_token	>\n            {dgettext(
+core/confirmation_html.ex	source_token	>\n          <.link href={~p
 core/confirmation_html.ex	source_token	>\n          {dgettext(
+core/confirmation_html.ex	source_token	>\n        <.header>\n          {dgettext(
 core/confirmation_html.ex	source_token	>\n        <.input\n          name=
+core/confirmation_html.ex	source_token	>\n        <.link href={~p
 core/confirmation_html.ex	source_token	>\n        <.link navigate={~p
 core/confirmation_html.ex	source_token	>\n        <.sigra_auth_button class=
 core/confirmation_html.ex	source_token	>\n        <button type=
 core/confirmation_html.ex	source_token	>\n      <.header>\n        {dgettext(
+core/confirmation_html.ex	source_token	>&rarr;</span>\n          </.sigra_auth_button>\n        </.form>\n      </div>\n    </.sigra_auth_page>\n    
 core/confirmation_html.ex	source_token	>&rarr;</span>\n        </.sigra_auth_button>\n      </.form>\n\n      <.form for={%{}} action={~p
 core/confirmation_html.ex	source_token	>&rarr;</span>\n        </.sigra_auth_button>\n      </.form>\n      </div>\n    </.sigra_auth_page>\n    
+core/confirmation_html.ex	source_token	}\n          method=
+core/confirmation_html.ex	source_token	} class=
 core/confirmation_html.ex	source_token	} method=
 core/confirmation_html.ex	source_token	}>\n          {dgettext(
 core/confirmation_live.ex	source_token	
 core/confirmation_live.ex	source_token	\n              aria-label={dgettext(
+core/confirmation_live.ex	source_token	\n              aria-live=
 core/confirmation_live.ex	source_token	\n              autocomplete=
+core/confirmation_live.ex	source_token	\n              class=
 core/confirmation_live.ex	source_token	\n              label={dgettext(
-core/confirmation_live.ex	source_token	\n              required\n            />\n\n            <.sigra_auth_button phx-disable-with={dgettext(
+core/confirmation_live.ex	source_token	\n              required\n            />\n\n            <p\n              :if={@code_error}\n              id=
+core/confirmation_live.ex	source_token	\n              role=
+core/confirmation_live.ex	source_token	\n            >\n              {@code_error}\n            </p>\n\n            <.sigra_auth_button phx-disable-with={dgettext(
 core/confirmation_live.ex	source_token	\n            class=
 core/confirmation_live.ex	source_token	\n            phx-change=
 core/confirmation_live.ex	source_token	\n            phx-submit=
@@ -366,8 +407,10 @@ core/confirmation_live.ex	source_token	 class=
 core/confirmation_live.ex	source_token	 phx-click=
 core/confirmation_live.ex	source_token	 phx-disable-with={dgettext(
 core/confirmation_live.ex	source_token	 phx-submit=
+core/confirmation_live.ex	source_token	)}\n              aria-invalid={if @code_error, do: 
 core/confirmation_live.ex	source_token	)}\n              class=
 core/confirmation_live.ex	source_token	)}\n              inputmode=
+core/confirmation_live.ex	source_token	)}\n            </.link>\n          </p>\n\n        <%% :account_mismatch -> %>\n          <.header>\n            {dgettext(
 core/confirmation_live.ex	source_token	)}\n            </.link>\n          </p>\n\n        <%% :expired -> %>\n          <.header>\n            {dgettext(
 core/confirmation_live.ex	source_token	)}\n            </.link>\n          </p>\n\n        <%% :new -> %>\n          <.header>\n            {dgettext(
 core/confirmation_live.ex	source_token	)}\n            </.link>\n          </p>\n\n        <%% :sign_in_required -> %>\n          <.header>\n            {dgettext(
@@ -380,8 +423,13 @@ core/confirmation_live.ex	source_token	)}\n            <:subtitle>\n            
 core/confirmation_live.ex	source_token	)} <span aria-hidden=
 core/confirmation_live.ex	source_token	)} class=
 core/confirmation_live.ex	source_token	, 
+core/confirmation_live.ex	source_token	, else: nil}\n              aria-describedby={if @code_error, do: 
+core/confirmation_live.ex	source_token	, else: nil}\n              class=
 core/confirmation_live.ex	source_token	/
 core/confirmation_live.ex	source_token	/users/confirm/#{&1}
+core/confirmation_live.ex	source_token	/users/settings/mfa?bootstrap_passkey=1#passkeys
+core/confirmation_live.ex	source_token	/users/sudo?return_to=#{URI.encode_www_form(return_to)}
+core/confirmation_live.ex	source_token	1
 core/confirmation_live.ex	source_token	>\n              {dgettext(
 core/confirmation_live.ex	source_token	>\n            <.link navigate={~p
 core/confirmation_live.ex	source_token	>\n            <.sigra_auth_button phx-disable-with={dgettext(
@@ -402,6 +450,7 @@ core/confirmation_live.ex	source_token	confirm
 core/confirmation_live.ex	source_token	confirm_link
 core/confirmation_live.ex	source_token	confirmation
 core/confirmation_live.ex	source_token	confirmation_link
+core/confirmation_live.ex	source_token	enroll_passkey
 core/confirmation_live.ex	source_token	resend
 core/confirmation_live.ex	source_token	sigra
 core/confirmation_live.ex	source_token	token
@@ -556,7 +605,9 @@ core/emails.ex	source_token	Builds a password reset email.
 core/emails.ex	source_token	Builds a post-change confirmation email sent to the NEW email address after email change completes.
 core/emails.ex	source_token	Builds a suspicious login notification email.
 core/emails.ex	source_token	Builds an OAuth-only password reset guidance email.
+core/emails.ex	source_token	Builds an email link that confirms an already signed-in account session.
 core/emails.ex	source_token	Builds enterprise SSO reset guidance email when local reset is unavailable.
+core/emails.ex	source_token	Confirm your account session
 core/emails.ex	source_token	Confirm your email
 core/emails.ex	source_token	Confirm your new email address
 core/emails.ex	source_token	Email change requested for your account
@@ -609,7 +660,7 @@ core/login_html.ex	source_token	\n          action={~p
 core/login_html.ex	source_token	\n          data-options-path={~p
 core/login_html.ex	source_token	\n        >\n          <input type=
 core/login_html.ex	source_token	\n    <.form :let={f} for={@form} id=
-core/login_html.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
+core/login_html.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
 core/login_html.ex	source_token	\n    <section :if={@enterprise_sign_in_enabled} class=
 core/login_html.ex	source_token	\n  Controller-mode login templates.\n\n  The login page is a plain controller +\n  HEEx template in BOTH `--live` and `--no-live` installs. LiveView's\n  form-submission attributes were swallowing the browser form submit.\n  With no LiveView process on the page, the browser performs a real\n  HTTP POST to `SessionController.create/2`.\n\n  Two separate form assigns (`@form` and `@magic_link_form`) isolate\n  validation/flash state so an error on one form does not corrupt the\n  other.\n  
 core/login_html.ex	source_token	 />\n              <.input id=
@@ -634,15 +685,16 @@ core/login_html.ex	source_token	 value=
 core/login_html.ex	source_token	)}\n              </.sigra_auth_button>\n            </.form>\n\n            <div class=
 core/login_html.ex	source_token	)}\n            <.link navigate={~p
 core/login_html.ex	source_token	)}\n            </.link>\n          </:subtitle>\n        </.header>\n\n<%= if passkeys? do %>\n      <%%= if @passkey_primary_enabled do %>\n        <.form\n          for={@form}\n          id=
+core/login_html.ex	source_token	)}\n          </.link>\n        </p>\n      </div>\n    </.sigra_auth_page>\n    
 core/login_html.ex	source_token	)}\n          </button>\n        </.form>\n\n        <details class=
 core/login_html.ex	source_token	)}\n          <:subtitle>\n            {dgettext(
 core/login_html.ex	source_token	)}\n        </.sigra_auth_button>\n      </.form>\n    </section>\n    
-core/login_html.ex	source_token	)}\n      </.sigra_auth_button>\n    </.form>\n    
+core/login_html.ex	source_token	)}\n      </.sigra_auth_button>\n\n    </.form>\n    
 core/login_html.ex	source_token	)}\n      </label>\n\n      <.sigra_auth_button class=
 core/login_html.ex	source_token	)} <span aria-hidden=
 core/login_html.ex	source_token	)} autocomplete=
 core/login_html.ex	source_token	)}</div>\n            <%%= enterprise_form(assigns) %>\n          </div>\n        </details>\n      <%% else %>\n<% end %>\n        <.form :let={f} for={@magic_link_form} id=
-core/login_html.ex	source_token	)}</div>\n            <%%= enterprise_form(assigns) %>\n          </div>\n        </details>\n<%= if passkeys? do %>\n      <%% end %>\n<% end %>\n      </div>\n    </.sigra_auth_page>\n    
+core/login_html.ex	source_token	)}</div>\n            <%%= enterprise_form(assigns) %>\n          </div>\n        </details>\n<%= if passkeys? do %>\n      <%% end %>\n<% end %>\n        <p class=
 core/login_html.ex	source_token	)}</div>\n            <%%= password_form(assigns) %>\n\n            <div :if={@enterprise_sign_in_enabled} class=
 core/login_html.ex	source_token	)}</h2>\n        <p>{dgettext(
 core/login_html.ex	source_token	)}</p>\n      </div>\n\n      <.form :let={f} for={@form} id=
@@ -653,6 +705,7 @@ core/login_html.ex	source_token	>\n              <input type=
 core/login_html.ex	source_token	>\n            <%%= password_form(assigns) %>\n            <div :if={@enterprise_sign_in_enabled} class=
 core/login_html.ex	source_token	>\n            <.form :let={f} for={@magic_link_form} id=
 core/login_html.ex	source_token	>\n            {dgettext(
+core/login_html.ex	source_token	>\n          <.link navigate={~p
 core/login_html.ex	source_token	>\n          <input type=
 core/login_html.ex	source_token	>\n          <summary>{dgettext(
 core/login_html.ex	source_token	>\n          {dgettext(
@@ -668,6 +721,7 @@ core/login_html.ex	source_token	}\n          class=
 core/login_html.ex	source_token	}\n          method=
 core/login_html.ex	source_token	} method=
 core/login_html.ex	source_token	}>\n              {dgettext(
+core/login_html.ex	source_token	}>\n            {dgettext(
 core/mailer.ex	source_token	
 core/mailer.ex	source_token	\n  Swoosh mailer wrapper.\n\n  This file is emitted by `mix sigra.install` only if the host application\n  does not already define a `<%= app_module %>.Mailer` module. If the host\n  was scaffolded via `mix phx.new` (without `--no-mailer`), Phoenix already\n  generates this module and the installer's skip-if-exists guard will\n  leave the existing file untouched.\n\n  Configure the adapter per environment in `config/{dev,test,prod}.exs`:\n\n      config :<%= otp_app %>, <%= app_module %>.Mailer,\n        adapter: Swoosh.Adapters.Local\n  
 core/mfa_challenge_controller.ex	source_token	
@@ -682,6 +736,7 @@ core/mfa_challenge_controller.ex	source_token	Invalid verification code. %{remai
 core/mfa_challenge_controller.ex	source_token	MFA is not enabled on your account.
 core/mfa_challenge_controller.ex	source_token	Too many failed attempts. Try again in %{minutes} minutes.
 core/mfa_challenge_controller.ex	source_token	Two-factor authentication verified.
+core/mfa_challenge_controller.ex	source_token	We couldn't finish MFA sign-in. Sign in again to continue.
 core/mfa_challenge_controller.ex	source_token	backup
 core/mfa_challenge_controller.ex	source_token	code
 core/mfa_challenge_controller.ex	source_token	method
@@ -709,7 +764,7 @@ core/mfa_challenge_html.ex	source_token	\n          >\n            {dgettext(
 core/mfa_challenge_html.ex	source_token	\n        aria-labelledby=
 core/mfa_challenge_html.ex	source_token	\n        class={if @tab != 
 core/mfa_challenge_html.ex	source_token	\n        role=
-core/mfa_challenge_html.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
+core/mfa_challenge_html.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
 core/mfa_challenge_html.ex	source_token	\n  Controller-mode MFA challenge templates for non-LiveView installs.\n\n  Provides the two-factor authentication verification page with\n  TOTP authenticator code and backup code tabs.\n\n  Generated by `mix sigra.install --no-live`. Customize freely -- this module\n  is owned by your application.\n  
 core/mfa_challenge_html.ex	source_token	 %>\n        </:subtitle>\n      </.header>\n\n      <div role=
 core/mfa_challenge_html.ex	source_token	 />\n\n          <div class=
@@ -719,7 +774,7 @@ core/mfa_challenge_html.ex	source_token	 aria-label={dgettext(
 core/mfa_challenge_html.ex	source_token	 class=
 core/mfa_challenge_html.ex	source_token	 name=
 core/mfa_challenge_html.ex	source_token	 value=
-core/mfa_challenge_html.ex	source_token	)}\n                required\n                class=
+core/mfa_challenge_html.ex	source_token	)}\n                required\n                autofocus={@tab == 
 core/mfa_challenge_html.ex	source_token	)}\n              />\n            </div>\n\n            <.sigra_auth_button class=
 core/mfa_challenge_html.ex	source_token	)}\n              />\n            </div>\n\n            <label class=
 core/mfa_challenge_html.ex	source_token	)}\n              </label>\n              <input\n                type=
@@ -749,6 +804,7 @@ core/mfa_challenge_html.ex	source_token	>\n      <.header>\n        {dgettext(
 core/mfa_challenge_html.ex	source_token	]').forEach(function(btn) {\n          var isActive = btn.id === 'tab-' + tab;\n          btn.setAttribute('aria-selected', isActive);\n        });\n        // Update tab panels\n        document.querySelectorAll('[role=
 core/mfa_challenge_html.ex	source_token	]').forEach(function(panel) {\n          if (panel.id === 'panel-' + tab) {\n            panel.classList.remove('sigra-auth-hidden');\n            var input = panel.querySelector('input[name=
 core/mfa_challenge_html.ex	source_token	]');\n            if (input) input.focus();\n          } else {\n            panel.classList.add('sigra-auth-hidden');\n          }\n        });\n      }\n\n      // Auto-submit TOTP when 6 digits entered\n      document.addEventListener('DOMContentLoaded', function() {\n        var totpInput = document.getElementById('mfa_totp_code');\n        if (totpInput) {\n          totpInput.addEventListener('input', function() {\n            if (this.value.length === 6 && /^\\d{6}$/.test(this.value)) {\n              this.closest('form').requestSubmit();\n            }\n          });\n        }\n      });\n      </script>\n    </.sigra_auth_page>\n    
+core/mfa_challenge_html.ex	source_token	}\n                class=
 core/mfa_challenge_html.ex	source_token	}\n            aria-controls=
 core/mfa_challenge_html.ex	source_token	}\n      >\n        <.form for={%{}} id=
 core/mfa_challenge_html.ex	source_token	} method=
@@ -793,7 +849,7 @@ core/mfa_challenge_live.ex	source_token	\n            >\n              Use anoth
 core/mfa_challenge_live.ex	source_token	\n            class=
 core/mfa_challenge_live.ex	source_token	\n            form.requestSubmit()\n          })\n        </script>\n\n        <div class=
 core/mfa_challenge_live.ex	source_token	\n            phx-click=
-core/mfa_challenge_live.ex	source_token	\n          >\n            Use a backup code\n          </button>\n        </div>\n      </div>\n\n      <div :if={@passkey_count == 0}>\n        <p class=
+core/mfa_challenge_live.ex	source_token	\n          >\n            Use a backup code\n          </button>\n        </div>\n      </div>\n<% end %>\n\n      <div :if={@passkey_count == 0 and @active_method == 
 core/mfa_challenge_live.ex	source_token	\n          >\n            Use authenticator code instead\n          </button>\n\n          <button\n            type=
 core/mfa_challenge_live.ex	source_token	\n          action={~p
 core/mfa_challenge_live.ex	source_token	\n          class=
@@ -801,31 +857,31 @@ core/mfa_challenge_live.ex	source_token	\n          class={[
 core/mfa_challenge_live.ex	source_token	\n          data-complete-form=
 core/mfa_challenge_live.ex	source_token	\n          data-response-input=
 core/mfa_challenge_live.ex	source_token	\n          disabled={@passkey_status == :authenticating}\n          class=
-core/mfa_challenge_live.ex	source_token	\n          phx-change=
 core/mfa_challenge_live.ex	source_token	\n          phx-click=
 core/mfa_challenge_live.ex	source_token	\n          phx-hook=
-core/mfa_challenge_live.ex	source_token	\n          phx-submit=
 core/mfa_challenge_live.ex	source_token	\n          type=
 core/mfa_challenge_live.ex	source_token	\n        />\n\n        <form\n          id=
 core/mfa_challenge_live.ex	source_token	\n        >\n          <%%= if @passkey_status == :authenticating do %>\n            Waiting for passkey...\n          <%% else %>\n            Continue with passkey\n          <%% end %>\n        </button>\n\n        <div\n          :if={@passkey_notice}\n          id=
-core/mfa_challenge_live.ex	source_token	\n        >\n          <div class=
 core/mfa_challenge_live.ex	source_token	\n        >\n          <input type=
 core/mfa_challenge_live.ex	source_token	\n        >\n          Continue with passkey\n        </button>\n\n        <button\n          :if={@active_method != 
-core/mfa_challenge_live.ex	source_token	\n        >\n          Use a backup code\n        </button>\n      </div>\n<% end %>\n\n      <%% # TOTP Content %>\n      <div\n        :if={@active_method == 
+core/mfa_challenge_live.ex	source_token	\n        >\n          Use a backup code\n        </button>\n      </div>\n\n      <%% # TOTP Content %>\n      <div\n        :if={@active_method == 
+core/mfa_challenge_live.ex	source_token	\n        >\n          Use a backup code\n        </button>\n      </div>\n\n      <div\n        :if={@passkey_count > 0 and @active_method != 
 core/mfa_challenge_live.ex	source_token	\n        >\n          Use authenticator code instead\n        </button>\n\n        <button\n          :if={@active_method != 
 core/mfa_challenge_live.ex	source_token	\n        class=
 core/mfa_challenge_live.ex	source_token	\n        class={[
 core/mfa_challenge_live.ex	source_token	\n      >\n        <.form\n          for={@backup_form}\n          id=
 core/mfa_challenge_live.ex	source_token	\n      >\n        <.form\n          for={@totp_form}\n          id=
 core/mfa_challenge_live.ex	source_token	\n      >\n        <button\n          type=
-core/mfa_challenge_live.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
-core/mfa_challenge_live.ex	source_token	\n  LiveView for the MFA challenge page.\n\n  Provides two-factor authentication verification with passkeys,\n  TOTP authenticator codes, backup codes, auto-submit on 6 digits,\n  and a trust-this-browser checkbox on the TOTP path.\n\n  Generated by `mix sigra.install --live`. Customize freely -- this module\n  is owned by your application.\n  
+core/mfa_challenge_live.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
+core/mfa_challenge_live.ex	source_token	\n  LiveView for the MFA challenge page.\n\n  Provides two-factor authentication verification with passkeys,\n  controller-backed TOTP and backup-code forms, and a trust-this-browser\n  checkbox on the TOTP path.\n\n  Generated by `mix sigra.install --live`. Customize freely -- this module\n  is owned by your application.\n  
 core/mfa_challenge_live.ex	source_token	 
 core/mfa_challenge_live.ex	source_token	 %>\n        </:subtitle>\n      </.header>\n\n<%= if passkeys? do %>\n      <%% # Passkey-first challenge for users with enrolled passkeys. %>\n      <div\n        :if={@passkey_count > 0}\n        id=
+core/mfa_challenge_live.ex	source_token	 />\n          <div class=
 core/mfa_challenge_live.ex	source_token	 />\n        </form>\n\n        <script>\n          window.addEventListener(
 core/mfa_challenge_live.ex	source_token	 class=
 core/mfa_challenge_live.ex	source_token	 name=
 core/mfa_challenge_live.ex	source_token	 type=
+core/mfa_challenge_live.ex	source_token	 value=
 core/mfa_challenge_live.ex	source_token	 value={Plug.CSRFProtection.get_csrf_token()} />\n          <input id=
 core/mfa_challenge_live.ex	source_token	 || 
 core/mfa_challenge_live.ex	source_token	#{first}***@#{domain}
@@ -836,7 +892,6 @@ core/mfa_challenge_live.ex	source_token	, passkey_notice_class(@passkey_notice.t
 core/mfa_challenge_live.ex	source_token	/
 core/mfa_challenge_live.ex	source_token	/users/mfa/passkey
 core/mfa_challenge_live.ex	source_token	/users/mfa/passkey/options
-core/mfa_challenge_live.ex	source_token	/users/settings
 core/mfa_challenge_live.ex	source_token	>\n                Authenticator code\n              </label>\n              <input\n                type=
 core/mfa_challenge_live.ex	source_token	>\n                Backup code\n              </label>\n              <input\n                type=
 core/mfa_challenge_live.ex	source_token	>\n              <input\n                type=
@@ -846,22 +901,18 @@ core/mfa_challenge_live.ex	source_token	>\n            <button\n              ty
 core/mfa_challenge_live.ex	source_token	>\n            <div>\n              <label for=
 core/mfa_challenge_live.ex	source_token	>\n          <button\n            type=
 core/mfa_challenge_live.ex	source_token	>\n          Cancel and sign out\n        </.link>\n      </p>\n      </div>\n    </.sigra_auth_page>\n    
-core/mfa_challenge_live.ex	source_token	>\n          Enter the code from your authenticator app to continue.\n        </p>\n      </div>\n\n      <div\n        :if={@passkey_count > 0 and @active_method != 
+core/mfa_challenge_live.ex	source_token	>\n          Enter the code from your authenticator app to continue.\n        </p>\n        <button\n          type=
 core/mfa_challenge_live.ex	source_token	>\n          Enter the code from your authenticator app to continue.\n        </p>\n      </div>\n\n      <p class=
 core/mfa_challenge_live.ex	source_token	>\n          Use your saved passkey to finish signing in.\n        </p>\n\n        <button\n          id=
 core/mfa_challenge_live.ex	source_token	>\n        <.link href={~p
 core/mfa_challenge_live.ex	source_token	>\n        <p class=
 core/mfa_challenge_live.ex	source_token	>\n      <.header>\n        Two-factor authentication\n        <:subtitle>\n          Enter the code for <%= 
 core/mfa_challenge_live.ex	source_token	@
-core/mfa_challenge_live.ex	source_token	Invalid verification code. #{remaining} attempts remaining.
-core/mfa_challenge_live.ex	source_token	MFA is not enabled on your account.
 core/mfa_challenge_live.ex	source_token	No MFA challenge pending.
 core/mfa_challenge_live.ex	source_token	Nothing changed.
 core/mfa_challenge_live.ex	source_token	Passkeys aren't available in this browser.
-core/mfa_challenge_live.ex	source_token	Too many failed attempts. Try again in #{minutes} minutes.
 core/mfa_challenge_live.ex	source_token	Try again or use another way.
 core/mfa_challenge_live.ex	source_token	Two-factor authentication
-core/mfa_challenge_live.ex	source_token	Two-factor authentication verified.
 core/mfa_challenge_live.ex	source_token	Use your authenticator code, a backup code, or a device/browser that supports passkeys.
 core/mfa_challenge_live.ex	source_token	We couldn't finish passkey sign-in. Try again or use another way to continue.
 core/mfa_challenge_live.ex	source_token	]}\n      >\n        <p class=
@@ -888,17 +939,14 @@ core/mfa_challenge_live.ex	source_token	sigra:passkey-authenticate:submit
 core/mfa_challenge_live.ex	source_token	sigra:passkey-authenticate:success
 core/mfa_challenge_live.ex	source_token	timeout
 core/mfa_challenge_live.ex	source_token	totp
-core/mfa_challenge_live.ex	source_token	true
 core/mfa_challenge_live.ex	source_token	trust
 core/mfa_challenge_live.ex	source_token	unsupported
-core/mfa_challenge_live.ex	source_token	validate_totp
-core/mfa_challenge_live.ex	source_token	verify_backup
-core/mfa_challenge_live.ex	source_token	verify_totp
 core/mfa_challenge_live.ex	source_token	}\n          method=
 core/mfa_challenge_live.ex	source_token	}\n          type=
 core/mfa_challenge_live.ex	source_token	}\n        class=
 core/mfa_challenge_live.ex	source_token	}\n        id=
 core/mfa_challenge_live.ex	source_token	} aria-live=
+core/mfa_challenge_live.ex	source_token	} class=
 core/mfa_challenge_live.ex	source_token	} method=
 core/mfa_settings_html.ex	heex_attribute	6-digit verification code
 core/mfa_settings_html.ex	heex_attribute	One-time backup codes
@@ -1064,7 +1112,7 @@ core/mfa_settings_live.ex	source_token	\n        >\n          {dgettext(
 core/mfa_settings_live.ex	source_token	\n        class=
 core/mfa_settings_live.ex	source_token	\n        phx-hook=
 core/mfa_settings_live.ex	source_token	\n      />\n\n      <form id=
-core/mfa_settings_live.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
+core/mfa_settings_live.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
 core/mfa_settings_live.ex	source_token	\n    <div>\n      <%%= render_backup_codes(assigns) %>\n    </div>\n    
 core/mfa_settings_live.ex	source_token	\n    <div>\n      <.header>\n        {dgettext(
 core/mfa_settings_live.ex	source_token	\n    <section class=
@@ -1148,6 +1196,7 @@ core/mfa_settings_live.ex	source_token	)}</strong>\n                  <p>\n     
 core/mfa_settings_live.ex	source_token	)}</strong>\n            <p>\n              {dgettext(
 core/mfa_settings_live.ex	source_token	)}>\n          <li :for={code <- @backup_codes}>\n            <code><%= 
 core/mfa_settings_live.ex	source_token	, 
+core/mfa_settings_live.ex	source_token	/users/log_in
 core/mfa_settings_live.ex	source_token	/users/settings/mfa/passkeys
 core/mfa_settings_live.ex	source_token	/users/settings/mfa/passkeys/options
 core/mfa_settings_live.ex	source_token	>\n                        {dgettext(
@@ -1216,6 +1265,7 @@ core/mfa_settings_live.ex	source_token	Use your password or a magic link here, o
 core/mfa_settings_live.ex	source_token	We couldn't finish passkey sign-in.
 core/mfa_settings_live.ex	source_token	You can't change account security settings while impersonating.
 core/mfa_settings_live.ex	source_token	Your backup codes were regenerated. Save your new backup codes.
+core/mfa_settings_live.ex	source_token	Your session has ended. Sign in again.
 core/mfa_settings_live.ex	source_token	begin_enrollment
 core/mfa_settings_live.ex	source_token	begin_passkey_enrollment
 core/mfa_settings_live.ex	source_token	cancel_disable
@@ -1252,6 +1302,7 @@ core/mfa_settings_live.ex	source_token	sigra:passkey-register:success
 core/mfa_settings_live.ex	source_token	timeout
 core/mfa_settings_live.ex	source_token	toggle_acknowledge
 core/mfa_settings_live.ex	source_token	unsupported
+core/mfa_settings_live.ex	source_token	user_token
 core/mfa_settings_live.ex	source_token	validate_enroll
 core/mfa_settings_live.ex	source_token	}\n                        type=
 core/mfa_settings_live.ex	source_token	} method=
@@ -1267,45 +1318,76 @@ core/migration.exs	source_token	deleted_at IS NULL
 core/migration.exs	source_token	pending_email IS NOT NULL
 core/migration.exs	source_token	standard
 core/reactivation_live.ex	heex_text	Cancel deletion and keep my account
+core/reactivation_live.ex	heex_text	Continue to account settings
 core/reactivation_live.ex	heex_text	Finalization will follow the configured deletion strategy.
 core/reactivation_live.ex	heex_text	I understand, sign me out
 core/reactivation_live.ex	heex_text	If you'd like to keep your account, you can cancel the deletion now.
+core/reactivation_live.ex	heex_text	Sign out
+core/reactivation_live.ex	heex_text	This account is no longer active and no deletion can be cancelled here.
+core/reactivation_live.ex	heex_text	Your account is active
+core/reactivation_live.ex	heex_text	Your account is active. No deletion is scheduled.
+core/reactivation_live.ex	heex_text	Your account is no longer active
 core/reactivation_live.ex	heex_text	Your account is scheduled for deletion
 core/reactivation_live.ex	heex_text	Your account is scheduled for deletion on .
 core/reactivation_live.ex	source_token	
-core/reactivation_live.ex	source_token	\n        >\n          I understand, sign me out\n        </.link>\n      </div>\n      </div>\n    </.sigra_auth_page>\n    
-core/reactivation_live.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
+core/reactivation_live.ex	source_token	\n          class=
+core/reactivation_live.ex	source_token	\n        >\n          I understand, sign me out\n        </.link>\n      </div>\n      <%% else %>\n      <%%= if @account_active? do %>\n      <.header>\n        Your account is active\n      </.header>\n\n      <p class=
+core/reactivation_live.ex	source_token	\n        class=
+core/reactivation_live.ex	source_token	\n      >\n        Continue to account settings\n      </.link>\n      <%% else %>\n      <.header>\n        Your account is no longer active\n      </.header>\n\n      <p class=
+core/reactivation_live.ex	source_token	\n      >\n        Sign out\n      </.link>\n      <%% end %>\n      <%% end %>\n      </div>\n    </.sigra_auth_page>\n    
+core/reactivation_live.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
 core/reactivation_live.ex	source_token	\n  LiveView for account reactivation during the deletion grace period.\n\n  Shown when a user whose account is scheduled for deletion logs in.\n  Provides options to cancel the deletion and reactivate the account,\n  or acknowledge and sign out.\n\n  Generated by `mix sigra.install --live`. Customize freely -- this module\n  is owned by your application.\n  
 core/reactivation_live.ex	source_token	 %>.\n          Finalization will follow the configured deletion strategy.\n        </p>\n        <p>\n          If you'd like to keep your account, you can cancel the deletion now.\n        </p>\n      </div>\n\n      <div class=
 core/reactivation_live.ex	source_token	 class=
+core/reactivation_live.ex	source_token	 phx-click=
+core/reactivation_live.ex	source_token	 role=
 core/reactivation_live.ex	source_token	%B %d, %Y
 core/reactivation_live.ex	source_token	/users/settings
-core/reactivation_live.ex	source_token	>\n          Cancel deletion and keep my account\n        </.sigra_auth_button>\n        <.link\n          navigate={~p
-core/reactivation_live.ex	source_token	>\n        <.sigra_auth_button phx-click=
+core/reactivation_live.ex	source_token	>\n          Cancel deletion and keep my account\n        </.sigra_auth_button>\n        <.link\n          href={~p
+core/reactivation_live.ex	source_token	>\n        <.sigra_auth_button type=
 core/reactivation_live.ex	source_token	>\n        <p>\n          Your account is scheduled for deletion on <%= 
-core/reactivation_live.ex	source_token	>\n      <.header>\n        Your account is scheduled for deletion\n      </.header>\n\n      <div class=
+core/reactivation_live.ex	source_token	>\n        This account is no longer active and no deletion can be cancelled here.\n      </p>\n\n      <.link\n        href={~p
+core/reactivation_live.ex	source_token	>\n        Your account is active. No deletion is scheduled.\n      </p>\n\n      <.link\n        navigate={~p
+core/reactivation_live.ex	source_token	>\n      <%%= if @deletion_scheduled? do %>\n      <.header>\n        Your account is scheduled for deletion\n      </.header>\n\n      <div class=
 core/reactivation_live.ex	source_token	Account Scheduled for Deletion
+core/reactivation_live.ex	source_token	Account Status
 core/reactivation_live.ex	source_token	Account deletion cancelled. Your account is active again.
 core/reactivation_live.ex	source_token	Something went wrong while processing your request. Please try again.
 core/reactivation_live.ex	source_token	You can't change account security settings while impersonating.
 core/reactivation_live.ex	source_token	cancel_deletion
-core/reactivation_live.ex	source_token	unknown
-core/reactivation_live.ex	source_token	}\n          class=
+core/reactivation_live.ex	source_token	}\n          method=
+core/reactivation_live.ex	source_token	}\n        class=
+core/reactivation_live.ex	source_token	}\n        method=
+core/registration_controller.ex	source_token	
+core/registration_controller.ex	source_token	\n  Controller-mode registration for non-LiveView installs.\n\n  Generated by `mix sigra.install --no-live`. Keeps the existing registration\n  validation and confirmation delivery path while using a real browser POST.\n  
+core/registration_controller.ex	source_token	/users/confirm/#{token}
+core/registration_controller.ex	source_token	/users/confirm/#{token}?enroll_passkey=1
+core/registration_controller.ex	source_token	/users/register
+core/registration_controller.ex	source_token	1
+core/registration_controller.ex	source_token	If an account can be created for this email, check for any confirmation instructions, then sign in.
+core/registration_controller.ex	source_token	enroll_passkey
+core/registration_controller.ex	source_token	on
+core/registration_controller.ex	source_token	sigra
+core/registration_controller.ex	source_token	true
+core/registration_controller.ex	source_token	user
 core/registration_html.ex	source_token	
-core/registration_html.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
+core/registration_html.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
 core/registration_html.ex	source_token	\n  Controller-mode registration templates for non-LiveView installs.\n\n  Generated by `mix sigra.install --no-live`. Provides the same registration\n  form as the LiveView version, but without real-time password strength\n  feedback (that requires LiveView's phx-change).\n  
 core/registration_html.ex	source_token	 />\n            <span>\n              <strong>{dgettext(
 core/registration_html.ex	source_token	 action={~p
+core/registration_html.ex	source_token	 aria-live=
 core/registration_html.ex	source_token	 class=
 core/registration_html.ex	source_token	 label={dgettext(
 core/registration_html.ex	source_token	 name=
 core/registration_html.ex	source_token	 required />\n\n<%= if passkeys? do %>\n        <%% # @passkey_primary_enabled gates signup-time passkey enrollment. %>\n        <%%= if assigns[:passkey_primary_enabled] do %>\n          <label class=
 core/registration_html.ex	source_token	 required />\n        <.input field={f[:password]} type=
+core/registration_html.ex	source_token	 role=
 core/registration_html.ex	source_token	 value=
 core/registration_html.ex	source_token	)}\n              </span>\n            </span>\n          </label>\n        <%% end %>\n<% end %>\n\n        <.sigra_auth_button class=
 core/registration_html.ex	source_token	)}\n          <.link navigate={~p
 core/registration_html.ex	source_token	)}\n          </.link>\n          {dgettext(
 core/registration_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <.form :let={f} for={@form} id=
+core/registration_html.ex	source_token	)}\n        </p>\n\n        <%% # Add custom fields here (e.g., :name, :company) %>\n        <.input field={f[:email]} type=
 core/registration_html.ex	source_token	)}\n        <:subtitle>\n          {dgettext(
 core/registration_html.ex	source_token	)} <span aria-hidden=
 core/registration_html.ex	source_token	)} autocomplete=
@@ -1314,9 +1396,10 @@ core/registration_html.ex	source_token	,
 core/registration_html.ex	source_token	>\n                {dgettext(
 core/registration_html.ex	source_token	>\n            <input type=
 core/registration_html.ex	source_token	>\n          {dgettext(
-core/registration_html.ex	source_token	>\n        <%% # Add custom fields here (e.g., :name, :company) %>\n        <.input field={f[:email]} type=
+core/registration_html.ex	source_token	>\n        <p :if={@check_errors} class=
 core/registration_html.ex	source_token	>\n      <.header>\n        {dgettext(
 core/registration_html.ex	source_token	>&rarr;</span>\n        </.sigra_auth_button>\n      </.form>\n      </div>\n    </.sigra_auth_page>\n    
+core/registration_html.ex	source_token	user
 core/registration_html.ex	source_token	} method=
 core/registration_html.ex	source_token	}>\n            {dgettext(
 core/registration_live.ex	source_token	
@@ -1331,9 +1414,11 @@ core/registration_live.ex	source_token	\n        phx-submit=
 core/registration_live.ex	source_token	\n        phx-trigger-action={@trigger_submit}\n        action={~p
 core/registration_live.ex	source_token	\n      >\n        <p :if={@check_errors} class=
 core/registration_live.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
+core/registration_live.ex	source_token	 aria-live=
 core/registration_live.ex	source_token	 label={dgettext(
 core/registration_live.ex	source_token	 required />\n\n<%= if passkeys? do %>\n        <label\n          :if={@passkey_primary_enabled}\n          class=
 core/registration_live.ex	source_token	 required />\n        <.input field={f[:password]} type=
+core/registration_live.ex	source_token	 role=
 core/registration_live.ex	source_token	)}\n            <.link navigate={~p
 core/registration_live.ex	source_token	)}\n            </.link>\n            {dgettext(
 core/registration_live.ex	source_token	)}\n            </span>\n          </span>\n        </label>\n<% end %>\n\n        <%% # Password strength indicator %>\n        <div :if={@password_strength} class=
@@ -1381,10 +1466,10 @@ core/registration_live.ex	source_token	}>\n              {dgettext(
 core/registration_live.ex	source_token	}>\n              {password_strength_label(@password_strength)}\n            </span>\n          </div>\n          <ul :if={@password_suggestions != []} class=
 core/reset_password_controller.ex	source_token	
 core/reset_password_controller.ex	source_token	\n  Controller for password reset flows.\n\n  Handles requesting a password reset email, displaying the\n  new password form, and processing the password change.\n\n  Generated by `mix sigra.install --no-live`.\n  
-core/reset_password_controller.ex	source_token	\n  Processes the password change. On success, invalidates all sessions\n  and auto-logs the user in.\n  
+core/reset_password_controller.ex	source_token	\n  Processes the password change using the original signed token. On\n  success, the user signs in normally with the new password.\n  
 core/reset_password_controller.ex	source_token	\n  Processes the reset request. Always shows the same message\n  regardless of whether the email exists — enumeration prevention.\n  
 core/reset_password_controller.ex	source_token	\n  Renders the 
-core/reset_password_controller.ex	source_token	\n  Renders the new password form for a valid reset token.\n  Shows the expired page if the token is invalid or expired.\n  
+core/reset_password_controller.ex	source_token	\n  Renders the new password form for a valid reset token.\n  Shows the recovery page if the token is invalid or expired.\n  
 core/reset_password_controller.ex	source_token	 form where the user enters their email.\n  
 core/reset_password_controller.ex	source_token	/users/log_in
 core/reset_password_controller.ex	source_token	If your email is in our system, you will receive reset instructions shortly.
@@ -1396,9 +1481,9 @@ core/reset_password_controller.ex	source_token	token
 core/reset_password_controller.ex	source_token	user
 core/reset_password_html.ex	source_token	
 core/reset_password_html.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
-core/reset_password_html.ex	source_token	\n  Controller-mode reset password templates for non-LiveView installs.\n\n  Generated by `mix sigra.install --no-live`. Provides the request form,\n  new password form, and expired token page for password reset flows.\n  
+core/reset_password_html.ex	source_token	\n  Controller-mode reset password templates for non-LiveView installs.\n\n  Generated by `mix sigra.install --no-live`. Provides the request form,\n  new password form, and unavailable token page for password reset flows.\n  
+core/reset_password_html.ex	source_token	\n  Renders a neutral unavailable-token page with a re-request button.\n  Never a dead end.\n  
 core/reset_password_html.ex	source_token	\n  Renders the 
-core/reset_password_html.ex	source_token	\n  Renders the expired/used token error page with a re-request button.\n  Never a dead end.\n  
 core/reset_password_html.ex	source_token	\n  Renders the new password form with confirmation field.\n  
 core/reset_password_html.ex	source_token	 action={~p
 core/reset_password_html.ex	source_token	 class=
@@ -1406,19 +1491,18 @@ core/reset_password_html.ex	source_token	 form where the user enters their email
 core/reset_password_html.ex	source_token	 label={dgettext(
 core/reset_password_html.ex	source_token	 required />\n\n        <.sigra_auth_button class=
 core/reset_password_html.ex	source_token	 required />\n        <.input field={f[:password_confirmation]} type=
-core/reset_password_html.ex	source_token	 type=
 core/reset_password_html.ex	source_token	)}\n        </.link>\n      </div>\n      </div>\n    </.sigra_auth_page>\n    
 core/reset_password_html.ex	source_token	)}\n        </.link>\n      </p>\n      </div>\n    </.sigra_auth_page>\n    
+core/reset_password_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <.form :let={f} for={%{}} as={:user} id=
 core/reset_password_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <.form :let={f} for={@changeset} id=
-core/reset_password_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <.form for={%{}} as={:user} id=
 core/reset_password_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <div>\n        <.link navigate={~p
 core/reset_password_html.ex	source_token	)}\n        <:subtitle>\n          {dgettext(
 core/reset_password_html.ex	source_token	)} <span aria-hidden=
 core/reset_password_html.ex	source_token	)} autocomplete=
 core/reset_password_html.ex	source_token	, 
 core/reset_password_html.ex	source_token	>\n          {dgettext(
+core/reset_password_html.ex	source_token	>\n        <.input field={f[:email]} type=
 core/reset_password_html.ex	source_token	>\n        <.input field={f[:password]} type=
-core/reset_password_html.ex	source_token	>\n        <.input name=
 core/reset_password_html.ex	source_token	>\n        <.link navigate={~p
 core/reset_password_html.ex	source_token	>\n      <.header>\n        {dgettext(
 core/reset_password_html.ex	source_token	>&rarr;</span>\n        </.sigra_auth_button>\n      </.form>\n\n      <p class=
@@ -1427,17 +1511,19 @@ core/reset_password_html.ex	source_token	} class=
 core/reset_password_html.ex	source_token	} method=
 core/reset_password_html.ex	source_token	}>\n          {dgettext(
 core/reset_password_live.ex	source_token	
+core/reset_password_live.ex	source_token	\n        action={~p
 core/reset_password_live.ex	source_token	\n        class=
 core/reset_password_live.ex	source_token	\n        phx-change=
 core/reset_password_live.ex	source_token	\n        phx-submit=
-core/reset_password_live.ex	source_token	\n        phx-trigger-action={@trigger_submit}\n        action={~p
 core/reset_password_live.ex	source_token	\n      >\n        <.input field={@email_form[:email]} type=
-core/reset_password_live.ex	source_token	\n      >\n        <p :if={@check_errors} class=
+core/reset_password_live.ex	source_token	\n      >\n        <input type=
 core/reset_password_live.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
 core/reset_password_live.ex	source_token	\n  LiveView for password reset flows.\n\n  Handles two states:\n  - Request form: user enters email to receive reset instructions\n  - Password form: user enters new password with real-time validation\n    and strength meter (reuses the registration pattern)\n\n  Generated by `mix sigra.install --live`.\n  
 core/reset_password_live.ex	source_token	 label={dgettext(
+core/reset_password_live.ex	source_token	 name=
 core/reset_password_live.ex	source_token	 required />\n\n        <.sigra_auth_button phx-disable-with={dgettext(
 core/reset_password_live.ex	source_token	 required />\n\n        <div :if={@password_strength} class=
+core/reset_password_live.ex	source_token	 value={@token} />\n\n        <p :if={@check_errors} class=
 core/reset_password_live.ex	source_token	)}\n          </.link>\n        </div>\n      </div>\n\n      <.form\n        :if={!@token_invalid?}\n        :let={f}\n        for={@form}\n        id=
 core/reset_password_live.ex	source_token	)}\n          </:subtitle>\n        </.header>\n\n        <div>\n          <.link navigate={~p
 core/reset_password_live.ex	source_token	)}\n          <:subtitle>\n            {dgettext(
@@ -1498,6 +1584,8 @@ core/session_controller.ex	source_token	/
 core/session_controller.ex	source_token	/organizations/#{slug}/sso?#{%{routing_source: 
 core/session_controller.ex	source_token	/users/log_in
 core/session_controller.ex	source_token	/users/mfa
+core/session_controller.ex	source_token	/users/reset-password
+core/session_controller.ex	source_token	/users/reset-password/#{token}
 core/session_controller.ex	source_token	/users/settings/mfa#passkeys
 core/session_controller.ex	source_token	Account created successfully!
 core/session_controller.ex	source_token	Enterprise sign-in is not available for that organization right now. Try again or contact your administrator.
@@ -1511,6 +1599,7 @@ core/session_controller.ex	source_token	Passkey added.
 core/session_controller.ex	source_token	Passkey deleted.
 core/session_controller.ex	source_token	Sigra
 core/session_controller.ex	source_token	This passkey is already registered.
+core/session_controller.ex	source_token	This password reset link is no longer available. Request a new reset email to continue.
 core/session_controller.ex	source_token	Two-factor authentication verified.
 core/session_controller.ex	source_token	Unknown
 core/session_controller.ex	source_token	Unknown device
@@ -1519,11 +1608,13 @@ core/session_controller.ex	source_token	We couldn't determine your organization 
 core/session_controller.ex	source_token	We couldn't find an enterprise sign-in route for that work email. Check your organization details and try again.
 core/session_controller.ex	source_token	We couldn't finish adding this passkey. Try again or use another way to continue.
 core/session_controller.ex	source_token	We couldn't finish passkey sign-in. Try again or use another way to continue.
+core/session_controller.ex	source_token	We couldn't reset your password. Update the password fields and try again.
 core/session_controller.ex	source_token	We couldn't send your request right now. Please try again later.
 core/session_controller.ex	source_token	Welcome back!
 core/session_controller.ex	source_token	Welcome!
 core/session_controller.ex	source_token	You can't change account security settings while impersonating.
 core/session_controller.ex	source_token	Your organization requires enterprise sign-in.
+core/session_controller.ex	source_token	Your password has been reset.
 core/session_controller.ex	source_token	_action
 core/session_controller.ex	source_token	account_security_mutation
 core/session_controller.ex	source_token	admin.impersonation.denied
@@ -1535,8 +1626,10 @@ core/session_controller.ex	source_token	id
 core/session_controller.ex	source_token	magic_link
 core/session_controller.ex	source_token	passkey
 core/session_controller.ex	source_token	password
+core/session_controller.ex	source_token	password_reset
 core/session_controller.ex	source_token	public-key
 core/session_controller.ex	source_token	registered
+core/session_controller.ex	source_token	remember_me
 core/session_controller.ex	source_token	required
 core/session_controller.ex	source_token	response
 core/session_controller.ex	source_token	sigra
@@ -1553,8 +1646,8 @@ core/session_live.ex	heex_text	These devices are currently signed in to your acc
 core/session_live.ex	heex_text	This device
 core/session_live.ex	source_token	
 core/session_live.ex	source_token	\n                class=
-core/session_live.ex	source_token	\n                phx-value-token={Base.url_encode64(session.hashed_token)}\n                class=
-core/session_live.ex	source_token	\n                phx-value-token={Base.url_encode64(session.hashed_token)}\n                data-confirm=
+core/session_live.ex	source_token	\n                phx-value-token={Base.url_encode64(session.hashed_token, padding: false)}\n                class=
+core/session_live.ex	source_token	\n                phx-value-token={Base.url_encode64(session.hashed_token, padding: false)}\n                data-confirm=
 core/session_live.ex	source_token	\n              >\n                Revoke session\n              </.sigra_auth_button>\n            <%% else %>\n              <.sigra_auth_button\n                phx-click=
 core/session_live.ex	source_token	\n              >\n                Revoke session\n              </.sigra_auth_button>\n            <%% end %>\n          </div>\n        </div>\n      </div>\n\n      <div :if={length(@sessions) > 1} class=
 core/session_live.ex	source_token	\n              >\n                This device\n              </span>\n            </div>\n            <div class=
@@ -1562,7 +1655,7 @@ core/session_live.ex	source_token	\n          class=
 core/session_live.ex	source_token	\n          data-confirm=
 core/session_live.ex	source_token	\n        >\n          <div class=
 core/session_live.ex	source_token	\n        >\n          Log out of all devices\n        </.sigra_auth_button>\n      </div>\n      </div>\n    </.sigra_auth_page>\n    
-core/session_live.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
+core/session_live.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
 core/session_live.ex	source_token	\n  LiveView for session listing and management.\n\n  Displays all active sessions for the current user with device info,\n  IP address, location, and last active time. Supports revoking individual\n  sessions and logging out of all devices.\n\n  Current session is identified from the server-side Plug session token\n  (hashed for comparison) and tagged with a 
 core/session_live.ex	source_token	 %></span>\n              <span aria-hidden=
 core/session_live.ex	source_token	 badge.\n\n  Generated by `mix sigra.install --live`. Customize freely -- this module\n  is owned by your application.\n  
@@ -1585,15 +1678,21 @@ core/session_live.ex	source_token	Active Sessions
 core/session_live.ex	source_token	Active just now
 core/session_live.ex	source_token	Never
 core/session_live.ex	source_token	Session revoked.
+core/session_live.ex	source_token	This session could not be revoked.
+core/session_live.ex	source_token	This session is no longer active.
 core/session_live.ex	source_token	Unknown
 core/session_live.ex	source_token	Unknown device
 core/session_live.ex	source_token	Unknown location
+core/session_live.ex	source_token	Your session has ended. Sign in again.
 core/session_live.ex	source_token	revoke
 core/session_live.ex	source_token	revoke_all
 core/session_live.ex	source_token	revoke_current
 core/session_live.ex	source_token	token
 core/session_live.ex	source_token	user_token
 core/settings_live.ex	source_token	
+core/settings_live.ex	source_token	\n                  label={dgettext(
+core/settings_live.ex	source_token	\n                  required\n                />\n                <.input\n                  field={@password_form[:password_confirmation]}\n                  type=
+core/settings_live.ex	source_token	\n                  required\n                />\n                <.sigra_auth_button class=
 core/settings_live.ex	source_token	\n                class=
 core/settings_live.ex	source_token	\n                data-confirm={dgettext(
 core/settings_live.ex	source_token	\n                label={dgettext(
@@ -1602,7 +1701,7 @@ core/settings_live.ex	source_token	\n                required\n              />\
 core/settings_live.ex	source_token	\n                required\n              />\n              <.sigra_auth_button class=
 core/settings_live.ex	source_token	\n              >\n                {dgettext(
 core/settings_live.ex	source_token	\n      >\n        <p>\n          {dgettext(
-core/settings_live.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
+core/settings_live.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
 core/settings_live.ex	source_token	\n  LiveView for account settings management.\n\n  Provides three sections:\n  - **Email** — view current email, request change, cancel pending change\n  - **Password** — change password (or set password for OAuth-only users)\n  - **Delete account** — schedule deletion with grace period, cancel pending deletion\n\n  Adapts for OAuth-only users (no current password field), displays inline\n  status indicators for pending email changes and scheduled deletions, and\n  shows a force-password-change banner when required.\n\n  Generated by `mix sigra.install --live`. Customize freely -- this module\n  is owned by your application.\n  
 core/settings_live.ex	source_token	 %>\n          </p>\n\n          <%%= if @pending_email_change? do %>\n            <div class=
 core/settings_live.ex	source_token	 %> {dgettext(
@@ -1610,53 +1709,71 @@ core/settings_live.ex	source_token	 %>.\n              </p>\n              <butt
 core/settings_live.ex	source_token	 %>. {dgettext(
 core/settings_live.ex	source_token	 class=
 core/settings_live.ex	source_token	 label={dgettext(
+core/settings_live.ex	source_token	 phx-hook=
 core/settings_live.ex	source_token	%B %d, %Y
+core/settings_live.ex	source_token	)\n                  if (form) form.reset()\n                })\n              }\n            }\n          </script>\n        </section>\n\n        <section id=
+core/settings_live.ex	source_token	)}\n                  autocomplete=
 core/settings_live.ex	source_token	)}\n                autocomplete=
 core/settings_live.ex	source_token	)}\n                class=
+core/settings_live.ex	source_token	)}\n              </.link>\n            <%% end %>\n          <%% end %>\n\n          <script :type={Phoenix.LiveView.ColocatedHook} name=
 core/settings_live.ex	source_token	)}\n              </button>\n            <%% :not_scheduled -> %>\n              <p class=
 core/settings_live.ex	source_token	)}\n              </button>\n            <%% _ -> %>\n          <%% end %>\n        </section>\n      </div>\n      </div>\n    </.sigra_auth_page>\n    
 core/settings_live.ex	source_token	)}\n              </button>\n            </div>\n          <%% else %>\n            <.form for={@email_form} phx-submit=
 core/settings_live.ex	source_token	)}\n              </p>\n              <button\n                phx-click=
 core/settings_live.ex	source_token	)}\n              </strong>\n              <p>\n                {dgettext(
-core/settings_live.ex	source_token	)}\n            </p>\n            <.form for={@password_form} phx-submit=
+core/settings_live.ex	source_token	)}\n            </p>\n            <%%= if @password_setup_authorized? do %>\n              <.form for={@password_form} phx-submit=
 core/settings_live.ex	source_token	)}\n        </p>\n      </div>\n\n      <div class=
 core/settings_live.ex	source_token	)}\n        <:subtitle>{dgettext(
 core/settings_live.ex	source_token	)} <%= 
+core/settings_live.ex	source_token	)} class=
 core/settings_live.ex	source_token	)} required />\n              <.sigra_auth_button class=
+core/settings_live.ex	source_token	)}</.link>\n        <.link href={~p
+core/settings_live.ex	source_token	)}</.link>\n      </nav>\n\n      <div\n        :if={@force_password_change?}\n        class=
+core/settings_live.ex	source_token	)}</.sigra_auth_button>\n              </.form>\n            <%% else %>\n              <.link\n                href={~p
 core/settings_live.ex	source_token	)}</.sigra_auth_button>\n            </.form>\n          <%% else %>\n            <p class=
 core/settings_live.ex	source_token	)}</.sigra_auth_button>\n            </.form>\n          <%% end %>\n        </section>\n\n        <section id=
-core/settings_live.ex	source_token	)}</:subtitle>\n      </.header>\n\n      <div\n        :if={@force_password_change?}\n        class=
+core/settings_live.ex	source_token	)}</:subtitle>\n      </.header>\n\n      <nav aria-label={dgettext(
 core/settings_live.ex	source_token	)}</h2>\n          <%%= case @deletion_status do %>\n            <%% {:scheduled, _days} -> %>\n              <p class=
 core/settings_live.ex	source_token	)}</h2>\n          <%%= if @has_password? do %>\n            <.form for={@password_form} phx-submit=
 core/settings_live.ex	source_token	)}</h2>\n          <p class=
 core/settings_live.ex	source_token	, 
+core/settings_live.ex	source_token	, () => {\n                  const form = this.el.querySelector(
+core/settings_live.ex	source_token	/users/log_in
 core/settings_live.ex	source_token	/users/settings
+core/settings_live.ex	source_token	/users/sudo?#{%{return_to: 
+core/settings_live.ex	source_token	>\n                <.input\n                  field={@password_form[:password]}\n                  type=
 core/settings_live.ex	source_token	>\n                {dgettext(
 core/settings_live.ex	source_token	>\n              <.input\n                field={@password_form[:current_password]}\n                type=
-core/settings_live.ex	source_token	>\n              <.input\n                field={@password_form[:password]}\n                type=
 core/settings_live.ex	source_token	>\n              <.input field={@email_form[:email]} type=
 core/settings_live.ex	source_token	>\n              <strong>\n                {dgettext(
 core/settings_live.ex	source_token	>\n              {dgettext(
+core/settings_live.ex	source_token	>\n            export default {\n              mounted() {\n                this.handleEvent(
 core/settings_live.ex	source_token	>\n            {dgettext(
 core/settings_live.ex	source_token	>\n          <h2>{dgettext(
+core/settings_live.ex	source_token	>\n        <.link href={~p
 core/settings_live.ex	source_token	>\n        <section id=
 core/settings_live.ex	source_token	>\n      <.header>\n        {dgettext(
 core/settings_live.ex	source_token	>{dgettext(
+core/settings_live.ex	source_token	A password is already set for this account.
 core/settings_live.ex	source_token	Account Settings
 core/settings_live.ex	source_token	Account deletion cancelled. Your account is active again.
+core/settings_live.ex	source_token	Confirm your identity to continue. Review the deletion request when you return.
+core/settings_live.ex	source_token	Current password is incorrect. Please try again.
 core/settings_live.ex	source_token	Email change cancelled. Your email remains %{email}.
 core/settings_live.ex	source_token	Password set successfully. You can now sign in with email and password.
 core/settings_live.ex	source_token	Something went wrong while processing your request. Please try again.
 core/settings_live.ex	source_token	This confirmation link is invalid or has expired. Request a new email change from your settings.
+core/settings_live.ex	source_token	Verify your email again before setting a password.
 core/settings_live.ex	source_token	We sent a confirmation link to %{new_email}. Your current email stays active until you confirm.
 core/settings_live.ex	source_token	You can't change account deletion while impersonating.
 core/settings_live.ex	source_token	You can't change account security settings while impersonating.
 core/settings_live.ex	source_token	You can't delete an account while impersonating.
 core/settings_live.ex	source_token	You recently cancelled a deletion request. Please wait before requesting again.
 core/settings_live.ex	source_token	Your account is already scheduled for deletion.
-core/settings_live.ex	source_token	Your account is scheduled for deletion on %{date}. You can cancel this from your settings.
+core/settings_live.ex	source_token	Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options.
 core/settings_live.ex	source_token	Your email has been updated.
 core/settings_live.ex	source_token	Your password has been changed. All other sessions have been signed out.
+core/settings_live.ex	source_token	Your session has ended. Sign in again.
 core/settings_live.ex	source_token	cancel_deletion
 core/settings_live.ex	source_token	cancel_email_change
 core/settings_live.ex	source_token	change_password
@@ -1668,7 +1785,12 @@ core/settings_live.ex	source_token	password_confirmation
 core/settings_live.ex	source_token	request_email_change
 core/settings_live.ex	source_token	set_password
 core/settings_live.ex	source_token	sigra
+core/settings_live.ex	source_token	sigra:clear-password-form
 core/settings_live.ex	source_token	token
+core/settings_live.ex	source_token	user_token
+core/settings_live.ex	source_token	}\n                class=
+core/settings_live.ex	source_token	}>{dgettext(
+core/settings_live.ex	source_token	}}
 core/sigra_auth_components.ex	heex_text	Privacy
 core/sigra_auth_components.ex	heex_text	Support
 core/sigra_auth_components.ex	heex_text	Terms
@@ -1708,28 +1830,54 @@ core/sudo_controller.ex	source_token
 core/sudo_controller.ex	source_token	\n  Controller for sudo/re-authentication mode.\n\n  When a user accesses a sensitive operation protected by `Sigra.Plug.RequireSudo`,\n  they are redirected here to re-enter their password. On success, the session's\n  `sudo_at` timestamp is updated and the user is redirected back.\n\n  Follows GitHub's sudo pattern: redirect to `/users/sudo` with `return_to` param,\n  user enters password, gets redirected back. Form submits via HTTP POST (not\n  LiveView event).\n\n  Generated by `mix sigra.install`. Customize freely -- this module\n  is owned by your application.\n  
 core/sudo_controller.ex	source_token	/
 core/sudo_controller.ex	source_token	//
+core/sudo_controller.ex	source_token	/users/sudo
+core/sudo_controller.ex	source_token	/users/sudo?#{%{return_to: return_to}}
+core/sudo_controller.ex	source_token	Email verified. Continue with your account settings.
 core/sudo_controller.ex	source_token	Incorrect password. Please try again.
 core/sudo_controller.ex	source_token	Password confirmed.
+core/sudo_controller.ex	source_token	This verification link is invalid or has expired. Request another link from your settings.
+core/sudo_controller.ex	source_token	This verification link is invalid, expired, or no longer matches this session. Request another link.
+core/sudo_controller.ex	source_token	We couldn't send a verification link right now. Please try again.
+core/sudo_controller.ex	source_token	We sent a verification link to your email. Open it in this browser within 10 minutes.
+core/sudo_controller.ex	source_token	You can't change account security settings while impersonating.
+core/sudo_controller.ex	source_token	cache-control
+core/sudo_controller.ex	source_token	no-store
 core/sudo_controller.ex	source_token	password
 core/sudo_controller.ex	source_token	return_to
+core/sudo_controller.ex	source_token	sigra
 core/sudo_controller.ex	source_token	sudo
+core/sudo_controller.ex	source_token	token
 core/sudo_html.ex	source_token	
-core/sudo_html.ex	source_token	\n          autofocus\n          required\n        />\n        <.sigra_auth_button class=
-core/sudo_html.ex	source_token	\n          label={dgettext(
-core/sudo_html.ex	source_token	\n    <.sigra_auth_page>\n      <div class=
+core/sudo_html.ex	source_token	\n            autofocus\n            required\n          />\n          <.sigra_auth_button class=
+core/sudo_html.ex	source_token	\n            label={dgettext(
+core/sudo_html.ex	source_token	\n    <.sigra_auth_page flash={@flash}>\n      <div class=
 core/sudo_html.ex	source_token	\n  HTML templates for sudo/re-authentication mode.\n\n  Single-purpose page: password field + confirm button, centered in a\n  narrow column matching the login form width. Follows GitHub's sudo\n  pattern.\n\n  Generated by `mix sigra.install`. Customize freely -- this module\n  is owned by your application.\n  
 core/sudo_html.ex	source_token	 class=
 core/sudo_html.ex	source_token	 name=
-core/sudo_html.ex	source_token	 value={@return_to} />\n        <.input\n          field={f[:password]}\n          type=
-core/sudo_html.ex	source_token	)}\n          autocomplete=
+core/sudo_html.ex	source_token	 value={@return_to} />\n          <.input\n            field={f[:password]}\n            type=
+core/sudo_html.ex	source_token	 value={@return_to} />\n          <.sigra_auth_button class=
+core/sudo_html.ex	source_token	 value={@token} />\n          <input type=
+core/sudo_html.ex	source_token	),\n            else: dgettext(
+core/sudo_html.ex	source_token	), else: dgettext(
+core/sudo_html.ex	source_token	)}\n            autocomplete=
+core/sudo_html.ex	source_token	)}\n          </.sigra_auth_button>\n        </.form>\n\n        <p class=
+core/sudo_html.ex	source_token	)}\n          </.sigra_auth_button>\n        </.form>\n        <p :if={@email_step_up_sent?} class=
+core/sudo_html.ex	source_token	)}\n          <:subtitle>{dgettext(
 core/sudo_html.ex	source_token	)}\n        </.link>\n      </p>\n      </div>\n    </.sigra_auth_page>\n    
-core/sudo_html.ex	source_token	)}\n        <:subtitle>{dgettext(
-core/sudo_html.ex	source_token	)}</.sigra_auth_button>\n      </.form>\n\n      <p class=
-core/sudo_html.ex	source_token	)}</:subtitle>\n      </.header>\n\n      <.form :let={f} for={@form} action={~p
+core/sudo_html.ex	source_token	)}\n        </:subtitle>\n      </.header>\n\n      <%%= if @passwordless? do %>\n        <.form for={@form} action={~p
+core/sudo_html.ex	source_token	)}\n        </p>\n      <%% else %>\n        <.form :let={f} for={@form} action={~p
+core/sudo_html.ex	source_token	)}\n        <:subtitle>\n          {if @passwordless?,\n            do: dgettext(
+core/sudo_html.ex	source_token	)}</.link>\n        </p>\n      </div>\n    </.sigra_auth_page>\n    
+core/sudo_html.ex	source_token	)}</.sigra_auth_button>\n        </.form>\n      <%% end %>\n\n      <p class=
+core/sudo_html.ex	source_token	)}</:subtitle>\n        </.header>\n\n        <.form for={@form} action={~p
 core/sudo_html.ex	source_token	, 
-core/sudo_html.ex	source_token	>\n        <.link navigate={@return_to || ~p
-core/sudo_html.ex	source_token	>\n        <input type=
-core/sudo_html.ex	source_token	>\n      <.header>\n        {dgettext(
+core/sudo_html.ex	source_token	>\n            {dgettext(
+core/sudo_html.ex	source_token	>\n          <.link href={@return_to}>{dgettext(
+core/sudo_html.ex	source_token	>\n          <input type=
+core/sudo_html.ex	source_token	>\n          {dgettext(
+core/sudo_html.ex	source_token	>\n        <.header>\n          {dgettext(
+core/sudo_html.ex	source_token	>\n        <.link href={@return_to || ~p
+core/sudo_html.ex	source_token	>\n      <.header>\n        {if @passwordless?, do: dgettext(
 core/sudo_html.ex	source_token	>{dgettext(
 core/sudo_html.ex	source_token	} method=
 core/sudo_html.ex	source_token	}>\n          {dgettext(
@@ -1977,8 +2125,9 @@ organizations/enterprise_connections_migration.exs	source_token	draft
 organizations/enterprise_connections_migration.exs	source_token	status = 'active'
 organizations/live/invitation_accept_live.ex	heex_attribute	Email
 organizations/live/invitation_accept_live.ex	heex_attribute	Password
-organizations/live/invitation_accept_live.ex	heex_text	, or ask the person who
+organizations/live/invitation_accept_live.ex	heex_text	, reopen the original invitation email to continue.
 organizations/live/invitation_accept_live.ex	heex_text	Accept & join
+organizations/live/invitation_accept_live.ex	heex_text	Already have an account for this address?
 organizations/live/invitation_accept_live.ex	heex_text	Create account & join
 organizations/live/invitation_accept_live.ex	heex_text	Create your account to accept.
 organizations/live/invitation_accept_live.ex	heex_text	Invalid invitation
@@ -1987,28 +2136,31 @@ organizations/live/invitation_accept_live.ex	heex_text	Invitation expired
 organizations/live/invitation_accept_live.ex	heex_text	Invitation no longer valid
 organizations/live/invitation_accept_live.ex	heex_text	Join
 organizations/live/invitation_accept_live.ex	heex_text	Not you?
-organizations/live/invitation_accept_live.ex	heex_text	Return home
+organizations/live/invitation_accept_live.ex	heex_text	Sign in
+organizations/live/invitation_accept_live.ex	heex_text	Sign in as ,
 organizations/live/invitation_accept_live.ex	heex_text	Sign out
 organizations/live/invitation_accept_live.ex	heex_text	Sign out and switch account
+organizations/live/invitation_accept_live.ex	heex_text	Sign out, sign in as , then reopen the original
 organizations/live/invitation_accept_live.ex	heex_text	This invitation belongs to another account
-organizations/live/invitation_accept_live.ex	heex_text	This invitation has already been accepted.
+organizations/live/invitation_accept_live.ex	heex_text	This invitation has already been accepted. Sign in to continue.
 organizations/live/invitation_accept_live.ex	heex_text	This invitation has expired. Ask the person who invited you to send a new one.
-organizations/live/invitation_accept_live.ex	heex_text	This invitation is locked to .
-organizations/live/invitation_accept_live.ex	heex_text	This invitation is no longer valid.
-organizations/live/invitation_accept_live.ex	heex_text	This invitation link is not valid.
+organizations/live/invitation_accept_live.ex	heex_text	This invitation is no longer available. Ask the person who invited you whether you should
+organizations/live/invitation_accept_live.ex	heex_text	This invitation link is not valid. Ask the person who invited you to send a new invitation.
 organizations/live/invitation_accept_live.ex	heex_text	This invitation was sent to .
-organizations/live/invitation_accept_live.ex	heex_text	To accept this invitation, sign out and sign in as
+organizations/live/invitation_accept_live.ex	heex_text	This invited address is read-only. You can select and copy it. After signing in as
 organizations/live/invitation_accept_live.ex	heex_text	You are signed in as .
 organizations/live/invitation_accept_live.ex	heex_text	as .
+organizations/live/invitation_accept_live.ex	heex_text	invitation email.
 organizations/live/invitation_accept_live.ex	heex_text	invited
 organizations/live/invitation_accept_live.ex	heex_text	invited you to join
-organizations/live/invitation_accept_live.ex	heex_text	invited you to resend it.
+organizations/live/invitation_accept_live.ex	heex_text	receive a new invitation.
+organizations/live/invitation_accept_live.ex	heex_text	then reopen the original invitation email.
 organizations/live/invitation_accept_live.ex	heex_text	to join
 organizations/live/invitation_accept_live.ex	source_token	
 organizations/live/invitation_accept_live.ex	source_token	\n            class=
 organizations/live/invitation_accept_live.ex	source_token	\n          >\n            Sign out and switch account\n          </.link>\n        </p>\n      </div>\n    </section>\n    
 organizations/live/invitation_accept_live.ex	source_token	\n          label=
-organizations/live/invitation_accept_live.ex	source_token	\n          value={@invitation.email}\n          disabled\n          readonly\n        />\n        <p>\n          This invitation is locked to {@invitation.email}.\n        </p>\n\n        <.input field={f[:password]} type=
+organizations/live/invitation_accept_live.ex	source_token	\n          value={@invitation.email}\n          readonly\n        />\n        <p>\n          This invited address is read-only. You can select and copy it. After signing in as\n          {@invitation.email}, reopen the original invitation email to continue.\n        </p>\n\n        <.input field={f[:password]} type=
 organizations/live/invitation_accept_live.ex	source_token	\n        class=
 organizations/live/invitation_accept_live.ex	source_token	\n        phx-click=
 organizations/live/invitation_accept_live.ex	source_token	\n        phx-disable-with=
@@ -2024,20 +2176,20 @@ organizations/live/invitation_accept_live.ex	source_token	 label=
 organizations/live/invitation_accept_live.ex	source_token	 required />\n\n        <div>\n          <.sigra_auth_button class=
 organizations/live/invitation_accept_live.ex	source_token	/organizations/#{org.slug}/members
 organizations/live/invitation_accept_live.ex	source_token	/users/log_in
-organizations/live/invitation_accept_live.ex	source_token	>\n            Create account & join {@organization.name}\n          </.sigra_auth_button>\n        </div>\n      </.form>\n    </section>\n    
+organizations/live/invitation_accept_live.ex	source_token	>\n            Create account & join {@organization.name}\n          </.sigra_auth_button>\n        </div>\n      </.form>\n\n      <p>\n        Already have an account for this address?\n        <.link href={~p
 organizations/live/invitation_accept_live.ex	source_token	>\n          <h1>This invitation belongs to another account</h1>\n          <p>\n            This invitation was sent to <strong>{@invitation.email}</strong>.\n            You are signed in as <strong>{@mismatched_user.email}</strong>.\n          </p>\n        </div>\n      </div>\n\n      <div class=
 organizations/live/invitation_accept_live.ex	source_token	>\n          Sign out\n        </.link>\n      </p>\n    </section>\n    
 organizations/live/invitation_accept_live.ex	source_token	>\n        <div class=
 organizations/live/invitation_accept_live.ex	source_token	>\n        <h1>Join {@organization.name}</h1>\n        <p>\n          {@inviter.email} invited <strong>{@accepting_user.email}</strong>\n          to join <strong>{@organization.name}</strong>\n          as <strong>{humanize_role(@invitation.role)}</strong>.\n        </p>\n      </div>\n\n      <.sigra_auth_button\n        id=
 organizations/live/invitation_accept_live.ex	source_token	>\n        <h1>Join {@organization.name}</h1>\n        <p>\n          {@inviter.email} invited you to join\n          <strong>{@organization.name}</strong>\n          as <strong>{humanize_role(@invitation.role)}</strong>.\n          Create your account to accept.\n        </p>\n      </div>\n\n      <.form\n        :let={f}\n        for={@signup_form}\n        id=
-organizations/live/invitation_accept_live.ex	source_token	>\n        <p>\n          To accept this invitation, sign out and sign in as\n          <strong>{@invitation.email}</strong>, or ask the person who\n          invited you to resend it.\n        </p>\n        <p>\n          <.link\n            href={~p
+organizations/live/invitation_accept_live.ex	source_token	>\n        <p>\n          Sign out, sign in as <strong>{@invitation.email}</strong>, then reopen the original\n          invitation email.\n        </p>\n        <p>\n          <.link\n            href={~p
 organizations/live/invitation_accept_live.ex	source_token	>\n      <.flash kind={:info} flash={@flash} />\n      <.flash kind={:error} flash={@flash} />\n      {render_branch(assigns)}\n    </.sigra_auth_page>\n    
 organizations/live/invitation_accept_live.ex	source_token	>\n      <div class=
-organizations/live/invitation_accept_live.ex	source_token	>\n      <h1>Invalid invitation</h1>\n      <p>\n        This invitation link is not valid.\n      </p>\n      <.link navigate={~p
-organizations/live/invitation_accept_live.ex	source_token	>\n      <h1>Invitation already accepted</h1>\n      <p>\n        This invitation has already been accepted.\n      </p>\n      <.link navigate={~p
-organizations/live/invitation_accept_live.ex	source_token	>\n      <h1>Invitation expired</h1>\n      <p>\n        This invitation has expired. Ask the person who invited you to send a new one.\n      </p>\n      <.link navigate={~p
-organizations/live/invitation_accept_live.ex	source_token	>\n      <h1>Invitation no longer valid</h1>\n      <p>\n        This invitation is no longer valid.\n      </p>\n      <.link navigate={~p
-organizations/live/invitation_accept_live.ex	source_token	>Return home</.link>\n    </section>\n    
+organizations/live/invitation_accept_live.ex	source_token	>\n      <h1>Invalid invitation</h1>\n      <p>\n        This invitation link is not valid. Ask the person who invited you to send a new invitation.\n      </p>\n      <p><.link href={~p
+organizations/live/invitation_accept_live.ex	source_token	>\n      <h1>Invitation already accepted</h1>\n      <p>\n        This invitation has already been accepted. Sign in to continue.\n      </p>\n      <.link href={~p
+organizations/live/invitation_accept_live.ex	source_token	>\n      <h1>Invitation expired</h1>\n      <p>\n        This invitation has expired. Ask the person who invited you to send a new one.\n      </p>\n    </section>\n    
+organizations/live/invitation_accept_live.ex	source_token	>\n      <h1>Invitation no longer valid</h1>\n      <p>\n        This invitation is no longer available. Ask the person who invited you whether you should\n        receive a new invitation.\n      </p>\n    </section>\n    
+organizations/live/invitation_accept_live.ex	source_token	>Sign in</.link>\n    </section>\n    
 organizations/live/invitation_accept_live.ex	source_token	Invalid invitation
 organizations/live/invitation_accept_live.ex	source_token	Invitation already accepted
 organizations/live/invitation_accept_live.ex	source_token	Invitation expired
@@ -2045,6 +2197,7 @@ organizations/live/invitation_accept_live.ex	source_token	Invitation no longer v
 organizations/live/invitation_accept_live.ex	source_token	Invitation not for you
 organizations/live/invitation_accept_live.ex	source_token	Jetstream #907 structural defense. This event should not 
 organizations/live/invitation_accept_live.ex	source_token	Join #{org.name}
+organizations/live/invitation_accept_live.ex	source_token	This invitation has already been accepted.
 organizations/live/invitation_accept_live.ex	source_token	This invitation has expired.
 organizations/live/invitation_accept_live.ex	source_token	This invitation is locked to #{invitation.email}.
 organizations/live/invitation_accept_live.ex	source_token	This invitation is no longer valid.
@@ -2053,7 +2206,6 @@ organizations/live/invitation_accept_live.ex	source_token	This invitation link i
 organizations/live/invitation_accept_live.ex	source_token	Unable to accept invitation.
 organizations/live/invitation_accept_live.ex	source_token	Welcome to #{org.name}.
 organizations/live/invitation_accept_live.ex	source_token	You joined #{org.name}.
-organizations/live/invitation_accept_live.ex	source_token	You're already a member of #{org.name}.
 organizations/live/invitation_accept_live.ex	source_token	accept...
 organizations/live/invitation_accept_live.ex	source_token	accept_invitation
 organizations/live/invitation_accept_live.ex	source_token	accept_invitation is not bound on branch=#{inspect(branch)} — 
@@ -2068,6 +2220,8 @@ organizations/live/invitation_accept_live.ex	source_token	user
 organizations/live/invitation_accept_live.ex	source_token	}\n            method=
 organizations/live/invitation_accept_live.ex	source_token	} class=
 organizations/live/invitation_accept_live.ex	source_token	} method=
+organizations/live/invitation_accept_live.ex	source_token	}>Sign in as {@invitation.email}</.link>,\n        then reopen the original invitation email.\n      </p>\n    </section>\n    
+organizations/live/invitation_accept_live.ex	source_token	}>Sign in</.link></p>\n    </section>\n    
 organizations/live/organization_members_live.ex	heex_attribute	Email
 organizations/live/organization_members_live.ex	heex_attribute	Expires
 organizations/live/organization_members_live.ex	heex_attribute	Invited by
@@ -2578,30 +2732,30 @@ organizations/organization_invitation.ex	source_token	\n  Schema for the `organi
 organizations/organization_invitation.ex	source_token	<%= auth_prefix %>
 organizations/organization_invitation.ex	source_token	organization_invitations
 organizations/organization_invitation_email.ex	source_token	
-organizations/organization_invitation_email.ex	source_token	\n  #{inviter_display} #{dgettext(
+organizations/organization_invitation_email.ex	source_token	\n  #{dgettext(
 organizations/organization_invitation_email.ex	source_token	\n  <h1 style=
 organizations/organization_invitation_email.ex	source_token	\nBuilds an organization-invitation email.\n\n## Parameters\n\n  * `invitation` — `%OrganizationInvitation{email, role, expires_at}`\n  * `org` — `%Organization{name}`\n  * `inviter` — `%User{email, name}` (`:name` may be nil or absent)\n  * `accept_url` — HMAC-signed accept URL (library-generated, never raw token)\n\nReached from `Sigra.Organizations.Invitations.create/2` via\n`apply(config.emails_module, :organization_invitation, [invitation, org, inviter, accept_url])`.\n
 organizations/organization_invitation_email.ex	source_token	%B %d, %Y
 organizations/organization_invitation_email.ex	source_token	%B %d, %Y at %I:%M %p UTC
 organizations/organization_invitation_email.ex	source_token	%{inviter} invited you to join %{org}
 organizations/organization_invitation_email.ex	source_token	), accept_url)}\n  <p style=
-organizations/organization_invitation_email.ex	source_token	)}\n  #{accept_url}\n\n  #{dgettext(
+organizations/organization_invitation_email.ex	source_token	)}\n  #{accept_url}\n\n  #{inviter_display} #{dgettext(
 organizations/organization_invitation_email.ex	source_token	)}\n  #{dgettext(
 organizations/organization_invitation_email.ex	source_token	)}\n  </p>\n  <p style=
-organizations/organization_invitation_email.ex	source_token	)} #{expires_date}.\n  
+organizations/organization_invitation_email.ex	source_token	)} #{expires_date}.\n\n  ---\n  #{footer_text()}\n  
 organizations/organization_invitation_email.ex	source_token	)} #{expires_formatted}\n\n  #{dgettext(
 organizations/organization_invitation_email.ex	source_token	)} #{org_name_plain}\n  #{dgettext(
 organizations/organization_invitation_email.ex	source_token	)} #{org_name_plain} #{dgettext(
 organizations/organization_invitation_email.ex	source_token	)} #{product_name}.\n\n  #{dgettext(
 organizations/organization_invitation_email.ex	source_token	)} #{role_label}\n  #{dgettext(
 organizations/organization_invitation_email.ex	source_token	)} #{role_label} #{dgettext(
-organizations/organization_invitation_email.ex	source_token	)}</strong> #{expires_formatted}\n    </p>\n  </div>\n  #{cta_button(dgettext(
+organizations/organization_invitation_email.ex	source_token	)}</strong> #{expires_formatted}\n    </p>\n  </div>\n  <p style=
 organizations/organization_invitation_email.ex	source_token	)}</strong> #{org_name_safe}\n    </p>\n    <p style=
 organizations/organization_invitation_email.ex	source_token	)}</strong> #{role_safe}\n    </p>\n    <p style=
 organizations/organization_invitation_email.ex	source_token	, 
 organizations/organization_invitation_email.ex	source_token	, date: expires_date)}\n  </p>\n  
 organizations/organization_invitation_email.ex	source_token	, inviter: inviter_safe, org: org_name_safe, role: role_safe, product: product_safe)}\n  </p>\n  <div style=
-organizations/organization_invitation_email.ex	source_token	, org: org_name_safe)}\n  </h1>\n  <p style=
+organizations/organization_invitation_email.ex	source_token	, org: org_name_safe)}\n  </h1>\n  #{cta_button(dgettext(
 organizations/organization_invitation_email.ex	source_token	<%= app_name %>
 organizations/organization_invitation_email.ex	source_token	>\n      <strong>#{dgettext(
 organizations/organization_invitation_email.ex	source_token	>\n    #{accept_url}\n  </p>\n  <p style=
@@ -2621,9 +2775,12 @@ organizations/organization_slug_alias.ex	source_token	organization_slug_aliases
 organizations/organizations.ex	source_token	
 organizations/organizations.ex	source_token	\n  Host-app organizations context wrapper.\n\n  Delegates sensitive operations to the Sigra library while exposing a\n  stable, discoverable API for controllers and LiveViews. Edit freely —\n  this file is your code.\n\n  ## Active organization writes\n\n  `set_active_organization/2` is the single authoritative write path\n  for changing the active organization on a request. It delegates to\n  `Sigra.Plug.PutActiveOrganization.call/3`, which:\n\n    1. Verifies the current user is a member of the target organization\n       (membership-before-write — the authz choke point).\n    2. Writes the organization id to the session row via the configured\n       `Sigra.SessionStore`.\n    3. Updates `conn.private[:sigra_session]` and\n       `conn.assigns[:current_scope]` atomically with the row write.\n\n  Returns `{:ok, conn}` on success or `{:error, :not_a_member}` when\n  the user has no membership in the target organization (no write is\n  performed on the reject path).\n  
 organizations/organizations.ex	source_token	\n  Sets the active organization for the current request.\n\n  See the moduledoc for the full contract.\n  
+organizations/organizations.ex	source_token	/invitations/#{signed_token}/accept
 organizations/organizations.ex	source_token	Activates the current organization's enterprise SSO connection when validation passes.
+organizations/organizations.ex	source_token	Builds a signup changeset with the generated host User schema.
 organizations/organizations.ex	source_token	Builds the auth policy changeset for the current organization.
 organizations/organizations.ex	source_token	Builds the enterprise connection changeset for the current organization.
+organizations/organizations.ex	source_token	Builds the host-verified absolute URL for an invitation token.
 organizations/organizations.ex	source_token	Change a member's role with last-owner guard.
 organizations/organizations.ex	source_token	Disables SSO-only while keeping explicit exemption records.
 organizations/organizations.ex	source_token	Disables the current organization's enterprise SSO connection.

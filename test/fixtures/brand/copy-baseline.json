@@ -19,7 +19,6 @@
     {"file": "priv/templates/sigra.install/core/emails.ex", "kind": "banned_term", "line": "Your %{app_name} account deletion has been cancelled. Your account is active again. You can log in as usual.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/error_handler.ex", "kind": "banned_term", "line": "You must log in to access this page.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/session_live.ex", "kind": "banned_term", "line": "Log out of all devices", "scope": "generated"},
-    {"file": "priv/templates/sigra.install/core/settings_live.ex", "kind": "banned_term", "line": "You signed in with a social provider. Set a password to enable email login.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/user_auth.ex", "kind": "banned_term", "line": "You must log in to access this page.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/user_auth.ex", "kind": "banned_term", "line": "You must log in to access this page.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/organizations/controllers/enterprise_sso_controller.ex", "kind": "banned_term", "line": "Need a different organization? Return to the login page and try a different work email or explicit organization path.", "scope": "generated"},

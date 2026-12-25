@@ -156,7 +156,7 @@ defmodule <%= web_module %>.SettingsLive do
             </.form>
           <%% else %>
             <p class="sigra-auth-copy sigra-auth-copy--muted">
-              {dgettext("sigra", "You signed in without a password. Verify your email to set one for email login.")}
+              {dgettext("sigra", "You signed in without a password. Verify your email to set one for email sign-in.")}
             </p>
             <%%= if @password_setup_authorized? do %>
               <.form for={@password_form} phx-submit="set_password" class="sigra-auth-stack sigra-auth-stack--4">
