@@ -2,6 +2,25 @@
 
 Out-of-scope discoveries found during execution. Not fixed here.
 
+## Plan 10 task 2: public-auth matrix remains red
+
+The full generated-host admin tracer and its mandatory repeat passed after the
+smoke runner built assets before boot and disabled development watchers. The
+prior failing repeat had lost the disclosure state; a diagnostic run also saw
+two auth stylesheet resource entries while watchers were still building.
+Focus and URL assertions now cover the Space-to-Enter transition, but the
+original focus failure's precise cause was not independently reproduced.
+
+The CI reporting change and three-outcome disposable `act` fixture passed, as
+did the Phase 234/235 contract tests and asset parity. The public-auth matrix
+failed before browser execution in live/off and live/on at reactivation fixture
+seeding and in controller/off at MFA fixture seeding. Controller/on and the
+no-organizations controller/off entry passed. The runner deleted the failed
+lanes' private fixture logs. A subsequent bounded live/off reactivation-only
+diagnostic passed, so it did not establish why the matrix failed. Do not count
+that diagnostic as a matrix pass or retry without a diagnosis and retained
+private evidence. Task 2 is uncommitted; hosted and phase gates remain open.
+
 ## Plan 10 tracer: passkeys-on hook assertion resolved
 
 The isolated generated-host run passed the passkeys-off shell, audit Actor,
