@@ -4,12 +4,12 @@ milestone: v1.54
 milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
-status: executing
-stopped_at: Completed plan 09; plan 10 is next. Phase 278 gates remain open.
-last_updated: "2026-12-25T22:09:18.971Z"
+status: blocked
+stopped_at: Plan 10 tracer repeat failed on auth disclosure reopening; phase gates remain open.
+last_updated: "2026-12-25T22:26:00Z"
 last_activity: 2026-12-25
-last_activity_desc: Phase 278 plan 09 installer and upgrade controls passed locally
-state_head: ff939e032c66751b0ac425efc01e9f13942dc965
+last_activity_desc: Phase 278 plan 10 tracer passed once but failed its required repeat
+state_head: cecb6104e
 progress:
   total_phases: 4
   completed_phases: 2
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 
 Phase: 278 (Admin Shell Correctness) — EXECUTING
 Plan: 9 of 13 complete
-Status: Plan 09 complete; plan 10 is next; phase gates remain open
-Last activity: 2026-12-25 — Installer, opt-out and upgrade controls passed locally
+Status: Plan 10 tracer repeat blocked; phase gates remain open
+Last activity: 2026-12-25 — Generated-host tracer passed once; repeat failed auth disclosure reopening
 
 
 ## v1.54 Planning Context
@@ -135,8 +135,8 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-25T22:09:18.565Z
-Stopped at: Completed plan 09; plan 10 is next. Phase 278 gates remain open.
+Last session: 2026-12-25T22:26:00Z
+Stopped at: Plan 10 tracer repeat failed on auth disclosure reopening; phase gates remain open.
 Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context

@@ -10,10 +10,18 @@ denial, confirmation and revocation cases, but the passkeys-on handoff failed
 `colocatedHooks`/`PasskeyHooks` object. The installer also merges the admin
 hooks into that object; its assertion was unchanged from revision `c08dc6684`.
 The fresh generated object contains all three spreads, which the updated
-assertion requires in either injection order. The complete tracer passed. A previous run
+assertion requires in either injection order. The complete tracer passed once. A previous run
 also saw an axe evaluation interrupted by navigation; its single retry passed
 that case. Both generated dev/test configurations were verified on isolated
-port 55482 before database operations. No hosted or phase gate is claimed green.
+port 55482 before database operations. The mandatory repeat failed the
+`generated auth shell communicates hierarchy and survives theme and reflow
+states` case at line 883: after pressing Enter to reopen the disclosure,
+`details.sigra-auth-disclosure` remained without its `open` attribute for 15
+seconds. The other selected shell, Actor, denial, and impersonation cases
+passed. The repeat stopped before confirmation and passkey handoff. Diagnose
+the disclosure focus/readiness failure before another full tracer; the earlier
+transient retry was already consumed. Task 2 and all hosted and phase gates
+remain open.
 
 ## Pre-existing: passkey_hooks.js template/example divergence
 
