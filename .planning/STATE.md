@@ -5,16 +5,16 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: Completed 278-11; continue 278-12
-last_updated: "2026-12-25T23:19:02.876Z"
+stopped_at: Completed 278-12; continue 278-13
+last_updated: "2026-12-25T23:33:39Z"
 last_activity: 2026-12-25
-last_activity_desc: Phase 278 plan 11 admin behavior gate passed locally
-state_head: e688ad321fd1c10058077b2db812f9d200474d2d
+last_activity_desc: Phase 278 plan 12 demo and gallery behavior gates passed locally
+state_head: 703da57abfd0b3cce5f12c6bd6c260326ffd5a51
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 21
-  completed_plans: 19
+  completed_plans: 20
   percent: 50
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 ## Current Position
 
 Phase: 278 (Admin Shell Correctness) — EXECUTING
-Plan: 11 of 13 complete
-Status: Plan 11 complete; phase gates remain open
-Last activity: 2026-12-25 — Admin behavior gate passed locally
+Plan: 12 of 13 complete
+Status: Plan 12 complete; phase gates remain open
+Last activity: 2026-12-25 — Demo and gallery behavior gates passed locally
 
 
 ## v1.54 Planning Context
@@ -135,13 +135,13 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-25T23:19:02.382Z
-Stopped at: Completed 278-11; continue 278-12
+Last session: 2026-12-25T23:33:39Z
+Stopped at: Completed 278-12; continue 278-13
 Resume file: .planning/phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
 
-- Current Plan: 11
+- Current Plan: 12
 - Total Plans in Phase: 13
 
 ### Roadmap Evolution
@@ -237,6 +237,7 @@ Resume file: .planning/phases/278-admin-shell-correctness/.continue-here.md
 | Phase 275 P02 | 56min | 2 tasks | 12 files |
 | Phase 278 P09 | 8m | 3 tasks | 22 files |
 | Phase 278 P11 | 19min | 2 tasks | 8 files |
+| Phase 278 P12 | 15min | 2 tasks | 5 files |
 
 ## Decisions
 
@@ -422,4 +423,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Continue plan 12, then reconcile full gates in plan 13. |
+| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Reconcile full gates in plan 13. |

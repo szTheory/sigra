@@ -92,7 +92,7 @@ The settled decisions each phase implements are recorded in the [scope input not
   3. Every admin timestamp renders through one formatter, prints no zone inline, and reveals the complementary zone on hover.
   4. A copied timestamp pastes as an ISO-8601 UTC string ending in `Z`.
   5. Copying any copyable admin element gives the same confirmation, and catalog previews default to UTC while the in-app theme control stays present in Sigra's own screens.
-**Plans:** 11/13 plans executed
+**Plans:** 12/13 plans executed
 
 **Wave 1**
 - [x] 278-01-PLAN.md — ship `admin_hooks.js` in the Admin feature and bundle it through a new `:app_js_admin_hooks` anchor
@@ -128,7 +128,7 @@ The settled decisions each phase implements are recorded in the [scope input not
 - [x] 278-11-PLAN.md — repair admin journeys, navigation, help and geometry checks
 
 **Wave 12** *(depends on Wave 11)*
-- [ ] 278-12-PLAN.md — verify demo personas, gallery tokens and mobile board width
+- [x] 278-12-PLAN.md — verify demo personas, gallery tokens and mobile board width
 
 **Wave 13** *(depends on Wave 12)*
 - [ ] 278-13-PLAN.md — reconcile the complete local and hosted gates and refresh verification
@@ -160,7 +160,7 @@ Out of scope are the suspicious-login reporting feature (its own milestone: it n
 |-------|----------------|--------|-----------|
 | 276. Reconcile and Close the Proof Gap | 3/3 | Complete    | 2026-12-21 |
 | 277. Authority Consolidation | 5/5 | Complete    | 2026-12-22 |
-| 278. Admin Shell Correctness | 11/13 | In Progress | - |
+| 278. Admin Shell Correctness | 12/13 | In Progress | - |
 | 279. Catalog and Table Corrections | 0/0 | Not started | - |
 
 ## v1.53 — Generated Auth Proof (closed)
