@@ -297,6 +297,8 @@ run_mode() (
   local -a grep_args=()
   local run_status=0
 
+  # Seed processes need the application and database, but no HTTP listener.
+  export SIGRA_PUBLIC_AUTH_SERVE=false
   export SIGRA_GENERATED_AUTH_RUN_ID="${run_id}"
   export SIGRA_GENERATED_AUTH_DB="${db_name}"
   export SIGRA_GENERATED_AUTH_EMAIL="${fixture_email}"
@@ -483,11 +485,11 @@ run_mode() (
           run_id = System.fetch_env!("SIGRA_GENERATED_AUTH_RUN_ID")
           host_id = "generated-#{run_id}"
           recovery = "\nconfig :sigra_public_auth, :sigra_recovery,\n  host_id: #{inspect(host_id)},\n  dispatcher: SigraPublicAuth.GeneratedRecoveryDispatcher,\n  dispatch_opts: []\n"
-          endpoint = "config :sigra_public_auth, SigraPublicAuthWeb.Endpoint, server: true\n"
+          endpoint = "config :sigra_public_auth, SigraPublicAuthWeb.Endpoint, server: System.get_env(\"SIGRA_PUBLIC_AUTH_SERVE\") == \"true\"\n"
           content <> recovery <> endpoint
         else
           if System.fetch_env!("SIGRA_GENERATED_AUTH_INVITATION") == "enabled" do
-            content <> "\nconfig :sigra_public_auth, SigraPublicAuthWeb.Endpoint, server: true\n"
+            content <> "\nconfig :sigra_public_auth, SigraPublicAuthWeb.Endpoint, server: System.get_env(\"SIGRA_PUBLIC_AUTH_SERVE\") == \"true\"\n"
           else
             content
           end
@@ -750,12 +752,12 @@ run_mode() (
   if [[ "${recovery_enabled}" == "true" ]]; then
     echo "==> generated-public-auth: starting disposable host with local recovery fixture"
     active_host_log="${recovery_log}"
-    (cd "${app_dir}" && MIX_ENV=dev PORT="${port}" SIGRA_PUBLIC_AUTH_PORT="${port}" mix run --no-halt "${SIGRA_REPO}/scripts/ci/generated-public-auth-recovery.exs") >"${recovery_log}" 2>&1 &
+    (cd "${app_dir}" && MIX_ENV=dev SIGRA_PUBLIC_AUTH_SERVE=true PORT="${port}" SIGRA_PUBLIC_AUTH_PORT="${port}" mix run --no-halt "${SIGRA_REPO}/scripts/ci/generated-public-auth-recovery.exs") >"${recovery_log}" 2>&1 &
     server_pid=$!
   elif [[ "${invitation_enabled}" == "true" ]]; then
     echo "==> generated-public-auth: starting disposable host with real invitation fixture"
     active_host_log="${recovery_log}"
-    (cd "${app_dir}" && MIX_ENV=dev PORT="${port}" SIGRA_PUBLIC_AUTH_PORT="${port}" mix run --no-halt "${SIGRA_REPO}/scripts/ci/generated-public-auth-invitations.exs") >"${recovery_log}" 2>&1 &
+    (cd "${app_dir}" && MIX_ENV=dev SIGRA_PUBLIC_AUTH_SERVE=true PORT="${port}" SIGRA_PUBLIC_AUTH_PORT="${port}" mix run --no-halt "${SIGRA_REPO}/scripts/ci/generated-public-auth-invitations.exs") >"${recovery_log}" 2>&1 &
     server_pid=$!
   else
     echo "==> generated-public-auth: starting fresh host"

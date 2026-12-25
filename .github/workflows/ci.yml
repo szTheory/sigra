@@ -1597,6 +1597,14 @@ jobs:
         # generated-host admin parity stays explicit and narrow rather
         # than collapsing into a single monolithic verification job.
         run: scripts/ci/admin-acceptance-smoke.sh --test all
+      - name: Report generated admin acceptance failure
+        if: always() && steps.playwright_browser_setup.outcome == 'success'
+        env:
+          ADMIN_RESULT: ${{ steps.generated_admin_acceptance.outcome }}
+        run: |
+          if [ "$ADMIN_RESULT" != "success" ]; then
+            echo "::error::Generated admin acceptance result: $ADMIN_RESULT"
+          fi
       - name: Run generated public auth smoke
         id: generated_public_auth
         if: always() && steps.playwright_browser_setup.outcome == 'success'
