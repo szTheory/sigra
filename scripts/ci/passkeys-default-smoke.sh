@@ -242,7 +242,9 @@ run_smoke() {
   assert_match 'post "/settings/mfa/passkeys"' "lib/${label}_web/router.ex"
   assert_match 'post "/mfa/passkey"' "lib/${label}_web/router.ex"
   assert_match 'import \{ PasskeyHooks \} from "\./passkey_hooks"' "assets/js/app.js"
-  assert_match 'hooks: \{ \.\.\.colocatedHooks, \.\.\.PasskeyHooks \}' "assets/js/app.js"
+  # Both features share the generated LiveSocket hooks object. Require every
+  # spread on that object while allowing either installer injection order.
+  assert_match 'hooks: \{ \.\.\.colocatedHooks, (\.\.\.PasskeyHooks, \.\.\.\(window\.SigraAdminHooks \|\| \{\}\)|\.\.\.\(window\.SigraAdminHooks \|\| \{\}\), \.\.\.PasskeyHooks) \}' "assets/js/app.js"
   assert_match '@simplewebauthn/browser' "assets/js/passkey_browser.js"
 
   if [[ -f "assets/package.json" ]]; then

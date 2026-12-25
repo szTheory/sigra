@@ -168,7 +168,7 @@ async function confirmSudo(page: Page, password: string) {
 
 /** Admin shell chrome (avoids inner LiveView `<header>` on nested admin pages). */
 function adminShellHeader(page: Page) {
-  return page.locator("header").filter({ hasText: "Admin" }).first();
+  return page.locator("section.sg-admin-shell > header.sg-admin-topbar");
 }
 
 async function logIn(
@@ -1303,12 +1303,15 @@ test("generated audit presets expose one effective filter value and visible appl
   ).toBeVisible();
 
   const actorId = "00000000-0000-0000-0000-000000000001";
+  await page.getByText("More filters", { exact: true }).click();
   const actorFilter = page.getByLabel("Actor", { exact: true });
   await actorFilter.fill(actorId);
   await expect(actorFilter).toHaveValue(actorId);
   await actorFilter.press("Enter");
   await expect(page).toHaveURL(new RegExp(`(?:\\?|&)actor=${actorId}(?:&|$)`));
   await expect(page.getByText(`Actor: ${actorId}`, { exact: true })).toBeVisible();
+  await expect(actorFilter).toHaveValue(actorId);
+  await expect(page.getByText("No audit events match the active filters. Clear one or more to widen the timeline.", { exact: true })).toBeVisible();
 });
 
 test("revoked platform admin is denied on the next authorization check", async ({

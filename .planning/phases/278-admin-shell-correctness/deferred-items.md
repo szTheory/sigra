@@ -2,6 +2,19 @@
 
 Out-of-scope discoveries found during execution. Not fixed here.
 
+## Plan 10 tracer: passkeys-on hook assertion resolved
+
+The isolated generated-host run passed the passkeys-off shell, audit Actor,
+denial, confirmation and revocation cases, but the passkeys-on handoff failed
+`scripts/ci/passkeys-default-smoke.sh:245`: it requires an exact two-entry
+`colocatedHooks`/`PasskeyHooks` object. The installer also merges the admin
+hooks into that object; its assertion was unchanged from revision `c08dc6684`.
+The fresh generated object contains all three spreads, which the updated
+assertion requires in either injection order. The complete tracer passed. A previous run
+also saw an axe evaluation interrupted by navigation; its single retry passed
+that case. Both generated dev/test configurations were verified on isolated
+port 55482 before database operations. No hosted or phase gate is claimed green.
+
 ## Pre-existing: passkey_hooks.js template/example divergence
 
 - **File:** `test/example/assets/js/passkey_hooks.js` vs `priv/templates/sigra.install/passkeys/passkey_hooks.js`
