@@ -930,9 +930,10 @@ test.describe("demo-showcase", () => {
     await expect(page).toHaveURL(/\/admin\/users\/[^?]+/);
     await waitForLiveViewReady(page);
 
-    const securityPanel = page.locator(".sg-detail-panel", { hasText: "MFA" });
-    await expect(securityPanel.getByText("Enabled")).toBeVisible();
-    await expect(securityPanel.getByText("1 passkey")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Admin (operator)" })).toBeVisible();
+    const securityPanel = page.getByRole("heading", { name: "Security", exact: true }).locator("..");
+    await expect(securityPanel.getByText("MFA", { exact: true }).locator("+ dd")).toHaveText("Enabled");
+    await expect(securityPanel.getByText("Passkeys", { exact: true }).locator("+ dd")).toHaveText("1 passkey");
 
     await assertDemoScreenshot(page, testInfo, "admin-user-detail");
 
