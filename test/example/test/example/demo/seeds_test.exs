@@ -159,6 +159,7 @@ defmodule Example.Demo.SeedsTest do
 
       assert dave.failed_login_attempts == 5
       refute is_nil(dave.locked_at)
+      assert Sigra.Lockout.locked?(dave)
       assert is_nil(dave.hashed_password)
     end
 

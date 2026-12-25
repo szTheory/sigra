@@ -216,22 +216,15 @@ test.describe('Phase 190 support investigator flow (FLOW-01..03, DATA-01)', () =
       }
 
       expect([...renderedSupportRows.keys()]).toEqual(ALICE_SUPPORT_FEED_ORDER);
+      // The compact audit table combines actor and effective user in one summary.
       await expect(renderedSupportRows.get('admin.impersonation.stop')!).toContainText('Impersonation ended');
       await expect(renderedSupportRows.get('admin.impersonation.stop')!).toContainText(
         `${DEMO_ADMIN_LABEL} acting as Alice`,
       );
-      await expect(renderedSupportRows.get('admin.impersonation.stop')!).toContainText(
-        `Actor: ${DEMO_ADMIN_LABEL}`,
-      );
-      await expect(renderedSupportRows.get('admin.impersonation.stop')!).toContainText('Effective user: Alice');
       await expect(renderedSupportRows.get('admin.impersonation.start')!).toContainText('Impersonation started');
       await expect(renderedSupportRows.get('admin.impersonation.start')!).toContainText(
         `${DEMO_ADMIN_LABEL} acting as Alice`,
       );
-      await expect(renderedSupportRows.get('admin.impersonation.start')!).toContainText(
-        `Actor: ${DEMO_ADMIN_LABEL}`,
-      );
-      await expect(renderedSupportRows.get('admin.impersonation.start')!).toContainText('Effective user: Alice');
       await expect(renderedSupportRows.get('auth.login.success')!).toContainText('Auth Login Success');
       await expect(renderedSupportRows.get('auth.login.success')!).toContainText('Alice');
 
@@ -265,12 +258,7 @@ test.describe('Phase 190 support investigator flow (FLOW-01..03, DATA-01)', () =
       // Search for dave (locked account — D-04).
       await openUserDetail(page, DEMO_DAVE_EMAIL);
 
-      // Dave shows locked state indicators in the user detail view.
-      // The user_show_live.ex status_pills/1 function appends {"Locked", "risk"} pill.
-      // Use .filter({ hasText: 'Locked' }) to avoid strict mode violation (multiple risk pills).
-      await expect(
-        page.locator('.sg-status-pill[data-tone="risk"]').filter({ hasText: 'Locked' }),
-      ).toBeVisible();
+      await expect(page.locator('.sg-status-mark[data-status="locked"]')).toHaveText('Locked');
 
       // D-02: Boundary of this spec — does NOT attempt to impersonate dave.
       // Impersonation mechanics (blocked paths, etc.) are owned by impersonation.spec.ts.
@@ -288,11 +276,7 @@ test.describe('Phase 190 support investigator flow (FLOW-01..03, DATA-01)', () =
       // Search for frank (scheduled deletion — D-04 boundary case).
       await openUserDetail(page, DEMO_FRANK_EMAIL);
 
-      // Frank shows a deletion-scheduled indicator (status pill with "warn" tone).
-      // The user_show_live.ex status_pills/1 appends {"Deletion scheduled", "warn"}.
-      await expect(
-        page.locator('.sg-status-pill[data-tone="warn"]').filter({ hasText: 'Deletion scheduled' }),
-      ).toBeVisible();
+      await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toHaveText('Deletion scheduled');
     });
   });
 

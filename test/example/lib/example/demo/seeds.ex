@@ -281,11 +281,13 @@ defmodule Example.Demo.Seeds do
   defp maybe_confirm(user, _persona), do: user
 
   defp maybe_lock(user, %{locked: true}) do
-    lock_ts = ~U[2026-05-14 09:00:00Z]
-
-    if user.locked_at do
+    # Lockout is time-bound; a fixed historic timestamp makes this persona
+    # silently stop demonstrating a lock once the configured window expires.
+    if Sigra.Lockout.locked?(user) do
       user
     else
+      lock_ts = DateTime.utc_now() |> DateTime.truncate(:second)
+
       user
       |> Ecto.Changeset.change(failed_login_attempts: 5, locked_at: lock_ts)
       |> Repo.update!()
