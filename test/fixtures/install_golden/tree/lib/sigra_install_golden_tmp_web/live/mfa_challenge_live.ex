@@ -12,7 +12,9 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeLive do
   use SigraInstallGoldenTmpWeb, :live_view
   import SigraInstallGoldenTmpWeb.SigraAuthComponents
 
+
   alias SigraInstallGoldenTmp.Accounts, as: Auth
+
 
   def mount(_params, session, socket) do
     mfa_pending = session["mfa_pending"]
@@ -160,6 +162,7 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeLive do
         </div>
       </div>
 
+
       <div :if={@passkey_count == 0 and @active_method == "totp"} class="sigra-auth-stack sigra-auth-stack--3">
         <p class="sigra-auth-copy sigra-auth-copy--muted">
           Enter the code from your authenticator app to continue.
@@ -172,6 +175,7 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeLive do
           Use a backup code
         </button>
       </div>
+
 
       <div
         :if={@passkey_count > 0 and @active_method != "passkey"}

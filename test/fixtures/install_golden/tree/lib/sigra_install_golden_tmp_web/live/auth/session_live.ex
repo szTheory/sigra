@@ -30,7 +30,7 @@ defmodule SigraInstallGoldenTmpWeb.Auth.SessionLive do
 
   def render(assigns) do
     ~H"""
-    <.sigra_auth_page>
+    <.sigra_auth_page flash={@flash}>
       <div class="sigra-auth-flow sigra-auth-flow--wide sigra-auth-stack sigra-auth-stack--6">
       <.header>
         Active Sessions
@@ -67,7 +67,7 @@ defmodule SigraInstallGoldenTmpWeb.Auth.SessionLive do
             <%= if current_session?(session, @current_hashed_token) do %>
               <.sigra_auth_button
                 phx-click="revoke_current"
-                phx-value-token={Base.url_encode64(session.hashed_token)}
+                phx-value-token={Base.url_encode64(session.hashed_token, padding: false)}
                 data-confirm="This is your current session. Revoking it will log you out. Continue?"
                 class="sigra-auth-action sigra-auth-action--danger sigra-auth-action--small"
               >
@@ -76,7 +76,7 @@ defmodule SigraInstallGoldenTmpWeb.Auth.SessionLive do
             <% else %>
               <.sigra_auth_button
                 phx-click="revoke"
-                phx-value-token={Base.url_encode64(session.hashed_token)}
+                phx-value-token={Base.url_encode64(session.hashed_token, padding: false)}
                 class="sigra-auth-action sigra-auth-action--danger sigra-auth-action--small"
               >
                 Revoke session
@@ -101,25 +101,51 @@ defmodule SigraInstallGoldenTmpWeb.Auth.SessionLive do
   end
 
   def handle_event("revoke", %{"token" => encoded_token}, socket) do
-    hashed_token = Base.url_decode64!(encoded_token)
-    Auth.revoke_session(hashed_token)
+    user = socket.assigns.current_scope.user
 
-    sessions = Auth.list_sessions(socket.assigns.current_scope.user)
-    {:noreply, socket |> put_flash(:info, "Session revoked.") |> assign(sessions: sessions)}
+    with_active_current_session(socket, fn ->
+      case Base.url_decode64(encoded_token, padding: false) do
+        {:ok, hashed_token} ->
+          if Auth.active_session?(user.id, hashed_token) do
+            Auth.revoke_session(hashed_token, session_audit_opts(user, socket))
+
+            sessions = Auth.list_sessions(user)
+
+            {:noreply,
+             socket
+             |> put_flash(:info, "Session revoked.")
+             |> assign(sessions: sessions)}
+          else
+            sessions = Auth.list_sessions(user)
+
+            {:noreply,
+             socket
+             |> put_flash(:error, "This session is no longer active.")
+             |> assign(sessions: sessions)}
+          end
+
+        :error ->
+          {:noreply, put_flash(socket, :error, "This session could not be revoked.")}
+      end
+    end)
   end
 
-  def handle_event("revoke_current", %{"token" => encoded_token}, socket) do
-    hashed_token = Base.url_decode64!(encoded_token)
-    Auth.revoke_session(hashed_token)
+  def handle_event("revoke_current", _params, socket) do
+    user = socket.assigns.current_scope.user
 
-    {:noreply, redirect(socket, to: ~p"/users/log_in")}
+    with_active_current_session(socket, fn ->
+      Auth.revoke_session(socket.assigns.current_hashed_token, session_audit_opts(user, socket))
+      {:noreply, redirect(socket, to: ~p"/users/log_in")}
+    end)
   end
 
   def handle_event("revoke_all", _params, socket) do
     user = socket.assigns.current_scope.user
-    Auth.revoke_all_sessions(user)
 
-    {:noreply, redirect(socket, to: ~p"/users/log_in")}
+    with_active_current_session(socket, fn ->
+      Auth.revoke_all_sessions(user)
+      {:noreply, redirect(socket, to: ~p"/users/log_in")}
+    end)
   end
 
   defp device_name(%{parsed_ua: %{browser: browser, browser_version: version, os: os}})
@@ -160,4 +186,27 @@ defmodule SigraInstallGoldenTmpWeb.Auth.SessionLive do
     do: token == current
 
   defp current_session?(_, _), do: false
+
+  defp with_active_current_session(socket, fun) do
+    user = socket.assigns.current_scope.user
+
+    if Auth.active_session?(user.id, socket.assigns.current_hashed_token) do
+      fun.()
+    else
+      {:noreply,
+       socket
+       |> put_flash(:error, "Your session has ended. Sign in again.")
+       |> redirect(to: ~p"/users/log_in")}
+    end
+  end
+
+  defp session_audit_opts(user, socket) do
+    [
+      user_id: user.id,
+      actor_id: user.id,
+      target_id: user.id,
+      effective_user_id: user.id,
+      audit_scope: socket.assigns.current_scope
+    ]
+  end
 end

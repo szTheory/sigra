@@ -136,6 +136,7 @@ Next steps:
          pipe_through [:browser, :require_authenticated, :require_org]
 
 * creating lib/sigra_install_golden_tmp/accounts/user_passkey.ex
+* creating priv/repo/migrations/TIMESTAMP_create_user_passkeys.exs
 * creating assets/js/passkey_browser.js
 * creating assets/js/passkey_hooks.js
 * creating assets/package.json
@@ -183,9 +184,9 @@ Next steps:
      the persisted grant table. Keep `admin_org_ids/1` explicit for your
      application's organization-admin rules.
 
-  2. Review the injected admin router scopes at `/admin` and
-     `/admin/organizations/:org`, which already enforce the admin
-     policy contract through Sigra's Plug and LiveView guards.
+  2. Review the injected admin router scopes at `/admin` and `/admin/organizations/:org`, which
+     already enforce the admin policy contract through Sigra's Plug and
+     LiveView guards.
 
   3. Adjust `lib/<app>_web/components/admin_shell.ex` and your layouts
      so impersonation stays visibly persistent and the app-wide

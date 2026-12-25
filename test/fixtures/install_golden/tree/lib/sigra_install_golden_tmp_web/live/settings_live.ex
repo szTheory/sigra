@@ -19,9 +19,10 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
 
   alias SigraInstallGoldenTmp.Accounts, as: Auth
 
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     user = socket.assigns.current_scope.user
     deletion_status = Auth.deletion_status(user)
+    current_session_hash = current_session_hash(session)
 
     {:ok,
      assign(socket,
@@ -30,26 +31,45 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
        deletion_status: deletion_status,
        scheduled_deletion_date: scheduled_deletion_date(user),
        has_password?: user.hashed_password != nil,
+       password_setup_authorized?:
+         is_nil(user.hashed_password) and Auth.sudo_session_fresh?(user.id, current_session_hash),
        force_password_change?: Auth.must_change_password?(user),
+       current_session_hash: current_session_hash,
        email_form: to_form(%{"email" => ""}, as: "email"),
        password_form: to_form(%{}, as: "password")
      )}
   end
 
   def handle_params(%{"token" => token}, _uri, %{assigns: %{live_action: :confirm_email}} = socket) do
-    case Auth.confirm_email_change(token) do
-      {:ok, _user} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, dgettext("sigra", "Your email has been updated."))
-         |> push_navigate(to: ~p"/users/settings")}
+    current_user = socket.assigns.current_scope.user
 
-      :error ->
-        {:noreply,
-         socket
-         |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired. Request a new email change from your settings."))
-         |> push_navigate(to: ~p"/users/settings")}
-    end
+    with_active_current_session(socket, fn ->
+      case Auth.confirm_email_change(token,
+             expected_user_id: current_user.id,
+             scope: socket.assigns.current_scope,
+             except_token: socket.assigns.current_session_hash
+           ) do
+        {:ok, user} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Your email has been updated."))
+           |> assign(
+             current_scope: %{socket.assigns.current_scope | user: user},
+             pending_email_change?: false
+           )
+           |> push_navigate(to: ~p"/users/settings")}
+
+        {:error, :impersonation_forbidden} ->
+          {:noreply,
+           put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+
+        :error ->
+          {:noreply,
+           socket
+           |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired. Request a new email change from your settings."))
+           |> push_navigate(to: ~p"/users/settings")}
+      end
+    end)
   end
 
   def handle_params(_params, _uri, socket), do: {:noreply, socket}
@@ -62,6 +82,11 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
         {dgettext("sigra", "Account Settings")}
         <:subtitle>{dgettext("sigra", "Manage your email, password, and account.")}</:subtitle>
       </.header>
+
+      <nav aria-label={dgettext("sigra", "Account security navigation")} class="sigra-auth-cluster">
+        <.link href={~p"/users/settings/mfa"}>{dgettext("sigra", "Security settings")}</.link>
+        <.link href={~p"/users/sessions"}>{dgettext("sigra", "Active sessions")}</.link>
+      </nav>
 
       <div
         :if={@force_password_change?}
@@ -131,25 +156,34 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
             </.form>
           <% else %>
             <p class="sigra-auth-copy sigra-auth-copy--muted">
-              {dgettext("sigra", "You signed in with a social provider. Set a password to enable email login.")}
+              {dgettext("sigra", "You signed in without a password. Verify your email to set one for email sign-in.")}
             </p>
-            <.form for={@password_form} phx-submit="set_password" class="sigra-auth-stack sigra-auth-stack--4">
-              <.input
-                field={@password_form[:password]}
-                type="password"
-                label={dgettext("sigra", "New password")}
-                autocomplete="new-password"
-                required
-              />
-              <.input
-                field={@password_form[:password_confirmation]}
-                type="password"
-                label={dgettext("sigra", "Confirm new password")}
-                autocomplete="new-password"
-                required
-              />
-              <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary">{dgettext("sigra", "Set a password")}</.sigra_auth_button>
-            </.form>
+            <%= if @password_setup_authorized? do %>
+              <.form for={@password_form} phx-submit="set_password" class="sigra-auth-stack sigra-auth-stack--4">
+                <.input
+                  field={@password_form[:password]}
+                  type="password"
+                  label={dgettext("sigra", "New password")}
+                  autocomplete="new-password"
+                  required
+                />
+                <.input
+                  field={@password_form[:password_confirmation]}
+                  type="password"
+                  label={dgettext("sigra", "Confirm new password")}
+                  autocomplete="new-password"
+                  required
+                />
+                <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary">{dgettext("sigra", "Set a password")}</.sigra_auth_button>
+              </.form>
+            <% else %>
+              <.link
+                href={~p"/users/sudo?#{%{return_to: "/users/settings"}}"}
+                class="sigra-auth-action sigra-auth-action--secondary"
+              >
+                {dgettext("sigra", "Verify email to set a password")}
+              </.link>
+            <% end %>
           <% end %>
 
           <script :type={Phoenix.LiveView.ColocatedHook} name=".ClearPasswordForm">
@@ -202,120 +236,184 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
   def handle_event("request_email_change", %{"email" => %{"email" => new_email}}, socket) do
     user = socket.assigns.current_scope.user
 
-    case Auth.request_email_change(user, new_email) do
-      {:ok, updated_user, _token} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, dgettext("sigra", "We sent a confirmation link to %{new_email}. Your current email stays active until you confirm.", new_email: new_email))
-         |> assign(
-           current_scope: %{socket.assigns.current_scope | user: updated_user},
-           pending_email_change?: true
-         )}
+    with_active_current_session(socket, fn ->
+      case Auth.request_email_change(user, new_email, scope: socket.assigns.current_scope) do
+        {:ok, updated_user, _token} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "We sent a confirmation link to %{new_email}. Your current email stays active until you confirm.", new_email: new_email))
+           |> assign(
+             current_scope: %{socket.assigns.current_scope | user: updated_user},
+             pending_email_change?: true
+           )}
 
-      {:error, changeset} ->
-        {:noreply,
-         socket
-         |> assign(email_form: to_form(changeset, as: "email"))}
-    end
+        {:error, :impersonation_forbidden} ->
+          {:noreply,
+           put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+
+        {:error, changeset} ->
+          {:noreply,
+           socket
+           |> assign(email_form: to_form(changeset, as: "email"))}
+      end
+    end)
   end
 
   def handle_event("cancel_email_change", _params, socket) do
     user = socket.assigns.current_scope.user
 
-    case Auth.cancel_email_change(user) do
-      {:ok, updated_user} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, dgettext("sigra", "Email change cancelled. Your email remains %{email}.", email: user.email))
-         |> assign(
-           current_scope: %{socket.assigns.current_scope | user: updated_user},
-           pending_email_change?: false
-         )}
+    with_active_current_session(socket, fn ->
+      case Auth.cancel_email_change(user, scope: socket.assigns.current_scope) do
+        {:ok, updated_user} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Email change cancelled. Your email remains %{email}.", email: user.email))
+           |> assign(
+             current_scope: %{socket.assigns.current_scope | user: updated_user},
+             pending_email_change?: false
+           )}
 
-      {:error, _changeset} ->
-        {:noreply,
-         socket
-         |> put_flash(:error, dgettext("sigra", "Something went wrong while processing your request. Please try again."))}
-    end
+        {:error, :impersonation_forbidden} ->
+          {:noreply,
+           put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+
+        {:error, _changeset} ->
+          {:noreply,
+           socket
+           |> put_flash(:error, dgettext("sigra", "Something went wrong while processing your request. Please try again."))}
+      end
+    end)
   end
 
   def handle_event("change_password", %{"password" => params}, socket) do
     user = socket.assigns.current_scope.user
     current_password = params["current_password"]
-    attrs = Map.take(params, ["password", "password_confirmation"])
+    attrs = %{
+      password: params["password"],
+      password_confirmation: params["password_confirmation"]
+    }
 
-    case Auth.change_password(user, current_password, attrs, scope: socket.assigns.current_scope) do
-      {:ok, _user} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, dgettext("sigra", "Your password has been changed. All other sessions have been signed out."))
-         |> assign(
-           force_password_change?: false,
-           password_form: to_form(%{}, as: "password")
+    with_active_current_session(socket, fn ->
+      case Auth.change_password(user, current_password, attrs,
+             scope: socket.assigns.current_scope,
+             except_token: socket.assigns.current_session_hash
+           ) do
+        {:ok, _user} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Your password has been changed. All other sessions have been signed out."))
+           |> assign(
+             force_password_change?: false,
+             password_form: to_form(%{}, as: "password")
            )
            |> push_event("sigra:clear-password-form", %{})}
 
-      {:error, :impersonation_forbidden} ->
-        {:noreply,
-         put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+        {:error, :invalid_password} ->
+          {:noreply,
+           put_flash(socket, :error, dgettext("sigra", "Current password is incorrect. Please try again."))}
 
-      {:error, changeset} ->
-        {:noreply,
-         socket
-         |> assign(password_form: to_form(changeset, as: "password"))}
-    end
+        {:error, :impersonation_forbidden} ->
+          {:noreply,
+           put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+
+        {:error, changeset} ->
+          {:noreply,
+           socket
+           |> assign(password_form: to_form(changeset, as: "password"))}
+      end
+    end)
   end
 
   def handle_event("set_password", %{"password" => params}, socket) do
     user = socket.assigns.current_scope.user
     attrs = Map.take(params, ["password", "password_confirmation"])
 
-    case Auth.set_password(user, attrs) do
-      {:ok, _user} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, dgettext("sigra", "Password set successfully. You can now sign in with email and password."))
-         |> assign(
-           has_password?: true,
-           password_form: to_form(%{}, as: "password")
+    with_active_current_session(socket, fn ->
+      case Auth.set_password(user, attrs,
+             scope: socket.assigns.current_scope,
+             session_hash: socket.assigns.current_session_hash
+           ) do
+        {:ok, updated_user} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Password set successfully. You can now sign in with email and password."))
+           |> assign(
+             current_scope: %{socket.assigns.current_scope | user: updated_user},
+             has_password?: true,
+             password_setup_authorized?: false,
+             password_form: to_form(%{}, as: "password")
            )
            |> push_event("sigra:clear-password-form", %{})}
 
-      {:error, changeset} ->
-        {:noreply,
-         socket
-         |> assign(password_form: to_form(changeset, as: "password"))}
-    end
+        {:error, :reauthentication_required} ->
+          {:noreply,
+           socket
+           |> put_flash(:error, dgettext("sigra", "Verify your email again before setting a password."))
+           |> assign(password_setup_authorized?: false)}
+
+        {:error, :ineligible} ->
+          updated_user = Auth.get_user!(user.id)
+
+          {:noreply,
+           socket
+           |> put_flash(:error, dgettext("sigra", "A password is already set for this account."))
+           |> assign(
+             current_scope: %{socket.assigns.current_scope | user: updated_user},
+             has_password?: true,
+             password_setup_authorized?: false
+           )}
+
+        {:error, :impersonation_forbidden} ->
+          {:noreply,
+           put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+
+        {:error, changeset} ->
+          {:noreply,
+           socket
+           |> assign(password_form: to_form(changeset, as: "password"))}
+      end
+    end)
   end
 
   def handle_event("confirm_delete", _params, socket) do
     user = socket.assigns.current_scope.user
 
-    case Auth.schedule_deletion(user, scope: socket.assigns.current_scope) do
-      {:ok, _updated_user, scheduled_date} ->
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           dgettext(
-             "sigra",
-             "Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options.",
-             date: scheduled_date
+    with_active_current_session(socket, fn ->
+      case Auth.schedule_deletion(user,
+             scope: socket.assigns.current_scope,
+             session_hash: socket.assigns.current_session_hash
+           ) do
+        {:ok, _updated_user, scheduled_date} ->
+          {:noreply,
+           socket
+           |> put_flash(
+             :info,
+             dgettext(
+               "sigra",
+               "Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options.",
+               date: scheduled_date
+             )
            )
-         )
-         |> redirect(to: ~p"/users/log_in")}
+           |> redirect(to: ~p"/users/log_in")}
 
-      {:error, reason} ->
-        message =
-          case reason do
-            :already_scheduled -> dgettext("sigra", "Your account is already scheduled for deletion.")
-            :cooldown -> dgettext("sigra", "You recently cancelled a deletion request. Please wait before requesting again.")
-            :impersonation_forbidden -> dgettext("sigra", "You can't delete an account while impersonating.")
-            _ -> dgettext("sigra", "Something went wrong while processing your request. Please try again.")
-          end
+        {:error, :reauthentication_required} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Confirm your identity to continue. Review the deletion request when you return."))
+           |> redirect(to: ~p"/users/sudo?#{%{return_to: "/users/settings"}}")}
 
-        {:noreply, socket |> put_flash(:error, message)}
-    end
+        {:error, reason} ->
+          message =
+            case reason do
+              :already_scheduled -> dgettext("sigra", "Your account is already scheduled for deletion.")
+              :cooldown -> dgettext("sigra", "You recently cancelled a deletion request. Please wait before requesting again.")
+              :impersonation_forbidden -> dgettext("sigra", "You can't delete an account while impersonating.")
+              _ -> dgettext("sigra", "Something went wrong while processing your request. Please try again.")
+            end
+
+          {:noreply, socket |> put_flash(:error, message)}
+      end
+    end)
   end
 
   def handle_event("cancel_deletion", _params, socket) do
@@ -352,4 +450,33 @@ defmodule SigraInstallGoldenTmpWeb.SettingsLive do
   end
 
   defp scheduled_deletion_date(_), do: nil
+
+  defp current_session_hash(%{"user_token" => raw_token}) when is_binary(raw_token) do
+    case Base.url_decode64(raw_token, padding: false) do
+      {:ok, decoded_token} -> Sigra.Token.hash_token(decoded_token)
+      :error -> nil
+    end
+  end
+
+  defp current_session_hash(_), do: nil
+
+  defp current_session_active?(socket) do
+    with %{user: %{id: user_id}} <- socket.assigns[:current_scope],
+         hashed_token when is_binary(hashed_token) <- socket.assigns[:current_session_hash] do
+      Auth.active_session?(user_id, hashed_token)
+    else
+      _ -> false
+    end
+  end
+
+  defp with_active_current_session(socket, fun) do
+    if current_session_active?(socket) do
+      fun.()
+    else
+      {:noreply,
+       socket
+       |> put_flash(:error, dgettext("sigra", "Your session has ended. Sign in again."))
+       |> redirect(to: ~p"/users/log_in")}
+    end
+  end
 end

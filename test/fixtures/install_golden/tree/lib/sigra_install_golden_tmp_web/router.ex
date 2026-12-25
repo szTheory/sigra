@@ -115,6 +115,17 @@ defmodule SigraInstallGoldenTmpWeb.Router do
 
 
 
+  scope "/users", SigraInstallGoldenTmpWeb do
+    pipe_through [:browser, :sigra_token_page, :require_authenticated]
+
+    live_session :sigra_email_change_confirmation,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
+      live "/settings/confirm-email", SettingsLive, :confirm_email
+    end
+  end
+
+
+
     scope "/users", SigraInstallGoldenTmpWeb do
       pipe_through [:browser, :sigra_token_page, :redirect_if_user_is_authenticated]
 
@@ -143,10 +154,14 @@ defmodule SigraInstallGoldenTmpWeb.Router do
 
     delete "/log_out", SessionController, :delete
 
+    live_session :sigra_session_management,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
     live "/sessions", Auth.SessionLive, :index
+    end
 
       get "/sudo", Auth.SudoController, :new
       post "/sudo", Auth.SudoController, :create
+      post "/sudo/email-link", Auth.SudoController, :email_link
 
     live_session :sigra_account_lifecycle,
       on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
@@ -155,6 +170,15 @@ defmodule SigraInstallGoldenTmpWeb.Router do
     end
 
   end
+
+
+    scope "/users", SigraInstallGoldenTmpWeb do
+      pipe_through [:browser, :sigra_token_page, :require_authenticated]
+
+      get "/sudo/confirm/:token", Auth.SudoController, :confirm
+      post "/sudo/confirm", Auth.SudoController, :confirm_email
+    end
+
 
   scope "/users", SigraInstallGoldenTmpWeb do
     pipe_through [:browser, :require_auth_settings_capability, :require_authenticated, :require_sudo]
@@ -267,6 +291,7 @@ end
       mode: :global
   end
 
+
   pipeline :admin_organization do
     plug Sigra.Plug.RequireAdminAccess,
       error_handler: SigraInstallGoldenTmpWeb.AuthErrorHandler,
@@ -274,6 +299,7 @@ end
       mode: :organization,
       organizations: SigraInstallGoldenTmp.Organizations
   end
+
 
   # Sigra admin
   scope "/", alias: false do
@@ -309,6 +335,7 @@ end
     end
   end
 
+
   scope "/admin/organizations/:org", alias: false do
     pipe_through [:browser, :require_authenticated, :admin_organization]
 
@@ -340,6 +367,7 @@ end
       live "/users/:id/sessions", Elixir.Sigra.Admin.Live.UserSessionsLive, :show
     end
   end
+
 
   scope "/", SigraInstallGoldenTmpWeb do
     pipe_through [:browser, :require_authenticated]

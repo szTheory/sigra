@@ -475,20 +475,26 @@ defmodule SigraInstallGoldenTmpWeb.Components.AdminShell do
   defp show_global_link?(%{platform_admin?: true}), do: true
   defp show_global_link?(_), do: false
 
+
   defp overview_link(%{mode: :organization, organization_slug: slug}) when is_binary(slug) do
     ~p"/admin/organizations/#{slug}"
   end
 
+
   defp overview_link(_), do: ~p"/admin"
+
 
   defp organization_link(%{mode: :organization, organization_slug: slug}) when is_binary(slug) do
     ~p"/admin/organizations/#{slug}"
   end
 
+
   defp organization_link(_), do: nil
+
 
   defp users_link(%{mode: :organization, organization_slug: slug}) when is_binary(slug),
     do: ~p"/admin/organizations/#{slug}/users"
+
 
   defp users_link(_admin_scope), do: ~p"/admin/users"
 

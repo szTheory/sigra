@@ -120,6 +120,33 @@ defmodule SigraInstallGoldenTmp.Accounts.Emails do
     |> text_body(text_body)
   end
 
+  @doc "Builds an email link that confirms an already signed-in account session."
+  def sudo_email_link_email(user, url) do
+    html_content = """
+    #{cta_button(dgettext("sigra", "Verify this browser and continue"), url)}
+    <p style="margin: 0 0 12px 0; font-size: 16px; color: #3f3f46; line-height: 1.5; font-family: #{@font_family};">
+      #{dgettext("sigra", "We received a request to set a password for your account. Open this link in the browser where you are already signed in. It expires in 10 minutes and does not sign you in on another device.")}
+    </p>
+    <p style="margin: 12px 0 0 0; font-size: 14px; color: #71717a; line-height: 1.5; font-family: #{@font_family}; word-break: break-all;">
+      #{dgettext("sigra", "If the button does not work, open this link in your signed-in browser:")} #{url}
+    </p>
+    """
+
+    text_body = """
+    #{dgettext("sigra", "Verify this browser and continue")}: #{url}
+
+    #{dgettext("sigra", "We received a request to set a password for your account. Open this link in the browser where you are already signed in. It expires in 10 minutes and does not sign you in on another device.")}
+
+    ---
+    #{footer_text()}
+    """
+
+    base_email(user.email)
+    |> subject(dgettext("sigra", "Confirm your account session"))
+    |> html_body(base_layout(html_content))
+    |> text_body(text_body)
+  end
+
   @doc "Builds an OAuth-only password reset guidance email."
   def oauth_reset_email(user, provider) do
     provider_name = provider |> to_string() |> String.capitalize()

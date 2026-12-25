@@ -173,7 +173,8 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
 
   def handle_params(%{"token" => token} = params, _uri, socket)
       when is_binary(token) and byte_size(token) > 0 do
-    enroll_passkey? = true and Map.get(params, "enroll_passkey") == "1"
+    enroll_passkey? = Map.get(params, "enroll_passkey") == "1"
+
 
     case socket.assigns[:current_scope] do
       %{user: user} when not is_nil(user) ->
@@ -338,6 +339,7 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
     end
   end
 
+
   defp after_confirmation(socket) do
     if socket.assigns[:enroll_passkey?] do
       redirect(socket, to: passkey_bootstrap_return_to())
@@ -350,4 +352,5 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
     return_to = "/users/settings/mfa?bootstrap_passkey=1#passkeys"
     "/users/sudo?return_to=#{URI.encode_www_form(return_to)}"
   end
+
 end
