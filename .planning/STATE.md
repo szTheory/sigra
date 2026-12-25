@@ -5,16 +5,16 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: "Plan 09 awaits owner verification of swoosh 1.32.0 after a failed download."
-last_updated: "2026-12-25T21:58:29Z"
+stopped_at: Completed plan 09; plan 10 is next. Phase 278 gates remain open.
+last_updated: "2026-12-25T22:09:18.971Z"
 last_activity: 2026-12-25
-last_activity_desc: Phase 278 installer and compatibility checks passed locally
-state_head: 5e472f610bdb9040480fbd4fb9337845f765019f
+last_activity_desc: Phase 278 plan 09 installer and upgrade controls passed locally
+state_head: ff939e032c66751b0ac425efc01e9f13942dc965
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 21
-  completed_plans: 15
+  completed_plans: 17
   percent: 50
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 ## Current Position
 
 Phase: 278 (Admin Shell Correctness) — EXECUTING
-Plan: 8 of 13 complete
-Status: Phase 278 plan 09 blocked on package verification
-Last activity: 2026-12-25 — Installer and compatibility checks passed locally
+Plan: 9 of 13 complete
+Status: Plan 09 complete; plan 10 is next; phase gates remain open
+Last activity: 2026-12-25 — Installer, opt-out and upgrade controls passed locally
 
 
 ## v1.54 Planning Context
@@ -135,13 +135,13 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-25T15:00:46Z
-Stopped at: Phase 278 plan 09 awaits owner verification of swoosh 1.32.0. Phase 279 remains paused.
+Last session: 2026-12-25T22:09:18.565Z
+Stopped at: Completed plan 09; plan 10 is next. Phase 278 gates remain open.
 Resume file: phases/278-admin-shell-correctness/.continue-here.md
 
 ## Accumulated Context
 
-- Current Plan: 9
+- Current Plan: 10
 - Total Plans in Phase: 13
 
 ### Roadmap Evolution
@@ -235,6 +235,7 @@ Resume file: phases/278-admin-shell-correctness/.continue-here.md
 | Phase 274 P05 | 11m | 2 tasks | 11 files |
 | Phase 275 P01 | 170min | 2 tasks | 8 files |
 | Phase 275 P02 | 56min | 2 tasks | 12 files |
+| Phase 278 P09 | 8m | 3 tasks | 22 files |
 
 ## Decisions
 
@@ -419,4 +420,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Run `$gsd-execute-phase 278 --gaps-only` from plan 09. |
+| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Run `$gsd-execute-phase 278 --gaps-only` from plan 10. |
