@@ -5,8 +5,8 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: Completed 278-12; continue 278-13
-last_updated: "2026-12-25T23:33:39Z"
+stopped_at: Phase 278 plan 13 awaits an owner decision on nine gallery review images.
+last_updated: "2026-12-26T01:32:04Z"
 last_activity: 2026-12-25
 last_activity_desc: Phase 278 plan 12 demo and gallery behavior gates passed locally
 state_head: 703da57abfd0b3cce5f12c6bd6c260326ffd5a51
@@ -423,4 +423,4 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Reconcile full gates in plan 13. |
+| 278 | Plan 13 awaits gallery review decision | [Hosted findings](phases/278-admin-shell-correctness/278-13-HOSTED-BLOCKER.md) and [local rechecks](phases/278-admin-shell-correctness/278-13-DIAGNOSTIC-RECHECK.json). Resume plan 13 task 2 after owner decision. |
