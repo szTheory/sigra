@@ -85,15 +85,8 @@ assert_file_exists() {
   fi
 }
 
-assert_match() {
-  local pattern="$1"
-  local path="$2"
-
-  if ! rg -n "${pattern}" "${path}" >/dev/null 2>&1; then
-    echo "FAIL: expected match for pattern ${pattern} in ${path}"
-    exit 1
-  fi
-}
+# shellcheck source=scripts/ci/lib/assert-match.sh
+source "${_ci_here}/lib/assert-match.sh"
 
 patch_browser_dev_config() {
   export SIGRA_PASSKEYS_DB_NAME="${DB_NAME}"
@@ -236,7 +229,7 @@ run_smoke() {
   assert_file_exists "assets/js/passkey_hooks.js"
   assert_file_exists "assets/js/passkey_browser.js"
   assert_match '\{:wax_, "~> 0\.7"\}' "mix.exs"
-  assert_match '^[[:space:]]*passkeys:\s*\[' "config/config.exs"
+  assert_match '^[[:space:]]*passkeys:[[:space:]]*\[' "config/config.exs"
   assert_match 'scope "/users"' "lib/${label}_web/router.ex"
   assert_match 'post "/log_in/passkey"' "lib/${label}_web/router.ex"
   assert_match 'post "/settings/mfa/passkeys"' "lib/${label}_web/router.ex"
