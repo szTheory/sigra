@@ -54,6 +54,14 @@ defmodule Sigra.Install.AuthUIContractTest do
     assert css =~ ".sigra-auth :where(.btn, button)"
   end
 
+  test "auth button palette changes do not animate through low-contrast colors" do
+    css = File.read!(@auth_css)
+    [_, button_rules] = Regex.run(~r/\.sigra-auth :where\(\.btn, button\)\s*\{([^}]*)\}/s, css)
+    [_, transitions] = Regex.run(~r/transition:\s*([^;]+);/s, button_rules)
+
+    refute transitions =~ ~r/(?:^|,)\s*(?:background(?:-color)?|color)\s/m
+  end
+
   test "login hierarchy follows passkey-primary configuration and discloses alternatives" do
     source = File.read!(@login)
 

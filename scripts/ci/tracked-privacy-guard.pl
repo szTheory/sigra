@@ -151,7 +151,7 @@ sub findings_for {
     my @matches;
     while ($bytes =~ m{(/(?:Users|home)/[^/\x00\r\n]+/)}g) { push @matches, ['home_path', $1] }
     my $name_bytes = $bytes;
-    if ($decode_png && $path =~ /[.]png$/i && $bytes =~ /\Q$token\E/i) {
+    if ($decode_png && $path =~ /[.]png$/i) {
       my $pixels = png_pixels($bytes);
       if (defined $pixels) {
         $name_bytes = $pixels;

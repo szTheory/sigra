@@ -80,9 +80,9 @@ token = sys.argv[2].encode()
 def chunk(kind, payload):
     return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
 
-def image(raw, meta=b"", suffix=b""):
+def image(raw, meta=b"", suffix=b"", level=0):
     header = struct.pack(">IIBBBBB", (len(raw) - 1) // 3, 1, 8, 2, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + meta + chunk(b"IDAT", zlib.compress(raw, 0) + suffix) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + meta + chunk(b"IDAT", zlib.compress(raw, level) + suffix) + chunk(b"IEND", b"")
 
 raw = b"\0!" + token + b"!"
 # A literal token in decoded bytes remains a finding.
@@ -94,8 +94,14 @@ data = image(raw)
 (root / "trailing.png").write_bytes(image(b"\0abc") + b"!" + token + b"!")
 (root / "bad-crc.png").write_bytes(data[:-1] + b"\0")
 (root / "home.png").write_bytes(image(b"\0abc", chunk(b"tEXt", b"Path\0" + b"/" + b"home" + b"/example/")))
+for name, text in [("compressed-name", b"!" + token + b"!"), ("compressed-home", b"/" + b"home" + b"/example/")]:
+    raw = b"\0" + (text * 120)
+    raw += b"x" * ((1 - len(raw)) % 3)
+    data = image(raw, level=9)
+    assert text not in data
+    (root / (name + ".png")).write_bytes(data)
 PYPNG
-for name in decoded extra-stream bad-filter metadata trailing bad-crc home; do
+for name in decoded extra-stream bad-filter metadata trailing bad-crc home compressed-name compressed-home; do
   git -C "$REPO" add "$name.png"
   fail "PNG $name remains scanned"
   git -C "$REPO" reset -q -- "$name.png"

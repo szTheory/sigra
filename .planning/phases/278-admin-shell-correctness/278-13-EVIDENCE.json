@@ -1289,6 +1289,129 @@
       "status": "intermittent; original failure retained"
     }
   ],
+  "independent_review_followup": {
+    "status": "in progress; privacy tree scan remains red",
+    "non_admin": {
+      "command": "CI=true SIGRA_EXAMPLE_URL=http://localhost:4004 npx playwright test tests/golden-path.spec.ts tests/ga-uat-shift-left.spec.ts tests/passkeys-hooks.spec.ts tests/organizations.spec.ts tests/passkey-login.spec.ts tests/passkey-options.spec.ts --retries=0 --reporter=list",
+      "result": "16 passed in 2.5 minutes with isolated PostgreSQL on port 55482",
+      "initial_attempt": "Interrupted after deterministic LiveView origin failures: Storybook allowed 127.0.0.1 but not localhost. The dev-only loopback origin list now includes localhost at the configured port; the loopback bind restriction remains."
+    },
+    "public_auth": {
+      "finding": "Headless sampling reproduced low contrast while button foreground and background colors transitioned during initial styling and theme changes. The earlier 4.33:1 axe result and the subsequent retry remain recorded above.",
+      "change": "Removed button foreground and background transitions in the source, example mirror, and golden fixture; retained other interaction effects and the existing axe assertion.",
+      "verification": "Sampled minima after change: initial 5.18:1, light-to-dark 7.50:1, dark-to-light 5.18:1, hover 4.59:1. The generated live/passkeys-off settings-deletion journey passed its existing axe check."
+    },
+    "privacy": {
+      "finding": "The original conditional decode missed compressed RGB data without a raw token. New compressed-name and compressed-home controls fail before the change and pass after it; existing controls pass.",
+      "remaining": "The full tracked-tree guard fails on an approved screenshot whose decoded RGB bytes coincidentally contain the token. The bytes occur amid non-text pixel data; no image or privacy exception was changed. A resolution must preserve detection of compressed literal tokens without silently waiving this finding."
+    },
+    "local_checks": {
+      "root_ci": "Exit 0: 33 doctests, 3 properties, 3707 tests, 0 failures, 12 skipped, 33 excluded; dependency-off lane passed. Installer lane is separately required because its execution was not established by this invocation.",
+      "example": "Exit 0: 497 tests, 0 failures, on isolated PostgreSQL.",
+      "focused": "Auth UI and CI ownership contracts: 26 tests passed; privacy controls passed; CSS copies match; git diff --check passed.",
+      "installer": "The seven unaltered-generation files passed 40 tests in 351 seconds, and again in 335 seconds through the changed alias. Mix skipped a second test task in the same VM; the alias now launches each group in a separate process.",
+      "root_ci_interrupted": "The exact mix ci rerun passed the broad library suite and seven-file installer group, but was interrupted during upgrades after inspection showed Mix's child-process PATH omitted the isolation wrapper. Three generated upgrade databases were found on the shared port 5432, potentially pre-existing; no shared database was reset or removed. The orphaned task-owned processes were stopped. The exact root gate remains incomplete.",
+      "isolated_upgrades": "Three tests passed in 88 seconds with a verified in-VM PATH override. Wrapper tracing confirmed all three generated upg_* apps received port 55482 before compilation; the generated dev config was inspected."
+    }
+  },
+  "followup_public_auth_receipt": {
+    "configuration": {
+      "core": "live",
+      "journey": "settings-deletion",
+      "organizations": "on",
+      "passkeys": "off"
+    },
+    "evidence_type": "generated_host_browser",
+    "fixture": {
+      "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+      "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+      "kind": "fresh_generated_host",
+      "run_id": "sigrapublicauthliveofforganizationson0jzbf9"
+    },
+    "gate_duration_seconds": 0.046,
+    "report": {
+      "duration_seconds": 4.756,
+      "format": "junit",
+      "stage_timings_seconds": {
+        "assets_seconds": 4.0,
+        "browser_seconds": 6.0,
+        "dependency_compile_and_install_seconds": 23.0,
+        "dependency_fetch_seconds": 2.0,
+        "fixture_setup_seconds": 0.0,
+        "generated_compile_seconds": 3.0,
+        "host_ready_seconds": 2.0,
+        "migrate_seconds": 2.0,
+        "passwordless_seed_seconds": 1.0,
+        "reactivation_seed_seconds": 0.0
+      }
+    },
+    "result": {
+      "failed_cases": 0,
+      "gate_reasons": [],
+      "passed_cases": 1,
+      "scenarios": [
+        {
+          "duration_seconds": 4.756,
+          "name": "settings_deletion",
+          "status": "pass"
+        }
+      ],
+      "skipped_cases": 0,
+      "status": "pass",
+      "tests": 1
+    },
+    "runner_invocation": {
+      "core": "live",
+      "journey": "settings-deletion",
+      "mode": "scoped",
+      "organizations": "on",
+      "passkeys": "off",
+      "runner": "scripts/ci/generated-public-auth-smoke.sh",
+      "spec": "tests/generated-public-auth.spec.ts"
+    },
+    "schema_version": 1,
+    "source": {
+      "fingerprint_scope": [
+        "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+        "priv/templates/sigra.install/organizations/organizations.ex",
+        "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+        "priv/templates/sigra.install/core/settings_live.ex",
+        "priv/templates/sigra.install/core/mfa_settings_live.ex",
+        "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+        "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+        "priv/templates/sigra.install/core/session_live.ex",
+        "priv/templates/sigra.install/core/session_controller.ex",
+        "priv/templates/sigra.install/passkeys/router_injection.ex",
+        "priv/templates/sigra.install/core/sudo_controller.ex",
+        "priv/templates/sigra.install/core/sudo_html.ex",
+        "priv/templates/sigra.install/core/emails.ex",
+        "lib/sigra/workers/email_delivery.ex",
+        "priv/templates/sigra.install/core/auth.ex",
+        "lib/sigra/install/features/core.ex",
+        "lib/sigra/install/features/passkeys.ex",
+        "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+        "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+        "priv/templates/sigra.install/passkeys/user_passkey.ex",
+        "scripts/ci/generated-public-auth-results.py",
+        "scripts/ci/test-generated-public-auth-results.py",
+        "test/example/priv/playwright/spec-ownership.json",
+        ".github/workflows/ci.yml",
+        "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+        "priv/templates/sigra.install/core/user_auth.ex",
+        "priv/templates/sigra.install/admin/router_injection.ex",
+        "lib/sigra/install/features/admin.ex",
+        "lib/sigra/live_view/admin_scope.ex",
+        "priv/templates/sigra.install/core/create_audit_events.exs",
+        "scripts/ci/generated-public-auth-invitations.exs",
+        "scripts/ci/generated-public-auth-recovery.exs",
+        "scripts/ci/generated-public-auth-smoke.sh",
+        "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+      ],
+      "fingerprint_sha256": "131434351f249783ddbaedb3b9f5299fca71b24e2e5056cbef36300f9b4c1cef",
+      "revision": "112d705a6f81c898950c264fece55ced3983b447",
+      "working_tree": "dirty"
+    }
+  },
   "publication": "not attempted; independent review and hosted proof remain",
   "planning": "deferred verification retained; no summary or phase advancement"
 }

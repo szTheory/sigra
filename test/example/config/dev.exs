@@ -38,7 +38,7 @@ end
 
 dev_check_origin =
   if storybook_review do
-    ["http://127.0.0.1:#{dev_endpoint_port}"]
+    ["http://127.0.0.1:#{dev_endpoint_port}", "http://localhost:#{dev_endpoint_port}"]
   else
     false
   end
