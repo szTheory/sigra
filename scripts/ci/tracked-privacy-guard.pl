@@ -89,6 +89,45 @@ sub current_blob {
 # A token in compressed pixel bytes is not text. Only decode the simple RGB
 # form emitted by the checkpoint runner. Keep the ordinary byte scan for any
 # other layout, malformed chunk, metadata, extra stream or trailing bytes.
+sub paeth_predictor {
+  my ($left, $above, $diagonal) = @_;
+  my $estimate = $left + $above - $diagonal;
+  my $a = abs($estimate - $left);
+  my $b = abs($estimate - $above);
+  my $c = abs($estimate - $diagonal);
+  return $left if $a <= $b && $a <= $c;
+  return $above if $b <= $c;
+  return $diagonal;
+}
+
+# Inflated scanlines contain per-channel differences for filters 1–4.
+# Reconstruct RGB before searching so prediction residuals cannot look like text.
+sub reconstruct_rgb {
+  my ($scanlines, $stride) = @_;
+  my $rgb = '';
+  my @previous = (0) x ($stride - 1);
+  for (my $offset = 0; $offset < length($scanlines); $offset += $stride) {
+    my $filter = ord(substr($scanlines, $offset, 1));
+    return if $filter > 4;
+    my @row = unpack('C*', substr($scanlines, $offset + 1, $stride - 1));
+    if ($filter) {
+      for my $i (0 .. $#row) {
+        my $left = $i >= 3 ? $row[$i - 3] : 0;
+        my $above = $previous[$i];
+        my $diagonal = $i >= 3 ? $previous[$i - 3] : 0;
+        my $prediction = $filter == 1 ? $left
+          : $filter == 2 ? $above
+          : $filter == 3 ? int(($left + $above) / 2)
+          : paeth_predictor($left, $above, $diagonal);
+        $row[$i] = ($row[$i] + $prediction) & 255;
+      }
+    }
+    $rgb .= pack('C*', @row);
+    @previous = @row;
+  }
+  return $rgb;
+}
+
 sub png_pixels {
   my ($bytes) = @_;
   return unless substr($bytes, 0, 8) eq "\x89PNG\r\n\x1a\n";
@@ -135,10 +174,9 @@ sub png_pixels {
       ($before > length($compressed) || length($part));
   }
   return if length($compressed) || length($pixels) != $size;
-  for (my $i = 0; $i < $size; $i += $stride) {
-    return if ord(substr($pixels, $i, 1)) > 4;
-  }
-  return $headers . "\0" . $pixels;
+  my $rgb = reconstruct_rgb($pixels, $stride);
+  return unless defined $rgb;
+  return $headers . "\0" . $rgb;
 }
 
 sub findings_for {

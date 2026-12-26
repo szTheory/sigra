@@ -1444,5 +1444,18 @@
     "advisory_notice": "Hex reported dependency security advisories during dependency fetching; this passing test result does not assess or resolve those notices.",
     "prior_incident": "The earlier interrupted run reported three upgrade database names on the shared port, of unknown provenance. No shared database was queried, reset, or removed in this follow-up.",
     "scope": "Root gate only. Existing privacy finding, other gate outcomes, deferred verification and hosted proof remain open."
+  },
+  "privacy_followup": {
+    "finding": "The three matches in the approved dark board were RGB prediction residuals. Independent reconstruction found zero matches in the pixel values. The affected coordinates were (357,111), (60,377) and (106,381).",
+    "resolution": "Reconstruct all five PNG scanline filters before inspecting RGB bytes. Retain raw path scanning and malformed-file fallback. The approved images and exceptions are unchanged.",
+    "checks": [
+      "perl -c scripts/ci/tracked-privacy-guard.pl",
+      "bash -n scripts/ci/tracked-privacy-guard.test.sh",
+      "bash scripts/ci/tracked-privacy-guard.test.sh",
+      "perl scripts/ci/tracked-privacy-guard.pl --root . --base origin/main --baseline test/fixtures/ci/tracked-privacy-exceptions.tsv"
+    ],
+    "exit": 0,
+    "controls": "The approved screenshot passes. Literal names and paths in compressed, filtered pixels are detected, alongside the existing text, metadata, malformed and binary controls.",
+    "cleanup": "Verified and stopped the remaining Plan 09 mac_listener using its executable and working directory in the deleted upgrade fixture. No other listeners were stopped."
   }
 }

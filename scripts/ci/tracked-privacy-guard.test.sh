@@ -69,6 +69,13 @@ git -C "$REPO" add pixels.png
 pass 'token in the compressed bytes of a valid screenshot'
 git -C "$REPO" reset -q -- pixels.png
 rm "$REPO/pixels.png"
+# This screenshot has three token-shaped RGB prediction residuals. The
+# reconstructed pixels at those locations contain different color values.
+cp "$SCRIPT_DIR/../../test/example/priv/playwright/tests/admin-design.spec.ts-snapshots/board-mg-1-admin-design-dark.png" "$REPO/filtered.png"
+git -C "$REPO" add filtered.png
+pass 'prediction residuals in a valid screenshot'
+git -C "$REPO" reset -q -- filtered.png
+rm "$REPO/filtered.png"
 python3 - "$REPO" "$MAINTAINER_TOKEN" <<'PYPNG'
 from pathlib import Path
 import struct
@@ -100,8 +107,16 @@ for name, text in [("compressed-name", b"!" + token + b"!"), ("compressed-home",
     data = image(raw, level=9)
     assert text not in data
     (root / (name + ".png")).write_bytes(data)
+    # Sub-filtered RGB hides the literal in both the compressed stream and
+    # the inflated differences. Only the reconstructed pixels contain it.
+    rgb = raw[1:]
+    residuals = bytes((value - (rgb[i - 3] if i >= 3 else 0)) % 256
+                      for i, value in enumerate(rgb))
+    filtered = image(b"\x01" + residuals, level=9)
+    assert text not in filtered and text not in residuals
+    (root / ("filtered-" + name + ".png")).write_bytes(filtered)
 PYPNG
-for name in decoded extra-stream bad-filter metadata trailing bad-crc home compressed-name compressed-home; do
+for name in decoded extra-stream bad-filter metadata trailing bad-crc home compressed-name compressed-home filtered-compressed-name filtered-compressed-home; do
   git -C "$REPO" add "$name.png"
   fail "PNG $name remains scanned"
   git -C "$REPO" reset -q -- "$name.png"
