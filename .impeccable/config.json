@@ -29,6 +29,16 @@
         ],
         "createdAt": "2026-11-16T19:40:40.129Z",
         "reason": "Project design contract: sg-notice is a byte-clone of sg-list-row; the paired tone accents are canonical semantic treatment, while the no-side-band rule applies to metric cards."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "test/example/priv/static/assets/sigra_admin.css",
+          "test/fixtures/install_golden/tree/priv/static/assets/sigra_admin.css"
+        ],
+        "createdAt": "2026-12-26T01:32:53.862Z",
+        "reason": "Project design contract: these exact copies of the shipped admin stylesheet use the canonical notice and list tone accents, table inset edges and selected command edge. The source already has this exception. See test/sigra/brand/css_contract_test.exs and brand/BRAND.md."
       }
     ]
   }
