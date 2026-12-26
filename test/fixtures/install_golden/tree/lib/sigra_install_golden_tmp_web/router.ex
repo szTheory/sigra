@@ -47,8 +47,13 @@ defmodule SigraInstallGoldenTmpWeb.Router do
 
   # Sigra authentication
 
+  pipeline :sigra_token_page do
+    plug :put_secure_browser_headers, %{"referrer-policy" => "no-referrer"}
+  end
+
   pipeline :require_authenticated do
     plug :require_authenticated_user
+    plug :check_account_active
     plug :require_mfa
   end
 
@@ -87,13 +92,18 @@ defmodule SigraInstallGoldenTmpWeb.Router do
   scope "/users", SigraInstallGoldenTmpWeb do
     pipe_through [:browser, :require_mfa_capability]
 
-    live "/mfa", MFAChallengeLive
+    live_session :sigra_mfa_challenge,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
+      live "/mfa", MFAChallengeLive
+    end
+
+    post "/mfa", MFAChallengeController, :create
 
   end
 
 
     scope "/users", SigraInstallGoldenTmpWeb do
-      pipe_through [:browser]
+      pipe_through [:browser, :sigra_token_page]
 
       live_session :sigra_confirmation,
         on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :mount_current_scope}] do
@@ -101,6 +111,25 @@ defmodule SigraInstallGoldenTmpWeb.Router do
     live "/confirm", ConfirmationLive
     live "/confirm/:token", ConfirmationLive, :confirm
       end
+    end
+
+
+
+  scope "/users", SigraInstallGoldenTmpWeb do
+    pipe_through [:browser, :sigra_token_page, :require_authenticated]
+
+    live_session :sigra_email_change_confirmation,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
+      live "/settings/confirm-email", SettingsLive, :confirm_email
+    end
+  end
+
+
+
+    scope "/users", SigraInstallGoldenTmpWeb do
+      pipe_through [:browser, :sigra_token_page, :redirect_if_user_is_authenticated]
+
+    live "/reset-password/:token", ResetPasswordLive, :edit
     end
 
 
@@ -116,8 +145,7 @@ defmodule SigraInstallGoldenTmpWeb.Router do
     get "/log_in/:token", SessionController, :magic_link
 
 
-    live "/reset-password", ResetPasswordLive
-    live "/reset-password/:token", ResetPasswordLive, :edit
+    live "/reset-password", ResetPasswordLive, :new
 
   end
 
@@ -126,20 +154,39 @@ defmodule SigraInstallGoldenTmpWeb.Router do
 
     delete "/log_out", SessionController, :delete
 
+    live_session :sigra_session_management,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
     live "/sessions", Auth.SessionLive, :index
+    end
 
       get "/sudo", Auth.SudoController, :new
       post "/sudo", Auth.SudoController, :create
+      post "/sudo/email-link", Auth.SudoController, :email_link
 
-    live "/settings", SettingsLive, :edit
-    live "/reactivation", ReactivationLive
+    live_session :sigra_account_lifecycle,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
+      live "/settings", SettingsLive, :edit
+      live "/reactivation", ReactivationLive
+    end
 
   end
+
+
+    scope "/users", SigraInstallGoldenTmpWeb do
+      pipe_through [:browser, :sigra_token_page, :require_authenticated]
+
+      get "/sudo/confirm/:token", Auth.SudoController, :confirm
+      post "/sudo/confirm", Auth.SudoController, :confirm_email
+    end
+
 
   scope "/users", SigraInstallGoldenTmpWeb do
     pipe_through [:browser, :require_auth_settings_capability, :require_authenticated, :require_sudo]
 
-    live "/settings/mfa", MFASettingsLive
+    live_session :sigra_mfa_settings,
+      on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated}] do
+      live "/settings/mfa", MFASettingsLive
+    end
 
   end
 
@@ -150,7 +197,7 @@ defmodule SigraInstallGoldenTmpWeb.Router do
   # (signup branch) and signed-in visitors (accept / mismatch branch)
   # reach the same LiveView, which branches on `@branch` at mount.
   scope "/", SigraInstallGoldenTmpWeb do
-    pipe_through [:browser]
+    pipe_through [:browser, :sigra_token_page]
 
     live_session :invitations_public,
       on_mount: [{SigraInstallGoldenTmpWeb.UserAuth, :mount_current_scope}] do
@@ -244,6 +291,7 @@ end
       mode: :global
   end
 
+
   pipeline :admin_organization do
     plug Sigra.Plug.RequireAdminAccess,
       error_handler: SigraInstallGoldenTmpWeb.AuthErrorHandler,
@@ -251,6 +299,7 @@ end
       mode: :organization,
       organizations: SigraInstallGoldenTmp.Organizations
   end
+
 
   # Sigra admin
   scope "/", alias: false do
@@ -269,7 +318,12 @@ end
       on_mount: [
         {SigraInstallGoldenTmpWeb.UserAuth, :ensure_authenticated},
         {Sigra.LiveView.AdminScope,
-         [mode: :global, policy: SigraInstallGoldenTmp.SigraAdminPolicy, login_path: "/users/log_in"]}
+         [
+           mode: :global,
+           organizations: SigraInstallGoldenTmp.Organizations,
+           policy: SigraInstallGoldenTmp.SigraAdminPolicy,
+           login_path: "/users/log_in"
+         ]}
       ] do
       live "/admin", Elixir.Sigra.Admin.Live.IndexLive, :index
       live "/admin/audit", Elixir.Sigra.Admin.Live.AuditIndexLive, :index
@@ -280,6 +334,7 @@ end
       live "/admin/users/:id/sessions", Elixir.Sigra.Admin.Live.UserSessionsLive, :show
     end
   end
+
 
   scope "/admin/organizations/:org", alias: false do
     pipe_through [:browser, :require_authenticated, :admin_organization]
@@ -312,6 +367,7 @@ end
       live "/users/:id/sessions", Elixir.Sigra.Admin.Live.UserSessionsLive, :show
     end
   end
+
 
   scope "/", SigraInstallGoldenTmpWeb do
     pipe_through [:browser, :require_authenticated]

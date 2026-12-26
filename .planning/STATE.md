@@ -1,41 +1,48 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.51
-milestone_name: BRAND-IDENTITY-ADOPTION
-current_phase: 262
-current_phase_name: Words and Layout
-current_plan: 14
+milestone: v1.54
+milestone_name: Operator Catalog and Authority
+current_phase: 278
+current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: Phase 262 Plan 13 complete; Plan 14 delivery preparation active
-last_updated: "2026-11-17T13:39:26Z"
-last_activity: 2026-11-17
-last_activity_desc: Plan 13 verification complete; preparing ordered 4a, 4b, and 4c delivery branches
-state_head: c15de71e6b5e00f6b585d9071c50dfbf9d29c90a
+stopped_at: Completed 278-12; continue 278-13
+last_updated: "2026-12-25T23:33:39Z"
+last_activity: 2026-12-25
+last_activity_desc: Phase 278 plan 12 demo and gallery behavior gates passed locally
+state_head: 703da57abfd0b3cce5f12c6bd6c260326ffd5a51
 progress:
-  total_phases: 5
-  completed_phases: 3
-  total_plans: 55
-  completed_plans: 54
+  total_phases: 4
+  completed_phases: 2
+  total_plans: 21
+  completed_plans: 20
+  percent: 50
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-16)
+See: .planning/PROJECT.md (updated 2026-12-21)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 262 — Words and Layout
+**Current focus:** Phase 278 — Admin Shell Correctness
 
 ## Current Position
 
-Phase: 262 (Words and Layout) — EXECUTING
-Current Plan: 14
-Total Plans in Phase: 14
-Status: Preparing ordered delivery branches
-Last activity: 2026-11-17 — Plan 13 verification complete; Plan 14 delivery preparation active
+Phase: 278 (Admin Shell Correctness) — EXECUTING
+Plan: 12 of 13 complete
+Status: Plan 12 complete; phase gates remain open
+Last activity: 2026-12-25 — Demo and gallery behavior gates passed locally
 
-Progress: 60% (3/5 phases)
+
+## v1.54 Planning Context
+
+- Scope input is the owner's live Storybook review and its grill outcomes: [batch 3 feedback](notes/2026-12-21-storybook-review-batch-3-feedback.md). Eleven concrete corrections, two authority documents, the shell features those corrections depend on, and the reconciliation v1.53 left open.
+- Phase 276 carries two things v1.53 could not close: PROOF-05 (generated-host auth browser specs in the owned pull-request/push CI lane) and the triage of the mixed source tree into a scoped remote ref. The branch `reconcile/v1.52-v1.53-local` holds the work; the available route would publish roughly 667 commits.
+- Phase 276 also removes the stale duplicate archived phase directories (`259-…`, `260-….1`, `261-…`) that make the close-out audit report resolved items as open.
+- `guides/reference/admin-glossary.md` owns domain language and `guides/reference/admin-persona-jtbd-rubric.md` owns jobs and flows. Every vocabulary or flow correction updates one of them in the same change, then sweeps the surfaces that are now inconsistent.
+- Suspicious-login reporting is deliberately out of scope: it needs a new record type, email actions, and an operator queue in the backend, so it gets its own milestone.
+
 
 ## Deferred Requirements
 
@@ -49,7 +56,7 @@ Progress: 60% (3/5 phases)
 
 ## Deferred Items
 
-Items acknowledged by the production audit writer at the v1.50 closeout. Acknowledgment suppresses the audit until an item changes; it does not resolve the underlying work. Forty-two records were newly acknowledged; 54 were already acknowledged by prior closes.
+Items acknowledged by the production audit writer at prior closeouts and at v1.51. Acknowledgment suppresses the audit until an item changes; it does not resolve the underlying work. At v1.51 close, three records were newly acknowledged and 96 were already acknowledged by earlier closes.
 
 | Category | Item | Status | Deferred At | Milestone |
 |---|---|---|---|---|
@@ -95,12 +102,32 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 | deferred_items | `255.1/fd966a49e076` | acknowledged | 2026-11-10 | v1.50 |
 | deferred_items | `240/8b4e48b719b8` | acknowledged | 2026-11-10 | v1.50 |
 | deferred_items | `244/534052033cf9` | acknowledged | 2026-11-10 | v1.50 |
+| todos | `2026-11-13-cut-ui-process-machinery-on-main.md` | (presence-only) | 2026-11-21 | v1.51 |
+| todos | `2026-11-13-decide-shared-cache-writer-363.md` | (presence-only) | 2026-11-21 | v1.51 |
+| todos | `2026-11-14-brand-harness-review-deferred-findings.md` | (presence-only) | 2026-11-21 | v1.51 |
+| seeds | `SEED-261125-dnc` | dormant | 2026-12-21 | v1.53 |
+| quick_tasks | `261127-ktz-fix-the-serious-color-contrast-violation` | halted | 2026-12-21 | v1.53 |
+| verification_gaps | `261/261-VERIFICATION.md` | human_needed | 2026-12-21 | v1.53 |
+| todos | `2026-11-13-example-agents-md-retired-brand-pointer.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-13-lib-moduledoc-enumeration-overclaims.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-13-lockout-and-rate-limit-enumeration-channels.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-13-residual-brandbook-pointers.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-14-generated-reset-request-page-mount-and-user-struct-call.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-18-resolve-ecto-plug-advisory-locks.md` | (presence-only) | 2026-12-21 | v1.53 |
+| todos | `2026-11-18-review-cloak-crypto-advisories.md` | (presence-only) | 2026-12-21 | v1.53 |
+| deferred_items | `272/deferred-items.md` | acknowledged | 2026-12-21 | v1.53 |
+| deferred_items | `273/deferred-items.md` | acknowledged | 2026-12-21 | v1.53 |
+| deferred_items | `275/deferred-items.md` | acknowledged | 2026-12-21 | v1.53 |
+
+**Reconciled at v1.54 Phase 276.** The 11 items left unacknowledged at v1.53 close (5 deferred items under phase 259, 5 under phase 261, and the `261-VERIFICATION.md` verification gap) resolved without an acknowledgment call, because the three duplicate archived directories were removed and the scanner now reads the maintained originals, which already record a resolved status and a passed verification.
 
 ## Durable Evidence
 
 - Approved partial-closeout proposal: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/RESCOPE-PROPOSAL.md` (SHA-256 `f2b29ccbae3b8c89f0e5b55942f076e154944986bf8e81aff3fb0c1ecbfc3700`).
 - User decision receipt: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/RESCOPE-DECISION-01.json` (SHA-256 `b9d5e34fa7af98323051a7fa9964ccaf4fe0c9419ac9ee09293bbee27d2e43b8`).
 - Final audit: `.planning/milestones/v1.50-MILESTONE-AUDIT.md`; requirements: `.planning/milestones/v1.50-REQUIREMENTS.md`; full roadmap: `.planning/milestones/v1.50-ROADMAP.md`.
+- v1.51 closeout: `.planning/milestones/v1.51-MILESTONE-AUDIT.md`, `.planning/milestones/v1.51-REQUIREMENTS.md`, `.planning/milestones/v1.51-ROADMAP.md`, and `.planning/milestones/v1.51-phases/`. The audit remains `tech_debt`; the three newly acknowledged TODOs are listed above.
+- PR #384 is still open/unmerged; its green CI was on `b2af88bdb962197b8b274399355bc86284068300`. Local follow-up `e61220bdd` is not on that PR head. No tag or release was created.
 - Phase trees: `.planning/milestones/v1.50-phases/`; exact recovery archive and status manifest: `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/write-ahead/phase-archive-01/`.
 - Newly acknowledged item ledger: `.planning/recovery/opengsd-health-20261106/phase253-milestone-closeout-20261110-01/write-ahead/reconcile-06/ACKNOWLEDGMENT-LEDGER.json`.
 - Cross-phase integration audit: `.planning/execution/v1.50-audit/INTEGRATION.md` (17/17 connections wired; performance flow has no passing sample).
@@ -108,17 +135,33 @@ Items acknowledged by the production audit writer at the v1.50 closeout. Acknowl
 
 ## Session Continuity
 
-Last session: 2026-11-17T13:39:26Z
-Stopped at: Plan 13 complete; Plan 14 delivery preparation active
-Resume file: None
+Last session: 2026-12-25T23:33:39Z
+Stopped at: Completed 278-12; continue 278-13
+Resume file: .planning/phases/278-admin-shell-correctness/.continue-here.md
 
-Plan 13 verification is complete. Resume Phase 262 Plan 14 by preparing the ordered 4a, 4b, and 4c delivery branches locally. Stop before pushing or opening PRs until the owner explicitly approves the remote write.
+## Accumulated Context
+
+- Current Plan: 12
+- Total Plans in Phase: 13
+
+### Roadmap Evolution
+
+- Phase 264 added after the milestone audit, with owner direction to close the remaining admin keyboard/control and fixture-tool safety gaps before milestone closeout.
+- Phase 265 added after the audit surfaced a deterministic locked-sign-in work difference; the owner directed continued gap closure rather than silent debt acceptance.
+- Phase 266 added for the remaining reset and magic-link account-specific request work; the owner selected durable dispatch with no synchronous fallback when dispatch is unavailable.
+- Phase 267 added to correct upgrade-test discovery, guard public tracked files against private names/home paths and oversized one-use evidence, and reduce admin-eval registration without reducing test coverage.
+
 
 ### Quick Tasks Completed
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261115-nnd | Add GSD Workflow Preferences (standing discuss/verify boilerplates) to CLAUDE.md, with a CI efficiency sweep pointer in MAINTAINING.md | 2026-11-15 | 4dd223ffc | [261115-nnd-add-gsd-workflow-preferences-section-to-](./quick/261115-nnd-add-gsd-workflow-preferences-section-to-/) |
+| 2 | Corrected stale admin guidance for the Phase 261 token and logo migration | 2026-11-21 | 48afe7d3f | — |
+| 261127-ktz | Diagnose the restored-settings contrast report | 2026-11-27 | 429f1923e | [261127-ktz-fix-the-serious-color-contrast-violation](./quick/261127-ktz-fix-the-serious-color-contrast-violation/) |
+| 261220-ith | Resume the v1.52 Storybook operator review: restore CI-native PNGs, land in-flight admin/storybook work, build the Suspected Compromise flow | 2026-12-20 | 588986cc1 | [261220-ith-resume-the-v1-52-storybook-operator-revi](./quick/261220-ith-resume-the-v1-52-storybook-operator-revi/) |
+| 261220-nc4 | Storybook copy sweep: replace maintainer-facing machine slop with product copy and record the reviewer-copy rule | 2026-12-20 | cf7999946 | [261220-nc4-storybook-copy-sweep-remove-maintainer-f](./quick/261220-nc4-storybook-copy-sweep-remove-maintainer-f/) |
+| 261220-p8i | Storybook review batch 2: story coherence, date nowrap, audit filter restyle, flow anchors, header stripe, impersonation badge | 2026-12-20 | 296fd621e | [261220-p8i-storybook-review-batch-2-story-coherence](./quick/261220-p8i-storybook-review-batch-2-story-coherence/) |
 
 ## Performance Metrics
 
@@ -168,6 +211,33 @@ Plan 13 verification is complete. Resume Phase 262 Plan 14 by preparing the orde
 | Phase 262 P10 | 22min | 3 tasks | 14 files |
 | Phase 262 P11 | 12m | 3 tasks | 13 files |
 | Phase 262 P12 | 18min | 2 tasks | 6 files |
+| Phase 264 P01 | 4 min | 2 tasks | 2 files |
+| Phase 264 P02 | 14min | 2 tasks | 14 files |
+| Phase 264 P03 | 9 min | 2 tasks | 8 files |
+| Phase 266 P02 | 48min | 3 tasks | 20 files |
+| Phase 266 P04 | 81m | 3 tasks | 23 files |
+| Phase 267 P01 | 6min | 2 tasks | 5 files |
+| Phase 267 P03 | 9min | 2 tasks | 3 files |
+| Phase 267 P04 | about 41m | 3 tasks | 15 files |
+| Phase 268 P01 | 10min | 2 tasks | 4 files |
+| Phase 263 P11 | 0 | 2 tasks | 2 files |
+| Phase 262 P16 | 17min | 2 tasks | 2 files |
+| Phase 262 P17 | 14min | 2 tasks | 2 files |
+| Phase 272 P01 | ~2h | 2 tasks | 10 files |
+| Phase 272 P02 | 64m | 3 tasks | 7 files |
+| Phase 272 P03 | 62min | 3 tasks | 5 files |
+| Phase 273 P1 | 43min | 3 tasks | 10 files |
+| Phase 273 P2 | 49m | 3 tasks | 10 files |
+| Phase 274 P01 | 90m | 3 tasks | 10 files |
+| Phase 274 P02 | 42min | 2 tasks | 14 files |
+| Phase 274 P03 | 56min | 3 tasks | 9 files |
+| Phase 274 P04 | 3h 47m | 3 tasks | 14 files |
+| Phase 274 P05 | 11m | 2 tasks | 11 files |
+| Phase 275 P01 | 170min | 2 tasks | 8 files |
+| Phase 275 P02 | 56min | 2 tasks | 12 files |
+| Phase 278 P09 | 8m | 3 tasks | 22 files |
+| Phase 278 P11 | 19min | 2 tasks | 8 files |
+| Phase 278 P12 | 15min | 2 tasks | 5 files |
 
 ## Decisions
 
@@ -268,3 +338,89 @@ Plan 13 verification is complete. Resume Phase 262 Plan 14 by preparing the orde
 - [Phase 262]: Remove library identity from host-owned account deletion copy using the approved neutral wording.
 - [Phase 262]: Keep each text email's actionable URL in the leading action line; remove redundant second URL copies.
 - [Phase 262]: Import the generated host's existing Gettext backend at the template boundary so generated auth error messages compile without a new dependency.
+- [Phase 264]: Use a lifecycle callback seam to prove help and invalid arguments return before fixture setup or writes.
+- [Phase 264]: Resolve the two supported execution modes as :write and :check only after strict validation.
+- [Phase 264]: Create a test-owned organization before checking scope-switch focus because the control is intentionally absent for a single-scope user.
+- [Phase 264]: Treat rendered PNGs as current-state captures and make no pixel-parity claim.
+- [Phase 264]: Synchronize the two stale unlayered example control-edge declarations because they override the canonical stylesheet in the running example.
+- [Phase 264]: Keep the existing axe test title because Phase 230 and Phase 260 contract tests pin it verbatim; focus the live check without adding a second scan.
+- [Phase 266]: Public reset and magic-link endpoints use durable queue admission and a generic unavailable response without synchronous fallback.
+- [Phase 266]: Magic-link consumption checks current mailbox, enablement, and host sign-in policy under a row lock before consuming the token; optional authorization preserves low-level API callers.
+- [Phase 266]: Document Oban APIs against the supported minimum version; use Oban.whereis(Oban) and version-appropriate queue-health handling.
+- [Phase 266]: Keep the recovery public contract about durable admission and generic outcomes; make no exact-timing or constant-time claim.
+- [Phase 266]: Redeem the generated magic link before password reset, which intentionally revokes all outstanding user credentials.
+- [Phase 266]: Do not change CI workflows because the measured browser failure passed its single retry and no safe coverage-preserving reduction was established.
+- [Phase 267]: Use supported mix archive discovery with exact pinned phx_new version and pure policy controls.
+- [Phase 267]: Required CI archive absence fails before ExUnit startup; local archive absence skips only upgrade tests.
+- [Phase 267]: Share browser authentication state because eval cases only change page-local DOM fixtures and write local evidence bundles; they do not mutate server account state after setup.
+- [Phase 267]: Use separate unique accounts and storage-state files for desktop, iPhone 13, and dark Desktop Chrome projects.
+- [Phase 267]: Use exact hosted CI for workflow and routing evidence; act would duplicate local checks.
+- [Phase 267]: Do not claim hosted savings because the measured wall-time and runner-time deltas are within noise.
+- [Phase 267]: Retain all 192 admin-eval cases and zero retries while reducing setup registrations from 192 to 3.
+- [Phase 268]: Normalize only the fixed non-breaking-space entity spellings before whitespace collapse.
+- [Phase 268]: Admit lowercase single-word literals only in direct put_flash message and dgettext msgid positions.
+- [Phase 263]: Keep claims limited to exact measured dimensions and preserve explicit exclusions.
+- [Phase 262]: Catalog detail and users-index fixtures use canonical threshold 5 and duration 900 with a fixed UTC instant.
+- [Phase 262]: Users-index catalog fixtures receive lockout options because that renderer requires the same policy assign.
+- [Phase 262]: Locked catalog personas provide five failed attempts and a lock timestamp 600 seconds before the pinned policy time.
+- [Phase 262]: Locked status regression checks bind the mark to the persona's desktop row and mobile card.
+- [Phase 272]: Prefer conn.secret_key_base for passkey challenge signing and verification, with config fallback.
+- [Phase 272]: Let browser fetch negotiate Accept while preserving JSON request and response semantics.
+- [Phase 272]: Route the existing acceptance command through passkeys-off and passkeys-on generated-host slices while retaining admin and confirmation checks.
+- [Phase 272]: Use real confirmed-password form submissions after canceled and unavailable passkey outcomes; keep email delivery and endpoint response semantics unchanged.
+- [Phase 272]: Leave the three auth CSS copies unchanged when no styling defect is reproduced.
+- [Phase 272]: Treat installer route emission and runtime presentation/security gates as separate claims with separate evidence.
+- [Phase 272]: Close the stale pending TODO only against the committed fresh generated-host request receipt with the empty request body.
+- [Phase 272]: Keep the admin all-lane failures explicit and deferred; use passing, independently selected auth slices for Phase 272 sign-in claims.
+- [Phase 273]: Controller-mode registration reuses the existing route, validation, confirmation delivery, passkey enrollment decision, and generic response behavior.
+- [Phase 273]: Keep LiveView generated-host builds strict and report the known no-live route-reference warnings without expanding later-phase UI scope.
+- [Phase 273]: Reuse the generated durable recovery dispatcher and local Swoosh mailbox for reset delivery proof.
+- [Phase 273]: Expose the existing reset request route inside the password sign-in disclosure without changing auth styling or copy.
+- [Phase 274]: Generated confirmation links are render-only GETs and require an owner-scoped POST.
+- [Phase 274]: Confirmation-code normalization strips only ASCII spaces and requires six ASCII digits.
+- [Phase 274]: Code attempt limiting stays optional and uses the host-selected attempts and window when a limiter is configured.
+- [Phase 274]: Lock the current user before checking and consuming the exact signed reset row, including when two different reset links are outstanding.
+- [Phase 274]: Revoke generated Ecto sessions in the password transaction and broadcast LiveView disconnects only after commit.
+- [Phase 274]: Keep reset request and credential routes separate behind the no-referrer page pipeline while preserving anonymous-only access.
+- [Phase 274]: Require ordinary sign-in after reset; both generated completion modes stop creating sessions automatically.
+- [Phase 274]: Preserve the existing HMAC envelope, email comparison policy, and compatible callback success values while claiming the current invitation row before writes.
+- [Phase 274]: Resolve generated invitation signing at runtime through the host endpoint and use Phoenix.VerifiedRoutes for the acceptance URL.
+- [Phase 274]: Serialize direct revocation with acceptance on the same invitation row and retain precise API errors.
+- [Phase 274]: Use the exact delivered invitation email and generated endpoint origin as the browser journey source of truth.
+- [Phase 274]: Keep invited email readonly and selectable, while preserving server-side identity binding.
+- [Phase 274]: After invitation state changes, render the newly resolved branch without a duplicate generic flash.
+- [Phase 274]: Refresh only the nine plan-owned golden fixture paths from an isolated renderer, preserving the shared router admin edit.
+- [Phase 274]: Leave renderer drift outside Plan 274-05's allowlist for Plan 274-06 to inspect.
+- [Phase 274]: Keep local generated-host results and hosted CI statuses as separate evidence classes; this plan did not require launching hosted CI.
+- [Phase 274]: Add renderer-only fixture files only when source provenance and exact-byte parity support the complete installer golden check.
+- [Phase 274]: Keep the two spec-less product prohibition flags unresolved; deterministic form and rendered-state assertions do not resolve their unconfigured review disposition.
+- [Phase 275]: Recheck signed-in session against Sigra store before each sensitive settings event.
+- [Phase 275]: Bind email-change confirmation to the current signed-in user and reject impersonation.
+- [Phase 275]: Use the existing two-argument password changeset callback and atom-keyed input map.
+- [Phase 275]: Use short-lived, single-use email step-up bound to the current account and browser session, followed by deliberate POST confirmation.
+- [Phase 275]: Keep existing password sudo and MFA requirements intact; recheck first-password eligibility and proof at the write boundary.
+- [Phase 275]: Retain sanitized browser receipts and keep local generated-host proof distinct from hosted CI evidence.
+- [Phase 276]: A hosted CI job's step conclusion is not evidence when the step carries `continue-on-error: true` — GitHub reports a failed step as `success`. Read the fail-closed gate step's log and the uploaded artifact instead.
+- [Phase 276]: `rg` (ripgrep) is not installed on the hosted `ubuntu-24.04` runner; a script that calls it under `|| true` silently reports zero. Prefer `grep`.
+- [Phase 276]: Deleting the duplicate archived phase trees resolves the audit on its own — the maintained originals already carry resolved status, and the acknowledge writer refuses a resolved entry.
+- [Phase 276]: Publishing the reconciliation branch as a scoped ref + draft PR is what finally ran the generated-host auth lane; the branch had never been pushed, so no CI lane had ever exercised it.
+- [Phase 278]: Refresh the demo lock on seed and measure compact metric contrast against the painted opaque surface.
+
+## Operator Review
+
+The dev-only Tasklane review opens without sign-in. [Tasklane support investigation](http://127.0.0.1:4389/storybook/user_flows/support_investigation) · [Milestone audit](milestones/v1.52-MILESTONE-AUDIT.md) · [Rolling roadmap](MILESTONE-ARC.md#rolling-roadmap)
+
+On November 22 the owner approved the latest Storybook follow-up in conversation and asked that we apply the lessons before future UI reviews. The follow-up is local. Apply those lessons during v1.53 and before milestone-end review. [UI review lessons](notes/2026-11-22-ui-review-lessons.md) · [Storybook follow-up record](notes/2026-11-22-storybook-area-scenario-review.md)
+
+### Blockers
+None
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone
+
+## Deferred Verification
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 278 | Shell repairs verified, CI gates open | [Verification](phases/278-admin-shell-correctness/278-VERIFICATION.md) and [CI evidence](phases/278-admin-shell-correctness/278-06-EVIDENCE.json). Reconcile full gates in plan 13. |

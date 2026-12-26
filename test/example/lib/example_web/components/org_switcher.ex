@@ -31,7 +31,8 @@ defmodule ExampleWeb.Components.OrgSwitcher do
       <summary
         aria-label="Organization switcher"
         aria-expanded="false"
-        class="sigra-auth-action sigra-auth-action--secondary sigra-auth-cluster">
+        class="sigra-auth-action sigra-auth-action--secondary sigra-auth-cluster"
+      >
         <span class="sigra-auth-status">
           {initials(@current_scope.active_organization.name)}
         </span>
@@ -67,7 +68,8 @@ defmodule ExampleWeb.Components.OrgSwitcher do
                 <button
                   type="submit"
                   aria-label={"Switch to #{org.name}"}
-                  class="sigra-auth-action sigra-auth-action--secondary sigra-auth-cluster sigra-auth-cluster--between">
+                  class="sigra-auth-action sigra-auth-action--secondary sigra-auth-cluster sigra-auth-cluster--between"
+                >
                   <span>{org.name}</span>
                   <span class="sigra-auth-status">
                     {humanize_role(role)}

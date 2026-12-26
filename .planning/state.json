@@ -1,38 +1,33 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.51 — BRAND-IDENTITY-ADOPTION",
+  "milestone": "v1.54 — Operator Catalog and Authority",
   "phases": [
     {
-      "number": "259",
-      "name": "Compatibility Policy, Pinned Source and Copy Contract",
+      "number": "276",
+      "name": "Reconcile and Close the Proof Gap",
       "status": "complete"
     },
     {
-      "number": "260",
-      "name": "Deterministic Output, Before Catalog and PNG Park",
+      "number": "277",
+      "name": "Authority Consolidation",
       "status": "complete"
     },
     {
-      "number": "261",
-      "name": "Tokens, Type, Logo, Favicon and Contrast",
-      "status": "complete"
-    },
-    {
-      "number": "262",
-      "name": "Words and Layout",
+      "number": "278",
+      "name": "Admin Shell Correctness",
       "status": "in_progress"
     },
     {
-      "number": "263",
-      "name": "Public Surfaces and Release Narrative",
+      "number": "279",
+      "name": "Catalog and Table Corrections",
       "status": "pending"
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
+    "command": "$gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 4 of 5 · 60% · executing"
+    "reason": "Phase 3 of 4 · 50% · executing"
   },
-  "updated_at": "2026-11-17T13:39:26Z"
+  "updated_at": "2026-12-25T22:09:17.516Z"
 }

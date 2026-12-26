@@ -1,0 +1,15 @@
+ Network sigra-phase264-d83251f162d2_default Creating 
+ Network sigra-phase264-d83251f162d2_default Created 
+ Volume sigra-phase264-d83251f162d2_pgdata Creating 
+ Volume sigra-phase264-d83251f162d2_pgdata Created 
+ Container sigra-phase264-d83251f162d2-postgres-1 Creating 
+ Container sigra-phase264-d83251f162d2-postgres-1 Created 
+ Container sigra-phase264-d83251f162d2-postgres-1 Starting 
+ Container sigra-phase264-d83251f162d2-postgres-1 Started 
+    warning: :asn1ct.compile/2 is undefined (module :asn1ct is not available or is yet to be defined)
+    │
+ 74 │       :asn1ct.compile(to_charlist(input), options)
+    │               ~
+    │
+    └─ lib/mix/tasks/compile.asn1.ex:74:15: Mix.Tasks.Compile.Asn1.run/1
+

@@ -25,6 +25,37 @@ v1.32 is the transition from building broad auth-library surface area to proving
 - Do not treat docs/narrative polish as roadmap-worthy unless it is tied to adopter success, release evidence, upgrade/migration clarity, or trust.
 - Keep the v1.32 release/adoption roadmap bounded: Phase 147 upgrade/migration lanes, Phase 148 evaluator funnel, Phase 149 launch evidence/announcement pack, then release/hotfix posture.
 
+## Milestone: v1.53 — Generated Auth Proof
+
+**Closed:** 2026-12-21 (`override_closeout`)
+**Phases:** 4 | **Plans:** 17 | **Tasks:** 37
+
+### What Was Built
+
+Generated-host proof across sign-in, registration, reactivation, reset, confirmation, invitations, and account security in both Core modes. Fresh installer passkey sign-in reaches the discoverable options route; the generated reset request is reachable from password sign-in; invitation claims serialize acceptance and revocation in PostgreSQL; owner-scoped session revocation and deletion recovery landed; the local generated-host matrix passes across all five compositions.
+
+### What Worked
+
+- Holding one proof lane per journey kept each phase independently verifiable, so three of four phases closed cleanly.
+- Reusing the existing passkeys-off smoke instead of building a parallel harness kept the new coverage additive.
+
+### What Was Inefficient
+
+- Phase 275 executed all five plans and then could not prove its own requirement, because PROOF-05 needs a remote ref and the mixed source tree cannot be published as-is. A proof requirement that depends on branch topology should be identified at plan time, not at close.
+- The close-out audit reported 11 items as open that the maintained artifacts record as resolved, because three archived phase directories exist twice. The duplicate-directory condition predates this milestone but was only noticed here.
+
+### Patterns Established
+
+- A halted final phase does not block an honest close: record the one unproved requirement, name the phase that will carry it, and close with `override_closeout` rather than leaving the milestone open indefinitely.
+- When the acknowledge writer refuses, disclose the refusal in both MILESTONES.md and STATE.md instead of proceeding silently — the halt exists to prevent a quiet pass, and an explicit exception satisfies that intent.
+
+### Key Lessons
+
+- A milestone whose last requirement depends on repository topology should carry that dependency as a first-class risk from the first phase.
+- Duplicate archived phase directories poison the audit indefinitely; they belong in the next milestone's first phase, not in a deferred table.
+
+---
+
 ## Milestone: v1.47 — CI-EFFICIENCY
 
 **Closed:** 2026-09-15 · 6 phases (230-235) · 67 plans · 93 tasks · 2026-07-28 → 2026-09-15 (49 days)
@@ -1177,12 +1208,52 @@ The strict audit remains `gaps_found`, 8/9. Phase251 remains `gaps_found`, 9/10,
 
 See `.planning/milestones/v1.50-MILESTONE-AUDIT.md`, `.planning/milestones/v1.50-REQUIREMENTS.md`, and `.planning/recovery/opengsd-health-20261106/phase253-milestone-rescope-20261110-01/RESCOPE-DECISION-01.json`.
 
+## Milestone: v1.51 — BRAND-IDENTITY-ADOPTION
+
+**Closed:** 2026-11-21 · 10 phases (259–268) · 86 plans · 182 tasks · `override_closeout`
+**Verdict:** 53/53 requirements, 10/10 phase verifications, 17/17 integration links, and 7/7 end-to-end flows pass. The audit stays `tech_debt` because three current TODOs were acknowledged and nine historical phase-deferred notes remain. PR #384 is open and unmerged; no release or tag was created.
+
+### What Was Built
+
+Adopted the Kiln brand across the generated installer, admin/auth UI, README, ExDoc and package assets; added deterministic copy, contrast, accessibility, generated-host, recovery-dispatch, fixture-tool, and CI-integrity contracts. Recovery requests now enter a durable dispatcher before account lookup, and CI finds privacy/archive/upgrade issues before longer work while preserving its required checks.
+
+### What Worked
+
+- Cheap source, formatting, and contract checks caught issues before hosted CI. Phase 263 specifically found its formatting/docs-index issue before the successful final run.
+- Scoped gap-closure phases fixed the audit’s concrete product defects while retaining the original requirements and recorded boundaries.
+- Reusing one admin-eval registration per project kept all 192 probe cases while reducing setup registrations from 192 to 3.
+- Exact local and hosted source identities made it possible to distinguish the green PR head from later local-only fixes.
+
+### What Was Inefficient
+
+- The Phase 267 CI comparison had only one run on each side and stayed within measurement noise, so it did not justify a cache, concurrency, or required-check change. No hosted savings are claimed.
+- The final local phase checkout used a local-path `origin`, not the GitHub PR branch. Its commit history diverged from PR #384, so the local follow-up could not be safely pushed as a fast-forward from that checkout.
+- A broad full-suite retry would not have resolved the stale dependency/worktree mismatch; task-scoped build/dependency paths were the effective repair.
+
+### Patterns Established
+
+- Run diff, syntax, generated-copy parity, and focused contracts before builds, browser suites, or hosted CI.
+- Evaluate CI critical-path and runner-minute costs after a run, but preserve required coverage unless repeated comparable evidence supports a change.
+- Use `act` only when it can reproduce the relevant workflow behavior; a real hosted run is stronger for GitHub expressions and runner/service routing.
+- Name Docker resources with project and run identity, then remove only resources owned by that run. This lifecycle guidance is recorded in OpenGSD on a local branch; no Docker was started for v1.51 closeout.
+
+### Key Lessons
+
+The source branch, PR branch, and planning checkout must be identified before delivery; matching feature names do not prove commit ancestry. Keep the audit verdict honest when a TODO is acknowledged, and preserve the exact gap boundary so later work can resolve it without widening claims.
+
+### Cost Observations
+
+- Model mix and session count: not reliably available in repository records.
+- CI efficiency: the one-pair hosted comparison was inconclusive; no savings claimed.
+- `act`: not used because the local full gate and the actual hosted run gave stronger evidence for this workflow.
+
 ## Cross-Milestone Trends
 
 ### Process evolution
 
 | Milestone | Sessions | Phases | Key change |
 |-----------|----------|--------|--------------|
+| v1.51 | n/a | 10 | Brand adoption plus bounded auth/CI gap closure; cheap preflights were added, while inconclusive CI measurements did not weaken required checks |
 | v1.48 | n/a | 10 | Root-cause fixes and live receipts advanced baseline trust; fail-closed source audits preserved unresolved branch history; closeout now records current readiness separately from plan completion |
 | v1.42 | n/a | 9 | Building-blocks-up fractal elevation (L0/L1/L2 → page judgment → remaining cells) reaching all-`2`; durable adversarial persona/JTBD judge instrument (non-CI); **run-don't-read** verification + **honest-flip-after-CI-green** (D-16) patterns established after cite-and-flip masked ~15 real Playwright failures, forcing inserted integration phases 208.1 + 212 |
 | v1.39 | n/a | 9 | Fractal design-system audit (L0–L4) governed by a re-runnable quality-tier ledger + merge-blocking monotonic guard; admin `sg-*` CSS shipped to hosts as `sigra_admin.css`; terminal ratification gate (Phase 192) replaced a separate milestone audit |

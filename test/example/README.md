@@ -91,6 +91,76 @@ cd test/example
 mix setup && mix phx.server
 ```
 
+## Optional Storybook review catalog
+
+The example's Phoenix Storybook catalog is an opt-in development tool. Set
+`SIGRA_STORYBOOK=1` and bind `SIGRA_EXAMPLE_BIND=127.0.0.1`; the configuration
+rejects review mode on any other bind address. The catalog is at
+`/storybook` and opens without signing in. Phoenix Storybook is
+pinned as a development-only example dependency; it is not part of the Sigra
+package or the generated host.
+
+To start a repeatable local review server, first run `scripts/uat/up.sh` from the
+repository root to create and seed its disposable PostgreSQL database. Use the
+Postgres port it prints in the commands below:
+
+```bash
+cd test/example
+MIX_ENV=dev mix deps.get
+MIX_ENV=dev PGHOST=127.0.0.1 PGPORT=<printed-postgres-port> PGUSER=postgres PGPASSWORD=postgres PGDATABASE=example_dev mix setup
+
+MIX_ENV=dev SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 PORT=4389 PGHOST=127.0.0.1 PGPORT=<printed-postgres-port> PGUSER=postgres PGPASSWORD=postgres PGDATABASE=example_dev mix compile --warnings-as-errors
+nohup env MIX_ENV=dev SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 PORT=4389 PGHOST=127.0.0.1 PGPORT=<printed-postgres-port> PGUSER=postgres PGPASSWORD=postgres PGDATABASE=example_dev mix phx.server > /tmp/tasklane-storybook.log 2>&1 < /dev/null &
+```
+
+Start with [Sign-in Investigation](http://127.0.0.1:4389/storybook/user_flows/support_investigations/sign_in_investigation).
+The sidebar groups stories by User Flows, Screens, Areas, Patterns, and
+Primitives. The Support Investigation folder contains the investigation flows.
+Named cases appear under their owning screen or area.
+
+The investigation is a guide in the Phoenix Storybook catalog. Product
+previews load Sigra's styles and fonts in iframes. The toolbar keeps Light,
+Dark, and System visible so a reviewer can select a mode directly.
+The Users screen renders inside the example's real admin shell. The Dense
+Results screen combines the User Health, Users Filter Panel, and Users
+Results areas. The Admin Top Bar area covers empty and short directories,
+searchable directories, recent organizations, long names, restricted access,
+and an unavailable directory. Open the scope control in Six Organizations
+to try search. The Admin Sidebar area shows the active route in both scopes.
+Search actions and quick filters are Patterns, with the underlying
+controls under Primitives.
+The rows are synthetic fixtures. Links into `/admin` open the mounted example
+and require the appropriate Tasklane admin session.
+
+Each story shows its catalog location. The segmented links above a preview
+jump to variations on primitive pages and open related stories elsewhere.
+User Health, Users Results, and the Users and Audit filter panels have
+separate cases for the real states each area displays.
+
+Run the focused enabled checks from the repository root. The tracer records the
+package's actual asset URLs for the access and disabled checks:
+
+```bash
+SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 SIGRA_STORYBOOK_ASSET_RECORD=/tmp/tasklane-storybook-assets.json npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review support flow|review fidelity|review navigation'
+export SIGRA_STORYBOOK_ASSET_PATHS="$(jq -c . /tmp/tasklane-storybook-assets.json)"
+SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review access'
+```
+
+For a disabled loopback launch, compile with `SIGRA_STORYBOOK=0`, a distinct
+`MIX_BUILD_PATH`, and `PORT=4390`; for the Docker bind check, build the example
+with `scripts/uat/Dockerfile.example` and run it with `SIGRA_STORYBOOK=0` on an
+isolated project network, publishing only `127.0.0.1:4391`. Point the same
+browser check at each disabled URL:
+
+```bash
+SIGRA_EXAMPLE_URL=http://127.0.0.1:4390 npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review disabled'
+SIGRA_EXAMPLE_URL=http://127.0.0.1:4391 npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review disabled'
+```
+
+After changing the pinned Phoenix Storybook version, rerun the route contract
+and focused browser checks. The contract verifies the package's route helpers,
+iframe metadata, and stock layout options that the isolated preview depends on.
+
 ## Demo Personas
 
 All personas use the `@demo.tasklane.test` email domain. Passwords are public-by-design demo credentials — never use them in production.

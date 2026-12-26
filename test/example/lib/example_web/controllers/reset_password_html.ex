@@ -107,7 +107,10 @@ defmodule ExampleWeb.ResetPasswordHTML do
       </.header>
 
       <div class="mt-6">
-        <.link navigate={~p"/users/reset-password"} class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
+        <.link
+          navigate={~p"/users/reset-password"}
+          class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block"
+        >
           {dgettext("sigra", "Request new reset email")}
         </.link>
       </div>

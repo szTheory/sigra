@@ -95,6 +95,9 @@ if Code.ensure_loaded?(Oban.Worker) do
         "magic_link" ->
           {:ok, email_module.magic_link_email(user, args["url"])}
 
+        "sudo_email_link" ->
+          {:ok, email_module.sudo_email_link_email(user, args["url"])}
+
         unknown ->
           {:cancel, "unknown email type: #{unknown}"}
       end

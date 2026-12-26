@@ -58,6 +58,134 @@ the happy triage path.
 
 ---
 
+## Operator Flows
+
+The rubric is the only place an operator flow's steps are defined; the Storybook catalog renders
+each flow's steps from the flow blocks below rather than restating them. Each block carries the
+flow's id, lens, entry point and title, then one `step:` row per step: step id, step title, screen,
+and the operator instruction.
+
+### flow-support-investigator — Support investigation
+
+The support investigator's full journey: find the reported user, inspect the account, review the
+audit history, and return to the same search.
+
+```flow
+id: flow-support-investigator
+lens: support_investigator
+entry: /admin/users/:id
+title: Support investigation
+
+step: find-user | Find Alice in Users | Alice's filtered Users screen | Search for {email}. Confirm the matching account and its Acme membership before opening the record.
+step: account-detail | Inspect Alice's account | Alice's User Detail screen | Check the account status, security settings and active sessions for clues about the sign-in problem.
+step: audit | Review the audit history | Alice's User Audit screen | Look for Alice’s last successful sign-in and any recent support activity on the account.
+step: return-search | Return to the same Users search | Alice's restored Users search | Go back to Users. Alice’s email is still in the search field.
+```
+
+### flow-suspected-compromise — Suspected compromise
+
+A user forwards a suspicious sign-in report; the operator confirms the account, compares the audit
+history with the report, scopes the response, and verifies the sessions that remain.
+
+```flow
+id: flow-suspected-compromise
+lens: support_investigator
+entry: /admin/users/:id
+title: Suspected compromise
+
+step: confirm-account | Find Alice and confirm the account | Alice's filtered Users screen | Alice forwarded the email, so search Users for {email}. Confirm the matching account and its Acme membership before opening the record.
+step: compare-sign-ins | Compare recent sign-ins with the report | Alice's User Audit screen | Alice's email names 203.0.113.47 and the time it happened. Open her audit history and match the report to the recorded sign-ins: 07:10 from that device, 09:07 from the one she uses every day.
+step: review-sessions | Review the active sessions | Alice's Sessions screen | Open the sessions list. Three sessions are active; 203.0.113.47 is the address the email names and the device Alice does not recognize. Choose one device to end, or end every device if the whole account looks compromised.
+step: confirm-revocation | Confirm the sessions that will end | Revoke all sessions confirmation | Review the revoke-all confirmation. Every active session for Alice ends immediately and each device must sign in again. Cancel leaves every session untouched.
+step: verify-sessions | Verify which sessions remain | Alice's sessions after revocation | Return to the sessions list. No active sessions remain, and every device Alice used must sign in again.
+```
+
+### flow-blocked-sign-in — Blocked sign-in
+
+A user cannot sign in after repeated attempts; the operator separates an active lockout from an
+unconfirmed email and works out the next step.
+
+```flow
+id: flow-blocked-sign-in
+lens: support_investigator
+entry: /admin/users/:id
+title: Blocked sign-in
+
+step: find-dave | Locate Dave | Users search | Find Dave and confirm the account.
+step: lockout-states | Lockout states | User detail | Check the lockout and email confirmation states.
+step: attempts | Reported attempts | User audit | Review the reported attempts against the audit history.
+step: next-step | Next step | User detail | Work out what Dave needs to do once the lockout ends.
+```
+
+### flow-org-admin — Organization access
+
+An organization admin checks a member's access inside their own organization and learns what to
+hand off to platform support.
+
+```flow
+id: flow-org-admin
+lens: org_admin
+entry: /admin/organizations/:slug
+title: Organization access
+
+step: find-member | Find the member | Users in Acme scope | Start in Acme Corp and find Alice in Users.
+step: membership | Check membership and role | Member detail | Check her membership and role.
+step: audit-in-scope | Review audit in scope | User audit in Acme scope | Review the audit history available within Acme.
+step: boundary | Check the permission boundary | Access-denied boundary | Check the permission boundary on a global link and identify what to hand off.
+```
+
+### flow-reproduce-user-issue — Reproduce a user issue
+
+An authorized support operator reproduces a user-specific problem in the user's own view and returns
+to the investigation.
+
+```flow
+id: flow-reproduce-user-issue
+lens: support_investigator
+entry: /admin/users/:id
+title: Reproduce a user issue
+
+step: confirm-issue | Confirm the reported issue | User detail | Confirm Alice’s account and the issue she reported.
+step: verify | Verify and start impersonation | Confirm it's you again prompt | Verify your identity and start impersonation.
+step: reproduce | Follow the reported steps | Impersonated session | Follow Alice’s steps while the impersonation indicator is visible.
+step: end-impersonation | End impersonation | Impersonation banner | End impersonation and return to the investigation.
+step: audit-trail | Check the audit trail | User audit | Check that the audit history shows the start and end of the session.
+```
+
+### flow-no-matching-account — No matching account
+
+A support search returns nothing; the operator rules out a typo, a stale filter, or the wrong
+organization before asking for a different address.
+
+```flow
+id: flow-no-matching-account
+lens: support_investigator
+entry: /admin/users
+title: No matching account
+
+step: search | Search for the address | Users search | Search for the address Alice provided.
+step: check-scope | Check scope and filters | Users search | Check the current organization, query, and active filters.
+step: recover | Recover the result | Users search | Correct the search and confirm the recovered result.
+```
+
+### flow-scheduled-deletion — Scheduled deletion
+
+A user asks why their account is marked for deletion; the operator confirms what was scheduled and
+explains what happens next.
+
+```flow
+id: flow-scheduled-deletion
+lens: support_investigator
+entry: /admin/users/:id
+title: Scheduled deletion
+
+step: find-frank | Locate Frank | Users search | Find Frank and confirm the deletion state.
+step: scheduled-date | Check the scheduled date | User detail | Check whether the scheduled date and audit history answer his question.
+step: next-step | Identify the next step | User detail | Identify the appropriate next step or handoff.
+```
+
+---
+
 ## Verdict Scale
 
 The ordinal scale is `keep` / `tighten` / `kill` (3-point). Three points maximize inter-rater

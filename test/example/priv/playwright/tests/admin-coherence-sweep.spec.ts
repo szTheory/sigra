@@ -2,6 +2,10 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "fs";
 import path from "path";
 import { TEST_PASSWORD } from "../helpers/fixtures";
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from "../helpers/registration";
 
 // Phase 159 Plan 4: admin coherence filmstrip spec.
 //
@@ -11,9 +15,9 @@ import { TEST_PASSWORD } from "../helpers/fixtures";
 // This spec verifies the Phase 159 coherence contract (D-07):
 //   1. Global overview                     (/admin)            — notice visible
 //   2. Org overview                        (/admin/organizations/acme-corp)    — scoped heading, pills
-//   3. Users index                         (/admin/users)      — scope_ribbon, review-status pill
-//   4. User audit                          (/admin/users/:id/audit)            — scope_ribbon, breadcrumb hierarchy
-//   5. Audit explorer                      (/admin/audit)      — scope_ribbon
+//   3. Users index                         (/admin/users)      — global scope, review-status pill
+//   4. User audit                          (/admin/users/:id/audit)            — global scope, breadcrumb hierarchy
+//   5. Audit explorer                      (/admin/audit)      — global scope
 //   6. Org roster                          (/admin/organizations/acme-corp/users) — scope_ribbon
 //
 // GATE-03: Filter chip keyboard motion check — computed transition on
@@ -23,7 +27,7 @@ import { TEST_PASSWORD } from "../helpers/fixtures";
 //
 // Seeded demo DB dependency: Screens 2 and 3 assert pills that require
 // `mix run priv/repo/seeds.exs` to have been run in the dev environment.
-// pat@demo.tasklane.test (passkeys), grace@demo.tasklane.test (deletion-scheduled Acme member),
+// carol@demo.tasklane.test (no MFA or passkey), grace@demo.tasklane.test (deletion-scheduled Acme member),
 // and an expired-invite row must exist in the database.
 //
 // This spec runs in the default chromium project — the spec file name
@@ -48,7 +52,8 @@ async function registerUser(page: Page, email: string, password: string) {
     .evaluate((form) => {
       (form as HTMLFormElement).requestSubmit();
     });
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 }
 
 async function clearBrowserSession(page: Page) {
@@ -117,10 +122,10 @@ test.describe("Phase 159 coherence sweep", () => {
     // SCREEN 3 — Users index (/admin/users)
     await page.goto("/admin/users");
     await waitForLiveViewReady(page);
-    await expect(page.locator(".sg-scope-ribbon")).toBeVisible();
-    // FIXT-03: No-MFA pill — Pat has no MFA, an actionable review state.
-    // Requires mix run priv/repo/seeds.exs (pat@demo.tasklane.test fixture).
-    await page.goto("/admin/users?q=pat%40demo.tasklane.test");
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toBeVisible();
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toHaveText("Global");
+    // Carol has neither MFA nor a passkey, so the review warning applies.
+    await page.goto("/admin/users?q=carol%40demo.tasklane.test");
     await waitForLiveViewReady(page);
     await expect(
       page
@@ -137,7 +142,8 @@ test.describe("Phase 159 coherence sweep", () => {
     await page.getByRole("link", { name: /view full audit/i }).click();
     await waitForLiveViewReady(page);
     await expect(page).toHaveURL(/\/admin\/users\/[^?]+\/audit/);
-    await expect(page.locator(".sg-scope-ribbon")).toBeVisible();
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toBeVisible();
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toHaveText("Global");
     // Per-user audit uses breadcrumbs rather than a page-back control, which
     // keeps the nested user and list-return context explicit.
     const auditBreadcrumb = page.getByRole("navigation", {
@@ -150,7 +156,8 @@ test.describe("Phase 159 coherence sweep", () => {
     // SCREEN 5 — Audit explorer (/admin/audit)
     await page.goto("/admin/audit");
     await waitForLiveViewReady(page);
-    await expect(page.locator(".sg-scope-ribbon")).toBeVisible();
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toBeVisible();
+    await expect(page.locator(".sg-admin-topbar .sg-scope-pill")).toHaveText("Global");
 
     // SCREEN 6 — Org roster (/admin/organizations/acme-corp/users)
     await page.goto("/admin/organizations/acme-corp/users");
@@ -204,6 +211,7 @@ test.describe("Phase 159 coherence sweep", () => {
     // the @media guard is active; transition must be a non-empty string.
     await page.goto("/admin/users");
     await waitForLiveViewReady(page);
+    await page.getByRole("button", { name: "More filters" }).click();
     const chip = page.locator("label.sg-filter-chip").first();
     await chip.focus();
     const transition = await chip.evaluate(

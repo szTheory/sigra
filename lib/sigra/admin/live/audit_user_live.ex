@@ -64,18 +64,20 @@ defmodule Sigra.Admin.Live.AuditUserLive do
   def render(assigns) do
     ~H"""
     <section :if={@detail} class="sg-stack sg-stack--6">
-      <.scope_ribbon copy={scope_copy(@admin_scope)} />
+      <.scope_ribbon :if={@admin_scope.mode == :organization} copy={scope_copy(@admin_scope)} />
 
-      <header class="sg-page-header">
-        <p class="sg-page-kicker">User audit</p>
-        <h1 class="sg-page-title">{@detail.display_name || @detail.user.email}</h1>
-        <p class="sg-page-copy">
-          Review recorded activity for this user. Event rows show the actor and effective user when those details are available.
-        </p>
-        <div class="sg-cluster sg-cluster--2">
-          <span class="sg-status-pill">{@detail.user.email}</span>
-          <code class="sg-code">{@detail.user.id}</code>
-        </div>
+      <header class="sg-page-header sg-page-header--user-detail">
+        <h1 class="sg-page-title">Audit for {@detail.display_name || @detail.user.email}</h1>
+        <dl class="sg-user-identity">
+          <div>
+            <dt class="sg-kv__term">Email</dt>
+            <dd class="sg-user-identity__value">{@detail.user.email}</dd>
+          </div>
+          <div>
+            <dt class="sg-kv__term">User ID</dt>
+            <dd><.copy_code value={@detail.user.id} label="user ID" /></dd>
+          </div>
+        </dl>
       </header>
 
       <nav class="sg-cluster" aria-label="User audit filter presets">
@@ -95,57 +97,12 @@ defmodule Sigra.Admin.Live.AuditUserLive do
         </a>
       </nav>
 
-      <form method="get" action={index_path(@admin_scope, @detail.user.id)} class="sg-filter-panel sg-stack">
-        <div class="sg-form-grid sg-form-grid--cols">
-          <label class="sg-field">
-            <span class="sg-field-label">Action prefix</span>
-            <input
-              type="text"
-              name="action_prefix"
-              value={param_value(@current_params, "action_prefix")}
-              class="sg-input"
-              placeholder="e.g. session or admin.impersonation"
-            />
-          </label>
-
-          <label class="sg-field">
-            <span class="sg-field-label">Outcome</span>
-            <select name="outcome" class="sg-select">
-              <option value="" selected={param_value(@current_params, "outcome") == ""}>Any</option>
-              <option value="success" selected={param_value(@current_params, "outcome") == "success"}>Success</option>
-              <option value="failure" selected={param_value(@current_params, "outcome") == "failure"}>Failure</option>
-            </select>
-          </label>
-
-          <label class="sg-field">
-            <span class="sg-field-label">Actor</span>
-            <input type="text" name="actor" value={param_value(@current_params, "actor")} class="sg-input" />
-          </label>
-
-          <label class="sg-field">
-            <span class="sg-field-label">Occurred from</span>
-            <input type="date" name="from" value={param_value(@current_params, "from")} class="sg-input" />
-          </label>
-
-          <label class="sg-field">
-            <span class="sg-field-label">Occurred to</span>
-            <input type="date" name="to" value={param_value(@current_params, "to")} class="sg-input" />
-          </label>
-        </div>
-
-        <div class="sg-cluster">
-          <button type="submit" class="sg-btn sg-btn--primary">Apply filters</button>
-          <a href={clear_path(@admin_scope, @detail.user.id, @return_to)} class="sg-btn sg-btn--ghost">Clear</a>
-          <a href={export_path(@admin_scope, @detail.user.id, export_params(@current_params, @return_to))} class="sg-btn sg-btn--secondary">
-            Export CSV
-          </a>
-        </div>
-
-        <input :if={@return_to} type="hidden" name="return_to" value={@return_to} />
-        <input type="hidden" name="page_size" value={param_value(@current_params, "page_size", "25")} />
-        <input type="hidden" name="order_by" value={param_value(@current_params, "order_by", "inserted_at")} />
-        <input type="hidden" name="order_direction" value={param_value(@current_params, "order_direction", "desc")} />
-      </form>
+      <.filter_panel
+        admin_scope={@admin_scope}
+        user_id={@detail.user.id}
+        current_params={@current_params}
+        return_to={@return_to}
+      />
 
       <section
         :if={any_filter_active?(@current_params)}
@@ -258,7 +215,6 @@ defmodule Sigra.Admin.Live.AuditUserLive do
     users_return_to = users_index_return_to(return_to, admin_scope)
 
     [
-      %{label: "Overview", href: overview_path(admin_scope)},
       %{label: "Users", href: users_return_to},
       %{
         label: detail.user.email,
@@ -267,11 +223,6 @@ defmodule Sigra.Admin.Live.AuditUserLive do
       %{label: "Audit"}
     ]
   end
-
-  defp overview_path(%Scope{mode: :organization, organization_slug: slug}) when is_binary(slug),
-    do: "/admin/organizations/#{slug}"
-
-  defp overview_path(_admin_scope), do: "/admin"
 
   defp users_index_return_to(return_to, admin_scope) do
     if users_index_path?(return_to, admin_scope) do
@@ -311,6 +262,67 @@ defmodule Sigra.Admin.Live.AuditUserLive do
   end
 
   defp with_return_to(path, _return_to), do: path
+
+  @doc false
+  attr :admin_scope, :map, required: true
+  attr :user_id, :any, required: true
+  attr :current_params, :map, required: true
+  attr :return_to, :string, default: nil
+
+  def filter_panel(assigns) do
+    ~H"""
+    <form
+      method="get"
+      action={index_path(@admin_scope, @user_id)}
+      role="search"
+      aria-label="Audit filters"
+      class="sg-stack sg-stack--3"
+    >
+      <div class="sg-search-row">
+        <.filter_input
+          label="Action prefix"
+          name="action_prefix"
+          value={param_value(@current_params, "action_prefix")}
+          placeholder="e.g. session or admin.impersonation"
+        />
+        <.filter_submit>Apply filters</.filter_submit>
+        <a href={clear_path(@admin_scope, @user_id, @return_to)} class="sg-btn sg-btn--ghost">Clear</a>
+      </div>
+
+      <details class="sg-stack sg-stack--3">
+        <summary class="sg-btn sg-btn--ghost sg-btn--sm sg-self-start sg-filter-disclosure">
+          <svg class="sg-filter-disclosure__chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          More filters
+        </summary>
+
+        <div class="sg-form-grid sg-form-grid--cols">
+          <.filter_select
+            label="Outcome"
+            name="outcome"
+            value={param_value(@current_params, "outcome")}
+            options={[{"Any", ""}, {"Success", "success"}, {"Failure", "failure"}]}
+          />
+          <.filter_input label="Actor" name="actor" value={param_value(@current_params, "actor")} />
+          <.filter_input label="Occurred from" name="from" type="date" value={param_value(@current_params, "from")} />
+          <.filter_input label="Occurred to" name="to" type="date" value={param_value(@current_params, "to")} />
+        </div>
+      </details>
+
+      <div class="sg-cluster">
+        <a href={export_path(@admin_scope, @user_id, export_params(@current_params, @return_to))} class="sg-btn sg-btn--secondary">
+          Export CSV
+        </a>
+      </div>
+
+      <input :if={@return_to} type="hidden" name="return_to" value={@return_to} />
+      <input type="hidden" name="page_size" value={param_value(@current_params, "page_size", "25")} />
+      <input type="hidden" name="order_by" value={param_value(@current_params, "order_by", "inserted_at")} />
+      <input type="hidden" name="order_direction" value={param_value(@current_params, "order_direction", "desc")} />
+    </form>
+    """
+  end
 
   defp index_path(%Scope{mode: :organization, organization_slug: slug}, user_id)
        when is_binary(slug),
@@ -369,8 +381,6 @@ defmodule Sigra.Admin.Live.AuditUserLive do
 
   defp scope_copy(%Scope{mode: :organization, organization: %{name: name}}),
     do: "Organization-scoped audit explorer for #{name}"
-
-  defp scope_copy(_admin_scope), do: "Global audit explorer"
 
   defp export_params(current_params, return_to) do
     current_params

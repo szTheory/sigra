@@ -1,0 +1,59 @@
+
+== source head ==
+51da2a5a8c960f43ce407dfebaace89a98839777
+
+== diff check ==
+
+== format ==
+
+== hook syntax ==
+
+== root source contract ==
+Running ExUnit with seed: 629871, max_cases: 36
+Excluding tags: [:upgrade]
+
+........
+Finished in 0.03 seconds (0.03s async, 0.00s sync)
+8 tests, 0 failures
+
+== focused example tests ==
+Running ExUnit with seed: 758171, max_cases: 36
+Excluding tags: [:example_app]
+
+......................
+Finished in 0.5 seconds (0.00s async, 0.5s sync)
+22 tests, 0 failures
+
+== admin CSS conformance ==
+admin-css-conformance: CHECK 1 — no 'transition: all' in /private/tmp/sigra-phase264-reconcile/priv/templates/sigra.install/admin/sigra_admin.css
+admin-css-conformance: CHECK 1 PASS — no 'transition: all' found
+admin-css-conformance: CHECK 2 — no raw hex outside :root blocks in /private/tmp/sigra-phase264-reconcile/priv/templates/sigra.install/admin/sigra_admin.css
+admin-css-conformance: CHECK 2 PASS — no raw hex outside :root found
+admin-css-conformance: CHECK 3 — no raw px in token-eligible contexts in /private/tmp/sigra-phase264-reconcile/priv/templates/sigra.install/admin/sigra_admin.css
+admin-css-conformance: CHECK 3 PASS — no raw px in token-eligible contexts found
+admin-css-conformance: PASS — /private/tmp/sigra-phase264-reconcile/priv/templates/sigra.install/admin/sigra_admin.css
+
+== admin token completeness ==
+admin-token-completeness: PASS — 112 tokens, :root == doc
+
+== installer parity and golden drift ==
+Running ExUnit with seed: 595132, max_cases: 36
+Excluding tags: [:upgrade]
+
+.........................................
+Finished in 0.1 seconds (0.1s async, 0.00s sync)
+41 tests, 0 failures
+
+== Playwright discovery ==
+(node:20174) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Listing tests:
+  [admin-design-setup-dark] › admin-design.setup.ts:58:6 › authenticate admin design dark
+  [admin-design-setup-mobile] › admin-design.setup.ts:50:6 › authenticate admin design mobile
+  [admin-design-setup-chromium] › admin-design.setup.ts:42:6 › authenticate admin design chromium
+  [admin-design-chromium] › admin-design.spec.ts:875:7 › Design gallery board snapshots › Phase 264 audited control affordances
+  [admin-design-mobile] › admin-design.spec.ts:875:7 › Design gallery board snapshots › Phase 264 audited control affordances
+  [admin-design-dark] › admin-design.spec.ts:875:7 › Design gallery board snapshots › Phase 264 audited control affordances
+Total: 6 tests in 2 files
+
+== preflight complete ==

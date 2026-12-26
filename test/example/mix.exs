@@ -48,6 +48,9 @@ defmodule Example.MixProject do
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.1.0"},
+      {:phoenix_storybook, "== 1.5.0", only: :dev},
+      # Phoenix Storybook's broad MDEx range must stay above fixed advisory floors.
+      {:mdex, ">= 0.13.2 and < 0.15.0", only: :dev},
       # Phase 17 Plan 07: lazy_html is required at test time by
       # Phoenix.LiveViewTest (`live/3`, `render_click`, `form`). Ships
       # precompiled NIFs via cc_precompiler on macOS/Linux, so no cmake

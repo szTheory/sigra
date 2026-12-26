@@ -37,6 +37,7 @@ TEST_TARGET="all"
 PLAYWRIGHT_OUTPUT="test-results/generated-host"
 SERVER_LOG="${TMP_APP_DIR}/server.log"
 PLAYWRIGHT_SPEC="tests/admin-generated.spec.ts"
+CONFIRMATION_OUTPUT=""
 
 export PGUSER="${PGUSER:-postgres}"
 export PGPASSWORD="${PGPASSWORD:-postgres}"
@@ -85,8 +86,17 @@ while [[ $# -gt 0 ]]; do
 done
 
 cleanup() {
+  if [[ -n "${CONFIRMATION_OUTPUT:-}" && -d "${CONFIRMATION_OUTPUT}" ]]; then
+    rm -rf -- "${CONFIRMATION_OUTPUT}"
+  fi
+  stop_server
+}
+
+stop_server() {
   if [[ -n "${SERVER_PID:-}" ]]; then
     kill "${SERVER_PID}" 2>/dev/null || true
+    wait "${SERVER_PID}" 2>/dev/null || true
+    SERVER_PID=""
   fi
 }
 
@@ -141,6 +151,12 @@ mix deps.get
 
 echo "==> admin-acceptance: running mix sigra.install --yes Accounts User users --no-passkeys"
 mix sigra.install --yes Accounts User users --no-passkeys
+
+# Build assets before the server becomes ready. Development watchers can
+# otherwise reload the page while Playwright is exercising keyboard focus.
+printf '\nconfig :%s, %s.Endpoint, watchers: []\n' "${APP_NAME}" "${WEB_MODULE}" >> config/dev.exs
+mix assets.setup
+mix assets.build
 
 echo "==> admin-acceptance: adding deterministic organization policy"
 cat > "lib/${APP_NAME}/sigra_admin_policy.ex" <<'EOF'
@@ -303,18 +319,12 @@ if [[ "${TEST_TARGET}" == "catalog" ]]; then
   # renders only, no redirects followed: a page must answer exactly its expected
   # status, so a redirect or any other status fails loudly.
   #
-  # One documented known defect is pinned as 500: the generated `--live` router
-  # emits `live "/reset-password", ResetPasswordLive` with no live action, so the
-  # request page raises CaseClauseError at mount for every adopter (todo
-  # 2026-11-14-generated-reset-request-page-mount-and-user-struct-call). A 500 is
-  # accepted ONLY when the dev error page carries that exact signature; the error
-  # page itself (local paths, stack) is never kept, a one-line marker is written
-  # instead. When the template is fixed this status turns 200 and the script fails
-  # until the entry below is changed to 200: the baseline never goes stale.
+  # These generated-host auth routes must render successfully. In particular,
+  # the reset request page exercises the generated LiveView route action.
   CATALOG_PAGES=(
     "log-in|/users/log_in|200"
     "register|/users/register|200"
-    "reset-password|/users/reset-password|500"
+    "reset-password|/users/reset-password|200"
     "reset-password-invalid-token|/users/reset-password/catalog-invalid-token|200"
     "confirm|/users/confirm|200"
   )
@@ -332,13 +342,6 @@ if [[ "${TEST_TARGET}" == "catalog" ]]; then
       CATALOG_FAIL=1
     elif [[ "${expected}" == "200" ]]; then
       echo "OK:   catalog page ${slug} (${page_path}) -> ${code}"
-    elif grep -q "CaseClauseError at GET ${page_path}" "${page_file}" \
-      && grep -q "ResetPasswordLive.mount/3" "${page_file}"; then
-      printf '%s\n' "<!-- catalog: GET ${page_path} answered HTTP ${code} on the generated host (known defect: the request page raises CaseClauseError at mount because the generated route has no live action); the error page is not captured -->" > "${page_file}"
-      echo "KNOWN: catalog page ${slug} (${page_path}) -> ${code}, documented defect confirmed, marker written"
-    else
-      echo "FAIL: catalog page ${slug} (${page_path}) returned ${code} without the documented defect signature"
-      CATALOG_FAIL=1
     fi
   done
   if [[ "${CATALOG_FAIL}" -eq 1 ]]; then
@@ -576,7 +579,12 @@ fi
 
 case "${TEST_TARGET}" in
   all)
-    PLAYWRIGHT_ARGS=("${PLAYWRIGHT_SPEC}")
+    PLAYWRIGHT_ARGS=(
+      --project=admin-generated
+      "${PLAYWRIGHT_SPEC}"
+      --grep-invert
+      "@generated-passkeys-on"
+    )
     RUN_CONFIRMATION=true
     ;;
   chrome)
@@ -607,12 +615,7 @@ case "${TEST_TARGET}" in
     )
     ;;
   confirmation)
-    PLAYWRIGHT_ARGS=(
-      --project=generated-host-chromium
-      tests/generated-confirmation.spec.ts
-    )
-    RUN_CONFIRMATION=false
-    PLAYWRIGHT_OUTPUT="test-results/generated-confirmation"
+    RUN_CONFIRMATION=true
     ;;
   *)
     echo "unknown --test target: ${TEST_TARGET}" >&2
@@ -620,25 +623,50 @@ case "${TEST_TARGET}" in
     ;;
 esac
 
-echo "==> admin-acceptance: running Playwright target ${TEST_TARGET}"
-(
-  cd "${PLAYWRIGHT_DIR}"
-  CI=true \
-  SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
-  npx playwright test --output "${PLAYWRIGHT_OUTPUT}" "${PLAYWRIGHT_ARGS[@]}"
-)
+if [[ "${TEST_TARGET}" == "all" ]]; then
+  echo "==> admin-acceptance: configuration=passkeys-off; playwright=--project=admin-generated --output ${PLAYWRIGHT_OUTPUT} ${PLAYWRIGHT_ARGS[*]}"
+else
+  echo "==> admin-acceptance: running Playwright target ${TEST_TARGET}"
+fi
+  if [[ "${TEST_TARGET}" != "confirmation" ]]; then
+    (
+      cd "${PLAYWRIGHT_DIR}"
+      CI=true \
+      SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
+      npx playwright test --output "${PLAYWRIGHT_OUTPUT}" "${PLAYWRIGHT_ARGS[@]}"
+    )
+  fi
 
 if [[ "${RUN_CONFIRMATION:-false}" == "true" ]]; then
-  echo "==> admin-acceptance: running generated confirmation Chromium journey"
-  (
+  CONFIRMATION_OUTPUT="$(mktemp -d "${TMPDIR:-/tmp}/sigra-admin-confirmation-playwright.XXXXXX")"
+  confirmation_log="${CONFIRMATION_OUTPUT}/playwright.log"
+  echo "==> admin-acceptance: configuration=passkeys-off; playwright=--project=generated-host-chromium --reporter=list; private output directory created"
+  if (
     cd "${PLAYWRIGHT_DIR}"
     CI=true \
+    PLAYWRIGHT_NO_COPY_PROMPT=1 \
     SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
     npx playwright test \
       --project=generated-host-chromium \
-      --output test-results/generated-confirmation \
-      tests/generated-confirmation.spec.ts
-  )
+      --output "${CONFIRMATION_OUTPUT}/test-results" \
+      --reporter=list \
+      tests/generated-confirmation.spec.ts >"${confirmation_log}" 2>&1
+  ); then
+    echo "==> admin-acceptance: generated confirmation browser journey passed"
+    rm -rf -- "${CONFIRMATION_OUTPUT}"
+    CONFIRMATION_OUTPUT=""
+  else
+    confirmation_status=$?
+    echo "FAIL: generated confirmation browser journey failed; CI diagnostics are withheld because they can contain live credentials." >&2
+    if [[ "${CI:-false}" != "true" && "${SIGRA_ADMIN_SMOKE_SHOW_RAW_DIAGNOSTICS:-0}" == "1" ]]; then
+      cat "${confirmation_log}" >&2
+    else
+      echo "For local debugging, rerun with SIGRA_ADMIN_SMOKE_SHOW_RAW_DIAGNOSTICS=1." >&2
+    fi
+    rm -rf -- "${CONFIRMATION_OUTPUT}"
+    CONFIRMATION_OUTPUT=""
+    exit "${confirmation_status}"
+  fi
 fi
 
 echo "==> admin-acceptance: revoking platform admin and proving deny-on-next-check"
@@ -654,6 +682,7 @@ fi
 
 (
   cd "${PLAYWRIGHT_DIR}"
+  echo "==> admin-acceptance: configuration=passkeys-off; playwright=--output test-results/revocation ${PLAYWRIGHT_SPEC} -g \"revoked platform admin is denied\""
   CI=true \
   SIGRA_EXPECT_PLATFORM_DENIED=1 \
   SIGRA_EXAMPLE_URL="http://localhost:${PORT}" \
@@ -662,6 +691,15 @@ npx playwright test \
     "${PLAYWRIGHT_SPEC}" \
     -g "revoked platform admin is denied"
 )
+fi
+
+if [[ "${TEST_TARGET}" == "all" ]]; then
+  stop_server
+  echo "==> admin-acceptance: handing off generated-host runner to passkeys-on fixture"
+  (
+    cd "${SIGRA_REPO}"
+    GITHUB_WORKSPACE="${SIGRA_REPO}" scripts/ci/passkeys-default-smoke.sh --browser
+  )
 fi
 
 echo "==> admin-acceptance: success"

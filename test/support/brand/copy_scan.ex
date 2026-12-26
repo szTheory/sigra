@@ -32,18 +32,23 @@ defmodule Sigra.Test.Brand.CopyScan do
 
     * `:lexicon` - `README.md`, `guides/introduction/*.md`, `guides/flows/*.md`.
       Lexicon only, over Markdown prose.
-    * `:admin` - the nine admin chrome files the glossary guard watches plus the
-      shipped admin templates. The glossary terms, the brand book's phrase-level
-      avoid-words and the phrase "admin (operator)" are banned, and so is the
-      lexicon.
-    * `:generated` - `priv/templates/sigra.install/**` (`.ex`, `.eex`, `.heex`).
+    * `:admin` - every Elixir source under `lib/sigra/admin/` plus the shipped
+      admin templates. Raw `lib/sigra/error.ex` stays outside this scope because
+      its inventory boundary is limited to `safe_message/1`. The glossary terms,
+      the brand book's phrase-level avoid-words and the phrase "admin (operator)"
+      are banned, and so is the lexicon.
+    * `:generated` - `priv/templates/sigra.install/**` and
+      `priv/templates/sigra.gen.oauth/**` (`.ex`, `.eex`, `.heex`). Upgrade
+      migrations are outside the lane: they contain migration code, not screens,
+      messages or other user-facing copy.
       "log in", "log out", "login", "logout", "signin" and "admin (operator)"
       are banned as *copy*, and so is the lexicon.
 
   For the two code scopes the text is reduced to *copy segments* before any
   matching: string literals, HEEx text nodes (including the string literals
-  inside `{...}` expressions) and the values of the `aria-label`, `title`,
-  `placeholder`, `label`, `alt` and `action` attributes. Identifiers, function
+  inside `{...}` expressions) and user-visible attribute values, including
+  `aria-label`, `aria-description`, `title`, `placeholder`, `label`, `alt`,
+  `action`, `data-confirm` and `phx-disable-with`. Identifiers, function
   names, route paths (`/users/log_in`, `~p"..."`), atoms (telemetry names such as
   `[:sigra, :auth, :logout, :stop]`), comments, `@doc`/`@moduledoc` text and
   every other attribute are never matched. The admin scope keeps the glossary
@@ -69,22 +74,19 @@ defmodule Sigra.Test.Brand.CopyScan do
 
   @scopes [:lexicon, :admin, :generated]
 
-  @admin_files [
-    "lib/sigra/admin/live/index_live.ex",
-    "lib/sigra/admin/live/organization_live.ex",
-    "lib/sigra/admin/live/users_index_live.ex",
-    "lib/sigra/admin/live/user_show_live.ex",
-    "lib/sigra/admin/live/user_sessions_live.ex",
-    "lib/sigra/admin/live/branding_live.ex",
-    "lib/sigra/admin/live/audit_index_live.ex",
-    "lib/sigra/admin/live/audit_user_live.ex",
-    "lib/sigra/admin/components.ex"
-  ]
   @templates_dir "priv/templates/sigra.install"
+  @oauth_templates_dir "priv/templates/sigra.gen.oauth"
   @code_exts "{ex,eex,heex}"
 
   # Attribute values that are visible copy. Every other attribute is markup.
-  @copy_attrs ~w(aria-label title placeholder label alt action)
+  @copy_attrs ~w(
+    aria-label aria-description title placeholder label alt action data-confirm phx-disable-with
+  )
+
+  # Known non-text input states render values as controls or data instead of
+  # readable text. Missing and invalid type values use HTML's text default.
+  @non_readable_input_types ~w(hidden password checkbox radio file image color range date datetime-local month week time number)
+  @direct_message_capture ~r/\A(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:put_flash|dgettext)[ \t\r\n]*\(/
 
   # The admin chrome shows a replica of the host's sign-in screen. Its copy is
   # the host's, so the glossary guard exempts it and so does this scanner.
@@ -138,6 +140,7 @@ defmodule Sigra.Test.Brand.CopyScan do
   @code_scopes [:admin, :generated]
   @doc_attr ~r/\A(?:moduledoc|doc|typedoc)[ \t]+/
   @eex_installer_tag ~r/<%(?!%).*?%>/s
+  @word_separator_entity ~r/&(?:nbsp|#0*160|#x0*a0);/i
 
   @markdown_globs ["README.md", "guides/introduction/*.md", "guides/flows/*.md"]
 
@@ -204,9 +207,14 @@ defmodule Sigra.Test.Brand.CopyScan do
   Repo-relative files a scope scans, sorted.
 
   `:lexicon` is `README.md`, `guides/introduction/*.md` and `guides/flows/*.md`.
-  `:admin` is the nine admin chrome files plus the shipped admin templates under
-  `priv/templates/sigra.install/admin/`. `:generated` is every `.ex`, `.eex` and
-  `.heex` file under `priv/templates/sigra.install/`.
+  `:admin` is every Elixir source under `lib/sigra/admin/` plus the shipped admin
+  templates under `priv/templates/sigra.install/admin/`. Raw `lib/sigra/error.ex`
+  remains excluded because the inventory scopes that file to `safe_message/1`,
+  and this scanner cannot preserve that AST boundary. `:generated` is every
+  `.ex`, `.eex` and `.heex` file under `priv/templates/sigra.install/` and
+  `priv/templates/sigra.gen.oauth/`. Upgrade migrations are excluded because
+  their generated files are database migration code and contain no user-facing
+  screens, messages or other copy.
 
   CSS, SVG and JSON files carry no copy. JS files do (the passkey browser hook
   ships user-visible status messages) but the scanner does not read them, so
@@ -218,12 +226,16 @@ defmodule Sigra.Test.Brand.CopyScan do
   end
 
   def files_for(:admin) do
+    library = wildcard("lib/sigra/admin/**/*.ex")
     templates = wildcard("#{@templates_dir}/admin/**/*.#{@code_exts}")
-    Enum.sort(@admin_files ++ templates)
+
+    Enum.sort(library ++ templates)
   end
 
   def files_for(:generated) do
-    "#{@templates_dir}/**/*.#{@code_exts}" |> wildcard() |> Enum.sort()
+    [@templates_dir, @oauth_templates_dir]
+    |> Enum.flat_map(&wildcard("#{&1}/**/*.#{@code_exts}"))
+    |> Enum.sort()
   end
 
   @doc """
@@ -333,7 +345,12 @@ defmodule Sigra.Test.Brand.CopyScan do
   collapsed to one space. No line number is ever part of it.
   """
   @spec normalize(String.t()) :: String.t()
-  def normalize(text), do: text |> String.replace(~r/\s+/u, " ") |> String.trim()
+  def normalize(text) do
+    text
+    |> String.replace(@word_separator_entity, " ")
+    |> String.replace(~r/\s+/u, " ")
+    |> String.trim()
+  end
 
   @doc """
   Reads the committed baseline. A missing file is an empty, uninitialized
@@ -679,6 +696,24 @@ defmodule Sigra.Test.Brand.CopyScan do
 
   defp code(<<"#", rest::binary>>, ctx, acc), do: code(skip_line(rest), ctx, acc)
 
+  # A logical AND expression is not a function capture; consume the pair before
+  # checking whether a single `&` precedes a captured message function.
+  defp code(<<"&&", rest::binary>>, ctx, acc), do: code(rest, ctx, acc)
+
+  defp code(<<"&", rest::binary>>, ctx, acc) do
+    candidate = String.trim_leading(rest)
+
+    case captured_call_arguments(candidate) do
+      {:ok, args, tail} ->
+        capture_ctx = Map.put(ctx, :suppress_direct_messages, true)
+        acc = Enum.reduce(args, acc, &code(&1, capture_ctx, &2))
+        code(tail, ctx, acc)
+
+      :error ->
+        code(rest, ctx, acc)
+    end
+  end
+
   defp code(<<"@", rest::binary>>, ctx, acc) do
     case Regex.run(@doc_attr, rest) do
       [head] -> code(skip_doc_value(drop(rest, head)), ctx, acc)
@@ -697,8 +732,17 @@ defmodule Sigra.Test.Brand.CopyScan do
       {"doc", <<":", value::binary>>} ->
         code(skip_doc_value(String.trim_leading(value)), ctx, acc)
 
-      {_identifier, rest} ->
-        code(rest, ctx, acc)
+      {definition, rest}
+      when definition in ["def", "defp", "defmacro", "defmacrop", "defguard", "defguardp"] ->
+        code(skip_message_function_head(rest), ctx, acc)
+
+      {identifier, rest} ->
+        direct_acc =
+          if Map.get(ctx, :suppress_direct_messages, false),
+            do: acc,
+            else: direct_message_segment(identifier, rest, acc)
+
+        code(rest, ctx, direct_acc)
     end
   end
 
@@ -745,6 +789,7 @@ defmodule Sigra.Test.Brand.CopyScan do
 
   defp code(<<"\"", rest::binary>>, ctx, acc) do
     {raw, rest} = take_string(rest)
+    {raw, rest} = take_concat_literals(raw, rest)
     code(rest, ctx, literal(raw, ctx, acc))
   end
 
@@ -758,6 +803,207 @@ defmodule Sigra.Test.Brand.CopyScan do
     text = unescape(text)
 
     if copy_literal?(text), do: [normalize(text) | acc], else: acc
+  end
+
+  # A one-word lowercase literal is copy only at a direct user-message
+  # position. put_flash/2 covers pipeline calls; put_flash/3 covers ordinary
+  # calls with the conn argument. dgettext/2-3 takes its msgid at position two.
+  defp direct_message_segment(identifier, rest, acc)
+       when identifier in ["put_flash", "dgettext"] do
+    with <<?(, arguments::binary>> <- String.trim_leading(rest),
+         {:ok, args, _tail} <- take_call_arguments(arguments),
+         index when is_integer(index) <- message_argument_index(identifier, length(args)),
+         argument when is_binary(argument) <- Enum.at(args, index),
+         raw when is_binary(raw) <- direct_string_body(argument),
+         text <- raw |> split_interpolation() |> elem(0) |> unescape(),
+         false <- copy_literal?(text),
+         true <- Regex.match?(~r/\A\p{Ll}+\z/u, text) do
+      [normalize(text) | acc]
+    else
+      _ -> acc
+    end
+  end
+
+  defp direct_message_segment(_identifier, _rest, acc), do: acc
+
+  defp message_argument_index("put_flash", 2), do: 1
+  defp message_argument_index("put_flash", 3), do: 2
+  defp message_argument_index("dgettext", arity) when arity in [2, 3], do: 1
+  defp message_argument_index(_identifier, _arity), do: nil
+
+  defp skip_message_function_head(rest) do
+    candidate = String.trim_leading(rest)
+
+    case Regex.run(~r/\A(?:put_flash|dgettext)[ \t]*\(/, candidate) do
+      [head] ->
+        case take_call_arguments(drop(candidate, head)) do
+          {:ok, _arguments, tail} -> tail
+          _other -> rest
+        end
+
+      nil ->
+        rest
+    end
+  end
+
+  defp direct_string_body(argument) do
+    argument
+    |> String.trim()
+    |> unwrap_grouped_expression()
+    |> direct_static_string_sequence()
+  end
+
+  defp unwrap_grouped_expression(<<"(", rest::binary>> = expression) do
+    case take_call_arguments(rest) do
+      {:ok, [inner], tail} ->
+        if String.trim(tail) == "",
+          do: unwrap_grouped_expression(String.trim(inner)),
+          else: expression
+
+      _other ->
+        expression
+    end
+  end
+
+  defp unwrap_grouped_expression(expression), do: expression
+
+  defp direct_static_string_sequence(expression) do
+    case take_static_string_literal(String.trim_leading(expression)) do
+      {:ok, raw, rest} -> concat_static_strings(rest, raw)
+      :error -> nil
+    end
+  end
+
+  defp concat_static_strings(rest, raw) do
+    case String.trim_leading(rest) do
+      <<"<>", after_operator::binary>> ->
+        case take_static_string_literal(String.trim_leading(after_operator)) do
+          {:ok, next, tail} -> concat_static_strings(tail, raw <> next)
+          :error -> nil
+        end
+
+      _other ->
+        if String.trim(rest) == "", do: raw, else: nil
+    end
+  end
+
+  defp take_static_string_literal(<<"\"\"\"", rest::binary>>) do
+    {raw, rest} = take_heredoc(rest)
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(<<"\"", rest::binary>>) do
+    {raw, rest} = take_string(rest)
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(<<"~", sigil, "\"\"\"", rest::binary>>)
+       when sigil in [?s, ?S] do
+    {raw, rest} = take_heredoc(rest)
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(<<"~", sigil, "'''", rest::binary>>) when sigil in [?s, ?S] do
+    {raw, rest} = take_heredoc(rest, "'''")
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(<<"~", sigil, delimiter, rest::binary>>)
+       when sigil in [?s, ?S] and delimiter in [?", ?', ?/, ?|, ?(, ?[, ?{, ?<] do
+    {raw, rest} = take_sigil_body(rest, closing(delimiter))
+    static_string_literal(raw, rest)
+  end
+
+  defp take_static_string_literal(_expression), do: :error
+
+  defp static_string_literal(raw, rest) do
+    case split_interpolation(raw) do
+      {_text, []} -> {:ok, raw, rest}
+      {_text, _expressions} -> :error
+    end
+  end
+
+  defp captured_call_arguments(<<"(", rest::binary>>), do: take_call_arguments(rest)
+
+  defp captured_call_arguments(candidate) do
+    case Regex.run(@direct_message_capture, candidate) do
+      [head] -> take_call_arguments(drop(candidate, head))
+      nil -> :error
+    end
+  end
+
+  defp take_call_arguments(rest), do: take_call_arguments(rest, [], [], [])
+
+  defp take_call_arguments(<<")", rest::binary>>, [], current, args) do
+    {:ok, Enum.reverse([IO.iodata_to_binary(current) | args]), rest}
+  end
+
+  defp take_call_arguments(<<"#", rest::binary>>, stack, current, args) do
+    take_call_arguments(skip_line(rest), stack, current, args)
+  end
+
+  defp take_call_arguments(<<",", rest::binary>>, [], current, args) do
+    take_call_arguments(rest, [], [], [IO.iodata_to_binary(current) | args])
+  end
+
+  defp take_call_arguments(<<open, rest::binary>>, stack, current, args)
+       when open in [?(, ?[, ?{] do
+    take_call_arguments(rest, [call_closer(open) | stack], [current, <<open>>], args)
+  end
+
+  defp take_call_arguments(<<close, rest::binary>>, [close | stack], current, args) do
+    take_call_arguments(rest, stack, [current, <<close>>], args)
+  end
+
+  defp take_call_arguments(<<"\"", rest::binary>>, stack, current, args) do
+    {raw, rest} = take_string(rest)
+    take_call_arguments(rest, stack, [current, "\"", raw, "\""], args)
+  end
+
+  defp take_call_arguments(<<"?\\", escaped, rest::binary>>, stack, current, args) do
+    take_call_arguments(rest, stack, [current, "?\\", escaped], args)
+  end
+
+  defp take_call_arguments(<<"?", char::utf8, rest::binary>>, stack, current, args) do
+    take_call_arguments(rest, stack, [current, "?", char], args)
+  end
+
+  defp take_call_arguments(<<char::utf8, rest::binary>>, stack, current, args) do
+    take_call_arguments(rest, stack, [current, char], args)
+  end
+
+  defp take_call_arguments(<<>>, _stack, _current, _args), do: :error
+
+  defp call_closer(?(), do: ?)
+  defp call_closer(?[), do: ?]
+  defp call_closer(?{), do: ?}
+
+  # Adjacent literal fragments joined with `<>` are one rendered string. Keep
+  # this deliberately narrow: only a literal immediately followed by another
+  # literal is coalesced; expressions and other operators remain separate.
+  defp take_concat_literals(raw, rest) do
+    trimmed = String.trim_leading(rest)
+    whitespace_size = byte_size(rest) - byte_size(trimmed)
+
+    case trimmed do
+      <<"<>", after_operator::binary>> ->
+        after_operator = String.trim_leading(after_operator)
+
+        case after_operator do
+          <<"\"", tail::binary>> ->
+            {next, tail} = take_string(tail)
+            take_concat_literals(raw <> next, tail)
+
+          _ ->
+            {raw, rest}
+        end
+
+      _ when whitespace_size > 0 ->
+        {raw, rest}
+
+      _ ->
+        {raw, rest}
+    end
   end
 
   # Prose has a letter, is not a route or URL, and either has a space or is a
@@ -1024,54 +1270,111 @@ defmodule Sigra.Test.Brand.CopyScan do
     end
   end
 
-  # A tag, from just after its `<`. Returns the accumulator with the values of
-  # its copy attributes added, and what follows the closing `>`.
+  # A tag, from just after its `<`. Raw input values are held until the type is
+  # known so the value/type attribute order cannot change their semantics.
   defp take_tag(rest, ctx, acc) do
     [name] = Regex.run(~r/\A[^\s>\/{]*/, rest)
-    tag_attrs(drop(rest, name), ctx, acc)
-  end
+    input_tag? = String.downcase(name) == "input"
+    input_attrs = %{type: :missing, values: []}
+    {acc, rest, input_attrs} = tag_attrs(drop(rest, name), ctx, acc, input_tag?, input_attrs)
 
-  defp tag_attrs(<<>>, _ctx, _acc), do: raise(ArgumentError, "unterminated tag")
-  defp tag_attrs(<<">", rest::binary>>, _ctx, acc), do: {acc, rest}
-
-  # A root attribute expression such as `{@rest}`.
-  defp tag_attrs(<<"{", rest::binary>>, ctx, acc) do
-    {_expression, rest} = take_balanced(rest)
-    tag_attrs(rest, ctx, acc)
-  end
-
-  defp tag_attrs(rest, ctx, acc) do
-    case Regex.run(~r/\A([^\s=>\/{"']+)[ \t\r\n]*=[ \t\r\n]*/, rest) do
-      [head, name] ->
-        {acc, rest} = attr_value(drop(rest, head), name in @copy_attrs, ctx, acc)
-        tag_attrs(rest, ctx, acc)
-
-      nil ->
-        <<_byte, rest::binary>> = rest
-        tag_attrs(rest, ctx, acc)
+    if input_tag? and readable_input_type?(input_attrs.type) do
+      acc = Enum.reduce(Enum.reverse(input_attrs.values), acc, &input_value(&1, ctx, &2))
+      {acc, rest}
+    else
+      {acc, rest}
     end
   end
 
-  defp attr_value(<<"\"", rest::binary>>, copy?, ctx, acc) do
+  defp tag_attrs(<<>>, _ctx, _acc, _input_tag?, _input_attrs),
+    do: raise(ArgumentError, "unterminated tag")
+
+  defp tag_attrs(<<">", rest::binary>>, _ctx, acc, _input_tag?, input_attrs),
+    do: {acc, rest, input_attrs}
+
+  # A root attribute expression such as `{@rest}`.
+  defp tag_attrs(<<"{", rest::binary>>, ctx, acc, input_tag?, input_attrs) do
+    {_expression, rest} = take_balanced(rest)
+    tag_attrs(rest, ctx, acc, input_tag?, input_attrs)
+  end
+
+  defp tag_attrs(rest, ctx, acc, input_tag?, input_attrs) do
+    case Regex.run(~r/\A([^\s=>\/{"']+)[ \t\r\n]*=[ \t\r\n]*/, rest) do
+      [head, name] ->
+        attr_rest = drop(rest, head)
+
+        if input_tag? and String.downcase(name) in ["type", "value"] do
+          {value, rest} = take_attribute_value(attr_rest)
+          input_attrs = remember_input_attribute(input_attrs, String.downcase(name), value)
+          tag_attrs(rest, ctx, acc, input_tag?, input_attrs)
+        else
+          {acc, rest} = attr_value(attr_rest, name in @copy_attrs, ctx, acc)
+          tag_attrs(rest, ctx, acc, input_tag?, input_attrs)
+        end
+
+      nil ->
+        <<_byte, rest::binary>> = rest
+        tag_attrs(rest, ctx, acc, input_tag?, input_attrs)
+    end
+  end
+
+  defp remember_input_attribute(%{type: :missing} = attrs, "type", value),
+    do: %{attrs | type: value}
+
+  defp remember_input_attribute(attrs, "type", _value), do: %{attrs | type: :duplicate}
+
+  defp remember_input_attribute(attrs, "value", value),
+    do: %{attrs | values: [value | attrs.values]}
+
+  defp readable_input_type?(:missing), do: true
+
+  defp readable_input_type?({:literal, type}), do: readable_input_type_string?(type)
+
+  defp readable_input_type?({:expression, expression}) do
+    case direct_string_body(expression) do
+      raw when is_binary(raw) -> readable_input_type_string?(unescape(raw))
+      _other -> false
+    end
+  end
+
+  defp readable_input_type?(_type), do: false
+
+  defp readable_input_type_string?(type),
+    do: String.downcase(type) not in @non_readable_input_types
+
+  defp attr_value(rest, copy?, ctx, acc) do
+    {value, rest} = take_attribute_value(rest)
+    {if(copy?, do: copy_attribute_value(value, ctx, acc), else: acc), rest}
+  end
+
+  defp take_attribute_value(<<"\"", rest::binary>>) do
     {raw, rest} = take_string(rest)
-    {if(copy?, do: attr_literal(raw, ctx, acc), else: acc), rest}
+    {{:literal, raw}, rest}
   end
 
-  defp attr_value(<<"{", rest::binary>>, copy?, ctx, acc) do
+  defp take_attribute_value(<<"{", rest::binary>>) do
     {expression, rest} = take_balanced(rest)
-    {if(copy?, do: code(expression, ctx, acc), else: acc), rest}
+    {{:expression, expression}, rest}
   end
 
-  # HEEx accepts single-quoted values; a copy attribute's is copy like a double-quoted one.
-  defp attr_value(<<"'", rest::binary>>, copy?, ctx, acc) do
+  # HEEx accepts single-quoted attribute values as literals too.
+  defp take_attribute_value(<<"'", rest::binary>>) do
     {raw, rest} = take_single_quoted(rest)
-    {if(copy?, do: attr_literal(raw, ctx, acc), else: acc), rest}
+    {{:literal, raw}, rest}
   end
 
-  defp attr_value(rest, _copy?, _ctx, acc) do
+  defp take_attribute_value(rest) do
     [value] = Regex.run(~r/\A[^\s>]*/, rest)
-    {acc, drop(rest, value)}
+    {{:unquoted, value}, drop(rest, value)}
   end
+
+  defp copy_attribute_value({:literal, raw}, ctx, acc), do: attr_literal(raw, ctx, acc)
+  defp copy_attribute_value({:expression, expression}, ctx, acc), do: code(expression, ctx, acc)
+  defp copy_attribute_value({:unquoted, _value}, _ctx, acc), do: acc
+
+  defp input_value({:literal, raw}, ctx, acc), do: attr_literal(raw, ctx, acc)
+  defp input_value({:expression, expression}, ctx, acc), do: code(expression, ctx, acc)
+  defp input_value({:unquoted, raw}, ctx, acc), do: attr_literal(raw, ctx, acc)
 
   # The value of a copy attribute is copy whatever its shape, unless it is a route.
   defp attr_literal(raw, ctx, acc) do

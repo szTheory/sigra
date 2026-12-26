@@ -26,59 +26,67 @@ defmodule Sigra.Admin.Live.UserShowLive do
   @impl true
   def handle_params(%{"id" => user_id} = params, _uri, socket) do
     admin_scope = socket.assigns.admin_scope
-    detail = Detail.load!(socket.assigns.sigra_config, admin_scope, user_id)
+    now = DateTime.utc_now()
+    detail = Detail.load!(socket.assigns.sigra_config, admin_scope, user_id, now: now)
     return_to = sanitize_return_to(Map.get(params, "return_to"), admin_scope)
 
     {:noreply,
      socket
      |> assign(:detail, detail)
      |> assign(:return_to, return_to)
-     |> assign(:admin_breadcrumbs, user_breadcrumbs(admin_scope, detail, return_to))
+     |> assign(:admin_breadcrumbs, user_breadcrumbs(detail, return_to))
      |> assign(:page_title, detail.display_name || detail.user.email)}
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <section :if={@detail} class="sg-stack sg-stack--6">
-      <.scope_ribbon copy={scope_copy(@admin_scope)} />
+    <section :if={@detail} class="sg-stack sg-stack--5">
+      <.scope_ribbon :if={@admin_scope.mode == :organization} copy={scope_copy(@admin_scope)} />
 
-      <header class="sg-page-header">
-        <p class="sg-page-kicker">User detail</p>
-        <h1 class="sg-page-title">{@detail.display_name || @detail.user.email}</h1>
-        <.status_mark status={status_for_user(@detail.user)} size={:detail} />
-        <div class="sg-cluster sg-cluster--2">
-          <span class="sg-muted sg-text-sm">{@detail.user.email}</span>
-          <code class="sg-code">{@detail.user.id}</code>
+      <header class="sg-page-header sg-page-header--user-detail">
+        <div class="sg-user-detail-heading">
+          <h1 class="sg-page-title">{@detail.display_name || @detail.user.email}</h1>
+          <.status_mark
+            status={status_for_user(@detail.user, @detail.lockout_options)}
+            size={:detail}
+          />
         </div>
 
-        <dl class="sg-summary-facts">
+        <dl class="sg-user-identity">
           <div>
-            <dt class="sg-kv__term">MFA</dt>
-            <dd class="sg-kv__value">{mfa_value(@detail.security.mfa_status)}</dd>
+            <dt class="sg-kv__term">Email</dt>
+            <dd class="sg-user-identity__value">{@detail.user.email}</dd>
           </div>
           <div>
-            <dt class="sg-kv__term">Last seen</dt>
-            <dd class="sg-kv__value">{last_activity(@detail.sessions)}</dd>
+            <dt class="sg-kv__term">User ID</dt>
+            <dd><.copy_code value={@detail.user.id} label="user ID" /></dd>
           </div>
         </dl>
 
-        <.notice :if={summary_alert(@detail)} tone={elem(summary_alert(@detail), 0)}>
+        <dl class="sg-summary-facts">
+          <div>
+            <dt class="sg-kv__term">Last seen</dt>
+            <dd class="sg-kv__value sg-nowrap"><.timestamp value={last_activity(@detail.sessions)} /></dd>
+          </div>
+        </dl>
+
+        <.notice
+          :if={summary_alert(@detail)}
+          class="sg-user-detail-alert"
+          tone={elem(summary_alert(@detail), 0)}
+        >
           {elem(summary_alert(@detail), 1)}
         </.notice>
-
-        <div class="sg-cluster sg-cluster--2">
-          <span :for={{label, tone} <- status_pills(@detail)} class="sg-status-pill" data-tone={tone}>
-            {label}
-          </span>
-        </div>
       </header>
 
-      <section class="sg-card sg-stack sg-stack--3">
+      <section class="sg-stack sg-stack--3">
         <div class="sg-cluster sg-cluster--between">
           <div class="sg-stack sg-stack--1">
             <h2 class="sg-section-heading">Sessions</h2>
-            <p class="sg-section-copy">{pluralize(length(@detail.sessions), "active session")}</p>
+                  <p :if={@detail.sessions != []} class="sg-section-copy">
+                    {pluralize(length(@detail.sessions), "active session")}
+                  </p>
           </div>
           <a class="sg-btn sg-btn--primary" href={sessions_path(@admin_scope, @detail.user.id, @return_to)}>
             Manage sessions
@@ -97,9 +105,13 @@ defmodule Sigra.Admin.Live.UserShowLive do
             <tbody>
               <tr :for={session <- Enum.take(@detail.sessions, 3)}>
                 <td><span class="sg-strong">{session_type(session)}</span></td>
-                <td><code class="sg-code">{session.ip || "Unknown IP"}</code></td>
+                <td>
+                  <.copy_code
+                    value={session.ip} label="session IP" missing="Unknown IP"
+                  />
+                </td>
                 <td class="sg-muted">
-                  <span class="sg-summary-facts__num">{activity_value(session.last_active_at)}</span>
+                  <.timestamp value={session.last_active_at} class="sg-summary-facts__num sg-nowrap" />
                   <span :if={relative_activity(session.last_active_at)} class="sg-muted sg-text-xs">
                     {relative_activity(session.last_active_at)}
                   </span>
@@ -109,13 +121,11 @@ defmodule Sigra.Admin.Live.UserShowLive do
           </table>
         </div>
 
-        <.empty_state :if={@detail.sessions == []} title="No active sessions">
-          <p class="sg-muted sg-text-sm">This user has no active sessions in the current scope.</p>
-        </.empty_state>
+        <p :if={@detail.sessions == []} class="sg-section-copy">No active sessions</p>
       </section>
 
       <div class="sg-detail-grid">
-        <section class="sg-detail-panel sg-stack sg-stack--3">
+        <section class="sg-stack sg-stack--3">
           <h2 class="sg-section-heading">Security</h2>
           <dl class="sg-kv">
             <div>
@@ -129,7 +139,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
           </dl>
         </section>
 
-        <section class="sg-detail-panel sg-stack sg-stack--3">
+        <section class="sg-stack sg-stack--3">
           <h2 class="sg-section-heading">Identities</h2>
           <p :if={!@detail.identities_available?} class="sg-section-copy">
             Linked identities are not available for this app.
@@ -142,15 +152,20 @@ defmodule Sigra.Admin.Live.UserShowLive do
               </dd>
             </div>
           </dl>
-          <.empty_state :if={@detail.identities_available? and @detail.identities == []} title="No linked identities"><p class="sg-muted sg-text-sm">No external identities are associated with this user.</p></.empty_state>
+          <p :if={@detail.identities_available? and @detail.identities == []} class="sg-section-copy">
+            No linked identities
+          </p>
         </section>
       </div>
 
-      <section class="sg-card sg-stack sg-stack--3">
+      <section class="sg-stack sg-stack--3">
         <div class="sg-cluster sg-cluster--between">
           <div class="sg-stack sg-stack--1">
             <h2 class="sg-section-heading">Organizations</h2>
-            <p class="sg-section-copy">{pluralize(length(@detail.organizations), "organization")}</p>
+            <p :if={@detail.organizations != []} class="sg-section-copy">
+              {pluralize(length(@detail.organizations), "organization")}
+            </p>
+            <p :if={@detail.organizations == []} class="sg-section-copy">No organizations</p>
           </div>
           <a
             :if={length(@detail.organizations) > 3}
@@ -173,36 +188,32 @@ defmodule Sigra.Admin.Live.UserShowLive do
               <a
                 class="sg-btn sg-btn--secondary sg-btn--sm"
                 href={pivot_path(@admin_scope, @detail.user.id, organization, @return_to)}
+                aria-label={"Open organization-scoped view for #{organization.organization_name}"}
               >
-                Open organization-scoped view for {organization.organization_name}
+                Open scoped view
               </a>
             </div>
           </article>
-          <.empty_state :if={@detail.organizations == []} title="No organizations"><p class="sg-muted sg-text-sm">No organizations are associated with this user.</p></.empty_state>
         </div>
       </section>
 
-      <section class="sg-card sg-stack sg-stack--3">
+      <section class="sg-stack sg-stack--3">
         <div class="sg-cluster sg-cluster--between">
-          <div class="sg-stack sg-stack--1">
-            <h2 class="sg-section-heading">Recent audit</h2>
-            <p class="sg-section-copy">
-              Shows the most recent events. Open the full audit to filter and export.
-            </p>
-          </div>
-
+          <h2 class="sg-section-heading">Recent audit</h2>
           <a class="sg-btn sg-btn--secondary sg-btn--sm" href={full_audit_path(@admin_scope, @detail.user.id, @return_to)}>
             View full audit
           </a>
         </div>
 
-        <div class="sg-list">
-          <.audit_row :for={row <- @detail.recent_audit} row={row} />
-          <.empty_state :if={@detail.recent_audit == []} title="No recent audit activity"><p class="sg-muted sg-text-sm">No audit events are associated with this user in the current scope.</p></.empty_state>
+        <div class="sg-list sg-audit-preview">
+          <.audit_row :for={row <- @detail.recent_audit} row={row} flat />
+          <p :if={@detail.recent_audit == []} class="sg-section-copy">
+            No recent audit activity
+          </p>
         </div>
       </section>
 
-      <section :for={section <- @detail.extra_detail_sections} class="sg-card sg-stack sg-stack--2">
+      <section :for={section <- @detail.extra_detail_sections} class="sg-stack sg-stack--2">
         <h2 class="sg-section-heading">{Map.get(section, :title) || Map.get(section, "title")}</h2>
         <p class="sg-muted sg-text-sm">{Map.get(section, :body) || Map.get(section, "body")}</p>
       </section>
@@ -211,7 +222,7 @@ defmodule Sigra.Admin.Live.UserShowLive do
         <div class="sg-stack sg-stack--1">
           <h2 class="sg-section-heading">Danger zone</h2>
           <p class="sg-muted sg-text-sm">
-            Support actions affect {@detail.danger_zone.impersonation_target_label} in {@detail.scope_label}.
+            Support actions affect {@detail.danger_zone.impersonation_target_label}.
           </p>
         </div>
 
@@ -251,18 +262,12 @@ defmodule Sigra.Admin.Live.UserShowLive do
 
   defp default_return_to(_admin_scope), do: "/admin/users"
 
-  defp user_breadcrumbs(admin_scope, detail, return_to) do
+  defp user_breadcrumbs(detail, return_to) do
     [
-      %{label: "Overview", href: overview_path(admin_scope)},
       %{label: "Users", href: return_to},
       %{label: detail.user.email}
     ]
   end
-
-  defp overview_path(%Scope{mode: :organization, organization_slug: slug}) when is_binary(slug),
-    do: "/admin/organizations/#{slug}"
-
-  defp overview_path(_admin_scope), do: "/admin"
 
   defp users_index_path?(path, %Scope{mode: :organization, organization_slug: slug})
        when is_binary(slug) do
@@ -324,36 +329,6 @@ defmodule Sigra.Admin.Live.UserShowLive do
   defp scope_copy(%Scope{mode: :organization, organization: %{name: name}}),
     do: "Organization-scoped user operations for #{name}"
 
-  defp scope_copy(_admin_scope), do: "Global user operations"
-
-  # Concise, scannable identity/security status as tone pills. Only surfaces the
-  # risky states (locked/deletion) as pills — "active" states are not noise.
-  defp status_pills(detail) do
-    identity = detail.identity
-
-    confirmation =
-      if identity.confirmed?, do: {"Confirmed", "ok"}, else: {"Unconfirmed", "warn"}
-
-    [confirmation, security_pill(detail.security)]
-    |> maybe_append(identity.locked?, {"Locked", "risk"})
-    |> maybe_append(identity.deleted?, {"Deletion scheduled", "warn"})
-  end
-
-  defp maybe_append(pills, true, pill), do: pills ++ [pill]
-  defp maybe_append(pills, _falsey, _pill), do: pills
-
-  defp security_pill(security) do
-    mfa? = mfa_enabled?(security.mfa_status)
-    passkeys? = (security.passkey_count || 0) > 0
-
-    cond do
-      mfa? and passkeys? -> {"MFA + passkeys", "ok"}
-      mfa? -> {"MFA", "ok"}
-      passkeys? -> {"Passkeys", "ok"}
-      true -> {"No MFA", nil}
-    end
-  end
-
   defp mfa_enabled?(status), do: mfa_value(status) == "Enabled"
 
   defp mfa_value(nil), do: "Not configured"
@@ -364,19 +339,20 @@ defmodule Sigra.Admin.Live.UserShowLive do
   defp mfa_value(%{enabled_at: %DateTime{}}), do: "Enabled"
   defp mfa_value(_status), do: "Not configured"
 
-  # Most-recent session activity across all sessions, reusing the absolute
-  # formatter. Guards the empty case so Enum.max is never called on [].
+  # Most-recent session activity across all sessions, as the raw value so the
+  # shared timestamp/1 component owns its rendering. nil (no sessions, or no
+  # session with a DateTime) renders the em dash rather than a bespoke string.
   defp last_activity(sessions) when is_list(sessions) do
     sessions
     |> Enum.map(&Map.get(&1, :last_active_at))
     |> Enum.filter(&match?(%DateTime{}, &1))
     |> case do
-      [] -> activity_value(nil)
-      stamps -> activity_value(Enum.max(stamps, DateTime))
+      [] -> nil
+      stamps -> Enum.max(stamps, DateTime)
     end
   end
 
-  defp last_activity(_), do: activity_value(nil)
+  defp last_activity(_), do: nil
 
   # Single highest-priority headline issue for the foregrounded callout.
   # Priority: locked > unconfirmed > no-MFA. Healthy accounts return nil.

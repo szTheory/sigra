@@ -72,6 +72,8 @@ ENV SIGRA_EXAMPLE_BIND=0.0.0.0 \
 # 4. EXAMPLE APP SOURCE — last. Editing example templates/code triggers at most a
 #    fast incremental recompile here; the deps+sigra layer stays cached.
 COPY test/example ./
+# The compile-time flow parser reads this file; the image build fails without it.
+COPY guides/reference/admin-persona-jtbd-rubric.md /app/guides/reference/
 RUN mix compile
 
 # Live reload (inotify + Phoenix code reloader) handles in-container recompiles.

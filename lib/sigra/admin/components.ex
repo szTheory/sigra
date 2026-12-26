@@ -2,7 +2,7 @@ defmodule Sigra.Admin.Components do
   @moduledoc """
   Lib-owned canonical admin component set for Sigra's admin LiveViews.
 
-  Provides 17 flat, stateless `Phoenix.Component` function components that consolidate
+  Provides stateless `Phoenix.Component` function components that consolidate
   the duplicated admin chrome across LiveViews. Security-critical design and a11y fixes
   propagate to host apps via `mix deps.update` (D-05).
 
@@ -26,6 +26,7 @@ defmodule Sigra.Admin.Components do
     - `field_help/1` — Label-adjacent explanatory tooltip trigger
     - `skeleton/1` — Loading-shape placeholder
     - `audit_row/1` — Audit event card (sg-list-row) with unified tone and date formatting
+    - `timestamp/1` — The single admin datetime renderer (UTC display, ISO copy payload)
     - `detail_input/1` — Text input field for the auth branding Details panel (D-05)
     - `color_field/1` — Colour picker control for auth branding Light/Dark palettes (D-05)
     - `preview_pair/1` — Login + email preview rail for auth branding panels (D-05)
@@ -152,6 +153,7 @@ defmodule Sigra.Admin.Components do
   attr :id, :string, default: nil, doc: "optional root id; also seeds the help id"
   attr :label, :string, required: true, doc: "the term / KPI label"
   attr :value, :integer, required: true, doc: "the numeric KPI value"
+  attr :group_digits, :boolean, default: false, doc: "show thousands separators in a count"
   attr :icon, :string, default: nil, doc: "optional built-in metric icon name"
   attr :value_unit, :string, default: nil, doc: "optional unit rendered tight against the number"
   attr :value_suffix, :string, default: nil, doc: "optional second-line label for the number"
@@ -167,6 +169,8 @@ defmodule Sigra.Admin.Components do
   attr :rest, :global, doc: "arbitrary HTML attributes added to the root element"
 
   def summary_chip(assigns) do
+    assigns = assign(assigns, :value_text, summary_value_text(assigns))
+
     if summary_chip_enhanced?(assigns) do
       assigns =
         assigns
@@ -212,7 +216,7 @@ defmodule Sigra.Admin.Components do
         </dt>
         <dd class="sg-metric__value">
           <span class="sg-metric__number">
-            {@value}<span :if={@value_unit} class="sg-metric__unit">{@value_unit}</span>
+            {@value_text}<span :if={@value_unit} class="sg-metric__unit">{@value_unit}</span>
           </span>
         </dd>
         <dd class="sg-metric__caption">{@caption}</dd>
@@ -226,11 +230,17 @@ defmodule Sigra.Admin.Components do
       ~H"""
       <div id={@id} class={["sg-metric", @class]} {@rest}>
         <dt>{@label}</dt>
-        <dd>{@value}</dd>
+        <dd>{@value_text}</dd>
       </div>
       """
     end
   end
+
+  defp summary_value_text(%{value: value, group_digits: true}) do
+    value |> Integer.to_string() |> String.replace(~r/\B(?=(?:\d{3})+\b)/, ",")
+  end
+
+  defp summary_value_text(%{value: value}), do: value
 
   defp summary_chip_enhanced?(assigns) do
     Enum.any?(
@@ -385,6 +395,90 @@ defmodule Sigra.Admin.Components do
     """
   end
 
+  @doc "Renders a labeled admin filter input."
+  attr :label, :string, required: true
+  attr :name, :string, required: true
+  attr :value, :string, default: ""
+  attr :type, :string, default: "text"
+  attr :placeholder, :string, default: nil
+
+  def filter_input(assigns) do
+    ~H"""
+    <label class="sg-field">
+      <span class="sg-field-label">{@label}</span>
+      <input name={@name} value={@value} type={@type} placeholder={@placeholder} class="sg-input" />
+    </label>
+    """
+  end
+
+  @doc "Renders a labeled native select with the Sigra caret."
+  attr :label, :string, required: true
+  attr :name, :string, required: true
+  attr :value, :string, default: ""
+  attr :options, :list, required: true
+
+  attr :disabled, :boolean, default: false
+
+  def filter_select(assigns) do
+    ~H"""
+    <label class="sg-field">
+      <span class="sg-field-label">{@label}</span>
+      <.native_select name={@name} value={@value} options={@options} disabled={@disabled} />
+    </label>
+    """
+  end
+
+  @doc "Renders a native select with an inset caret. Associate an external label using the ID."
+  attr :id, :string, default: nil
+  attr :name, :string, required: true
+  attr :value, :string, default: ""
+  attr :options, :list, required: true
+
+  attr :disabled, :boolean, default: false
+
+  def native_select(assigns) do
+    ~H"""
+    <span class="sg-select-field">
+      <select id={@id} name={@name} class="sg-select" disabled={@disabled}>
+        {Phoenix.HTML.Form.options_for_select(@options, @value)}
+      </select>
+      <svg
+        class="sg-select-field__caret"
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+      >
+        <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+    </span>
+    """
+  end
+
+  @doc "Renders a boolean admin filter using a native checkbox."
+  attr :label, :string, required: true
+  attr :name, :string, required: true
+  attr :checked, :boolean, default: false
+
+  def filter_checkbox(assigns) do
+    ~H"""
+    <label class="sg-filter-chip">
+      <input type="checkbox" name={@name} value="true" checked={@checked} />
+      <span>{@label}</span>
+    </label>
+    """
+  end
+
+  @doc "Renders the primary submit button for an admin filter form."
+  attr :disabled, :boolean, default: false
+  slot :inner_block, required: true
+
+  def filter_submit(assigns) do
+    ~H"""
+    <button type="submit" class="sg-btn sg-btn--primary" disabled={@disabled}>{render_slot(@inner_block)}</button>
+    """
+  end
+
   # ---------------------------------------------------------------------------
   # empty_state/1
   # ---------------------------------------------------------------------------
@@ -528,8 +622,8 @@ defmodule Sigra.Admin.Components do
   ## Examples
 
       <.notice tone={:risk}>
-        3 accounts need review —
-        <.notice_link href="/admin/users?needs_review=true">Review accounts</.notice_link>
+        3 users need review —
+        <.notice_link href="/admin/users?needs_review=true">Review users</.notice_link>
       </.notice>
   """
   attr :href, :string, required: true, doc: "the URL the notice action navigates to"
@@ -659,30 +753,93 @@ defmodule Sigra.Admin.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # timestamp/1
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders one admin datetime through the single timestamp contract.
+
+  The server always renders the UTC value and derives three strings from one
+  input so they cannot drift:
+
+    * `data-utc` and `data-copy` — the full-precision ISO-8601 UTC string
+      (`YYYY-MM-DDTHH:MM:SSZ`)
+    * `<time datetime>` — the same ISO-8601 string
+    * the display text — `YYYY-MM-DD HH:MM:SS` (24-hour, second precision)
+
+  No zone is printed inline; the shell-level preference control states the zone,
+  hover carries the complementary rendering, and copy carries the ISO string.
+  `nil` renders a muted em dash with no copy affordance and no `data-utc`.
+  A `%DateTime{}` is shifted to UTC; a `%NaiveDateTime{}` is treated as UTC. Any
+  other non-nil value raises `ArgumentError` rather than rendering a
+  populated-but-wrong value (T-158-01).
+
+  Date-only values (`%Date{}`) are not timestamps and must not use this
+  component — see the Users-index registered date and invitation expiry.
+
+  ## Examples
+
+      <.timestamp value={@row.inserted_at} class="sg-text-sm" />
+
+  """
+  attr :value, :any, required: true, doc: "a %DateTime{}, %NaiveDateTime{}, or nil"
+  attr :class, :any, default: nil, doc: "additional CSS classes merged onto the root element"
+
+  def timestamp(assigns) do
+    iso = iso(assigns.value)
+    assigns = assign(assigns, :iso, iso)
+
+    assigns =
+      if iso do
+        assign(assigns, :utc_render, utc_render(assigns.value))
+      else
+        assigns
+      end
+
+    ~H"""
+    <button
+      :if={@iso}
+      type="button"
+      class={["sg-timestamp", @class]}
+      data-copy={@iso}
+      data-utc={@iso}
+      aria-describedby="sg-timestamp-copy-hint"
+    >
+      <time datetime={@iso}>{@utc_render}</time>
+    </button>
+    <span :if={!@iso} class={["sg-muted", @class]}>—</span>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # audit_row/1
   # ---------------------------------------------------------------------------
 
   @doc """
-  Renders an audit event card (`sg-list-row`) with a pill cluster, actor summary,
-  optional detail lines, and a formatted timestamp.
+  Renders an audit event row with an actor summary, optional detail lines, and a
+  formatted timestamp. Explorer rows use the standard card-like list treatment;
+  the `flat` variant is for compact previews and shows the action once as text.
 
   This is the single shared component for all three audit surfaces:
   - `AuditIndexLive` mobile card list (`show_detail: true`, `show_codes: true`)
   - `AuditUserLive` mobile card list (`show_detail: true`, `show_codes: true`)
-  - `UserShowLive` "Recent Audit" compact block (defaults: `show_detail: false`, `show_codes: false`)
+  - `UserShowLive` "Recent audit" preview (`flat: true`)
 
   Tone is derived from `row.outcome` and `row.action_badge` via the single internal
   `audit_tone/1` helper, which is the authoritative source replacing the divergent
   `row_tone/1` helpers previously present in `AuditIndexLive` and `AuditUserLive`.
 
-  The `format_date/1` helper handles `%DateTime{}` and `%NaiveDateTime{}` values,
-  renders `nil` as `"—"`, and raises `ArgumentError` on any other type (D-09 fix).
+  Both timestamp positions render through `timestamp/1`, the single admin datetime
+  helper: it accepts `%DateTime{}` and `%NaiveDateTime{}` (treated as UTC), renders
+  `nil` as `"—"`, and raises `ArgumentError` on any other type (T-158-01).
 
   ## Examples
 
       <.audit_row row={row} />
 
       <.audit_row row={row} show_detail show_codes />
+
+      <.audit_row row={row} flat />
 
   """
   attr :row, :map, required: true, doc: "the presenter row map for the audit event"
@@ -696,22 +853,36 @@ defmodule Sigra.Admin.Components do
     default: false,
     doc: "renders the event id and action code lines (on in explorers, off in compact block)"
 
+  attr :flat, :boolean,
+    default: false,
+    doc: "renders a compact preview row without the card surface or secondary action badge"
+
   attr :class, :any, default: nil, doc: "additional CSS classes merged onto the root element"
   attr :rest, :global, doc: "arbitrary HTML attributes added to the root element"
 
   def audit_row(assigns) do
     ~H"""
-    <article class={["sg-list-row sg-stack sg-stack--2", @class]} data-tone={audit_tone(@row)} {@rest}>
-      <div class="sg-cluster sg-cluster--2">
-        <span class="sg-status-pill" data-tone={audit_tone(@row)}>{@row.action_label}</span>
-        <span :if={@row.action_badge} class="sg-status-pill" data-tone="info">{@row.action_badge}</span>
+    <article
+      class={[
+        "sg-list-row sg-stack sg-stack--2",
+        @flat && "sg-audit-row--flat",
+        @class
+      ]}
+      data-tone={if @flat, do: nil, else: audit_tone(@row)}
+      {@rest}
+    >
+      <div class={if @flat, do: "sg-cluster sg-cluster--between sg-audit-row__heading", else: "sg-cluster sg-cluster--2"}>
+        <strong :if={@flat} class="sg-audit-row__action">{@row.action_label}</strong>
+        <span :if={!@flat} class="sg-status-pill" data-tone={audit_tone(@row)}>{@row.action_label}</span>
+        <span :if={not is_nil(@row.action_badge) and not @flat} class="sg-status-pill" data-tone="info">{@row.action_badge}</span>
+        <.timestamp :if={@flat} value={@row.inserted_at} class="sg-muted sg-text-xs sg-nowrap" />
       </div>
       <span class="sg-muted sg-text-sm">{@row.actor_summary}</span>
       <span :if={@show_detail} class="sg-muted sg-text-sm">Actor: {@row.actor_label}</span>
-      <span :if={@show_detail and @row.action_badge} class="sg-muted sg-text-sm">Effective user: {@row.effective_user_label}</span>
-      <span class="sg-muted sg-text-xs">{format_date(@row.inserted_at)}</span>
-      <code :if={@show_codes} class="sg-code">{@row.id}</code>
-      <code :if={@show_codes} class="sg-code">{@row.action}</code>
+      <span :if={@show_detail and not is_nil(@row.action_badge)} class="sg-muted sg-text-sm">Effective user: {@row.effective_user_label}</span>
+      <.timestamp :if={!@flat} value={@row.inserted_at} class="sg-muted sg-text-xs sg-nowrap" />
+      <code :if={@show_codes} class="sg-code" data-copy={@row.id} title="Click to copy">{@row.id}</code>
+      <code :if={@show_codes} class="sg-code" data-copy={@row.action} title="Click to copy">{@row.action}</code>
     </article>
     """
   end
@@ -740,8 +911,8 @@ defmodule Sigra.Admin.Components do
   exactly 2 (D-06 contract preserved).
 
   Tone is derived via the shared private `audit_tone/1` (single source of truth, D-08).
-  Timestamp uses `format_timestamp/1` (with-seconds) for forensic precision, consistent
-  across both pages.
+  The Occurred cell renders through `timestamp/1`, the single admin datetime helper,
+  so the display text, `<time datetime>`, and copy payload derive from one input.
 
   ## Examples
 
@@ -757,7 +928,7 @@ defmodule Sigra.Admin.Components do
     <tr data-tone={audit_tone(@row)}>
       <td class="sg-nowrap">
         <div class="sg-stack sg-stack--1">
-          <span class="sg-text-sm">{format_timestamp(@row.inserted_at)}</span>
+          <.timestamp value={@row.inserted_at} class="sg-text-sm" />
         </div>
       </td>
       <td>
@@ -769,8 +940,8 @@ defmodule Sigra.Admin.Components do
           <details>
             <summary class="sg-text-sm sg-muted">Event codes</summary>
             <div class="sg-stack sg-stack--1">
-              <code class="sg-code">{@row.id}</code>
-              <code class="sg-code">{@row.action}</code>
+              <code class="sg-code" data-copy={@row.id} title="Click to copy">{@row.id}</code>
+              <code class="sg-code" data-copy={@row.action} title="Click to copy">{@row.action}</code>
             </div>
           </details>
         </div>
@@ -1161,25 +1332,33 @@ defmodule Sigra.Admin.Components do
     not is_nil(meta.previous_page) or not is_nil(meta.next_page)
   end
 
-  # Timestamp formatter (with seconds) for the desktop audit table Occurred column.
-  # Used by audit_table_row/1 to display forensic-precision timestamps.
-  # Matches the private format_timestamp/1 in AuditIndexLive (same format string).
-  defp format_timestamp(%DateTime{} = dt), do: Calendar.strftime(dt, "%Y-%m-%d %H:%M:%S")
-  defp format_timestamp(_timestamp), do: ""
+  # Single producer of the timestamp ISO-8601 string (UTC, input precision,
+  # explicit Z). `data-utc`, `data-copy`, and `<time datetime>` all read this one
+  # value, so they cannot drift. nil stays nil; a wrong-typed non-nil value
+  # raises rather than rendering a populated-but-wrong value (T-158-01).
+  defp iso(nil), do: nil
 
-  # Date formatting helper for audit timestamps (D-09 fix).
-  # Handles %DateTime{} and %NaiveDateTime{} (formats as "%Y-%m-%d %H:%M", no seconds).
-  # nil → "—" (explicit nil placeholder).
-  # Any other value raises ArgumentError — the catch-all must NOT silently render
-  # a populated-but-wrong-typed value into user-facing HEEx (T-158-01 mitigation).
-  defp format_date(%DateTime{} = dt), do: Calendar.strftime(dt, "%Y-%m-%d %H:%M")
-  defp format_date(%NaiveDateTime{} = ndt), do: Calendar.strftime(ndt, "%Y-%m-%d %H:%M")
-  defp format_date(nil), do: "—"
-
-  defp format_date(value) do
-    raise ArgumentError,
-          "format_date/1 expected %DateTime{}, %NaiveDateTime{}, or nil, got: #{inspect(value)}"
+  defp iso(%DateTime{} = dt) do
+    dt
+    |> DateTime.shift_zone!("Etc/UTC")
+    |> DateTime.to_iso8601()
   end
+
+  defp iso(%NaiveDateTime{} = ndt), do: NaiveDateTime.to_iso8601(ndt) <> "Z"
+
+  defp iso(value) do
+    raise ArgumentError,
+          "timestamp/1 expected %DateTime{}, %NaiveDateTime{}, or nil, got: #{inspect(value)}"
+  end
+
+  # Display text in the one admin format: 24-hour, second precision, no zone.
+  defp utc_render(%DateTime{} = dt) do
+    dt
+    |> DateTime.shift_zone!("Etc/UTC")
+    |> Calendar.strftime("%Y-%m-%d %H:%M:%S")
+  end
+
+  defp utc_render(%NaiveDateTime{} = ndt), do: Calendar.strftime(ndt, "%Y-%m-%d %H:%M:%S")
 
   # ---------------------------------------------------------------------------
   # Session render helpers — promoted from UserSessionsLive and UserShowLive (D-11)
@@ -1194,16 +1373,6 @@ defmodule Sigra.Admin.Components do
 
   @doc false
   def session_type(%{type: type}), do: to_string(type)
-
-  @doc false
-  def activity_value(%DateTime{} = at) do
-    at
-    |> DateTime.shift_zone!("Etc/UTC")
-    |> Calendar.strftime("%Y-%m-%d %-I:%M %p %Z")
-  end
-
-  @doc false
-  def activity_value(_), do: "Not available"
 
   @doc false
   # Coarse human-readable recency cue beside the absolute timestamp.
@@ -1237,7 +1406,7 @@ defmodule Sigra.Admin.Components do
   """
   attr :status, :atom,
     required: true,
-    values: [:active, :unconfirmed, :locked, :deleting, :suspended],
+    values: [:active, :unconfirmed, :locked, :deleting, :deleted, :suspended],
     doc: "the primary user status represented by the mark"
 
   attr :size, :atom,
@@ -1298,6 +1467,23 @@ defmodule Sigra.Admin.Components do
               stroke-width="1.5"
             />
             <path d="M10 3.5h6.5V10H10z" fill="currentColor" />
+          <% :deleted -> %>
+            <rect
+              x="2.75"
+              y="2.75"
+              width="14.5"
+              height="14.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+            <path
+              d="m6.5 6.5 7 7m0-7-7 7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
           <% :suspended -> %>
             <rect
               x="2.75"
@@ -1317,10 +1503,15 @@ defmodule Sigra.Admin.Components do
   end
 
   @doc false
-  def status_for_user(user) when is_map(user) do
+  def status_for_user(user, opts \\ [])
+
+  def status_for_user(user, opts) when is_map(user) do
+    lockout_user = Map.put_new(user, :failed_login_attempts, 0)
+
     cond do
       scheduled_deletion?(user) -> :deleting
-      not is_nil(Map.get(user, :locked_at)) -> :locked
+      finalized_deletion?(user) -> :deleted
+      Sigra.Lockout.locked?(lockout_user, opts) -> :locked
       is_nil(Map.get(user, :confirmed_at)) -> :unconfirmed
       true -> :active
     end
@@ -1331,9 +1522,36 @@ defmodule Sigra.Admin.Components do
       not is_nil(Map.get(user, :scheduled_deletion_at))
   end
 
+  defp finalized_deletion?(user) do
+    not is_nil(Map.get(user, :deleted_at)) and
+      is_nil(Map.get(user, :scheduled_deletion_at))
+  end
+
   defp status_label(:active), do: "Active"
   defp status_label(:unconfirmed), do: "Unconfirmed"
   defp status_label(:locked), do: "Locked"
   defp status_label(:deleting), do: "Deletion scheduled"
+  defp status_label(:deleted), do: "Deleted"
   defp status_label(:suspended), do: "Suspended"
+
+  @doc "A code chip that copies its visible value, with plain text for a missing value."
+  attr :value, :any, required: true
+  attr :label, :string, required: true
+  attr :missing, :string, default: nil
+
+  def copy_code(assigns) do
+    ~H"""
+    <button
+      :if={@value}
+      type="button"
+      class="sg-code"
+      data-copy={@value}
+      aria-label={"Copy #{@label} #{@value}"}
+      title="Click to copy"
+    >
+      {@value}
+    </button>
+    <code :if={is_nil(@value)} class="sg-code">{@missing}</code>
+    """
+  end
 end

@@ -7,6 +7,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
 
   import Sigra.Admin.Components
 
+  alias Sigra.Admin.OrganizationFilter
   alias Sigra.Admin.Scope
   alias Sigra.Admin.Users.Hooks
   alias Sigra.Admin.Users.Query
@@ -23,12 +24,13 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
      socket
      |> assign(:sigra_config, config)
      |> assign(:hooks_module, hooks)
-     |> assign(:quick_filter_keys, @quick_filter_keys)
      |> assign(:more_filter_keys, @more_filter_keys)
      |> assign(:filters_open?, false)
      |> assign(:page_title, "Users")
      |> assign(:rows, [])
-     |> assign(:summary_stats, empty_summary_stats())
+     |> assign(:summary_stats, %{})
+     |> assign(:list_error, nil)
+     |> assign(:lockout_options, [])
      |> assign(:meta, nil)
      |> assign(:current_params, %{})}
   end
@@ -37,27 +39,32 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   def handle_params(params, _uri, socket) do
     admin_scope = socket.assigns.admin_scope
     config = socket.assigns.sigra_config
+    now = DateTime.utc_now()
 
-    with {:ok, {rows, meta, normalized}} <- Query.list_users(config, admin_scope, params) do
+    socket =
+      assign(socket,
+        summary_stats: Query.summary_stats(config, admin_scope, now: now),
+        lockout_options: lockout_options(config, now),
+        page_title: page_title(admin_scope)
+      )
+
+    with {:ok, {rows, meta, normalized}} <-
+           Query.list_users(config, admin_scope, params, now: now) do
       {:noreply,
        socket
        |> assign(:rows, rows)
        |> assign(:meta, meta)
-       |> assign(:summary_stats, Query.summary_stats(config, admin_scope))
+       |> assign(:list_error, nil)
        |> assign(:current_params, normalized)
-       |> assign(:filters_open?, filters_open?(normalized))
-       |> assign(:page_title, page_title(admin_scope))}
+       |> assign(:filters_open?, filters_open?(normalized))}
     else
       {:error, _meta} ->
         {:noreply,
          socket
-         |> put_flash(
-           :error,
-           "We couldn't load this user data. Refresh the page, then try again."
-         )
+         |> assign(:list_error, :invalid_link)
          |> assign(:rows, [])
          |> assign(:meta, nil)
-         |> assign(:summary_stats, empty_summary_stats())
+         |> assign(:filters_open?, false)
          |> assign(:current_params, %{})}
     end
   end
@@ -69,296 +76,386 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
 
   @impl true
   def render(assigns) do
-    assigns =
-      assigns
-      |> assign(:summary_posture, summary_group(assigns.summary_stats, :posture))
-
     ~H"""
     <section class="sg-stack sg-stack--6">
-      <header class="sg-page-header">
-        <p class="sg-page-kicker">User operations</p>
-        <h1 class="sg-page-title">{page_heading(@admin_scope)}</h1>
+      <header class="sg-page-header sg-page-header--users">
+        <h1 class="sg-page-title sg-visually-hidden">{page_heading(@admin_scope)}</h1>
+        <.user_health summary_stats={@summary_stats} compact />
       </header>
 
-      <.scope_ribbon copy={scope_copy(@admin_scope)} />
+      <.scope_ribbon :if={@admin_scope.mode == :organization} copy={scope_copy(@admin_scope)} />
 
-      <% total_users = summary_count(@summary_posture, :total) %>
-      <% locked_users = summary_count(@summary_posture, :locked_out) %>
-      <% deletion_scheduled_users = summary_count(@summary_posture, :deletion_scheduled) %>
-      <section class="sg-stack sg-stack--3" aria-labelledby="users-health-heading">
-        <h2 id="users-health-heading" class="sg-section-heading">User health</h2>
-        <dl class="sg-metric-grid" aria-label="User health summary">
-          <.summary_chip
-            id="users-metric-total"
-            icon="users"
-            label="Total users"
-            value={total_users}
-            value_suffix="total users"
-          />
-          <.summary_chip
-            id="users-metric-locked"
-            icon="lock"
-            label="Locked users"
-            value={locked_users}
-            value_suffix="locked out"
-            subvalue={summary_percent(locked_users, total_users)}
-            help="These users are locked out after failed sign-in attempts. Review the user before unlocking."
-            tone={summary_tone(locked_users, "risk")}
-          />
-          <.summary_chip
-            id="users-metric-deletion"
-            icon="clock"
-            label="Deletion scheduled"
-            value={deletion_scheduled_users}
-            value_suffix="pending deletion"
-            subvalue={summary_percent(deletion_scheduled_users, total_users)}
-            help="These users are scheduled for deletion. Access is disabled and active sessions are revoked."
-            tone={summary_tone(deletion_scheduled_users, "warn")}
-          />
-        </dl>
-      </section>
+      <.filter_panel
+        admin_scope={@admin_scope}
+        current_params={@current_params}
+        filters_open?={@filters_open?}
+        organization_directory={assigns[:admin_scope_directory]}
+      />
 
-      <section class="sg-stack sg-stack--4" aria-labelledby="find-users-heading">
-      <div class="sg-stack sg-stack--1">
-        <h2 id="find-users-heading" class="sg-section-heading">Find users</h2>
-      </div>
-
-      <form method="get" action={index_path(@admin_scope)} class="sg-filter-panel sg-stack">
-        <div class="sg-search-row">
-          <label class="sg-field">
-            <span class="sg-field-label">Search</span>
-            <input
-              type="text"
-              name="q"
-              value={param_value(@current_params, "q")}
-              placeholder="Email, user id, or name"
-              class="sg-input"
-            />
-          </label>
-
-          <button type="submit" class="sg-btn sg-btn--primary">Search</button>
-          <a href={index_path(@admin_scope)} class="sg-btn sg-btn--ghost">Clear</a>
-        </div>
-
-        <div :if={any_filter_active?(@current_params)} class="sg-cluster sg-cluster--start">
-          <.applied_chip
-            :for={chip <- applied_chips(@current_params)}
-            label={chip.label}
-            remove_href={remove_chip_path(@admin_scope, @current_params, chip.key)}
-          />
-          <a href={index_path(@admin_scope)} class="sg-btn sg-btn--ghost sg-btn--sm">Clear all</a>
-        </div>
-
-        <div class="sg-cluster">
-          <.quick_filter :for={key <- @quick_filter_keys} key={key} params={@current_params} />
-        </div>
-
-        <div class="sg-stack sg-stack--3">
-          <button
-            type="button"
-            phx-click="toggle_filters"
-            class="sg-btn sg-btn--ghost sg-btn--sm sg-self-start"
-            aria-expanded={to_string(@filters_open?)}
-          >
-            More filters
-          </button>
-
-          <div :if={@filters_open?} class="sg-form-grid sg-form-grid--cols">
-            <label class="sg-field">
-              <span class="sg-field-label">Organization</span>
-              <input
-                type="text"
-                name="organization"
-                value={param_value(@current_params, "organization")}
-                class="sg-input"
-              />
-            </label>
-
-            <label class="sg-field">
-              <span class="sg-field-label">Provider</span>
-              <select name="provider" class="sg-select">
-                <option value="">Any</option>
-                <option value="local" selected={param_value(@current_params, "provider") == "local"}>Local</option>
-                <option value="google" selected={param_value(@current_params, "provider") == "google"}>Google</option>
-                <option value="github" selected={param_value(@current_params, "provider") == "github"}>GitHub</option>
-              </select>
-            </label>
-
-            <label class="sg-field">
-              <span class="sg-field-label">Registered from</span>
-              <input
-                type="date"
-                name="registered_from"
-                value={param_value(@current_params, "registered_from")}
-                class="sg-input"
-              />
-            </label>
-
-            <label class="sg-field">
-              <span class="sg-field-label">Registered to</span>
-              <input
-                type="date"
-                name="registered_to"
-                value={param_value(@current_params, "registered_to")}
-                class="sg-input"
-              />
-            </label>
-          </div>
-        </div>
-
-        <input type="hidden" name="page_size" value={param_value(@current_params, "page_size", "25")} />
-        <input type="hidden" name="order_by" value={param_value(@current_params, "order_by", "inserted_at")} />
-        <input type="hidden" name="order_direction" value={param_value(@current_params, "order_direction", "desc")} />
-      </form>
-      </section>
-
-      <div
-        id="admin-users-desktop-results"
-        data-testid="admin-users-desktop-results"
-        class="sg-table-panel sg-show-desktop"
-      >
-        <table class="sg-table">
-          <thead>
-            <tr>
-              <th><a href={sort_path(@admin_scope, @current_params, "inserted_at")}>User</a></th>
-              <th>Status</th>
-              <th>Organizations</th>
-              <th>Activity</th>
-              <th class="sg-cell-right">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr :for={row <- @rows}>
-              <td>
-                <.user_name_stack row={row} />
-              </td>
-              <td>
-                <.user_status_cluster row={row} />
-              </td>
-              <td>
-                <div class="sg-stack sg-stack--1 sg-text-sm">
-                  <span class="sg-truncate" title={row.organization_summary}>{row.organization_summary}</span>
-                  <span class="sg-muted">{pluralize(row.organization_count, "organization")}</span>
-                </div>
-              </td>
-              <td>
-                <div class="sg-stack sg-stack--1 sg-text-sm">
-                  <span>{activity_label(row)}</span>
-                  <span class="sg-muted">{registered_label(row)}</span>
-                  <span :for={column <- row.extra_columns} class="sg-muted">{column_text(column, row.user)}</span>
-                </div>
-              </td>
-              <td class="sg-cell-right">
-                <a class="sg-btn sg-btn--secondary sg-btn--sm" href={open_user_path(@admin_scope, row.user.id, @current_params)}>
-                  Open user
-                </a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div
-        id="admin-users-mobile-results"
-        data-testid="admin-users-mobile-results"
-        class="sg-stack sg-stack--3 sg-show-mobile"
-      >
-        <article :for={row <- @rows} class="sg-card sg-stack sg-stack--3">
-          <.user_name_stack row={row} />
-
-          <.user_status_cluster row={row} />
-
-          <dl class="sg-kv">
-            <div>
-              <dt class="sg-meta-label">Organizations</dt>
-              <dd class="sg-meta-value sg-truncate" title={row.organization_summary}>
-                {row.organization_summary}
-              </dd>
-              <dd class="sg-muted sg-text-sm">{pluralize(row.organization_count, "organization")}</dd>
-            </div>
-            <div>
-              <dt class="sg-meta-label">Activity</dt>
-              <dd class="sg-meta-value">{activity_label(row)}</dd>
-            </div>
-            <div>
-              <dt class="sg-meta-label">Registered</dt>
-              <dd class="sg-meta-value">{registered_label(row)}</dd>
-            </div>
-            <div :for={column <- row.extra_columns}>
-              <dd class="sg-muted sg-text-sm">{column_text(column, row.user)}</dd>
-            </div>
-          </dl>
-
-          <div class="sg-cluster">
-            <a class="sg-btn sg-btn--secondary sg-btn--block" href={open_user_path(@admin_scope, row.user.id, @current_params)}>
-              Open user
-            </a>
-          </div>
-        </article>
-      </div>
-
-      <.empty_state :if={@rows == []} title="No users match this view">
-        <%= if any_filter_active?(@current_params) do %>
-          <p class="sg-muted sg-text-sm">No users match the active filters. Clear them to widen the result set.</p>
-          <div class="sg-cluster sg-cluster--center">
-            <a href={index_path(@admin_scope)} class="sg-btn sg-btn--secondary sg-btn--sm">Clear all filters</a>
-          </div>
-        <% else %>
-          <p class="sg-muted sg-text-sm">Users appear here as people register and sign in. Once users exist, you can search, filter, and open any user.</p>
-        <% end %>
-      </.empty_state>
-
-      <p
-        :if={@meta && @rows != [] && not multi_page?(@meta)}
-        class="sg-muted sg-text-sm sg-tabular"
-      >
-        {all_results_label(@meta)}
-      </p>
-
-      <nav :if={@meta && multi_page?(@meta)} class="sg-cluster sg-cluster--between">
-        <a
-          class={["sg-btn sg-btn--secondary sg-btn--icon", if(@meta.previous_page, do: "", else: "is-disabled")]}
-          href={page_path(@admin_scope, @current_params, @meta.previous_page)}
-          aria-disabled={to_string(is_nil(@meta.previous_page))}
-          aria-label="Previous page"
-        >
-          <span aria-hidden="true">&larr;</span>
-          <span class="sr-only">Previous page</span>
-        </a>
-        <% {x, y, z} = showing_range(@meta, @rows) %>
-        <span class="sg-muted sg-text-sm sg-tabular">
-          Showing {x}&ndash;{y} of {z} users
-          <span class="sg-muted">&middot; Page {@meta.current_page || 1} of {@meta.total_pages || 1}</span>
-        </span>
-        <a
-          class={["sg-btn sg-btn--secondary sg-btn--icon", if(@meta.next_page, do: "", else: "is-disabled")]}
-          href={page_path(@admin_scope, @current_params, @meta.next_page)}
-          aria-disabled={to_string(is_nil(@meta.next_page))}
-          aria-label="Next page"
-        >
-          <span aria-hidden="true">&rarr;</span>
-          <span class="sr-only">Next page</span>
-        </a>
-      </nav>
+      <.user_results
+        admin_scope={@admin_scope}
+        rows={@rows}
+        current_params={@current_params}
+        lockout_options={@lockout_options}
+        meta={@meta}
+        list_error={@list_error}
+      />
     </section>
     """
   end
 
-  attr :key, :string, required: true
+  @doc false
+  attr :summary_stats, :map, required: true
+  attr :compact, :boolean, default: false
+
+  def user_health(assigns) do
+    assigns = assign(assigns, :summary_posture, summary_group(assigns.summary_stats, :posture))
+
+    ~H"""
+    <% total_users = summary_count(@summary_posture, :total) %>
+    <% locked_users = summary_count(@summary_posture, :locked_out) %>
+    <% deletion_scheduled_users = summary_count(@summary_posture, :deletion_scheduled) %>
+    <section
+      class={[
+        "sg-stack sg-stack--3",
+        @compact && "sg-user-health--compact"
+      ]}
+      aria-label={@compact && "User health summary"}
+      aria-labelledby={!@compact && "users-health-heading"}
+    >
+      <h2
+        :if={!@compact}
+        id="users-health-heading"
+        class="sg-section-heading"
+      >
+        User health
+      </h2>
+      <.empty_state :if={total_users == 0 and not @compact} title="No users to monitor yet">
+        <p class="sg-muted sg-text-sm">User health, lockouts, and scheduled deletions will appear here once there are users in this directory.</p>
+      </.empty_state>
+      <dl
+        :if={total_users > 0}
+        class={[
+          "sg-metric-grid",
+          @compact && "sg-metric-grid--compact"
+        ]}
+      >
+        <.summary_chip
+          id="users-metric-total"
+          icon="users"
+          label="Total users"
+          value={total_users}
+          group_digits
+          value_suffix="total users"
+        />
+        <.summary_chip
+          id="users-metric-locked"
+          icon="lock"
+          label="Locked users"
+          value={locked_users}
+          group_digits
+          value_suffix="locked out"
+          subvalue={if(@compact, do: nil, else: summary_percent(locked_users, total_users))}
+          help="These users are locked out after failed sign-in attempts. The lock clears automatically after its configured duration."
+          tone={summary_tone(locked_users, "risk")}
+        />
+        <.summary_chip
+          id="users-metric-deletion"
+          icon="clock"
+          label="Deletion scheduled"
+          value={deletion_scheduled_users}
+          group_digits
+          value_suffix="pending deletion"
+          subvalue={if(@compact, do: nil, else: summary_percent(deletion_scheduled_users, total_users))}
+          help="These users are scheduled for deletion. Access is disabled and active sessions are revoked."
+          tone={summary_tone(deletion_scheduled_users, "warn")}
+        />
+      </dl>
+    </section>
+    """
+  end
+
+  @doc false
+  attr :admin_scope, :map, required: true
+  attr :rows, :list, required: true
+  attr :current_params, :map, required: true
+  attr :lockout_options, :list, required: true
+  attr :meta, :map, default: nil
+  attr :list_error, :atom, default: nil
+
+  def user_results(assigns) do
+    ~H"""
+    <.notice :if={@list_error == :invalid_link} tone={:warn} role="alert">
+      <p><strong>We couldn’t open this search.</strong></p>
+      <p>This link uses unsupported search settings. <.notice_link href={index_path(@admin_scope)}>Start a new search</.notice_link>.</p>
+    </.notice>
+    <div
+      :if={@rows != []}
+      id="admin-users-desktop-results"
+      data-testid="admin-users-desktop-results"
+      class="sg-table-panel sg-show-desktop"
+    >
+      <table class="sg-table">
+        <thead>
+          <tr>
+            <th><a href={sort_path(@admin_scope, @current_params, "inserted_at")}>User</a></th>
+            <th>Status</th>
+            <th>Organizations</th>
+            <th>Activity</th>
+            <th class="sg-cell-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :for={row <- @rows}>
+            <td>
+              <.user_name_stack row={row} />
+            </td>
+            <td>
+              <.user_status_cluster row={row} lockout_options={@lockout_options} />
+            </td>
+            <td>
+              <div class="sg-stack sg-stack--1 sg-text-sm">
+                <span class="sg-truncate" title={row.organization_summary}>{row.organization_summary}</span>
+                <span class="sg-muted">{pluralize(row.organization_count, "organization")}</span>
+              </div>
+            </td>
+            <td>
+              <div class="sg-stack sg-stack--1 sg-text-sm">
+                <span>Last activity: <.timestamp :if={row.last_active_at} value={row.last_active_at} class="sg-nowrap" /><span :if={is_nil(row.last_active_at)}>None recorded</span></span>
+                <span class="sg-muted">Registered: <span class="sg-nowrap">{registered_date(row)}</span></span>
+                <span :for={column <- row.extra_columns} class="sg-muted">{column_text(column, row.user)}</span>
+              </div>
+            </td>
+            <td class="sg-cell-right">
+              <a class="sg-btn sg-btn--secondary sg-btn--sm" href={open_user_path(@admin_scope, row.user.id, @current_params)}>
+                Open user
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div
+      :if={@rows != []}
+      id="admin-users-mobile-results"
+      data-testid="admin-users-mobile-results"
+      class="sg-stack sg-stack--3 sg-show-mobile"
+    >
+      <article :for={row <- @rows} class="sg-card sg-stack sg-stack--3">
+        <.user_name_stack row={row} />
+
+        <.user_status_cluster row={row} lockout_options={@lockout_options} />
+
+        <dl class="sg-kv">
+          <div>
+            <dt class="sg-meta-label">Organizations</dt>
+            <dd class="sg-meta-value sg-truncate" title={row.organization_summary}>
+              {row.organization_summary}
+            </dd>
+            <dd class="sg-muted sg-text-sm">{pluralize(row.organization_count, "organization")}</dd>
+          </div>
+          <div>
+            <dt class="sg-meta-label">Activity</dt>
+            <dd class="sg-meta-value"><span>Last activity: <.timestamp :if={row.last_active_at} value={row.last_active_at} class="sg-nowrap" /><span :if={is_nil(row.last_active_at)}>None recorded</span></span></dd>
+          </div>
+          <div>
+            <dt class="sg-meta-label">Registered</dt>
+            <dd class="sg-meta-value"><span>Registered: <span class="sg-nowrap">{registered_date(row)}</span></span></dd>
+          </div>
+          <div :for={column <- row.extra_columns}>
+            <dd class="sg-muted sg-text-sm">{column_text(column, row.user)}</dd>
+          </div>
+        </dl>
+
+        <div class="sg-cluster">
+          <a class="sg-btn sg-btn--secondary sg-btn--block" href={open_user_path(@admin_scope, row.user.id, @current_params)}>
+            Open user
+          </a>
+        </div>
+      </article>
+    </div>
+
+    <.empty_state
+      :if={@rows == [] and is_nil(@list_error)}
+      title={if any_filter_active?(@current_params), do: "No users match this view", else: "No users yet"}
+    >
+      <%= if any_filter_active?(@current_params) do %>
+        <p class="sg-muted sg-text-sm">Adjust or clear the filters above.</p>
+      <% else %>
+        <p :if={@admin_scope.mode == :global} class="sg-muted sg-text-sm">Users appear here as people register and sign in. Once users exist, you can search, filter, and open any user.</p>
+        <p :if={@admin_scope.mode == :organization} class="sg-muted sg-text-sm">Users appear here after they join this organization.</p>
+      <% end %>
+    </.empty_state>
+
+    <nav :if={@meta && multi_page?(@meta)} class="sg-cluster sg-cluster--between">
+      <a
+        class={["sg-btn sg-btn--secondary sg-btn--icon", if(@meta.previous_page, do: "", else: "is-disabled")]}
+        href={page_path(@admin_scope, @current_params, @meta.previous_page)}
+        aria-disabled={to_string(is_nil(@meta.previous_page))}
+        aria-label="Previous page"
+      >
+        <span aria-hidden="true">&larr;</span>
+        <span class="sr-only">Previous page</span>
+      </a>
+      <% {x, y, z} = showing_range(@meta, @rows) %>
+      <span class="sg-muted sg-text-sm sg-tabular">
+        Showing {x}&ndash;{y} of {z} users
+        <span class="sg-muted">&middot; Page {@meta.current_page || 1} of {@meta.total_pages || 1}</span>
+      </span>
+      <a
+        class={["sg-btn sg-btn--secondary sg-btn--icon", if(@meta.next_page, do: "", else: "is-disabled")]}
+        href={page_path(@admin_scope, @current_params, @meta.next_page)}
+        aria-disabled={to_string(is_nil(@meta.next_page))}
+        aria-label="Next page"
+      >
+        <span aria-hidden="true">&rarr;</span>
+        <span class="sr-only">Next page</span>
+      </a>
+    </nav>
+    """
+  end
+
+  @doc false
+  attr :admin_scope, :map, required: true
+  attr :current_params, :map, required: true
+  attr :filters_open?, :boolean, required: true
+  attr :organization_directory, :any, default: nil
+
+  def filter_panel(assigns) do
+    ~H"""
+    <form
+      method="get"
+      action={index_path(@admin_scope)}
+      role="search"
+      aria-label="User search"
+      class="sg-stack sg-stack--3"
+    >
+      <.search_actions admin_scope={@admin_scope} current_params={@current_params}>
+        <:clear>
+          <a
+            :if={any_filter_active?(@current_params)}
+            href={index_path(@admin_scope)}
+            class="sg-btn sg-btn--ghost"
+          >
+            Clear filters
+          </a>
+        </:clear>
+      </.search_actions>
+
+      <div :if={applied_chips(@current_params) != []} class="sg-cluster sg-cluster--start">
+        <.applied_chip
+          :for={chip <- applied_chips(@current_params)}
+          label={chip.label}
+          remove_href={remove_chip_path(@admin_scope, @current_params, chip.key)}
+        />
+      </div>
+
+      <div class="sg-stack sg-stack--3">
+        <button
+          type="button"
+          phx-click="toggle_filters"
+          class="sg-btn sg-btn--ghost sg-btn--sm sg-self-start sg-filter-disclosure"
+          aria-expanded={to_string(@filters_open?)}
+          aria-controls="users-more-filters"
+        >
+          <svg class="sg-filter-disclosure__chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          More filters
+        </button>
+
+        <div id="users-more-filters" hidden={!@filters_open?}>
+          <div :if={@filters_open?} class="sg-stack sg-stack--4">
+            <div class="sg-stack sg-stack--2">
+              <span class="sg-meta-label">Status</span>
+              <.quick_filters params={@current_params} />
+            </div>
+
+            <div class="sg-form-grid sg-form-grid--cols">
+              <.live_component
+                :if={@organization_directory}
+                module={OrganizationFilter}
+                id="users-organization-filter"
+                directory={@organization_directory}
+                admin_scope={@admin_scope}
+                value={param_value(@current_params, "organization")}
+              />
+              <.filter_input
+                :if={!@organization_directory}
+                label="Organization"
+                name="organization"
+                value={param_value(@current_params, "organization")}
+              />
+              <.filter_select
+                label="Provider"
+                name="provider"
+                value={param_value(@current_params, "provider")}
+                options={[{"Any", ""}, {"Local", "local"}, {"Google", "google"}, {"GitHub", "github"}]}
+              />
+              <.filter_input
+                label="Registered from"
+                name="registered_from"
+                type="date"
+                value={param_value(@current_params, "registered_from")}
+              />
+              <.filter_input
+                label="Registered to"
+                name="registered_to"
+                type="date"
+                value={param_value(@current_params, "registered_to")}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <input type="hidden" name="page_size" value={param_value(@current_params, "page_size", "25")} />
+      <input type="hidden" name="order_by" value={param_value(@current_params, "order_by", "inserted_at")} />
+      <input type="hidden" name="order_direction" value={param_value(@current_params, "order_direction", "desc")} />
+    </form>
+    """
+  end
+
+  @doc false
+  attr :admin_scope, :map, required: true
+  attr :current_params, :map, required: true
+  slot :clear
+
+  def search_actions(assigns) do
+    ~H"""
+    <div class="sg-search-row">
+      <.filter_input
+        label="Search"
+        name="q"
+        value={param_value(@current_params, "q")}
+        placeholder="Email, user id, or name"
+      />
+      <.filter_submit>Search</.filter_submit>
+      <%= if @clear == [] do %>
+        <a href={index_path(@admin_scope)} class="sg-btn sg-btn--ghost">Clear</a>
+      <% else %>
+        {render_slot(@clear)}
+      <% end %>
+    </div>
+    """
+  end
+
+  @doc false
   attr :params, :map, required: true
 
-  defp quick_filter(assigns) do
+  def quick_filters(assigns) do
+    assigns = assign(assigns, :keys, @quick_filter_keys)
+
     ~H"""
-    <label class="sg-filter-chip">
-      <input
-        type="checkbox"
-        name={@key}
-        value="true"
-        checked={param_true?(@params, @key)}
-        class="checkbox checkbox-sm"
+    <div class="sg-cluster" role="group" aria-label="Quick filters">
+      <.filter_checkbox
+        :for={key <- @keys}
+        label={chip_label(key, nil)}
+        name={key}
+        checked={param_true?(@params, key)}
       />
-      <span>{String.replace(@key, "_", " ")}</span>
-    </label>
+    </div>
     """
   end
 
@@ -371,7 +468,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     <div class="sg-stack sg-stack--1">
       <span class="sg-strong">{primary_name(@row)}</span>
       <span class="sg-muted sg-text-sm sg-truncate" title={@row.user.email}>{@row.user.email}</span>
-      <code class="sg-code">{@row.user.id}</code>
+      <.copy_code value={@row.user.id} label="user ID" />
     </div>
     """
   end
@@ -380,12 +477,17 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   # Rendered in both the desktop <td> (Status column) and the mobile <article> badge area.
   # extra_badges seam (D-07) is preserved in both desktop and mobile via this shared component.
   attr :row, :map, required: true
+  attr :lockout_options, :list, required: true
 
   defp user_status_cluster(assigns) do
     ~H"""
     <div class="sg-cluster sg-cluster--2">
-      <.status_mark status={status_for_user(@row.user)} />
-      <span :for={{label, tone} <- status_pills(@row)} class="sg-status-pill" data-tone={tone}>
+      <.status_mark status={status_for_user(@row.user, @lockout_options)} />
+      <span
+        :for={{label, tone} <- status_pills(@row, @lockout_options)}
+        class="sg-status-pill"
+        data-tone={tone}
+      >
         {label}
       </span>
       <span :for={badge <- @row.extra_badges} class="sg-status-pill">{badge_text(badge)}</span>
@@ -396,11 +498,11 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   # Compact, scannable status as tone pills. Only decision-bearing signals are surfaced.
   # Confirmed is dropped (absence of Unconfirmed implies confirmed — green pills are noise).
   # Security cond is collapsed: only No MFA (warn) when unsecured; secured rows show no security pill.
-  defp status_pills(row) do
+  defp status_pills(row, lockout_options) do
     []
     |> maybe_append(is_nil(row.user.confirmed_at), {"Unconfirmed", "warn"})
     |> maybe_append(no_security?(row), {"No MFA", "warn"})
-    |> maybe_append(row.user.locked_at, {"Locked", "risk"})
+    |> maybe_append(status_for_user(row.user, lockout_options) == :locked, {"Locked", "risk"})
     |> maybe_append(
       row.user.deleted_at && Map.get(row.user, :scheduled_deletion_at),
       {"Deletion scheduled", "warn"}
@@ -411,6 +513,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   defp no_security?(row), do: not row.has_mfa and row.passkey_count == 0
 
   defp maybe_append(pills, nil, _pill), do: pills
+  defp maybe_append(pills, false, _pill), do: pills
   defp maybe_append(pills, _present, pill), do: pills ++ [pill]
 
   defp runtime_config! do
@@ -428,35 +531,25 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     |> Sigra.Config.new!()
   end
 
+  defp lockout_options(config, now) do
+    lockout = Map.get(config, :lockout, []) || []
+
+    [
+      threshold: Keyword.get(lockout, :threshold, 5),
+      duration: Keyword.get(lockout, :duration, 900),
+      now: now
+    ]
+  end
+
   defp page_title(%Scope{mode: :global}), do: "Users"
   defp page_title(%Scope{organization: %{name: name}}), do: "#{name} Users"
   defp page_title(_), do: "Users"
 
   defp page_heading(%Scope{mode: :global}), do: "Users"
-  defp page_heading(%Scope{organization: %{name: name}}), do: "#{name} users"
   defp page_heading(_), do: "Users"
-
-  defp scope_copy(%Scope{mode: :global}), do: "Global user operations"
 
   defp scope_copy(%Scope{organization: %{name: name}}),
     do: "Organization-scoped user operations for #{name}"
-
-  defp scope_copy(_), do: "User operations"
-
-  defp empty_summary_stats do
-    %{
-      posture: %{
-        total: 0,
-        confirmed: 0,
-        mfa_enabled: 0,
-        passkey_users: 0,
-        locked_out: 0,
-        deletion_scheduled: 0
-      },
-      growth: %{new_this_week: 0, new_this_month: 0},
-      activity: %{available?: false, active_this_week: nil, active_this_month: nil}
-    }
-  end
 
   defp summary_group(stats, key) when is_map(stats), do: Map.get(stats, key, %{})
   defp summary_group(_stats, _key), do: %{}
@@ -464,20 +557,25 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
   defp summary_count(counts, key) when is_map(counts), do: Map.get(counts, key, 0)
   defp summary_count(_counts, _key), do: 0
 
-  defp summary_percent(count, total), do: "#{percent_of(count, total)}% of total users"
+  defp summary_percent(count, total) when count > 0 and count * 1_000 < total,
+    do: "<0.1% of total users"
 
-  defp percent_of(_count, total) when total in [nil, 0], do: 0
+  defp summary_percent(count, total) do
+    percent =
+      (count / total * 100)
+      |> :erlang.float_to_binary(decimals: 1)
+      |> String.trim_trailing(".0")
 
-  defp percent_of(count, total) do
-    (count / total * 100)
-    |> Float.round()
-    |> trunc()
+    "#{percent}% of total users"
   end
 
   defp summary_tone(count, tone) when count > 0, do: tone
   defp summary_tone(_count, _tone), do: nil
 
-  defp filters_open?(params), do: Enum.any?(@more_filter_keys, &present_param?(params, &1))
+  defp filters_open?(params) do
+    Enum.any?(@quick_filter_keys, &param_true?(params, &1)) or
+      Enum.any?(@more_filter_keys, &present_param?(params, &1))
+  end
 
   # {x, y, z} pagination readout derived from Flop.Meta. Zero case guarded.
   defp showing_range(meta, rows) do
@@ -497,26 +595,14 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     (meta.total_pages || 1) > 1 or not is_nil(meta.previous_page) or not is_nil(meta.next_page)
   end
 
-  defp all_results_label(meta) do
-    total = meta.total_count || 0
-    "Showing all #{total} #{if total == 1, do: "user", else: "users"}"
-  end
-
   defp any_filter_active?(params) do
     present_param?(params, "q") or
       Enum.any?(@quick_filter_keys, &param_true?(params, &1)) or
       Enum.any?(@more_filter_keys, &present_param?(params, &1))
   end
 
-  # Ordered list of active-filter chips: %{key, label}. Non-filter keys are never iterated.
+  # Ordered list of active-filter chips; the query stays visible in the search field.
   defp applied_chips(params) do
-    search_chips =
-      if present_param?(params, "q") do
-        [%{key: "q", label: "Search: " <> param_value(params, "q")}]
-      else
-        []
-      end
-
     quick_chips =
       for key <- @quick_filter_keys, param_true?(params, key) do
         %{key: key, label: chip_label(key, nil)}
@@ -527,7 +613,7 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
         %{key: key, label: chip_label(key, param_value(params, key))}
       end
 
-    search_chips ++ quick_chips ++ more_chips
+    quick_chips ++ more_chips
   end
 
   # Humanized chip labels. Quick keys are flag chips (value ignored);
@@ -623,15 +709,8 @@ defmodule Sigra.Admin.Live.UsersIndexLive do
     Map.get(row.user, :display_name) || row.display_name || row.user.email
   end
 
-  defp activity_label(row) do
-    case row.last_active_at do
-      %DateTime{} = at -> "Last activity: " <> Calendar.strftime(at, "%Y-%m-%d %H:%M")
-      _ -> "Last activity: None recorded"
-    end
-  end
-
-  defp registered_label(row) do
-    "Registered: " <> Calendar.strftime(row.user.inserted_at, "%Y-%m-%d")
+  defp registered_date(row) do
+    Calendar.strftime(row.user.inserted_at, "%Y-%m-%d")
   end
 
   defp badge_text(%{label: label}) when is_binary(label), do: label

@@ -147,6 +147,10 @@ defmodule Sigra.Test.InstallFixture do
 
     patch_mix_exs_with_path_dep!(app_dir)
 
+    if Keyword.has_key?(opts, :upgrade_repo_target) do
+      configure_upgrade_repo!(app_dir, Keyword.fetch!(opts, :upgrade_repo_target))
+    end
+
     mix_deps_get_noninteractive!(app_dir)
 
     {compile_out, compile_status} =
@@ -162,6 +166,55 @@ defmodule Sigra.Test.InstallFixture do
 
     {:ok, %{app_dir: app_dir}}
   end
+
+  @doc false
+  def configure_upgrade_repo!(app_dir, target) do
+    {hostname, port} = validate_upgrade_target!(target)
+    app = app_dir |> Path.basename() |> Macro.underscore() |> String.to_atom()
+    repo = app_dir |> Path.basename() |> Macro.camelize() |> then(&Module.concat([&1, "Repo"]))
+
+    for env <- [:dev, :test] do
+      path = Path.join([app_dir, "config", "#{env}.exs"])
+
+      File.write!(
+        path,
+        "\nconfig #{inspect(app)}, #{inspect(repo)}, hostname: #{inspect(hostname)}, port: #{port}\n",
+        [:append]
+      )
+    end
+
+    verify_upgrade_repo!(app_dir, target)
+  end
+
+  @doc false
+  def verify_upgrade_repo!(app_dir, target) do
+    {hostname, port} = validate_upgrade_target!(target)
+    app = app_dir |> Path.basename() |> Macro.underscore() |> String.to_atom()
+    repo = app_dir |> Path.basename() |> Macro.camelize() |> then(&Module.concat([&1, "Repo"]))
+
+    for env <- [:dev, :test] do
+      config = Config.Reader.read!(Path.join([app_dir, "config", "config.exs"]), env: env)
+      effective = config |> Keyword.fetch!(app) |> Keyword.fetch!(repo)
+
+      unless effective[:hostname] == hostname and effective[:port] == port do
+        raise "upgrade fixture #{env} repo target does not match the explicit target"
+      end
+    end
+
+    :ok
+  end
+
+  defp validate_upgrade_target!(hostname: hostname, port: port)
+       when is_binary(hostname) and byte_size(hostname) > 0 and is_integer(port) and
+              port > 0 and port <= 65_535 do
+    if String.trim(hostname) != hostname or String.trim(hostname) == "" do
+      raise ArgumentError, "invalid upgrade repo target"
+    end
+
+    {hostname, port}
+  end
+
+  defp validate_upgrade_target!(_), do: raise(ArgumentError, "invalid upgrade repo target")
 
   defp mix_deps_get_noninteractive!(app_dir) do
     {out, status} =

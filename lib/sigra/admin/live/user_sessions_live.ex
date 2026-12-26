@@ -24,7 +24,8 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
   def handle_params(%{"id" => user_id} = params, _uri, socket) do
     admin_scope = socket.assigns.admin_scope
     config = socket.assigns.sigra_config
-    detail = Detail.load!(config, admin_scope, user_id)
+    now = DateTime.utc_now()
+    detail = Detail.load!(config, admin_scope, user_id, now: now)
     return_to = sanitize_return_to(Map.get(params, "return_to"), admin_scope, user_id)
 
     {:noreply,
@@ -39,14 +40,11 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
     case Base.url_decode64(encoded_token, padding: false) do
       {:ok, token} ->
         {:noreply,
-         assign(socket, :confirm_action, %{
-           type: :revoke_session,
-           token: token,
-           title: "Revoke this session?",
-           copy: revoke_session_copy(socket.assigns.detail),
-           confirm_label: "Revoke session",
-           cancel_label: "Cancel"
-         })}
+         assign(
+           socket,
+           :confirm_action,
+           confirm_action(socket.assigns.detail, :revoke_session, token)
+         )}
 
       :error ->
         {:noreply,
@@ -60,13 +58,11 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
 
   def handle_event("open_revoke_all_sessions", _params, socket) do
     {:noreply,
-     assign(socket, :confirm_action, %{
-       type: :revoke_all_sessions,
-       title: "Revoke all sessions?",
-       copy: revoke_all_sessions_copy(socket.assigns.detail),
-       confirm_label: "Revoke all sessions",
-       cancel_label: "Cancel"
-     })}
+     assign(
+       socket,
+       :confirm_action,
+       confirm_action(socket.assigns.detail, :revoke_all_sessions)
+     )}
   end
 
   def handle_event("cancel_confirm", _params, socket) do
@@ -100,16 +96,42 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
     end
   end
 
+  @doc false
+  def confirm_action(detail, :revoke_session, token) do
+    %{
+      type: :revoke_session,
+      token: token,
+      title: "Revoke this session?",
+      copy: revoke_session_copy(detail),
+      confirm_label: "Revoke session",
+      cancel_label: "Cancel"
+    }
+  end
+
+  @doc false
+  def confirm_action(detail, :revoke_all_sessions) do
+    %{
+      type: :revoke_all_sessions,
+      title: "Revoke all sessions?",
+      copy: revoke_all_sessions_copy(detail),
+      confirm_label: "Revoke all sessions",
+      cancel_label: "Cancel"
+    }
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
     <section :if={@detail} class="sg-stack sg-stack--6">
-      <.scope_ribbon copy={scope_copy(@admin_scope)} />
+      <.scope_ribbon :if={@admin_scope.mode == :organization} copy={scope_copy(@admin_scope)} />
 
       <header class="sg-page-header">
         <p class="sg-page-kicker">Sessions</p>
         <h1 class="sg-page-title">{@detail.display_name || @detail.user.email}</h1>
-        <.status_mark status={status_for_user(@detail.user)} size={:detail} />
+        <.status_mark
+          status={status_for_user(@detail.user, @detail.lockout_options)}
+          size={:detail}
+        />
         <p class="sg-page-copy">{@detail.user.email}</p>
         <p class="sg-page-copy">{pluralize(length(@detail.sessions), "active session")}</p>
       </header>
@@ -140,9 +162,13 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
             <tbody>
               <tr :for={session <- @detail.sessions}>
                 <td><span class="sg-strong">{session_type(session)}</span></td>
-                <td><code class="sg-code">{session.ip || "Unknown IP"}</code></td>
+                <td>
+                  <.copy_code
+                    value={session.ip} label="session IP" missing="Unknown IP"
+                  />
+                </td>
                 <td class="sg-muted">
-                  <span class="sg-summary-facts__num">{activity_value(session.last_active_at)}</span>
+                  <.timestamp value={session.last_active_at} class="sg-summary-facts__num sg-nowrap" />
                   <span :if={relative_activity(session.last_active_at)} class="sg-muted sg-text-xs">
                     {relative_activity(session.last_active_at)}
                   </span>
@@ -222,8 +248,6 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
   defp scope_copy(%Scope{mode: :organization, organization: %{name: name}}),
     do: "Organization-scoped user operations for #{name}"
 
-  defp scope_copy(_admin_scope), do: "Global user operations"
-
   defp sanitize_return_to(path, admin_scope, user_id) when is_binary(path) do
     if users_index_path?(path, admin_scope) do
       path
@@ -245,7 +269,6 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
     users_return_to = users_index_return_to(return_to, admin_scope)
 
     [
-      %{label: "Overview", href: overview_path(admin_scope)},
       %{label: "Users", href: users_return_to},
       %{
         label: detail.user.email,
@@ -254,11 +277,6 @@ defmodule Sigra.Admin.Live.UserSessionsLive do
       %{label: "Sessions"}
     ]
   end
-
-  defp overview_path(%Scope{mode: :organization, organization_slug: slug}) when is_binary(slug),
-    do: "/admin/organizations/#{slug}"
-
-  defp overview_path(_admin_scope), do: "/admin"
 
   defp users_index_return_to(return_to, admin_scope) do
     if users_index_path?(return_to, admin_scope) do

@@ -45,6 +45,17 @@ defmodule Sigra.LockoutTest do
       assert :ok = Lockout.check(user, duration: 900)
     end
 
+    test "uses an injected instant and preserves the exact expiry boundary" do
+      now = ~U[2026-06-04 12:30:00Z]
+      active_user = %FakeUser{failed_login_attempts: 5, locked_at: ~U[2026-06-04 12:25:00Z]}
+      boundary_user = %FakeUser{failed_login_attempts: 5, locked_at: ~U[2026-06-04 12:15:00Z]}
+      expired_user = %FakeUser{failed_login_attempts: 5, locked_at: ~U[2026-06-04 12:14:59Z]}
+
+      assert {:error, :account_locked, 600} = Lockout.check(active_user, duration: 900, now: now)
+      assert {:error, :account_locked, 0} = Lockout.check(boundary_user, duration: 900, now: now)
+      assert :ok = Lockout.check(expired_user, duration: 900, now: now)
+    end
+
     test "returns {:error, :account_locked, remaining_seconds} when locked and within duration" do
       # Locked 5 minutes ago, duration is 15 minutes
       locked_at = DateTime.add(DateTime.utc_now(), -300, :second)

@@ -100,7 +100,7 @@ defmodule Sigra.Admin.Live.BrandingLive do
         <p class="sg-page-kicker">Branding</p>
         <h1 class="sg-page-title">Auth forms and emails</h1>
         <p class="sg-page-copy">
-          Tune the generated sign-in, account, invitation, and transactional email defaults without replacing the host-owned templates.
+          Tune the generated sign-in, email confirmation, invitation, and transactional email defaults without replacing your app's templates.
         </p>
       </header>
 
@@ -515,11 +515,12 @@ defmodule Sigra.Admin.Live.BrandingLive do
         <label class="sg-field-label" for={@id}>{@label}</label>
         <.field_help :if={@help} id={@help_id} label={@label}>{@help}</.field_help>
       </span>
-      <select id={@id} class="sg-select" name={"branding[#{@name}]"}>
-        <option :for={{value, label} <- @options} value={value} selected={@value == value}>
-          {label}
-        </option>
-      </select>
+      <.native_select
+        id={@id}
+        name={"branding[#{@name}]"}
+        value={@value}
+        options={Enum.map(@options, fn {value, label} -> {label, value} end)}
+      />
     </div>
     """
   end
@@ -607,8 +608,8 @@ defmodule Sigra.Admin.Live.BrandingLive do
   end
 
   # Branding is platform-admin-only (no org-scoped variant). The copy reflects the
-  # global auth/email configuration surface — distinct from "Global user operations"
-  # (users pages) or "Global audit explorer" (audit pages).
+  # global auth/email configuration surface, while user screens rely on the topbar
+  # scope pill and the audit index keeps its explorer context.
   defp scope_copy(_admin_scope), do: "Global auth/email profile"
 
   defp source_label(profile_source), do: Map.fetch!(@source_labels, profile_source)

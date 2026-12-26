@@ -141,7 +141,7 @@ defmodule Sigra.Install.Features.Core do
     # trailing newlines line up with the pre-refactor STDOUT fixture.
     oban_instructions(otp_app_str) ++
       swoosh_instructions(otp_app_str, app_module) ++
-      [base_instruction_block(opts)]
+      [base_instruction_block(opts, otp_app_str)]
   end
 
   # ──────────────────────────────────────────────────────────────────────────
@@ -308,6 +308,8 @@ defmodule Sigra.Install.Features.Core do
 
     [
       {:eex, "core/login_html.ex", Path.join(["lib", web, "controllers", "session_html.ex"])},
+      {:eex, "core/registration_controller.ex",
+       Path.join(["lib", web, "controllers", "registration_controller.ex"])},
       {:eex, "core/registration_html.ex",
        Path.join(["lib", web, "controllers", "registration_html.ex"])},
       {:eex, "core/mfa_settings_html.ex",
@@ -379,8 +381,9 @@ defmodule Sigra.Install.Features.Core do
 
             get "/confirm", ConfirmationController, :new
             post "/confirm", ConfirmationController, :create
-            get "/confirm/:token", ConfirmationController, :confirm
             post "/confirm/resend", ConfirmationController, :resend
+            get "/confirm/:token", ConfirmationController, :confirm
+            post "/confirm/:token", ConfirmationController, :redeem
         """
       end
 
@@ -389,7 +392,7 @@ defmodule Sigra.Install.Features.Core do
         """
 
             scope "/users", #{web_module} do
-              pipe_through [:browser]
+              pipe_through [:browser, :sigra_token_page]
 
               live_session :sigra_confirmation,
                 on_mount: [{#{web_module}.UserAuth, :mount_current_scope}] do
@@ -398,33 +401,63 @@ defmodule Sigra.Install.Features.Core do
             end
         """
       else
-        ""
+        """
+
+            scope "/users", #{web_module} do
+              pipe_through [:browser, :sigra_token_page]
+        #{String.trim_trailing(confirmation_routes)}
+            end
+        """
       end
 
-    redirect_scope_confirmation_routes = if live?, do: "", else: confirmation_routes
+    # Confirmation routes must remain reachable for signed-in users and must
+    # handle anonymous users without assuming a scope exists.
+    redirect_scope_confirmation_routes = ""
 
-    reset_routes =
+    reset_request_routes =
       if live? do
         """
 
-            live "/reset-password", ResetPasswordLive
-            live "/reset-password/:token", ResetPasswordLive, :edit
+            live "/reset-password", ResetPasswordLive, :new
         """
       else
         """
 
             get "/reset-password", ResetPasswordController, :new
             post "/reset-password", ResetPasswordController, :create
+        """
+      end
+
+    reset_token_routes =
+      if live? do
+        """
+
+            live "/reset-password/:token", ResetPasswordLive, :edit
+        """
+      else
+        """
+
             get "/reset-password/:token", ResetPasswordController, :edit
             put "/reset-password/:token", ResetPasswordController, :update
         """
       end
 
+    reset_token_scope = """
+
+        scope "/users", #{web_module} do
+          pipe_through [:browser, :sigra_token_page, :redirect_if_user_is_authenticated]
+    #{String.trim_trailing(reset_token_routes)}
+        end
+    """
+
     session_management_routes =
       if live? do
         """
 
+            live_session :sigra_session_management,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
             live "/sessions", Auth.SessionLive, :index
+            end
         """
       else
         ""
@@ -434,13 +467,29 @@ defmodule Sigra.Install.Features.Core do
 
           get "/sudo", Auth.SudoController, :new
           post "/sudo", Auth.SudoController, :create
+          post "/sudo/email-link", Auth.SudoController, :email_link
+    """
+
+    sudo_email_confirmation_routes = """
+
+        scope "/users", #{web_module} do
+          pipe_through [:browser, :sigra_token_page, :require_authenticated]
+
+          get "/sudo/confirm/:token", Auth.SudoController, :confirm
+          post "/sudo/confirm", Auth.SudoController, :confirm_email
+        end
     """
 
     mfa_challenge_routes =
       if live? do
         """
 
-            live "/mfa", MFAChallengeLive
+            live_session :sigra_mfa_challenge,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
+              live "/mfa", MFAChallengeLive
+            end
+
+            post "/mfa", MFAChallengeController, :create
         """
       else
         """
@@ -454,7 +503,27 @@ defmodule Sigra.Install.Features.Core do
       if live? do
         """
 
-            live "/settings/mfa", MFASettingsLive
+            live_session :sigra_mfa_settings,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
+              live "/settings/mfa", MFASettingsLive
+            end
+        """
+      else
+        ""
+      end
+
+    email_change_confirmation_routes =
+      if live? do
+        """
+
+          scope "/users", #{web_module} do
+            pipe_through [:browser, :sigra_token_page, :require_authenticated]
+
+            live_session :sigra_email_change_confirmation,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
+              live "/settings/confirm-email", SettingsLive, :confirm_email
+            end
+          end
         """
       else
         ""
@@ -464,19 +533,28 @@ defmodule Sigra.Install.Features.Core do
       if live? do
         """
 
-            live "/settings", SettingsLive, :edit
-            live "/reactivation", ReactivationLive
+            live_session :sigra_account_lifecycle,
+              on_mount: [{#{web_module}.UserAuth, :ensure_authenticated}] do
+              live "/settings", SettingsLive, :edit
+              live "/reactivation", ReactivationLive
+            end
         """
       else
         ""
       end
 
+    account_active_plug = if live?, do: "    plug :check_account_active\n", else: ""
+
     content = """
       # Sigra authentication
 
+      pipeline :sigra_token_page do
+        plug :put_secure_browser_headers, %{"referrer-policy" => "no-referrer"}
+      end
+
       pipeline :require_authenticated do
         plug :require_authenticated_user
-        plug :require_mfa
+    #{account_active_plug}    plug :require_mfa
       end
 
       pipeline :require_sudo do
@@ -518,6 +596,10 @@ defmodule Sigra.Install.Features.Core do
 
     #{optional_scope_confirmation_routes}
 
+    #{email_change_confirmation_routes}
+
+    #{reset_token_scope}
+
       scope "/users", #{web_module} do
         pipe_through [:browser, :redirect_if_user_is_authenticated]
 
@@ -527,7 +609,7 @@ defmodule Sigra.Install.Features.Core do
         post "/log_in", SessionController, :create
         get "/log_in/:token", SessionController, :magic_link
     #{redirect_scope_confirmation_routes}
-    #{reset_routes}
+    #{reset_request_routes}
       end
 
       scope "/users", #{web_module} do
@@ -536,6 +618,8 @@ defmodule Sigra.Install.Features.Core do
         delete "/log_out", SessionController, :delete
     #{session_management_routes}#{sudo_routes}#{account_lifecycle_routes}
       end
+
+    #{sudo_email_confirmation_routes}
 
       scope "/users", #{web_module} do
         pipe_through [:browser, :require_auth_settings_capability, :require_authenticated, :require_sudo]
@@ -596,6 +680,15 @@ defmodule Sigra.Install.Features.Core do
       ],
       mfa: [enabled: true],
       enterprise: [enabled: true]
+
+    # Public recovery requests require durable dispatch. The default adapter is
+    # Oban; replace :dispatcher with a host adapter implementing Sigra.Recovery
+    # when using another durable queue.
+    config :sigra, :recovery_hosts, %{"#{otp_app}" => #{context_module}}
+    config :#{otp_app}, :sigra_recovery,
+      host_id: "#{otp_app}",
+      dispatcher: Sigra.Workers.RecoveryRequest,
+      dispatch_opts: [queue: :sigra_recovery]
 
     # Sigra worker runtime config (used by Oban workers)
     config :sigra,
@@ -746,7 +839,7 @@ defmodule Sigra.Install.Features.Core do
   # monolith's `print_instructions/1` heredoc. Returns ONE binary (one
   # `Mix.shell().info/1` call) so Mix.shell's automatic trailing-newline
   # matches the pre-refactor STDOUT byte-for-byte.
-  defp base_instruction_block(opts) do
+  defp base_instruction_block(opts, otp_app) do
     live_line =
       if Keyword.get(opts, :live, true) do
         "  LiveView pages were generated for login, registration, and session management.\n"
@@ -802,6 +895,16 @@ defmodule Sigra.Install.Features.Core do
                use Hammer, backend: :ets
              end
 
+      5. Configure durable public recovery delivery:
+
+             # Add this queue to your existing Oban configuration:
+             config :#{otp_app}, Oban, queues: [sigra_recovery: 10]
+
+         Public reset and magic-link requests are queued before account lookup. You can instead set
+         :dispatcher in :sigra_recovery to a host module implementing Sigra.Recovery. Without a
+         durable dispatcher these endpoints return a service error and never deliver synchronously.
+         Ordinary confirmation and notification email delivery uses the separate :sigra_mailer queue.
+
     #{live_line}#{passkeys_line}
     #{api_line}#{jwt_line}
     """
@@ -825,16 +928,16 @@ defmodule Sigra.Install.Features.Core do
     if target do
       content = File.read!(target)
 
-      if content =~ "sigra_mailer" do
-        [[:yellow, "* already configured ", :reset, "Oban sigra_mailer queue"]]
+      if content =~ "sigra_recovery" do
+        [[:yellow, "* already configured ", :reset, "Oban sigra_recovery queue"]]
       else
         [
           [:green, "* detected Oban config in ", :reset, target],
           [
             :yellow,
-            "  Add the sigra_mailer queue to your Oban config:\n",
+            "  Add the sigra_recovery queue to your existing Oban config:\n",
             :reset,
-            "    config :#{otp_app}, Oban, queues: [sigra_mailer: 10]\n"
+            "    config :#{otp_app}, Oban, queues: [sigra_recovery: 10]\n"
           ]
         ]
       end
@@ -844,8 +947,8 @@ defmodule Sigra.Install.Features.Core do
           :yellow,
           "* Oban not detected. ",
           :reset,
-          "Email delivery will use synchronous mode.\n",
-          "  To enable async delivery, add Oban and configure the sigra_mailer queue."
+          "Ordinary email delivery will use synchronous mode.\n",
+          "  Public reset and magic-link requests fail closed until you configure the sigra_recovery queue or a host dispatcher."
         ]
       ]
     end

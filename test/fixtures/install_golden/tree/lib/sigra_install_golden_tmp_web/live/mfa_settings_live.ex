@@ -23,9 +23,10 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
 
   Checks current MFA status and sets appropriate initial state.
   """
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     user = socket.assigns.current_scope.user
     mfa_status = Auth.mfa_status(user)
+    current_session_hash = current_session_hash(session)
 
     passkeys = Auth.passkeys_for_user(user)
     passkey_count = Auth.passkey_count_for_user(user)
@@ -36,6 +37,7 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
        mfa_capability_enabled: Auth.mfa_capability_enabled?(),
        passkeys_enabled: Auth.passkeys_enabled?(),
        mfa_enabled: mfa_status.enabled,
+       current_session_hash: current_session_hash,
        passkeys: passkeys,
        passkey_count: passkey_count,
        passkey_status: :idle,
@@ -61,7 +63,7 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
 
   def render(assigns) do
     ~H"""
-    <.sigra_auth_page>
+    <.sigra_auth_page flash={@flash}>
       <div class="sigra-auth-flow sigra-auth-flow--wide sigra-auth-stack sigra-auth-stack--6">
       <%= if @mfa_capability_enabled do %>
       <%= if @mfa_enabled do %>
@@ -581,38 +583,42 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
   # -- Event Handlers --
 
   def handle_event("begin_enrollment", _params, socket) do
-    user = socket.assigns.current_scope.user
+    with_active_current_session(socket, fn ->
+      user = socket.assigns.current_scope.user
 
-    case Auth.mfa_enroll(account: user.email) do
-      {:ok, enrollment} ->
-        {:noreply,
-         assign(socket,
-           enrollment_step: :qr,
-           svg: enrollment.svg,
-           base32_secret: enrollment.secret,
-           raw_secret: enrollment.raw_secret
-         )}
-    end
+      case Auth.mfa_enroll(account: user.email) do
+        {:ok, enrollment} ->
+          {:noreply,
+           assign(socket,
+             enrollment_step: :qr,
+             svg: enrollment.svg,
+             base32_secret: enrollment.secret,
+             raw_secret: enrollment.raw_secret
+           )}
+      end
+    end)
   end
 
   def handle_event("validate_enroll", %{"enroll" => %{"code" => code}}, socket) do
-    form = to_form(%{"code" => code}, as: "enroll")
-    socket = assign(socket, enroll_form: form)
+    with_active_current_session(socket, fn ->
+      form = to_form(%{"code" => code}, as: "enroll")
+      socket = assign(socket, enroll_form: form)
 
-    # Auto-submit when 6 digits entered. Calls the confirm path
-    # directly instead of dispatching via
-    # `send(self(), …)`. The mailbox round-trip allowed a stale 6-digit
-    # prefix to fire after the user typed a 7th character, wasting an
-    # attempt against the MFA lockout counter.
-    if String.length(code) == 6 and Regex.match?(~r/^\d{6}$/, code) do
-      do_confirm_enrollment(socket, code)
-    else
-      {:noreply, socket}
-    end
+      # Auto-submit when 6 digits entered. Calls the confirm path
+      # directly instead of dispatching via
+      # `send(self(), …)`. The mailbox round-trip allowed a stale 6-digit
+      # prefix to fire after the user typed a 7th character, wasting an
+      # attempt against the MFA lockout counter.
+      if String.length(code) == 6 and Regex.match?(~r/^\d{6}$/, code) do
+        do_confirm_enrollment(socket, code)
+      else
+        {:noreply, socket}
+      end
+    end)
   end
 
   def handle_event("confirm_enrollment", %{"enroll" => %{"code" => code}}, socket) do
-    do_confirm_enrollment(socket, code)
+    with_active_current_session(socket, fn -> do_confirm_enrollment(socket, code) end)
   end
 
   def handle_event("toggle_acknowledge", _params, socket) do
@@ -620,32 +626,36 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
   end
 
   def handle_event("complete_enrollment", _params, socket) do
-    if socket.assigns.codes_acknowledged do
-      user = socket.assigns.current_scope.user
-      mfa_status = Auth.mfa_status(user)
+    with_active_current_session(socket, fn ->
+      if socket.assigns.codes_acknowledged do
+        user = socket.assigns.current_scope.user
+        mfa_status = Auth.mfa_status(user)
 
-      {:noreply,
-       assign(socket,
-         mfa_enabled: true,
-         enrollment_step: nil,
-         backup_codes: [],
-         backup_remaining: mfa_status.backup_codes_remaining,
-         codes_acknowledged: false
-       )}
-    else
-      {:noreply, socket}
-    end
+        {:noreply,
+         assign(socket,
+           mfa_enabled: true,
+           enrollment_step: nil,
+           backup_codes: [],
+           backup_remaining: mfa_status.backup_codes_remaining,
+           codes_acknowledged: false
+         )}
+      else
+        {:noreply, socket}
+      end
+    end)
   end
 
 
   def handle_event("begin_passkey_enrollment", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(passkey_status: :enrolling, passkey_notice: nil)
-     |> push_event("sigra:passkey-register:start", %{
-       optionsUrl: ~p"/users/settings/mfa/passkeys/options",
-       completeUrl: ~p"/users/settings/mfa/passkeys"
-     })}
+    with_active_current_session(socket, fn ->
+      {:noreply,
+       socket
+       |> assign(passkey_status: :enrolling, passkey_notice: nil)
+       |> push_event("sigra:passkey-register:start", %{
+         optionsUrl: ~p"/users/settings/mfa/passkeys/options",
+         completeUrl: ~p"/users/settings/mfa/passkeys"
+       })}
+    end)
   end
 
   def handle_event("sigra:passkey-register:success", _params, socket) do
@@ -721,31 +731,33 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
   end
 
   def handle_event("save_passkey_name", %{"passkey" => params}, socket) do
-    user = socket.assigns.current_scope.user
-    credential_id = Map.get(params, "id")
-    nickname = Map.get(params, "nickname", "")
+    with_active_current_session(socket, fn ->
+      user = socket.assigns.current_scope.user
+      credential_id = Map.get(params, "id")
+      nickname = Map.get(params, "nickname", "")
 
-    if impersonating?(socket) do
-      {:noreply, put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
-    else
-      case Auth.rename_passkey(user, credential_id, nickname || "", scope: socket.assigns.current_scope) do
-        {:ok, _passkey} ->
-          {:noreply,
-           socket
-           |> put_flash(:info, dgettext("sigra", "Passkey name saved."))
-           |> refresh_passkey_assigns()
-           |> assign(
-             renaming_passkey_id: nil,
-             rename_form: to_form(%{"nickname" => ""}, as: "passkey")
-           )}
+      if impersonating?(socket) do
+        {:noreply, put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+      else
+        case Auth.rename_passkey(user, credential_id, nickname || "", scope: socket.assigns.current_scope) do
+          {:ok, _passkey} ->
+            {:noreply,
+             socket
+             |> put_flash(:info, dgettext("sigra", "Passkey name saved."))
+             |> refresh_passkey_assigns()
+             |> assign(
+               renaming_passkey_id: nil,
+               rename_form: to_form(%{"nickname" => ""}, as: "passkey")
+             )}
 
-        {:error, :impersonation_forbidden} ->
-          {:noreply, put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+          {:error, :impersonation_forbidden} ->
+            {:noreply, put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
 
-        {:error, _reason} ->
-          {:noreply, put_flash(socket, :error, dgettext("sigra", "Could not save passkey name. Please try again."))}
+          {:error, _reason} ->
+            {:noreply, put_flash(socket, :error, dgettext("sigra", "Could not save passkey name. Please try again."))}
+        end
       end
-    end
+    end)
   end
 
   def handle_event("confirm_passkey_delete", %{"id" => credential_id}, socket) do
@@ -771,12 +783,13 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
   end
 
   def handle_event("disable_mfa", %{"disable" => %{"code" => code}}, socket) do
-    user = socket.assigns.current_scope.user
+    with_active_current_session(socket, fn ->
+      user = socket.assigns.current_scope.user
 
-    if impersonating?(socket) do
-      {:noreply, put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
-    else
-      case Auth.mfa_disable(user, code, scope: socket.assigns.current_scope) do
+      if impersonating?(socket) do
+        {:noreply, put_flash(socket, :error, dgettext("sigra", "You can't change account security settings while impersonating."))}
+      else
+        case Auth.mfa_disable(user, code, scope: socket.assigns.current_scope) do
         {:ok, :disabled} ->
           {:noreply,
            socket
@@ -817,8 +830,9 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
           {:noreply,
            socket
            |> put_flash(:error, dgettext("sigra", "Could not disable two-factor authentication. Please try again."))}
+        end
       end
-    end
+    end)
   end
 
   def handle_event("show_regenerate", _params, socket) do
@@ -830,11 +844,12 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
   end
 
   def handle_event("regenerate_codes", %{"regenerate" => %{"code" => code}}, socket) do
-    user = socket.assigns.current_scope.user
+    with_active_current_session(socket, fn ->
+      user = socket.assigns.current_scope.user
 
-    case Auth.mfa_regenerate_backup_codes(user, {:totp, code},
-           scope: socket.assigns.current_scope
-         ) do
+      case Auth.mfa_regenerate_backup_codes(user, {:totp, code},
+             scope: socket.assigns.current_scope
+           ) do
       {:ok, %{backup_codes: codes}} ->
         mfa_status = Auth.mfa_status(user)
 
@@ -878,17 +893,20 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
          socket
          |> put_flash(:error, dgettext("sigra", "Could not regenerate backup codes. Please try again."))
          |> assign(regenerate_form: to_form(%{"code" => ""}, as: "regenerate"))}
-    end
+      end
+    end)
   end
 
   def handle_event("revoke_trust", _params, socket) do
-    user = socket.assigns.current_scope.user
-    config = Auth.sigra_config()
-    Sigra.MFA.Trust.revoke_all(config.repo, config.user_schema, user.id)
+    with_active_current_session(socket, fn ->
+      user = socket.assigns.current_scope.user
+      config = Auth.sigra_config()
+      Sigra.MFA.Trust.revoke_all(config.repo, config.user_schema, user.id)
 
-    {:noreply,
-     socket
-     |> put_flash(:info, dgettext("sigra", "All trusted browsers have been revoked."))}
+      {:noreply,
+       socket
+       |> put_flash(:info, dgettext("sigra", "All trusted browsers have been revoked."))}
+    end)
   end
 
   defp do_confirm_enrollment(socket, code) do
@@ -927,6 +945,35 @@ defmodule SigraInstallGoldenTmpWeb.MFASettingsLive do
 
   defp impersonating?(socket) do
     match?(%{impersonating_from: impersonator} when not is_nil(impersonator), socket.assigns.current_scope)
+  end
+
+  defp current_session_hash(%{"user_token" => raw_token}) when is_binary(raw_token) do
+    case Base.url_decode64(raw_token, padding: false) do
+      {:ok, decoded_token} -> Sigra.Token.hash_token(decoded_token)
+      :error -> nil
+    end
+  end
+
+  defp current_session_hash(_), do: nil
+
+  defp current_session_active?(socket) do
+    with %{user: %{id: user_id}} <- socket.assigns[:current_scope],
+         hashed_token when is_binary(hashed_token) <- socket.assigns[:current_session_hash] do
+      Auth.active_session?(user_id, hashed_token)
+    else
+      _ -> false
+    end
+  end
+
+  defp with_active_current_session(socket, fun) do
+    if current_session_active?(socket) do
+      fun.()
+    else
+      {:noreply,
+       socket
+       |> put_flash(:error, dgettext("sigra", "Your session has ended. Sign in again."))
+       |> redirect(to: ~p"/users/log_in")}
+    end
   end
 
 

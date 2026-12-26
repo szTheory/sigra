@@ -56,6 +56,10 @@ defmodule Sigra.Install.GeneratorPasskeysFoundationTest do
       assert content =~ "def deliver_passkey_registration_notification(user, details)"
       assert content =~ "normalize_passkey_registration_params"
       assert content =~ "normalize_passkey_assertion_params"
+
+      assert content =~
+               "defp normalize_challenge(%Wax.Challenge{} = challenge), do: {:ok, challenge}"
+
       assert content =~ "Base.url_decode64"
       assert content =~ "Repo.get_by(UserPasskey, credential_id:"
       assert content =~ "Repo.get(<%= schema_alias %>, passkey.user_id)"
@@ -142,6 +146,32 @@ defmodule Sigra.Install.GeneratorPasskeysFoundationTest do
           ] do
         assert content =~ expected
       end
+    end
+
+    test "primary sign-in is discoverable and new credentials require resident storage" do
+      content = read_core_template("session_controller.ex")
+
+      options_handler =
+        content
+        |> String.split("def passkey_authentication_options(conn, _params)", parts: 2)
+        |> Enum.at(1)
+        |> String.split("def passkey_mfa_options", parts: 2)
+        |> hd()
+
+      registration_options =
+        content
+        |> String.split("defp passkey_registration_options_json", parts: 2)
+        |> Enum.at(1)
+        |> String.split("defp passkey_authentication_options_json", parts: 2)
+        |> hd()
+
+      assert options_handler =~
+               "discoverable_passkey_authentication_options_json(challenge, config)"
+
+      refute options_handler =~ "get_user_by_email"
+      refute options_handler =~ "params[\"user\"]"
+      assert registration_options =~ "residentKey: \"required\""
+      assert registration_options =~ "requireResidentKey: true"
     end
   end
 

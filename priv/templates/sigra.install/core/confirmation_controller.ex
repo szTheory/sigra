@@ -14,97 +14,130 @@ defmodule <%= web_module %>.ConfirmationController do
   use Gettext, backend: <%= web_module %>.Gettext
 
   alias <%= context_module %>, as: Auth
-<%= if passkeys? do %>
-  alias <%= web_module %>.UserAuth
-<% end %>
 
   def new(conn, _params) do
-    render(conn, :new)
+    render(conn, :new, code: "", code_error: nil)
   end
 
-  def create(conn, %{"code" => code}) do
-    user = conn.assigns.current_scope.user
+  def create(conn, params) when is_map(params) do
+    code = Map.get(params, "code")
+    code_value = if is_binary(code) and String.valid?(code), do: code, else: ""
 
-    case Auth.confirm_user_by_code(user, code) do
-      {:ok, _user} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-        |> redirect(to: ~p"/")
+    case current_scope_user(conn) do
+      nil ->
+        sign_in_to_confirm(conn)
 
-      {:error, :invalid_code} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "Invalid confirmation code. Please try again."))
-        |> render(:new)
+      user ->
+        case Auth.confirm_user_by_code(user, code) do
+          {:ok, _user} ->
+            conn
+            |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
+            |> redirect(to: ~p"/")
 
-      {:error, :rate_limited} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "Too many attempts. Please wait a few minutes before trying again."))
-        |> render(:new)
+          {:error, :invalid_code} ->
+            render(conn, :new,
+              code: code_value,
+              code_error: dgettext("sigra", "Invalid confirmation code. Please try again.")
+            )
 
-      {:error, :already_confirmed} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email is already confirmed."))
-        |> redirect(to: ~p"/")
+          {:error, :rate_limited} ->
+            render(conn, :new,
+              code: code_value,
+              code_error:
+                dgettext(
+                  "sigra",
+                  "Too many attempts. Please wait a few minutes before trying again."
+                )
+            )
+
+          {:error, :already_confirmed} ->
+            conn
+            |> put_flash(:info, dgettext("sigra", "Your email is already confirmed."))
+            |> redirect(to: ~p"/")
+        end
     end
   end
+
+  def confirm(conn, %{"token" => token}<%= if passkeys?, do: " = params", else: "" %>) do
+    case current_scope_user(conn) do
+      nil ->
+        render(conn, :sign_in_required)
+
+      _user ->
+        assigns = [token: token]
+<%= if passkeys? do %>
+        assigns = Keyword.put(assigns, :enroll_passkey, params["enroll_passkey"] == "1")
+<% end %>
+        render(conn, :confirmation_link, assigns)
+    end
+  end
+
+  def redeem(conn, %{"token" => token}<%= if passkeys?, do: " = params", else: "" %>) do
+    case current_scope_user(conn) do
+      nil ->
+        render(conn, :sign_in_required)
+
+      user ->
+        case Auth.confirm_user(token, user.id) do
+          {:ok, _user} ->
+            conn = put_flash(conn, :info, dgettext("sigra", "Your email has been confirmed."))
 
 <%= if passkeys? do %>
-  def confirm(conn, %{"token" => token, "enroll_passkey" => "1"}) do
-    case Auth.confirm_user(token) do
-      {:ok, user} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-        |> put_session(:user_return_to, passkey_bootstrap_return_to())
-        |> UserAuth.log_in_user(user, %{})
-
-      {:error, :already_confirmed} ->
-        render(conn, :already_confirmed)
-
-      {:error, :token_expired} ->
-        render(conn, :expired)
-
-      {:error, :token_invalid} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired."))
-        |> redirect(to: ~p"/users/confirm")
-    end
-  end
+            if params["enroll_passkey"] == "1" do
+              redirect(conn, to: passkey_bootstrap_return_to())
+            else
+              redirect(conn, to: ~p"/")
+            end
+<% else %>
+            redirect(conn, to: ~p"/")
 <% end %>
 
-  def confirm(conn, %{"token" => token}) do
-    case Auth.confirm_user(token) do
-      {:ok, _user} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-        |> redirect(to: ~p"/")
+          {:error, :account_mismatch} ->
+            render(conn, :account_mismatch)
 
-      {:error, :already_confirmed} ->
-        render(conn, :already_confirmed)
+          {:error, :already_confirmed} ->
+            render(conn, :already_confirmed)
 
-      {:error, :token_expired} ->
-        render(conn, :expired)
+          {:error, :token_expired} ->
+            render(conn, :expired)
 
-      {:error, :token_invalid} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired."))
-        |> redirect(to: ~p"/users/confirm")
+          {:error, :token_invalid} ->
+            render(conn, :expired)
+        end
     end
   end
 
   def resend(conn, _params) do
-    user = conn.assigns.current_scope.user
+    case current_scope_user(conn) do
+      nil ->
+        sign_in_to_confirm(conn)
 
-    case Auth.deliver_user_confirmation_instructions(user, &url(conn, ~p"/users/confirm/#{&1}")) do
-      {:ok, _} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "A new confirmation email has been sent."))
-        |> redirect(to: ~p"/users/confirm")
+      user ->
+        case Auth.deliver_user_confirmation_instructions(user, &url(conn, ~p"/users/confirm/#{&1}")) do
+          {:ok, _} ->
+            conn
+            |> put_flash(:info, dgettext("sigra", "A new confirmation email has been sent."))
+            |> redirect(to: ~p"/users/confirm")
 
-      {:error, :already_confirmed} ->
-        conn
-        |> put_flash(:info, dgettext("sigra", "Your email is already confirmed."))
-        |> redirect(to: ~p"/")
+          {:error, :already_confirmed} ->
+            conn
+            |> put_flash(:info, dgettext("sigra", "Your email is already confirmed."))
+            |> redirect(to: ~p"/")
+        end
     end
+  end
+
+  defp current_scope_user(conn) do
+    case conn.assigns[:current_scope] do
+      %{user: user} when not is_nil(user) -> user
+      _ -> nil
+    end
+  end
+
+  defp sign_in_to_confirm(conn) do
+    conn
+    |> put_flash(:error, dgettext("sigra", "Please sign in to confirm your email."))
+    |> redirect(to: ~p"/users/log_in")
   end
 
 <%= if passkeys? do %>

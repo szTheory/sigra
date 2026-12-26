@@ -272,11 +272,24 @@ defmodule Sigra.Planning.Phase260PngParkContractTest do
       spec = File.read!(@design_spec)
 
       assert spec =~
-               "test('axe: full-page WCAG 2.1/2.2 AA on the design gallery', async ({ page }) => {"
+               "test('axe: full-page WCAG 2.1/2.2 AA on the design gallery', async ({ page }"
     end
   end
 
   describe "compare stays on where the switch is not set" do
+    test "scoped recaptures write every render before the byte-level canary guard" do
+      ci = File.read!(@ci_path)
+
+      for job <- ["admin_design_recapture", "admin_checkpoint_recapture"] do
+        body = extract_job(ci, job)
+
+        assert body =~
+                 ~r/if \[\[ "\$\{\{ inputs\.scoped_recapture \}\}" == true \]\]; then\s+update_mode=all\s+fi/
+
+        assert body =~ ~r/--update-snapshots="\$update_mode".*snapshot-canary-guard\.sh/s
+      end
+    end
+
     test "recapture jobs, drift scripts and the Pages workflow do not set the switch" do
       ci = File.read!(@ci_path)
 

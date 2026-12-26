@@ -5,6 +5,7 @@ title: Generated password-reset request page may crash on mount, and the generat
 area: auth
 severity: major
 source: Phase 259 verification gap closure
+resolves_phase: 273
 files:
   - lib/sigra/install/features/core.ex
   - priv/templates/sigra.install/core/reset_password_live.ex
@@ -17,6 +18,9 @@ files:
   - guides/flows/password-reset.md
   - test/fixtures/brand/public-surfaces.json
   - test/example/test/example_web/enumeration_parity_test.exs
+audit_acknowledged:
+  milestone: v1.53
+  at: 2026-12-21
 ---
 
 Duplicate check before filing: searched `.planning/todos/pending` and `.planning/seeds` for `reset-password`, `ResetPasswordLive`, `reset_password_live` and `deliver_user_reset_password_instructions`. Two files matched and neither covers either defect: `2026-11-13-lockout-and-rate-limit-enumeration-channels.md` cites the same generated callers only as evidence for the enumeration-timing channel, and `SEED-010-auth-pages-daisyui-unbranding.md` lists the template for class unbranding. No pending todo records the request page mount crash or the user-struct call, so this one is new.

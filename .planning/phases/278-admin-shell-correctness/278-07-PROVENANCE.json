@@ -1,0 +1,2285 @@
+{
+  "source": "c90a17f292bf4b9fda37647da57f8d812eacfbb1",
+  "base": "8ab038970c64a11a0eec3cd688b791ac31695209",
+  "records": [
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-01-PLAN.md",
+      "original_blob": "2cb43ada74077d4fe31b85aea17b7b286d95b549",
+      "before": "7eb4edee6154650b0b5abd05fb32e3a056548f040b322302d53edbcb2a4ba2e4",
+      "candidate": "443482cc71d7c94a2bdb3a2d0577f3beaf00916027de13baad0e09881c2a5159",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        231
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-02-PLAN.md",
+      "original_blob": "a345d13981be67076753baed17ed14e48d9780d2",
+      "before": "1025f9da3158c5c3718d388e5afb7820863e49e769baa5be2f7a59af046582a7",
+      "candidate": "45ecef971160c45bf0094e959a875bf74f072dc9b157b62d5862e4f74753f06a",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        151,
+        185
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 6,
+        "example": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-03-PLAN.md",
+      "original_blob": "cf033e4b34a7159a5ed4a01050d5f215d7bfb7d5",
+      "before": "4a4398698fdb57abd7edb37eb4ebffed31a6d18764111c95ea466cdb58368312",
+      "candidate": "5d3a0a4daa81d70837cca75e5d9c28f81d9c983adae8ad1a697802366f2126e4",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        176
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-04-PLAN.md",
+      "original_blob": "f026dbbd0be665d169fe94f92600cda091fc1058",
+      "before": "183ff497bd964d8c913c80c687e6909a09bc43ad1507bced8f35193532283adc",
+      "candidate": "6c8546eb67aee4247b2d06a89ff80ba609d1837bd1738633dc260fddde550925",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        124
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-04-SUMMARY.md",
+      "original_blob": "a0fc7b5686579126ff4fd73c222b7d90b77ce2d6",
+      "before": "b9dc8f779228e1a83c25a1212448c91737bb700b7d69dfadf511eb82a2aa0820",
+      "candidate": "b651edf4eb596e34e690459104122d793f17eea464574250b31139e8f5603867",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        155
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "variable": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-05-PLAN.md",
+      "original_blob": "8c2ef328c38ff33246f6938ec3060d1f086e5b58",
+      "before": "10e82c3813ca58b43fe19537ddd35989e62a8042dafab3a30904b5fa82f0b66a",
+      "candidate": "a581d0b41ec4a0a670d68f0c24bed62c5777c751489b4dabc61e9ca0ec8dea25",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        211
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-06-PLAN.md",
+      "original_blob": "5dd1f1a0781175aa9af5ec9b378c356b4f90fc28",
+      "before": "047664b1e8ffa9567ba6370146e096b4ec5ff324d5a982b28d86b75db83f581a",
+      "candidate": "555530458dc1527a8b4e1c450bde0bf800f05f9e1be0b18bb302fce1d288d649",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        201
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-07-PLAN.md",
+      "original_blob": "68c962e4245d20c22f721c3b7a96f5945c6c2e3c",
+      "before": "6fd559a38d04983135fc8e50c35351bdadae79b4cb196ad19ec5cd4b45755c46",
+      "candidate": "73345c56e9fab0df5f32b38af9ba59ac0622aa9ded5d8e5fa7ab7b8438f2d420",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        205
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-09-PLAN.md",
+      "original_blob": "809320a90ae34efda560109c012ceaf14c3bd373",
+      "before": "e6fc3be2b73725a4f682890f478f456ff77f8e84a823215fbe1cc73c88e3f901",
+      "candidate": "29126778599a909af3f8ecf945d005973eb530f6ea03f096d25ad06ee878d4b3",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        189
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-09-SUMMARY.md",
+      "original_blob": "8add63207487c7c541c49e8d462979369a5873fb",
+      "before": "b53f70aea51a8433e243ecb2e2ae0d5d7a88747555068462cc69b333e655ddd5",
+      "candidate": "f24866c8ca65e8c1dd047e02db4df4158a0a38c3375d424da5f9efb89c46f315",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        155
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-10-PLAN.md",
+      "original_blob": "eb85eeff61e4ee791123fd34e95e1946c3a9689e",
+      "before": "d5c4e2acdea2653515238481501766d65ca1bd11061d68b52ebe393883008b8a",
+      "candidate": "26e66567ddaf15d55026c2d779f29d20f54346f8aa24781f5343cbc694e630a4",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        221
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-11-PLAN.md",
+      "original_blob": "278e471c2b31e7b7eb4f7d6d64b54d448f796e87",
+      "before": "e8669f30e28b12753df5f7dd1eee519c6efac1a6dff402c5fc7e02c619193562",
+      "candidate": "707a3353baa860ec682031e71d4f9b8464fce04e871b3a39b589642adceb8032",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        140,
+        153
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 6,
+        "example": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-12-PLAN.md",
+      "original_blob": "34b97b9b213387e01e034b93e5eada004fae653d",
+      "before": "827e12732b87ec72e29ca8c8718145276abbf7fa5d1e616d756a2609d9836b94",
+      "candidate": "94f044ca76b1e9d0e4db1c0a2c4e98a20cf851b8a8a90da80e9300588ee4e122",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        204
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-13-PLAN.md",
+      "original_blob": "0837a7742a1bd687c72482d3948d962af0c2c6c2",
+      "before": "0a57acd6c86725506c3101d7fc854f47326bb24f9301e13a1f93f5e578933a35",
+      "candidate": "5d61cc90941b21efba5059f3dfc98d9d2b7928d3c3d907c48f144ea52e86a3cb",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        130
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-14-PLAN.md",
+      "original_blob": "9ce80872016a6022659bfd2fb9e44b22dea0ca8d",
+      "before": "ae29c58980a901cecc19d67f9a76f8fc9c46355f945f9986979a521008e538f0",
+      "candidate": "98b22b7b0fd53487ac1bd0d568ce696ae6352ca5a2fa7dc7e98b6a77ab5615ae",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        229
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-14-SUMMARY.md",
+      "original_blob": "4d8675579dc53b86ea9867df7bfe946d21426b00",
+      "before": "3075b5ec96fa39986195ca26aaa76ada7e5631b702b139793b590fafe1177aea",
+      "candidate": "5210e9903242f57e95ac75518f90654659556fe9fdda7f99b0d89b27dd822c0c",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        180
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-15-PLAN.md",
+      "original_blob": "37eecd029a7c0db539b83455f40d1ac475754108",
+      "before": "f4edaea961fe62050a5c3fff2cf628cb8b65d85ebf44361f72c79fe354444f4d",
+      "candidate": "55ead7afc18339adbedf9ddc7e7035e6f24e90c99d59b653698ac89c725cf1ec",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        211
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-15-SUMMARY.md",
+      "original_blob": "bb6a7bd7584c980dc41e914d44fee26c44bc39b3",
+      "before": "c036e4acd99bdc1a3903adc0112c4112f72f2d1449bbf599cddf34be935b826e",
+      "candidate": "7c32a50a4ca7f548df9aa9f48d79f8e43ed28dd9a359f500495d3504de4d7408",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        198
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-16-PLAN.md",
+      "original_blob": "1858a6ca70acaab66181512abf63005742054a93",
+      "before": "39b39e30a1a3182aeb304e23d75f34d4f068648f00712596c75fd2f9962a31ae",
+      "candidate": "05bc21a283ddebfd07bbf6800eb5cde3af47d9fe4a4e1ad257cf51efbc2d0d60",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        164
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-16-SUMMARY.md",
+      "original_blob": "e9c8e150acba0f9e04db82bb4b4ea5588787a217",
+      "before": "cc005b2bbe12fc524f74bb0e8c012a96d00b6de810c61f4740cd36ab14d0a8b1",
+      "candidate": "d0fca4d31d54a3acdae2ffdd8f5be3984ec0a0b708ebb82010496e01f235209b",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        185
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-17-PLAN.md",
+      "original_blob": "e4cefefc60c4943ceb3bccf896bd3dd68a85b4ac",
+      "before": "fbc9833160814a56811bff4ce468b43977fc9b9c02c45ec8af48ec6fc319a6a3",
+      "candidate": "0acc59c252c2b8286f41579258bcc0a74d824e83867c052ab19d03a7a5f5cd9c",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        107,
+        201
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 6,
+        "example": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-17-SUMMARY.md",
+      "original_blob": "b64829180f974352c4d5e3a7dfae6eaef207a7c8",
+      "before": "f51e73ed7b3a8160e28229ef38c7f990e670d3b9f3985b63de3c1fbf9694eea4",
+      "candidate": "311020d1dd497c9aa225583bf53204ac7e015e7b077e59ba04fe862b608da223",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        177
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-18-PLAN.md",
+      "original_blob": "7064fe9cd04f93e71628debc7f6b91b2d58df892",
+      "before": "fd3480f021a5aa9155a9637a46576107bc6f2b16e34cb423f770c8e7ee4d667d",
+      "candidate": "cb6c78c583efb4f2817659d2da90a5ef3672a3fbc15e15cf38f20dc3115115ab",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        147
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-18-SUMMARY.md",
+      "original_blob": "e5ea4bd7c26dafba3744edf265a7dadd2bd901bf",
+      "before": "91b6575df01c696220d52eaf5a05da7caa2232a0199b090067e5687399f474a2",
+      "candidate": "4f6a1794bfbd917e42466e907296718f0747a122b1da72235c00810b38efc31d",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        199
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-RESEARCH.md",
+      "original_blob": "0d6db58e20715f9245b5f4e96aa56c27487576c1",
+      "before": "2d517997bb874a5f8ee3983c5e1bb59d0db8468481af67c1166b9134585ef0f7",
+      "candidate": "6a7d7960c2050be1341e43eee706ecc045f5bf8c43daf8dff9236eb84d276952",
+      "findings": 4,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        195,
+        477,
+        479
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "variable": 1,
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-VALIDATION.md",
+      "original_blob": "265b86112fd16101ff8b9978107a32ded6f9c8e1",
+      "before": "7633e59ed3b5ef65a7c5957d3456bb4aff2a6fe12b4e42f5e542f25477e704ab",
+      "candidate": "b5a2ab37ae56a1a020b7d858606e364f564c2c8bb905b24e0aa5d7a2f53f0f44",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        86
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "regex": 3,
+        "example": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/261-tokens-type-logo-favicon-and-contrast/261-02-SUMMARY.md",
+      "original_blob": "87bd7ceb46435d9100cd12467e5f0e7bf7cf7066",
+      "before": "1d1aa1394cb3d067870df42a55f8bd22af873d80cf18f3213ca7623e79d97ffa",
+      "candidate": "f87ab4dbfef868abe486f9826cbc7896ae58b878a61c50ff24f8434e5b111a9e",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        218
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/261-tokens-type-logo-favicon-and-contrast/261-03-PLAN.md",
+      "original_blob": "d583b237dc7718e67b56f7a2cbb6bca496885587",
+      "before": "69befe1e0775288ee3ec1d13ad9519b03fd6b71849d8d03776fac75117ec75bb",
+      "candidate": "199fb21996ca6566aae7010f10b8a69860e2e26cd52a98a452d5ecbc28dd5f94",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        110
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/261-tokens-type-logo-favicon-and-contrast/261-05-PLAN.md",
+      "original_blob": "fa2ddf7810d1596d242d9a3c73548bf10cdcd62c",
+      "before": "6ff911373d8c281da67e6386f12b693842b447ac33f7c5dbdacb204069bf9a83",
+      "candidate": "749556ea1f65f37ea42511d676395f37027120c6fbc0ee10c55a5292a384c951",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        96
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/261-tokens-type-logo-favicon-and-contrast/261-11-PLAN.md",
+      "original_blob": "044a43a76b6f2a7bd0a937f0a1527ac012889f36",
+      "before": "029c780ef72a02cdf17e96ba83fe1c0ad7562f727484253ac7fba08cd4f599c9",
+      "candidate": "a86ac04990e69beb537a8477ffe976241c6230e2919374ae1a6cd358eb99d988",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        145
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-01-PLAN.md",
+      "original_blob": "6061ffa515f04f2cf34679cf448df394c70cd1e2",
+      "before": "437ea7ab531d206e4c0675f265231a2826f826a3c4e74747d953de1dbe3d20b3",
+      "candidate": "0e6b9e6e1d63b4d80fb1558943fae0eba8bd0f9b9b9b52c2e4b8424889e650c9",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        52,
+        53
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-02-PLAN.md",
+      "original_blob": "98c6c2da0c604bdd8dde61bb60918ab01ee86108",
+      "before": "2a9d0cbb7e9fc1b032196d6eef0ef865f8d3266f3c7233a2e088b66d4c4aede9",
+      "candidate": "bd7baab357275a9bd38498e0ca20b6ef781daea7dafdda4b0804b212ff4a5ddd",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        67,
+        68
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-03-PLAN.md",
+      "original_blob": "089f7af89ee40f908133b3cb9606e681e2de0d15",
+      "before": "dbfe871005c9003aad1993c96b74b0d0846e243db0f11e8a6641ae97452a738d",
+      "candidate": "1f6b6449d3833fe31fc6597aeee1014d5413539df50d7813b256833fa4693162",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        57,
+        58
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-04-PLAN.md",
+      "original_blob": "7d73cc6a048db045562ece35173f814b84c017f2",
+      "before": "37856bc9320eec229d70668f097ec5f2d2315b7939e1d46a07d2599555c01655",
+      "candidate": "8e0b7f2d418ee20b215bc548694591db3a3e4989214dbd4b22c6e96f2488828e",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        50,
+        51
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-05-PLAN.md",
+      "original_blob": "0dbcf48229810c0a8f8a0e4fd266800c37d31c3d",
+      "before": "32934a4ad3ff2194d38554b3ebc8b5215b74d9eb8f607bb2e4c0e664ef2b9686",
+      "candidate": "68ea8015e94b8a55d2d58b578acebdbeadd9fa654c2b977af0830205211a14cc",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        54,
+        55
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-06-PLAN.md",
+      "original_blob": "37f0e066156574bb7dc04c4c9e292d81a82fd5b5",
+      "before": "f58cac34cc91bfdfd8f9f056f731372de30970749f5e1436ab43f1a33cc5a8ed",
+      "candidate": "710c972cf8f56800a6956dfe3c83709db9e3f7b09c6beed989b7e9c5618ffd28",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        59,
+        60
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-07-PLAN.md",
+      "original_blob": "0ec3288e2f8dbcf8213cc23df7ce4e1cdd1ea5f5",
+      "before": "2addb573e0c23e7c738cfd79aa36f5d293ba9fa3a32bac92b48bf7572b11134a",
+      "candidate": "8031acaf191ab2d5f6c0e9f3cda05ea0aab68b12e9c04018f22a1557f3f0da2e",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        47,
+        48
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-08-PLAN.md",
+      "original_blob": "9b69c7042bb1687d85c522f38473eb8516b998d6",
+      "before": "424c1f3020c49163f6c673eced7cc347dc3ee209b43db45067b60ae92fb049c1",
+      "candidate": "a7a3738c0225d6be32e351f88d2cd5794ee5e889499ab6adab7b9118ddcf0a93",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        57,
+        58
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-09-PLAN.md",
+      "original_blob": "50847d06fafcb8df025e215af2e104e3961c2cba",
+      "before": "f70cdb2d73475d065c03a5a26dddbe5a29e7e2114541b82c9adc3db6a202a80d",
+      "candidate": "dbdfe1ee6f42ca5c5929ebde240126674965821c8a5fb4d6dd796a8a3f4485da",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        60,
+        61
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-10-PLAN.md",
+      "original_blob": "fd232a716ba3ee8a8ef79e1b44beb936be51d84d",
+      "before": "4b67fbae681f6d84d2c769dcf8a0483d3f91373f38b6e22967f84dc24a2d9cfa",
+      "candidate": "23bdb06b37d1546138afc6edb6c602ceaf2217a2aa756aa25f80f6277a6d9b13",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        58,
+        59
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-11-PLAN.md",
+      "original_blob": "1d81357737d192bd98935d421a8f93f7e2d08e97",
+      "before": "4695783b3201ebadee06e8bac61a6bdd66c971ff01919d62fc04d94726228209",
+      "candidate": "d86e322cbf4fecd59ec2a848d81a350103ffbf948fdddc125a48c68b901c0886",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        53,
+        54
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-12-PLAN.md",
+      "original_blob": "984d386e73ea257e3a6be9cbee18809262ad4027",
+      "before": "847b2971819dd348a9d93351ea693b69435e3e83d1b43a6c0dcd537ce9a93c4d",
+      "candidate": "acd27cb6e44c2b6662a61c722f4ac1ef8cd5bc27313fda434bd5b04ba36e1bbd",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        48,
+        49
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-13-PLAN.md",
+      "original_blob": "de92d51fe8ca4b8b6003ef03b19bdad8fe8bd513",
+      "before": "6fcb14e3385ab622c4b1b8dcaeac0de3b150ef6cbd7824ddf07123be02771f22",
+      "candidate": "9bfe84688a780267d1e4a0f6ed760be27eea7ec1dddcfc146e8f8a1be4ab24ff",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        60,
+        61
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-14-PLAN.md",
+      "original_blob": "a110869d63b9cf2e5f6297031b671f0514ef5d38",
+      "before": "afceea6d7d82af8130883b82c5ff90bb26e29a5b9e515b80a8fe82453d380c39",
+      "candidate": "c0201258046f5050c4c8d2c2dad6b060bd901dbea056d0726733fd95e7154c6a",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        41,
+        42
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-15-PLAN.md",
+      "original_blob": "d5f33a05ed943659715c0abbcbfc601411d9f99a",
+      "before": "6d5218535a28ac08d0ec788ce7ed6bd37f24df33b1d45c7ecd2f4d36883a0a1f",
+      "candidate": "94e8ee604564f0e79a57af24d0748c5430b31d883467d284e99b9aa8f08ab0e1",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        78,
+        79
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-16-PLAN.md",
+      "original_blob": "5ef1f77477675e8237c0bc219602feb37d014f73",
+      "before": "d8c0114033d23f6afe96fa0aeb8e352bbf7f45fcaf9f769b3a482e3b4a056a89",
+      "candidate": "d074efe1ff48b18775f11e3a24de2a9b76c330cc60968314553d4c99c24b8269",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        52,
+        53
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/262-words-and-layout/262-17-PLAN.md",
+      "original_blob": "0cca6dafbe32248cde52bedfe4b848324e4b250f",
+      "before": "f94e31b6532075f8e9d2c36c1521bc45e925c6ef15b2c1903a72b303e2206a98",
+      "candidate": "df40be04c57575a56f3f3913b13358c97a386fbbd2086ef54cce8672406b4573",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        52,
+        53
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-01-PLAN.md",
+      "original_blob": "315877f64d421bd5f098d6ae05e0f0f690cb7c09",
+      "before": "68ebb868ac8d91e42fb8d01eabb486cdf0a8b865e6cb7f14a13788007128386d",
+      "candidate": "22c95d51d5a79b70410b47d7bec99e69214307fdee2686f18b50ef5ce15d0404",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        49,
+        50
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-02-PLAN.md",
+      "original_blob": "693651478d6c699b8e668a14992f5ca5e053f2b2",
+      "before": "55b77a9a1c024f182f4334f9c11b3f2296c4d10888ab70c1d36542932b3ac01e",
+      "candidate": "580327aeb83e21e237857837559a59cb055f4646ef969064b7f6f5c1e2d39666",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        54,
+        55
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-03-PLAN.md",
+      "original_blob": "86e6011b44cb016ad25a542efd23c79fe8c15c24",
+      "before": "6221efda52774c4b6d4a90ff8bae4157845508290860b02a30c61c7a716bbd16",
+      "candidate": "370532208d9b400e141a55cd40af834c575ec2359c1d9937f50b86539dced289",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        55,
+        56
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-04-PLAN.md",
+      "original_blob": "d96a4e816eaba09e43b94fee03e95df91816b722",
+      "before": "d75f6a7b83da0d46f366b5d06b3f2189c8c045ffc51549f5f2dac11dc639ac0a",
+      "candidate": "515c65eb43786dbb612619f287a533fa25d0cd8f1404a24e2bed4745c37299ce",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        47,
+        48
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-05-PLAN.md",
+      "original_blob": "f59a8634e046258a82fd6b74fb8fda7e0084800d",
+      "before": "a85b770781b2acf1cb72964220ded015e2fcc0751d3af26be18a4ddbead73b0a",
+      "candidate": "15e06d15d72d3ace3310f6de4af21a93685d20c3289ded044b80cbfe3dcc04d5",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        47,
+        48
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-06-PLAN.md",
+      "original_blob": "aca3012bc540cca46bf240e385b8818aada1cccc",
+      "before": "6d1f4a353b3d905935c994e77e2bc1ca6b8d248b6b2a49537c505b8d2ee40d6d",
+      "candidate": "7449bf328b5f000f86cc288fd156222f5f9f563b27fb742f0064add862072657",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        57,
+        58
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-07-PLAN.md",
+      "original_blob": "2ed1fd97d37f22b320f175cb7a6d1bd2a63d0e05",
+      "before": "b1ac3ebb8527ab9ab9fe66367d5bd9134902b2429ce89f36a18d331a98637e92",
+      "candidate": "60b871d984def7554c7ebf1c8577f90ae0bdcf866fdafb1603dac55e6d552d7d",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        50,
+        51
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-08-PLAN.md",
+      "original_blob": "43105f003a5fdb79dcf87af06fb9880500049c5c",
+      "before": "97fbbc295ea5cfbfa63dc2ed4f2c1c3279af5ceab518b3c46da46ec0c960d19d",
+      "candidate": "e53cfac558eef2a1090dac6cb17fd5716082575337a5b7cea820c38ac9e47644",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        68,
+        69
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-09-PLAN.md",
+      "original_blob": "d7bfdaf9ea66fd7c0eee2344bdcc04a60a2bac42",
+      "before": "ab9b54e0b24ec1aaf05bd4833cea39d35e71af8a3b40a793c7918b95120d5f05",
+      "candidate": "2484076f1a5a4eceafb84fb893c58d052d48ea78df758ffebf265bcf30927589",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        61,
+        62
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-10-PLAN.md",
+      "original_blob": "51c17c535347efa72c721ffb397c298d9ccc5df4",
+      "before": "80871faa049daeda48c2898160cd78959ecfbef330db43412ab8631224e3af32",
+      "candidate": "53fc815c1226b1593d8add9058d7e35f3a28151f7cb5be26ddcee5667d4f34b8",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        57,
+        58
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-10-SUMMARY.md",
+      "original_blob": "058fc372729c65e681a6b9e4292dd5869e419e1b",
+      "before": "63387b8caf2e6b3d05820643c0d500eb7211b736af10b9f73e7dada3aa3eff21",
+      "candidate": "a274c349f4e60273ff062fff0b558d5e8f6a1279718ef283fe5428e86685ff1f",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        118
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-11-PLAN.md",
+      "original_blob": "7da6c21943ad6397e22fed3f1763c83664173b85",
+      "before": "aa12feb2146be59ea11d04cc834b37251618dcd4bbf5b0b7519cd8f0a79d7a6c",
+      "candidate": "935ed251f4d5d2ef0156f08c4f5f6b3ee51efef7276b398989ecf5e88d12a424",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        51,
+        52
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-01-PLAN.md",
+      "original_blob": "6b72db3870cf3bec5c421db10dfbbdc81aeabd68",
+      "before": "381e8252b8bb289f2c6dcac52def516d87aedcdfedb3fb161246bcb117797afa",
+      "candidate": "d38fbeea4744377078dd6d55ff00f874009c6e42e17254eb5fb44a33d94b7048",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        42,
+        43
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-02-PLAN.md",
+      "original_blob": "45bfcfc6b07e9335274d0d8c9222e893fc81c943",
+      "before": "b8fdb4068a5e0a7efacd67895dcc9803e1c45417f54f46ba577af57a0a63221e",
+      "candidate": "72ad1afdb74c89f976a4c8d0a7dcc2ac5424583350040af0354c530c71376030",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        100,
+        101
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-03-PLAN.md",
+      "original_blob": "7cbec3787245588d09243dd7fb0763ef614481f9",
+      "before": "144920b017b686bae3355bb5455c1836d5f4628f33a097013e8f73e3255870a0",
+      "candidate": "853601069765a09f96689f982311bad6c6257e9c5525821a79f85c19183cb444",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        47,
+        48
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-04-PLAN.md",
+      "original_blob": "fb64b89af4b3f6a00b7f12f8778c5b441c9a118f",
+      "before": "08c4b78a19c4d55dc43a80854eefd769549c68b78719d30c61cff47489a12e56",
+      "candidate": "c7556414e4cda2c1738ea448f1633c4e01aa6e8968c87582ec1a91b90c3c86dd",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        50,
+        51
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-05-PLAN.md",
+      "original_blob": "8c7fc6ab0ffa7302aeebf702f51eb159372c80d1",
+      "before": "e6f0e60cd6443513668ca5355a9ddc48b00e14aef501775ef2ada946fcb78987",
+      "candidate": "4eebd81c1ef34398feb50808b4fe65251091693b4489cad4b4b0997449c63765",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        104,
+        105
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-06-PLAN.md",
+      "original_blob": "7f10b6bed1e5a3852e3b6bfc6cd3bd6b40ddbea4",
+      "before": "29ca6371a446855125e6ec4173458a687a6b09be2a9bef7a147fc215e0b142c9",
+      "candidate": "f1524b34745b387bd45df877e29ee1815b89d4e11d802c29284ef988544ce73d",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        80,
+        81
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-06-audited-controls-recheck.log",
+      "original_blob": "5e0d1c6b2ef5124b5d64d3a7126f40b2d2244e52",
+      "before": "1cce4b712e14822f5b6df4eb1886d0f863c4b909f927542fc8d0b85c60311c9b",
+      "candidate": "3f54dbc64ea4262a86a2f6f92c4cd6a55d6a04fd04e1eaba7bfe0305dd75311a",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        31,
+        37,
+        59,
+        61,
+        63,
+        65,
+        83,
+        89
+      ],
+      "home_path_occurrences": 8,
+      "occurrence_classes": {
+        "maintainer": 8
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-06-recheck-final-start.log",
+      "original_blob": "e0389436134a48021e5c21260944f0dc96bc4413",
+      "before": "e3bfcf30053994390403f67b01952c0cc0ad94e6c85d9cd5dfd5dfffdd6ee218",
+      "candidate": "6fdd8ff1a9c03f8937af5ffff4243dcf76474f17ed45c4be9942ff7d9e1e4af8",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        15
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-06-recheck-host-identity.txt",
+      "original_blob": "08d6d9fa25dd9d1208819e61618717b405879b59",
+      "before": "217adff3ca80d91decf333ed1e48cf1e310cf60824a91cde66d7ca252b43e3ce",
+      "candidate": "4db497caeb0eecb143b0073066308d463d9f26af9868343d5cd59fa8ace8a931",
+      "findings": 2,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        1
+      ],
+      "home_path_occurrences": 5,
+      "occurrence_classes": {
+        "maintainer": 5,
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-VALIDATION.md",
+      "original_blob": "b8b3c55999852c853c2473dc74996e120e239a35",
+      "before": "39da361ca7ac54157ab465cd1c0a2b8e1643fd67926a0129e9d768cc6d9cdd7c",
+      "candidate": "3ef55a56356ab58893a8c4d090e343a11b28fdaf7409491237ad026d898ecca9",
+      "findings": 2,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        265,
+        520,
+        1020,
+        1022,
+        1033,
+        1073,
+        1198,
+        2481,
+        2482,
+        2774
+      ],
+      "home_path_occurrences": 14,
+      "occurrence_classes": {
+        "maintainer": 14,
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-ci-failed-logs.log",
+      "original_blob": "9bbf7b1863c1a4de9843f486683ec30bf750bbbd",
+      "before": "cc3cd6179fcd193c143c8b74101d35ee66223492cead26c79e2ca3212c34cb71",
+      "candidate": "d05708400090fbac7de8f60e8333e340ea0bbea7c4aa6bc1d13ef31461e8af96",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        11,
+        12,
+        101,
+        127,
+        153
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 5
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-playwright-success.log",
+      "original_blob": "c1fc7d1490a84b9ba4c5cf20fefa8c8baa38a7c6",
+      "before": "b6bb25f3ced24d9879a71db0741cf9500ba106f510a89ffc71790932d8993697",
+      "candidate": "0423098dc99507a0ad4816f30e63ab195afd93f3854954eb80b9112e27642c41",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        25,
+        27,
+        29,
+        31,
+        49,
+        55
+      ],
+      "home_path_occurrences": 6,
+      "occurrence_classes": {
+        "maintainer": 6
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-uat-diagnostics/browser.log",
+      "original_blob": "faa5cf777570fb4aa9dc1751e18c96d70c6feb38",
+      "before": "c096f576e35f9fc6982386b627b29717427345b785ad066a1d48c35e4dddd9e8",
+      "candidate": "f32edb9b84ebbd22beb370262bfd11bcf705a38cfcd6fe32fa6512f7b4ed31a1",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        19,
+        27
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-uat-diagnostics/playwright-output/playwright-output/admin-design.setup.ts-authenticate-admin-design-chromium-admin-design-setup-chromium/error-context.md",
+      "original_blob": "84722a38ec635004b0daa3ea74d469daa6370a1d",
+      "before": "1492495f7a7b68bb929bf5eddc834eb0c78e421fbf92a0e157ed9137de706933",
+      "candidate": "118c34ca8c38e8d9c02d54bf6cdf8144f1a9e5faf2db4fe32b717816064e4be6",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        18,
+        26
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-uat-logs-final/phoenix-live.txt",
+      "original_blob": "d8b03f93e717c6999045c856392fd4398648b34c",
+      "before": "04e005aa2364c05b85b9eafe2798176cba9698444796861e3c4a1dbb3b4df397",
+      "candidate": "2da8508a18ff351b4c21125cc37e519fa08063eaa03499073a5eb0daaeb50fa7",
+      "findings": 2,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        3
+      ],
+      "home_path_occurrences": 5,
+      "occurrence_classes": {
+        "maintainer": 5,
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-uat-logs-final/up.stdout",
+      "original_blob": "3bd998a4fa49c8c1b9d2b20b90ab1e9cb185906f",
+      "before": "9c00029980d8e813ac89a797c30675de39997f5b98f09306227e046954cb7579",
+      "candidate": "90d0c68dd0e0b93945332d90268c1e9095a9db04b5ef12ff0a2e54ff679d85b3",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        47
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-uat-logs-success/phoenix-live.txt",
+      "original_blob": "e2c7838c9ee9ce53c2945e3dbdf1655058b2acba",
+      "before": "b0484c2a2155218cafabb8b392e7d0c3b802a071ffd366f59c166d2f6eb4f0f1",
+      "candidate": "34db626e041a7e39819edd6e2f9478ddd710a38dd572a5b72e7d08a7a316d017",
+      "findings": 2,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        3
+      ],
+      "home_path_occurrences": 5,
+      "occurrence_classes": {
+        "maintainer": 5,
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-uat-logs-success/up.stdout",
+      "original_blob": "700e8efeaf809cd04272b2968d2792b7d353f27d",
+      "before": "0fa2237f95a807c906c373be8a5467e796d4e09522f615c9ef6de6ab8fd24ac9",
+      "candidate": "38a722bed6a87390ea58cb9cdc327577dcaf4b7e17326d6e2de70c9ba95bf678",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        47
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-uat-logs/up.stdout",
+      "original_blob": "ba770a5dbc99ec7ef54edc3f283c0f47a11cc8a5",
+      "before": "a640bc8602e422ba96804990fd145ff153aaaddcde4400eefa1ed708a46a91d8",
+      "candidate": "ea86a2deec1a39d72b66ff1240550353f1c0c85ef12a5745aa03c1a8445bf5ee",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        47
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/265-close-authentication-enumeration-timing-gaps/265-01-PLAN.md",
+      "original_blob": "1fa03d079ca1f529ae41fd01a34890b736b60f67",
+      "before": "6e98964cee323115d60872fea1db067a20329f9eefaa78464149278b28ed1a66",
+      "candidate": "56ab502c07426322995e5d19f83a8907eb487dd81d42f547c93baa9d5f1ecd3c",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        82,
+        83,
+        149
+      ],
+      "home_path_occurrences": 3,
+      "occurrence_classes": {
+        "maintainer": 3
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/265-close-authentication-enumeration-timing-gaps/265-VALIDATION.md",
+      "original_blob": "302f067a798ff8c9cc6a8dbd44ad8311e62ad538",
+      "before": "b27c4701a84bb2356d75561b228f88e97ddd67bbc24868c5855dd1e8062a6891",
+      "candidate": "2804778f288723026e8b3470ae0ec75c4fa42a0584747f89c76f0e5af340849c",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        56
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/266-queued-recovery-requests-and-delivery/266-03-SUMMARY.md",
+      "original_blob": "ac1fb48aef8dae13803f3cc95809764001a5e660",
+      "before": "2fede13096eeadcea4399a1c1f33f444249c734f5e98e9f839049c0e4db40b89",
+      "candidate": "3ea43f136c979e9caa3573f77f95bf340a08d194379578f0ad58712cfd509557",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        120
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/267-ci-integrity-and-iteration-efficiency/267-01-PLAN.md",
+      "original_blob": "793976b4e9020d49c37c8dd0caff66ae5f6337f4",
+      "before": "5ee90d3221f2bf7ca7a6548da3e090dfc77c03db295e8228e3caa9711d90b56a",
+      "candidate": "f3b4794085089d15d2daf85281cc00b7b9e775747afafee14c48fdee69e3eaac",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        51,
+        52
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/267-ci-integrity-and-iteration-efficiency/267-02-PLAN.md",
+      "original_blob": "ac411668e395fecf015f29eacb517b64ea7ce195",
+      "before": "08ba6df19cfac4d057678bdaf00a25977f57d575e9eed90e88898ff126621e29",
+      "candidate": "fecb77f413102e2233923f0f06c5f051c33ae998c45d8223b34cb973689119da",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        45,
+        46,
+        68
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2,
+        "other": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/267-ci-integrity-and-iteration-efficiency/267-03-PLAN.md",
+      "original_blob": "37ce22ca87b161efde347ebfa50d93dcbcef89e4",
+      "before": "3ecb1927b77754e98f33d882f3375037379147737be9df06eea3e16d8747e608",
+      "candidate": "b5975db61591e73f919209a35150061b70421000bd85b2ab042906c9bbb8653c",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        49,
+        50
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/267-ci-integrity-and-iteration-efficiency/267-04-PLAN.md",
+      "original_blob": "2611f910589f609b6a0b257819fae190d61ba364",
+      "before": "84cd54ede68de3c2fb3a03f9966881a469265451fb2e944357f664f6159983fd",
+      "candidate": "fe725a27d794619e2ab72460f91e53408ceca2151e544a06bcb78526f934703a",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        59,
+        60
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/267-ci-integrity-and-iteration-efficiency/267-CONTEXT.md",
+      "original_blob": "16555b6918ab632cc32f547790de4b16d95ac0f3",
+      "before": "02b7793667d4cb6ab58d74d4600ce6ed27296cdfb671770a919e423a86f290e6",
+      "candidate": "e2bfec4a62e23cd9c68d537c83f1ff633a7e284bd4d6a2caaf9f8068ed9d82e8",
+      "findings": 3,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        23
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "variable": 2,
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/268-close-stale-brand-references-and-copy-scanner-gaps/268-01-PLAN.md",
+      "original_blob": "f51b1e12b19599f55ea3ca4812cd521dba096837",
+      "before": "7f9bf6775e8a8b026bc3c779388fb8dae595014845959814a39cc7d78b7428f2",
+      "candidate": "29ca8174c38b9e52a21b10fc3da934e16ae521487f18395741c16d3b654fde54",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        50,
+        51
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.51-phases/268-close-stale-brand-references-and-copy-scanner-gaps/268-02-PLAN.md",
+      "original_blob": "31a75e7c1c8cf8dc52cea125b1c1aef0df41d43d",
+      "before": "95b370666833dce158aa96fd58bf54d0b650f5d7cf0e0a8efc8e029972b4cae9",
+      "candidate": "e83712bc121cbf15477c2cac2ad8845773ad01e753b54f6d3988762db38c6a21",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        63,
+        64
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/269-review-runtime-and-feasibility/269-01-PLAN.md",
+      "original_blob": "085f9d4972f11c8c6922c385dea690bcae320a6b",
+      "before": "9bbd4aeba9903d645a1cb61a2d28e440d2a73c796ad5d0184ef639893c17eb1c",
+      "candidate": "8255d1086e88943e20afb7a358f09b79fc4470dd3eedf33ea348b333c92a259b",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        53,
+        54
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/269-review-runtime-and-feasibility/269-02-PLAN.md",
+      "original_blob": "7965147c2b693a19d637ed2c08e9a252069be8b7",
+      "before": "8e96960348c2e4d07295cdb517289cb171c06a5251408b846bca796649da6bba",
+      "candidate": "d4d7feee2018ff269acc6afac033278691572e2f5a6eeb1eaeb57c2f66028758",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        51,
+        52
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-01-EVIDENCE.json",
+      "original_blob": "c436bfd701d1c63ef9c4cd9156dbb9e629c98414",
+      "before": "c105e70b867081cdb6bc281d98e23ad833dd9fd55c6cf762e828e90ed0e84e81",
+      "candidate": "97abdd6fd37bc87343a51cbea9a136b50b5a41a005fca33da73e8c4297e9f796",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        91,
+        92,
+        94
+      ],
+      "home_path_occurrences": 3,
+      "occurrence_classes": {
+        "maintainer": 3
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-01-PLAN.md",
+      "original_blob": "a2eb992ba352a37c79eaedf8de04954020a16e02",
+      "before": "09cb98f0c635a8b6552d1cea0aa8a980f1f8ea2d3ddaca6e80f93187dfc1f6a0",
+      "candidate": "af28b82070d1fe39996e674a34a42c047e226995eaae8c28e3654ae629106eda",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        50,
+        51
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-01-SUMMARY.md",
+      "original_blob": "a20404e339d8eb1c53be1e8d0cdc24d1b5e9cf66",
+      "before": "9a50467c88500a7b47ef02ae60f72b4ff1c61a5983af3ea9c689594948d08dc4",
+      "candidate": "bb926ba245412a6be06ac271d118447f792a3d3a8cb061e403b324713646bf6a",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        153,
+        154
+      ],
+      "home_path_occurrences": 3,
+      "occurrence_classes": {
+        "maintainer": 3
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-01-task-2-red-evidence.json",
+      "original_blob": "12d860c2c531d94ad9c3728d4710aed824c59d89",
+      "before": "80f51b39875e2022ca3b7d1d89c2408a8f43822147bc12bedbd12890313e355c",
+      "candidate": "7fd20ad737239e850807df5417a88ffe03a106ea9752d36c06dca948f973249e",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        2
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-02-EVIDENCE.json",
+      "original_blob": "6ef462c4d822a04f1efe0e424d99efe4e2405a2f",
+      "before": "4e73eafd669fe66b83acb7e7f5046d9e703ffdb6d0ad67c65c0af2efefc717bf",
+      "candidate": "aba4566438302fb35f6f287d2b78b8fb991a0ce341477414e5bae5b5ba55c2f7",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        153,
+        156,
+        157,
+        159
+      ],
+      "home_path_occurrences": 4,
+      "occurrence_classes": {
+        "maintainer": 4
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-02-PLAN.md",
+      "original_blob": "bb6f6b72aad0bba923d63069aa684d31e2ce2826",
+      "before": "93fa6ce78182dfaa042f6ff532bc4e76c7131ae5483f729e5f48e61a7d760503",
+      "candidate": "c4a438ef8cde5348b31d4b4014fea8603b6549e83ce90fb55af6ded389fdb109",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        61,
+        62
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-02-SUMMARY.md",
+      "original_blob": "52b7caaff49d39756d620b73ff54100b27131187",
+      "before": "993aeacf55f73fc2824ee552d8cc28376bd4fb4730b732ddfb582a4ec2d2e18e",
+      "candidate": "5421bb0d18366dcd2e7a5411b795900551efe7a3567577fa86d5555c14a2fc8a",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        85
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-02-task-1-red-evidence.json",
+      "original_blob": "5d10aa431e7ea49a604102d7beb513129d4dd1dc",
+      "before": "1c80e279179397603c152bd56c61417a8f16150f6f7da0479eccc1a52a2b5164",
+      "candidate": "5cf300b8cc5a277de9489932ed0307ff2657f07890dbc3fdf65d4c01a9a59792",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        2
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/271-focused-verification-and-owner-review/271-01-EVIDENCE.json",
+      "original_blob": "af2bf8953f13e3242c4665dffdecc20ee1ce6e7b",
+      "before": "876cda5cafdea6c565e93eee85efa192e1989a5f2ac83763e5cab082a0d7868e",
+      "candidate": "49735f0a82d0a325970f14a3bd27e20a9f39ed5a8bc608ebfccba35122b6bdfb",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        88,
+        124,
+        166,
+        168,
+        173
+      ],
+      "home_path_occurrences": 5,
+      "occurrence_classes": {
+        "maintainer": 5
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/271-focused-verification-and-owner-review/271-01-PLAN.md",
+      "original_blob": "75ed54ee8b35b18667eb9bfdc355a8407bd67da4",
+      "before": "2383a1c47fb4f5e634aee81817c4fdad31b166ad2df0931435f6583c0f733237",
+      "candidate": "6167aeb0ec41dc2d1551c20c05d8bf743713fd3395f2cc273090652c1691c0ad",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        36,
+        37
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.52-phases/271-focused-verification-and-owner-review/271-OWNER-REVIEW.json",
+      "original_blob": "0878f7d7e6cc65223cf8938d2210beb4442be1cb",
+      "before": "49c845aabb8d16196a46394fee1ee8bda558725ace2518b6e07ec4be286ddd59",
+      "candidate": "b10eccdb0deb59ba1315f2525a79b32b182a013de063896bd358f16f11411a43",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        30
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/272-generated-auth-inventory-and-sign-in/272-01-PLAN.md",
+      "original_blob": "3d1529ed59a52ddffd894dfcd725326836479b2c",
+      "before": "9604156f997a37e224c3874ef0b16a9032d6b6a1a4b0cc32dedc2c4182ef9be3",
+      "candidate": "19efe8add89ebb7c44fa0cbf564a860bc184586475c840b904f385c23833be9e",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        54,
+        55
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/272-generated-auth-inventory-and-sign-in/272-01-SUMMARY.md",
+      "original_blob": "241c7d4446f0533ec0be99d9aa56458a03ba4c37",
+      "before": "6d2589ef4df53eb511385c51466be98aba4e8e71d91c8e847feb6daad7f1dffb",
+      "candidate": "5c20826a07a177db7e4ad3c9e0137a41c24882a87d37f1f772507941f7c6a6bb",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        101
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/272-generated-auth-inventory-and-sign-in/272-02-PLAN.md",
+      "original_blob": "f595a4ea644d13ccdb569b9135edc6b47d51b4a8",
+      "before": "49eefa36bfb36884df40c5c44c47fa10b7f04c81a6f273dea53a1d8f82e1e70f",
+      "candidate": "66b7634ac7b5e8e532172070b361840f0874dd07db2c3a8c71e592fb17db38f7",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        61,
+        62
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/272-generated-auth-inventory-and-sign-in/272-02-task2-red-evidence.json",
+      "original_blob": "b5a255a26d0065cad9cfe417bfc60fd940a6bd40",
+      "before": "53ad60b328ffaf73f7bfe08dab39b03c9e26b9a43718b5fde5ea0c47a2178c93",
+      "candidate": "c1dd8612649e4ac5737124eb752a8cb5a5fec13b8d35e2900da4684c127d9291",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        4
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/272-generated-auth-inventory-and-sign-in/272-03-PLAN.md",
+      "original_blob": "232a2db76369e410b90bdb8a019731c6b5056e17",
+      "before": "9a5a1696ca2060a480c25e465faea275a3de5d0926bd0cb3e73993ff646009dd",
+      "candidate": "aeb4f7de570cb4d2d2595083b59cdb9040baa50a2d8f9ac5531dec40a6e3b988",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        51,
+        52
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/273-registration-reactivation-and-reset-requests/273-01-PLAN.md",
+      "original_blob": "14fdefb9db6d873a5b062e267324118140a0e5b1",
+      "before": "de882711f2d4e580dcb0ad34f5ba070293908c94f756f839a74a271408b3b8b0",
+      "candidate": "99beb1192f1ad1d5c59e56e22e5f51cc97f648025da4a2df841f0171cc48002c",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        50,
+        51
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/273-registration-reactivation-and-reset-requests/273-01-registration-red.json",
+      "original_blob": "29faf720cc828920b3be756bb001c7c55098abd6",
+      "before": "7c0466c5d2aed1461d2c529707382e8f3b930900daf0fed992fd5355578b70a5",
+      "candidate": "cc8a270c4e2b9be53420fef30075183b75fbe7bca0f358f86f221ffc02cc62e9",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        2,
+        4
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/273-registration-reactivation-and-reset-requests/273-02-PLAN.md",
+      "original_blob": "ad6327b7ac883aa110b8c9371c782e5e03fbd2ce",
+      "before": "e4ce14a7d3fc5a0ea3debe7885c71688fbb696898022495de9e591a1336e2723",
+      "candidate": "f62e357dfd8c48e58ba025c7bb1828a2457e449fca43684390d3745b57f634ce",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        49,
+        50
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/273-registration-reactivation-and-reset-requests/273-03-PLAN.md",
+      "original_blob": "4d99a4c1f4e5baaa5fab945c34901a742921d820",
+      "before": "79a0a1cff6c3f19882092f89f97ef17a2a5a0e1b41d0f54a34347d2053e8d47d",
+      "candidate": "608463c1f754141797085ed29dfa0ef32ba4f491add2c21ba75f92b99129523c",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        50,
+        51
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/274-confirmation-reset-completion-and-invitations/274-01-PLAN.md",
+      "original_blob": "a416933cca38c3e3180bf9c0fb9cb7470d44dd4d",
+      "before": "bba5bc45522ed06ba3b8894d985969fa8faf295213de87ecd68e51a18f9d163f",
+      "candidate": "d92b0c3cf8a3ec3b9d2c27a146ab869269b2fee92c31e9169d9ea9f29c1b9347",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        53,
+        54
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/274-confirmation-reset-completion-and-invitations/274-02-PLAN.md",
+      "original_blob": "d9ac805efe2cf80d0e734a554cd3260ae2a372f2",
+      "before": "8025674f3384cb949a54f06ec6161dece38104888c11390d09f4cc129c6ef3d9",
+      "candidate": "ac67f5351fccc241a9241c759eb662bb15b4355765f3e4ee97e52f4333166559",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        53,
+        54
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/274-confirmation-reset-completion-and-invitations/274-03-PLAN.md",
+      "original_blob": "020d018f81918831f69e956c3707a9517df3689b",
+      "before": "c677496364259eda48eac73146e800009f4dbe9b37aec3ae6b88ba48556d9d81",
+      "candidate": "27f4161f27e3d588edd9bf6e8c6e42df9b6a97aea13dd58f65df4894428bd39f",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        54,
+        55
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/274-confirmation-reset-completion-and-invitations/274-04-PLAN.md",
+      "original_blob": "f4dcf53ef24b7cc2b64d19737b64c8cc8eb56bf5",
+      "before": "b28061764187ad6b8b778c09dfcc67283d8b3bc68244b36750976dd552c4fffb",
+      "candidate": "b03a207459099898bd37e7c04a09aba1bf5fc34201de9b45702d98771e9402cd",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        71,
+        72
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/274-confirmation-reset-completion-and-invitations/274-05-PLAN.md",
+      "original_blob": "c45c097316772d3c598ca573b9a22f381fe71ad8",
+      "before": "ee0a6a04bbd1030542696759dd3a909c1f5e571113bd7d6f3b7878b5d8b24615",
+      "candidate": "196e4ecbeac4176632e0332c1060f831d8c3f2ec5e4b00b54ea523e3727b6afe",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        53,
+        54
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/274-confirmation-reset-completion-and-invitations/274-06-PLAN.md",
+      "original_blob": "e72135a8c7be809673fbd58635cdff649980b80d",
+      "before": "3d739ef5e0c23bf17d15d6b96060a4a71d394f23a4c7bcb290a5c95b681f7a37",
+      "candidate": "d82150408a4e64077442e9e1e1f06514ede1b8621080d34d3f75c17363f78e77",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        61,
+        62
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/275-signed-in-security-and-browser-evidence/275-01-PLAN.md",
+      "original_blob": "19af43f28f6262237b4b801f8325e742bbf75522",
+      "before": "d7692ad2cd4afbba57eab654346b1981ddb223d42a6cb330b8cb58461e882ca1",
+      "candidate": "04d1a80967515645aaa85ded69680e4de17c633ef63e63d34cb14c17ee1eb379",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        35,
+        36
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/275-signed-in-security-and-browser-evidence/275-02-PLAN.md",
+      "original_blob": "b55a5dcade56078aa527dca9a3f8a8d2694bddf4",
+      "before": "31583bc3b271b43c5078712b8209fa53bd5a06e0872967294162fe21b54a0e5f",
+      "candidate": "8c9ebd63b447eabd1869702956fe3e644a989051c530e4603f8f8d9d8332dc26",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        39,
+        40
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/275-signed-in-security-and-browser-evidence/275-03-PLAN.md",
+      "original_blob": "2632f26ce40ca707431ee09eab392581f5150155",
+      "before": "7aab4a81b6f22d68bea83d65ab69d2c73c2cb34b2bb8280972c7700fa3e3f884",
+      "candidate": "ed06c952e0f9b816a8dae37f6bab34dae4d4c1fb2a61322b2f1ca8327b96ebb4",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        35,
+        36
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/275-signed-in-security-and-browser-evidence/275-04-PLAN.md",
+      "original_blob": "5a9cc622de512d500ec27b4ffc38006b1eab5031",
+      "before": "b1ad00e49f00b7609decc6d801cfeda377e210f870f9b9cc2a5748b750b29b56",
+      "candidate": "e290fb42cdebb4c601cce7c1acfdf1d746ec05b226630d0a92d31420d057c088",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        36,
+        37
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/milestones/v1.53-phases/275-signed-in-security-and-browser-evidence/275-05-PLAN.md",
+      "original_blob": "7f8736b5d106452b1bf498af1617c5dc0e702d9c",
+      "before": "8529d3429b467e0bb04f7c30158d92ebc5959ebcc5131471e920912f109744f3",
+      "candidate": "47a386e9dd560dd6c723cb62740b35c7fe647b3f155a7e7f1ba6d883b959eddd",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        36,
+        37
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/277-authority-consolidation/277-01-PLAN.md",
+      "original_blob": "19b3ce056ef09e0ca25217eb747f4b5300b2ba67",
+      "before": "fd6122121125ac30e40c9431596acb20580f84f683673e1504c4f708f1fc19a8",
+      "candidate": "beaf0c8b2880f011e33043334cd02b981b9f1abac249d007b4bd54e5c23bc554",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        108
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/phases/277-authority-consolidation/277-02-SUMMARY.md",
+      "original_blob": "fb59560e976ae35b15a2acb03753c8501564d741",
+      "before": "973728d5f1ac5f7f810efa353aaa4cc9ba65b460fa7006801f9dce0ffdc094f9",
+      "candidate": "468c64cf2f678bf1db7fe5d113ceaaf3e83891e8ade5dbb7ca6013439bbaa669",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        156
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "other": 1
+      }
+    },
+    {
+      "path": ".planning/phases/277-authority-consolidation/277-05-PLAN.md",
+      "original_blob": "47539e3147b39e00650b79c69f8d130cedaee126",
+      "before": "c4336eb8964a25c9bca49ed1c3f7f868e647d24cb950851dd7a758662bb26829",
+      "candidate": "4ce767ec2bff8b66ffe9fe11d9fdd609ca34eb121dc464ae05c54a5083b41395",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        37,
+        38
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/277-authority-consolidation/277-RESEARCH.md",
+      "original_blob": "9373a16558cccf85374f4d5a8466c434c1230b4d",
+      "before": "2d4647006667cd862792be8f0f096e41e2e029d3a57b120ff6b44aacd451b197",
+      "candidate": "23b324650c7ce583f36404ee085bc08c1a16ca83e0b829c1a697d947bd73ac3e",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        129
+      ],
+      "home_path_occurrences": 1,
+      "occurrence_classes": {
+        "maintainer": 1
+      }
+    },
+    {
+      "path": ".planning/phases/278-admin-shell-correctness/278-06-PLAN.md",
+      "original_blob": "fd7d491e2cb36f0503711d4df5683a1a62718f8b",
+      "before": "236bd53976088c1bb84a35266bf41b91ae248b1769ece94461680a19f62fce06",
+      "candidate": "aad575a2d01168f5f153fe946ac33206f2f89fdc6a4268bc8696a141e0fb78e5",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        61,
+        62
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/278-admin-shell-correctness/278-07-PLAN.md",
+      "original_blob": "5cb9538155291ae756277070383a655d759f6b82",
+      "before": "a35c71b3602ecbcacb2e11b37771ee948a1d1494b1e975b3df4148ef7d3b7615",
+      "candidate": "d07fc1a4141b15e312513e36a910be150cef5fbf72d39dafc0da1ee79e587d57",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        38,
+        39
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/278-admin-shell-correctness/278-08-PLAN.md",
+      "original_blob": "fbb203f2199c76f6c5e6c7a36d26533b11181542",
+      "before": "abbf31c5a91794fc8057b24e9215c2a6e74d6fc129fdf5fca960cf32416b5f91",
+      "candidate": "88d23bc996c95d0f38acab6ce086b464aac349f34ab2817e26e04600f8c87e8e",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        48,
+        49
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/278-admin-shell-correctness/278-09-PLAN.md",
+      "original_blob": "f810c279b8b057f7514b941b3f9ed6c08bd8e652",
+      "before": "7b8eb1795805bc41ed6a2c8816c4ffcda20ef043035e8778772fe199c68f134b",
+      "candidate": "f4a36fa8c6892f5a3312fb17958077c88bfb7da57025eb48523445e211e6187a",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        43,
+        44
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/278-admin-shell-correctness/278-10-PLAN.md",
+      "original_blob": "c0f7900a181f14158f3bd94911f0cb7221647cfa",
+      "before": "3e1dc970bc531c5f683401134b35f2b070434dcbce26ed963238f3f5504e25cb",
+      "candidate": "317abce1096bcfc49c67679689ab0ce8801ffb086dfc6f4db744dfd91fa97b86",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        36,
+        37
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/278-admin-shell-correctness/278-11-PLAN.md",
+      "original_blob": "9c37ff56db9aa3bb726e5e3ce979c4f5752ee02f",
+      "before": "7a0790e1268faf5132d61133fb1aa9f96d8c40cc039002405a27c3fd50da4143",
+      "candidate": "e2aa4624303649952dbe048706a7a9772b06eea11da9384492023b7ee76dfe2b",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        37,
+        38
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/278-admin-shell-correctness/278-12-PLAN.md",
+      "original_blob": "5e91184ab7c71a420728d4464675ba249d9577a6",
+      "before": "6a0aa7118be89700c6053f61927af72a967a9900e573edf492bb2d6e01ea88d7",
+      "candidate": "652698ff189f3e76eab57f69732c48b70204a76bd5fb38a7ed7006ffcaff2e46",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        36,
+        37
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/phases/278-admin-shell-correctness/278-13-PLAN.md",
+      "original_blob": "5449cf12aab7f8c8de49697f58b0c12904e9f3a7",
+      "before": "dc08aa0cdadcb04acd9c89d2ff0a2ed0f6a8efc0aa034e6269dbbabd2c96f3d7",
+      "candidate": "c632674dc5b872498338a191bc272a56698a2a2dc1d21263ed75ed9ba751032f",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        33,
+        34
+      ],
+      "home_path_occurrences": 2,
+      "occurrence_classes": {
+        "maintainer": 2
+      }
+    },
+    {
+      "path": ".planning/todos/completed/2026-11-13-ci-guard-for-personal-name-and-home-paths.md",
+      "original_blob": "f45774c3cfb02502f9cad6b8478b616562014a65",
+      "before": "0a97371b9713f02c54b04078e2bca4205fbcf5417cd73c4f8f8ce65fea6f2042",
+      "candidate": "38457fce9143b2298ede66a707f0b9e645b8e9040513d465123aefc609daeb0a",
+      "findings": 1,
+      "action": "portable references and diagnostic text",
+      "changed_lines": [
+        15
+      ],
+      "home_path_occurrences": 0,
+      "occurrence_classes": {
+        "variable": 1
+      }
+    },
+    {
+      "path": "scripts/ci/tracked-privacy-guard.pl",
+      "original_blob": "6b62b740691eda80a4b599a3701efa6811a331b2",
+      "before": "b6cb82ca7caf23e77a133b822aaec5d48432edfcbd8df78e1ab9d2f14a2af577",
+      "candidate": "1a7a6cee10d8e89b190eb0990f6c26f9ad648e343971b71929e292a206fb0a5d",
+      "findings": 0,
+      "action": "guard logic or regression controls"
+    },
+    {
+      "path": "scripts/ci/tracked-privacy-guard.test.sh",
+      "original_blob": "504e71288f54f6d51c77aa3410b79cf6065d490e",
+      "before": "2c584658f2f05b920a6601dd34bea04f80b8a64fa8dacaffa921882c74875504",
+      "candidate": "11363812a3939fb401f5f67a669eadcfe0f9c7f187b6ef28a9b08eaf856188f8",
+      "findings": 0,
+      "action": "guard logic or regression controls"
+    },
+    {
+      "path": "test/example/priv/playwright/tests/admin-checkpoints.spec.ts-snapshots/user-audit-admin-checkpoints-chromium.png",
+      "original_blob": "224bb0602f622b2532eca4d86f377b8de2bdf13f",
+      "before": "b84662ad3102ca9d5db1b5085c1f134ae8db7ecf3e520c1e1c3979e61cf30fcb",
+      "candidate": "b84662ad3102ca9d5db1b5085c1f134ae8db7ecf3e520c1e1c3979e61cf30fcb",
+      "findings": 1,
+      "action": "retain approved PNG bytes and validate compressed RGB content"
+    }
+  ],
+  "verification_references": [
+    {
+      "report": ".planning/phases/277-authority-consolidation/277-VERIFICATION.md",
+      "candidate_name_matches": 3,
+      "exact_current_coverage": [
+        ".planning/phases/277-authority-consolidation/277-01-PLAN.md",
+        ".planning/phases/277-authority-consolidation/277-02-SUMMARY.md",
+        ".planning/phases/277-authority-consolidation/277-05-PLAN.md"
+      ]
+    },
+    {
+      "report": ".planning/phases/278-admin-shell-correctness/278-VERIFICATION.md",
+      "candidate_name_matches": 8,
+      "exact_current_coverage": [
+        ".planning/phases/278-admin-shell-correctness/278-06-PLAN.md",
+        ".planning/phases/278-admin-shell-correctness/278-07-PLAN.md",
+        ".planning/phases/278-admin-shell-correctness/278-08-PLAN.md",
+        ".planning/phases/278-admin-shell-correctness/278-09-PLAN.md",
+        ".planning/phases/278-admin-shell-correctness/278-10-PLAN.md",
+        ".planning/phases/278-admin-shell-correctness/278-11-PLAN.md",
+        ".planning/phases/278-admin-shell-correctness/278-12-PLAN.md",
+        ".planning/phases/278-admin-shell-correctness/278-13-PLAN.md"
+      ]
+    },
+    {
+      "report": ".planning/milestones/v1.52-phases/271-focused-verification-and-owner-review/271-VERIFICATION.md",
+      "candidate_name_matches": 3,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.52-phases/270-tasklane-support-investigation/270-VERIFICATION.md",
+      "candidate_name_matches": 4,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.52-phases/269-review-runtime-and-feasibility/269-VERIFICATION.md",
+      "candidate_name_matches": 3,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.53-phases/273-registration-reactivation-and-reset-requests/273-VERIFICATION.md",
+      "candidate_name_matches": 3,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.53-phases/274-confirmation-reset-completion-and-invitations/274-VERIFICATION.md",
+      "candidate_name_matches": 6,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.53-phases/272-generated-auth-inventory-and-sign-in/272-VERIFICATION.md",
+      "candidate_name_matches": 5,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/268-close-stale-brand-references-and-copy-scanner-gaps/268-VERIFICATION.md",
+      "candidate_name_matches": 2,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/263-public-surfaces-and-release-narrative/263-VERIFICATION.md",
+      "candidate_name_matches": 12,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/264-admin-accessibility-and-fixture-tool-safety/264-VERIFICATION.md",
+      "candidate_name_matches": 7,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/259-compatibility-policy-pinned-source-and-copy-contract/259-VERIFICATION.md",
+      "candidate_name_matches": 24,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/266-queued-recovery-requests-and-delivery/266-VERIFICATION.md",
+      "candidate_name_matches": 1,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/265-close-authentication-enumeration-timing-gaps/265-VERIFICATION.md",
+      "candidate_name_matches": 2,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/261-tokens-type-logo-favicon-and-contrast/261-VERIFICATION.md",
+      "candidate_name_matches": 4,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/262-words-and-layout/262-VERIFICATION.md",
+      "candidate_name_matches": 17,
+      "exact_current_coverage": []
+    },
+    {
+      "report": ".planning/milestones/v1.51-phases/267-ci-integrity-and-iteration-efficiency/267-VERIFICATION.md",
+      "candidate_name_matches": 5,
+      "exact_current_coverage": []
+    }
+  ],
+  "sanitized_revision": "0e0059b82559ff18948efb01678707fcb7032c30",
+  "historical_scope": "The original blob and digest identify the historical evidence. The candidate digest identifies the sanitized copy. Filename matches are review leads."
+}

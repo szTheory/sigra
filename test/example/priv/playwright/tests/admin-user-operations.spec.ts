@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { adminUsersEmailLocator } from '../helpers/adminUsersIndex';
 import { TEST_PASSWORD } from '../helpers/fixtures';
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from '../helpers/registration';
 
 // Phase 31 Plan 2: canonical admin user-operations browser contract.
 //
@@ -43,7 +47,8 @@ async function registerUser(page: Page, email: string, password: string) {
   await page.locator('form:has(input[name="user[password]"])').first().evaluate((form) => {
     (form as HTMLFormElement).requestSubmit();
   });
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 }
 
 async function createOrganization(page: Page, name: string, slug: string) {
@@ -61,12 +66,10 @@ async function clearBrowserSession(page: Page) {
 }
 
 async function expectScopeChrome(page: Page, scopeLabel: string) {
-  const header = page.locator('header').first();
+  const header = page.locator('.sg-admin-topbar');
 
-  await expect(header.getByText('Admin', { exact: true })).toBeVisible();
-  // Org scope renders a tenant-marked chip ("Org · {name}"); global stays "Global".
-  // Substring match keeps the scope label assertion robust to that prefix/glyph.
-  await expect(header.getByText(scopeLabel, { exact: false }).first()).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Sigra admin overview' })).toBeVisible();
+  await expect(header.locator('.sg-scope-pill')).toContainText(scopeLabel);
 }
 
 test.describe('Phase 31 admin user operations browser contract (D-04 1/2)', () => {
@@ -88,6 +91,7 @@ test.describe('Phase 31 admin user operations browser contract (D-04 1/2)', () =
     await expectScopeChrome(page, 'Global');
 
     await page.fill('input[name="q"]', targetEmail);
+    await page.getByRole('button', { name: 'More filters' }).click();
     await page.check('input[name="confirmed"]');
     await page.click('button:has-text("Search")');
 
@@ -103,7 +107,8 @@ test.describe('Phase 31 admin user operations browser contract (D-04 1/2)', () =
     await page.getByRole('link', { name: 'Open user' }).first().click();
     await waitForLiveViewReady(page);
     await expect(page).toHaveURL(/\/admin\/users\/[^?]+/);
-    await expect(page.getByText('Global user operations')).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
+    await expect(page.getByText('Global user operations', { exact: true })).toHaveCount(0);
     // User detail uses breadcrumbs (not a "Back to users" link) for filtered-list
     // context; the "Users" crumb carries the preserved return_to. See admin-theme.spec.ts.
     const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
@@ -121,8 +126,8 @@ test.describe('Phase 31 admin user operations browser contract (D-04 1/2)', () =
     await manageSessions.click();
     await waitForLiveViewReady(page);
     await expect(page).toHaveURL(/\/admin\/users\/[^/]+\/sessions/);
-    // Scope stays visible across the link-out.
-    await expect(page.getByText('Global user operations')).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
+    await expect(page.getByText('Global user operations', { exact: true })).toHaveCount(0);
 
     // Target user can show >1 active session (e.g. registration + reconnect). Revoke each:
     // strict mode forbids ambiguous `getByRole` clicks, and a single revoke must not assume

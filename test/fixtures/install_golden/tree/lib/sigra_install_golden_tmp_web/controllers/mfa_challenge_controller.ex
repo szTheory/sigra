@@ -12,6 +12,7 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeController do
   use SigraInstallGoldenTmpWeb, :controller
 
   alias SigraInstallGoldenTmp.Accounts, as: Auth
+  alias SigraInstallGoldenTmpWeb.UserAuth
 
   def new(conn, _params) do
     scope = conn.assigns[:current_scope]
@@ -20,7 +21,8 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeController do
       is_nil(scope) ->
         conn |> redirect(to: ~p"/users/log_in") |> halt()
 
-      !match?(%{type: :mfa_pending}, conn.private[:sigra_session]) ->
+      get_session(conn, :mfa_pending) != true or
+          !match?(%{type: :mfa_pending}, conn.private[:sigra_session]) ->
         # Not in MFA pending state -- redirect appropriately
         conn |> redirect(to: ~p"/") |> halt()
 
@@ -32,22 +34,80 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeController do
   end
 
   def create(conn, %{"mfa" => mfa_params}) do
-    user = conn.assigns.current_scope.user
-    code = mfa_params["code"] || ""
-    trust = mfa_params["trust"] == "true"
-    method = if mfa_params["method"] == "backup", do: :backup, else: :totp
+    scope = conn.assigns[:current_scope]
+    old_session = conn.private[:sigra_session]
 
-    result =
-      case method do
-        :totp -> Auth.mfa_verify(user, code)
-        :backup -> Auth.mfa_verify_backup(user, code)
+    if scope && get_session(conn, :mfa_pending) == true &&
+         match?(%{type: :mfa_pending}, old_session) && old_session.user_id == scope.user.id do
+      user = scope.user
+      code = mfa_params["code"] || ""
+      trust = mfa_params["trust"] == "true"
+      method = if mfa_params["method"] == "backup", do: :backup, else: :totp
+
+      result =
+        case method do
+          :totp -> Auth.mfa_verify(user, code)
+          :backup -> Auth.mfa_verify_backup(user, code)
+        end
+
+      case result do
+        {:ok, _} ->
+          complete_verification(conn, user, old_session, trust)
+
+        {:ok, :consumed, _remaining} ->
+          complete_verification(conn, user, old_session, trust)
+
+        {:error, :invalid_code, remaining} ->
+          masked_email = mask_email(user.email)
+
+          conn
+          |> put_flash(:error, dgettext("sigra", "Invalid verification code. %{remaining} attempts remaining.", remaining: remaining))
+          |> render(:mfa_challenge, masked_email: masked_email, tab: "totp")
+
+        {:error, :invalid_backup_code, remaining} ->
+          masked_email = mask_email(user.email)
+
+          conn
+          |> put_flash(:error, dgettext("sigra", "Invalid verification code. %{remaining} attempts remaining.", remaining: remaining))
+          |> render(:mfa_challenge, masked_email: masked_email, tab: "backup")
+
+        {:error, :lockout, seconds} ->
+          minutes = div(seconds + 59, 60)
+
+          conn
+          |> put_flash(:error, dgettext("sigra", "Too many failed attempts. Try again in %{minutes} minutes.", minutes: minutes))
+          |> render(:mfa_challenge, masked_email: mask_email(user.email), tab: "totp")
+
+        {:error, :not_enrolled} ->
+          conn
+          |> put_flash(:error, dgettext("sigra", "MFA is not enabled on your account."))
+          |> redirect(to: ~p"/users/settings")
+          |> halt()
       end
+    else
+      conn
+      |> redirect(to: ~p"/users/log_in")
+      |> halt()
+    end
+  end
 
-    case result do
-      {:ok, _} ->
-        return_to = get_session(conn, :mfa_return_to) || ~p"/"
+  def create(conn, _params) do
+    conn
+    |> redirect(to: ~p"/users/log_in")
+    |> halt()
+  end
 
+  defp complete_verification(conn, user, old_session, trust) do
+    return_to = get_session(conn, :mfa_return_to) || ~p"/"
+    remember_me = get_session(conn, :mfa_remember_me) == true
+
+    case Auth.complete_mfa_verification(user, old_session,
+           remember_me: remember_me,
+           trust_browser: trust
+         ) do
+      {:ok, %{session: upgraded_session}} ->
         conn
+        |> UserAuth.put_user_session_token(upgraded_session.token, remember_me: remember_me)
         |> delete_session(:mfa_pending)
         |> delete_session(:mfa_return_to)
         |> delete_session(:mfa_remember_me)
@@ -55,32 +115,10 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeController do
         |> put_flash(:info, dgettext("sigra", "Two-factor authentication verified."))
         |> redirect(to: return_to)
 
-      {:error, :invalid_code, remaining} ->
-        masked_email = mask_email(user.email)
-
+      {:error, _reason} ->
         conn
-        |> put_flash(:error, dgettext("sigra", "Invalid verification code. %{remaining} attempts remaining.", remaining: remaining))
-        |> render(:mfa_challenge, masked_email: masked_email, tab: mfa_params["method"] || "totp")
-
-      {:error, :invalid_backup_code, remaining} ->
-        masked_email = mask_email(user.email)
-
-        conn
-        |> put_flash(:error, dgettext("sigra", "Invalid verification code. %{remaining} attempts remaining.", remaining: remaining))
-        |> render(:mfa_challenge, masked_email: masked_email, tab: "backup")
-
-      {:error, :lockout, seconds} ->
-        minutes = div(seconds + 59, 60)
-
-        conn
-        |> put_flash(:error, dgettext("sigra", "Too many failed attempts. Try again in %{minutes} minutes.", minutes: minutes))
-        |> render(:mfa_challenge, masked_email: mask_email(user.email), tab: "totp")
-
-      {:error, :not_enrolled} ->
-        conn
-        |> put_flash(:error, dgettext("sigra", "MFA is not enabled on your account."))
-        |> redirect(to: ~p"/users/settings")
-        |> halt()
+        |> put_flash(:error, dgettext("sigra", "We couldn't finish MFA sign-in. Sign in again to continue."))
+        |> redirect(to: ~p"/users/log_in")
     end
   end
 

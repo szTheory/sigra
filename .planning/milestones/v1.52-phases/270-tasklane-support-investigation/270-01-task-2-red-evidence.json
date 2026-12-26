@@ -1,0 +1,9 @@
+{
+  "command": "ERL_FLAGS='+S 2:2' MIX_ENV=test MIX_DEPS_PATH=$HOME/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build MIX_TEST_PARTITION=_27001 mix test test/example_web/live/admin_user_index_live_test.exs --name-pattern 'status pills only show confirmed account warnings in desktop and mobile rows' --formatter Example.GSDTapFormatter --no-compile --seed 0 --max-cases 1",
+  "exitCode": 2,
+  "output": "TAP version 13\n1..1\nnot ok 1 - test Phase 28 admin user index contracts status pills only show confirmed account warnings in desktop and mobile rows (ExampleWeb.AdminUserIndexLiveTest)\n",
+  "targetTest": "test Phase 28 admin user index contracts status pills only show confirmed account warnings in desktop and mobile rows (ExampleWeb.AdminUserIndexLiveTest)",
+  "targetFile": "admin_user_index_live_test.exs",
+  "expected": "Desktop and mobile rows show no pills for a secured active user, only No MFA for a confirmed unsecured user, Unconfirmed/No MFA/Locked for an unconfirmed locked user, and only Deletion scheduled for a secured user scheduled for deletion.",
+  "actual": "The secured active desktop row rendered [Unconfirmed, No MFA, Locked] instead of no warning pills."
+}

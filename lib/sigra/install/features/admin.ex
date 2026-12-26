@@ -9,10 +9,12 @@ defmodule Sigra.Install.Features.Admin do
   The feature stays additive and host-boundary focused: it generates a
   persisted, host-owned platform-admin grant seam and lifecycle tasks, a
   policy with allow/deny tests, a host-owned shell component, and router
-  injections that mount `/admin` plus `/admin/organizations/:org` using
+  injections that mount `/admin` in every install and add
+  `/admin/organizations/:org` only when Organizations is enabled. Both use
   normal Phoenix scopes, `RequireAdminAccess`, and `AdminScope`.
 
-  This module contains zero references to other install features.
+  The admin feature remains independently enabled by default; its organization
+  routes follow the resolved Organizations capability in the installer binding.
   """
 
   @behaviour Sigra.Install.Feature
@@ -57,7 +59,8 @@ defmodule Sigra.Install.Features.Admin do
        Path.join(["lib", web, "controllers", "admin", "impersonation_controller.ex"])},
       {:eex, "admin/audit_export_controller.ex",
        Path.join(["lib", web, "controllers", "admin", "audit_export_controller.ex"])},
-      {:eex, "admin/sigra_admin.css", Path.join(["priv", "static", "assets", "sigra_admin.css"])}
+      {:eex, "admin/sigra_admin.css", Path.join(["priv", "static", "assets", "sigra_admin.css"])},
+      {:eex, "admin/admin_hooks.js", Path.join(["assets", "js", "admin_hooks.js"])}
     ]
   end
 
@@ -71,7 +74,8 @@ defmodule Sigra.Install.Features.Admin do
       router_injection(otp_app, binding),
       layouts_import_injection(otp_app, web_module),
       layouts_admin_injection(otp_app),
-      error_handler_injection(otp_app, web_module, app_module)
+      error_handler_injection(otp_app, web_module, app_module),
+      app_js_admin_hooks_injection()
     ]
   end
 
@@ -84,7 +88,18 @@ defmodule Sigra.Install.Features.Admin do
   end
 
   @impl true
-  def post_instructions(_binding, _report) do
+  def post_instructions(binding, report) do
+    admin_routes =
+      if Keyword.get(binding, :organizations?, true) do
+        "`/admin` and `/admin/organizations/:org`"
+      else
+        "`/admin`"
+      end
+
+    manual_actions =
+      report.manual_actions
+      |> Enum.filter(&String.contains?(&1, "admin_hooks"))
+
     [
       """
 
@@ -100,16 +115,16 @@ defmodule Sigra.Install.Features.Admin do
            the persisted grant table. Keep `admin_org_ids/1` explicit for your
            application's organization-admin rules.
 
-        2. Review the injected admin router scopes at `/admin` and
-           `/admin/organizations/:org`, which already enforce the admin
-           policy contract through Sigra's Plug and LiveView guards.
+        2. Review the injected admin router scopes at #{admin_routes}, which
+           already enforce the admin policy contract through Sigra's Plug and
+           LiveView guards.
 
         3. Adjust `lib/<app>_web/components/admin_shell.ex` and your layouts
            so impersonation stays visibly persistent and the app-wide
            `/impersonation` stop action remains reachable from host-owned
            chrome.
       """
-    ]
+    ] ++ manual_actions
   end
 
   defp router_injection(otp_app, binding) do
@@ -167,6 +182,15 @@ defmodule Sigra.Install.Features.Admin do
           )
         end
       """
+    }
+  end
+
+  defp app_js_admin_hooks_injection do
+    %Injection{
+      target: Path.join(["assets", "js", "app.js"]),
+      marker: "// Sigra admin hooks:start",
+      anchor: :app_js_admin_hooks,
+      content: read_template!("admin/app_js_admin_hooks_injection.js")
     }
   end
 

@@ -46,10 +46,7 @@
 * injecting config/test.exs
 * injecting test/support/conn_case.ex
 * injecting lib/sigra_install_golden_tmp/application.ex
-* detected Oban config in config/config.exs
-  Add the sigra_mailer queue to your Oban config:
-    config :sigra_install_golden_tmp, Oban, queues: [sigra_mailer: 10]
-
+* already configured Oban sigra_recovery queue
 * injecting Swoosh dev config into config/dev.exs
 
 Sigra authentication has been installed!
@@ -76,6 +73,16 @@ Next steps:
          defmodule MyApp.RateLimit do
            use Hammer, backend: :ets
          end
+
+  5. Configure durable public recovery delivery:
+
+         # Add this queue to your existing Oban configuration:
+         config :sigra_install_golden_tmp, Oban, queues: [sigra_recovery: 10]
+
+     Public reset and magic-link requests are queued before account lookup. You can instead set
+     :dispatcher in :sigra_recovery to a host module implementing Sigra.Recovery. Without a
+     durable dispatcher these endpoints return a service error and never deliver synchronously.
+     Ordinary confirmation and notification email delivery uses the separate :sigra_mailer queue.
 
   LiveView pages were generated for login, registration, and session management.
   Passkeys: enabled (default)
@@ -129,6 +136,7 @@ Next steps:
          pipe_through [:browser, :require_authenticated, :require_org]
 
 * creating lib/sigra_install_golden_tmp/accounts/user_passkey.ex
+* creating priv/repo/migrations/TIMESTAMP_create_user_passkeys.exs
 * creating assets/js/passkey_browser.js
 * creating assets/js/passkey_hooks.js
 * creating assets/package.json
@@ -158,6 +166,7 @@ Add this step to your `"assets.setup"` alias manually:
 * creating lib/sigra_install_golden_tmp_web/controllers/admin/impersonation_controller.ex
 * creating lib/sigra_install_golden_tmp_web/controllers/admin/audit_export_controller.ex
 * creating priv/static/assets/sigra_admin.css
+* creating assets/js/admin_hooks.js
 * injecting lib/sigra_install_golden_tmp_web/router.ex
 * injecting lib/sigra_install_golden_tmp_web/components/layouts.ex
 * injecting lib/sigra_install_golden_tmp_web/components/layouts.ex
@@ -175,9 +184,9 @@ Next steps:
      the persisted grant table. Keep `admin_org_ids/1` explicit for your
      application's organization-admin rules.
 
-  2. Review the injected admin router scopes at `/admin` and
-     `/admin/organizations/:org`, which already enforce the admin
-     policy contract through Sigra's Plug and LiveView guards.
+  2. Review the injected admin router scopes at `/admin` and `/admin/organizations/:org`, which
+     already enforce the admin policy contract through Sigra's Plug and
+     LiveView guards.
 
   3. Adjust `lib/<app>_web/components/admin_shell.ex` and your layouts
      so impersonation stays visibly persistent and the app-wide

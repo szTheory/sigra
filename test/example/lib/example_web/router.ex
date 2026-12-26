@@ -66,6 +66,12 @@ defmodule ExampleWeb.Router do
       mode: :global
   end
 
+  require ExampleWeb.Storybook.ReviewRoutes
+
+  if Application.compile_env(:example, :storybook_review, false) do
+    ExampleWeb.Storybook.ReviewRoutes.routes()
+  end
+
   pipeline :admin_organization do
     plug Sigra.Plug.RequireAdminAccess,
       error_handler: ExampleWeb.AuthErrorHandler,
@@ -281,7 +287,12 @@ defmodule ExampleWeb.Router do
       on_mount: [
         {ExampleWeb.UserAuth, :ensure_authenticated},
         {Sigra.LiveView.AdminScope,
-         [mode: :global, policy: Example.SigraAdminPolicy, login_path: "/users/log_in"]}
+         [
+           mode: :global,
+           organizations: Example.Organizations,
+           policy: Example.SigraAdminPolicy,
+           login_path: "/users/log_in"
+         ]}
       ] do
       live "/admin", Elixir.Sigra.Admin.Live.IndexLive, :index
       live "/admin/audit", Elixir.Sigra.Admin.Live.AuditIndexLive, :index

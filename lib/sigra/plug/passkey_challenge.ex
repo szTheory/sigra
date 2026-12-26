@@ -27,7 +27,8 @@ defmodule Sigra.Plug.PasskeyChallenge do
       "c" => Base.url_encode64(challenge.bytes, padding: false)
     }
 
-    token = Sigra.Token.generate(config.secret_key_base, @purpose, payload, max_age: @max_age)
+    token =
+      Sigra.Token.generate(secret_key_base(conn, config), @purpose, payload, max_age: @max_age)
 
     updated_conn =
       Plug.Conn.put_session(conn, slot_for!(ceremony), %{
@@ -45,7 +46,7 @@ defmodule Sigra.Plug.PasskeyChallenge do
 
     with {:ok, session_value} <- fetch_slot(conn, slot),
          {:ok, token} <- fetch_token(session_value),
-         {:ok, challenge_bytes} <- verify_challenge_bytes(config, token) do
+         {:ok, challenge_bytes} <- verify_challenge_bytes(secret_key_base(conn, config), token) do
       challenge = build_challenge(ceremony, config, Keyword.put(opts, :bytes, challenge_bytes))
 
       case callback.(challenge) do
@@ -76,9 +77,9 @@ defmodule Sigra.Plug.PasskeyChallenge do
   defp fetch_token(%{"token" => token}) when is_binary(token), do: {:ok, token}
   defp fetch_token(_session_value), do: {:error, :invalid}
 
-  defp verify_challenge_bytes(config, token) do
+  defp verify_challenge_bytes(secret_key_base, token) do
     with {:ok, payload} <-
-           Sigra.Token.verify(config.secret_key_base, @purpose, token, max_age: @max_age),
+           Sigra.Token.verify(secret_key_base, @purpose, token, max_age: @max_age),
          {:ok, challenge_bytes} <- decode_challenge_bytes(payload) do
       {:ok, challenge_bytes}
     else
@@ -95,6 +96,9 @@ defmodule Sigra.Plug.PasskeyChallenge do
   end
 
   defp decode_challenge_bytes(_payload), do: {:error, :invalid}
+
+  defp secret_key_base(%Plug.Conn{secret_key_base: connection_secret}, config),
+    do: connection_secret || config.secret_key_base
 
   defp slot_for!(:registration), do: @registration_slot
   defp slot_for!(:authentication), do: @authentication_slot

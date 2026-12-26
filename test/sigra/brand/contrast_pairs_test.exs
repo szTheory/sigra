@@ -98,7 +98,6 @@ defmodule Sigra.Brand.ContrastPairsTest do
     },
     %{
       id: "nav hover",
-      file: :app,
       over: [@panel, @page],
       text: {".sg-nav-link:hover", "color", "var(--sg-color-brand-strong)"},
       ground: {".sg-nav-link:hover", "background", "var(--sg-color-brand-soft)"}
@@ -136,9 +135,9 @@ defmodule Sigra.Brand.ContrastPairsTest do
     },
     %{
       id: "nav active",
-      file: :app,
-      text: {".sg-nav-link.active", "color", "var(--sg-color-on-brand)"},
-      ground: {".sg-nav-link.active", "background", "var(--sg-color-brand)"}
+      over: [@panel, @page],
+      text: {~s(.sg-nav-link[aria-current="page"]), "color", "var(--sg-color-ink)"},
+      ground: {~s(.sg-nav-link[aria-current="page"]), "background", "var(--sg-color-selected)"}
     },
     %{
       id: "table header",

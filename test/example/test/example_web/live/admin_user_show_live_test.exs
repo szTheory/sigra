@@ -28,12 +28,11 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
           "/admin/users/#{target.id}?return_to=#{URI.encode_www_form("/admin/users?q=detail-order")}"
         )
 
-      # Phase 200: kicker is "User" (was "Identity & Status"), and the Danger
-      # zone heading is now lowercase "Danger zone". The detail page no longer
-      # owns the revoke flow — it links out to UserSessionsLive instead.
+      # The named user is the page heading, followed by the account work areas.
+      # The detail page links to UserSessionsLive instead of owning revocation.
       positions =
         [
-          "User",
+          target.display_name,
           "Sessions",
           "Security",
           "Identities",
@@ -59,13 +58,11 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
 
       breadcrumb = breadcrumb_fragment(html)
 
-      assert breadcrumb =~ ~s(href="/admin")
-      assert breadcrumb =~ "Overview"
+      refute breadcrumb =~ "Overview"
       assert breadcrumb =~ ~s(href="/admin/users?q=detail-order")
       assert breadcrumb =~ "Users"
       assert breadcrumb =~ ~s(aria-current="page")
       assert breadcrumb =~ target.email
-      assert html_offset(breadcrumb, "Overview") < html_offset(breadcrumb, "Users")
       assert html_offset(breadcrumb, "Users") < html_offset(breadcrumb, target.email)
     end
 
@@ -74,12 +71,7 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
       platform_admin = platform_admin_fixture()
       target = user_fixture(%{email: "detail-locked@example.com", display_name: "Detail Locked"})
 
-      target =
-        Repo.update!(
-          Ecto.Changeset.change(target,
-            locked_at: DateTime.utc_now() |> DateTime.truncate(:second)
-          )
-        )
+      target = locked_user_fixture(target)
 
       {:ok, _view, html} =
         conn
@@ -89,6 +81,32 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
       assert html =~ ~s(data-status="locked")
       assert html =~ "Locked — review active sessions with Manage sessions."
       refute html =~ "unlock below"
+    end
+
+    test "finalized deletion is distinct from scheduled deletion", %{conn: conn} do
+      platform_admin = platform_admin_fixture()
+      target = user_fixture(%{email: "detail-deleted@example.test", display_name: "Deleted User"})
+
+      Repo.update!(
+        Ecto.Changeset.change(target,
+          deleted_at: DateTime.utc_now() |> DateTime.truncate(:second),
+          scheduled_deletion_at: nil
+        )
+      )
+
+      {:ok, _view, html} =
+        conn
+        |> log_in_user(platform_admin)
+        |> live("/admin/users/#{target.id}")
+
+      assert html =~ ~s(data-status="deleted")
+      assert html =~ ~r/class="sg-status-mark sg-status-mark--detail" data-status="deleted"/
+      refute html =~ ~r/<span class="sg-status-pill" data-tone="risk">\s*Deleted\s*<\/span>/
+
+      refute html =~
+               ~r/<span class="sg-status-pill" data-tone="warn">\s*Deletion scheduled\s*<\/span>/
+
+      refute html =~ ~s(data-status="active")
     end
 
     test "detail page links out to the scoped sessions surface with the preserved return_to",
@@ -116,7 +134,7 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
       assert html =~ "return_to=%2Fadmin%2Fusers%3Fq%3Ddetail-sessions-link"
       assert html =~ ~s(data-status="unconfirmed")
       assert html =~ target.email
-      assert html =~ "2025-02-02 2:07 PM UTC"
+      assert html =~ "2025-02-02 14:07:00"
 
       # The revoke flow lives on UserSessionsLive now — confirm it is absent here.
       refute html =~ "Revoke session"
@@ -140,7 +158,8 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
           "/admin/users/#{target.id}?return_to=#{URI.encode_www_form("/admin/users?q=detail-pivot")}"
         )
 
-      assert html =~ "Open organization-scoped view for Acme Pivot"
+      assert html =~ "Open scoped view"
+      assert html =~ ~s(aria-label="Open organization-scoped view for Acme Pivot")
 
       [pivot_path] =
         Regex.run(~r/href="([^"]*\/admin\/organizations\/[^"]+)"/, html, capture: :all_but_first)
@@ -288,15 +307,13 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
 
       breadcrumb = breadcrumb_fragment(html)
 
-      assert breadcrumb =~ ~s(href="/admin/organizations/#{org.slug}")
-      assert breadcrumb =~ "Overview"
       assert breadcrumb =~ ~s(href="/admin/organizations/#{org.slug}/users?q=org-preview")
       assert breadcrumb =~ "Users"
       assert breadcrumb =~ target.email
       refute html =~ "Back to users"
     end
 
-    test "recent audit preview uses Presenter labels and impersonation badge when applicable",
+    test "recent audit preview uses one clear action label for impersonation events",
          %{conn: conn} do
       platform_admin = platform_admin_fixture()
       actor = user_fixture(%{email: "imp-actor@example.com", display_name: "Imp Actor"})
@@ -317,11 +334,8 @@ defmodule ExampleWeb.AdminUserShowLiveTest do
         |> live("/admin/users/#{target.id}")
 
       assert html =~ "Recent audit"
-      # Phase: impersonation events surface as a tone pill (sg-status-pill) rather
-      # than the legacy daisyUI badge-warning class.
-      assert html =~ "sg-status-pill"
-      assert html =~ "Impersonation"
       assert html =~ "Impersonation started"
+      refute html =~ ~r/<span[^>]*sg-status-pill[^>]*>\s*Impersonation\s*<\/span>/
       refute html =~ ~r/<p class="font-semibold">admin\.impersonation\.start</
     end
   end

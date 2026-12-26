@@ -244,7 +244,11 @@ defmodule ExampleWeb.MFASettingsLive do
                     <p class="vt-kicker">Complete</p>
                     <h3 class="vt-panel__title">Two-factor authentication enabled</h3>
                   </div>
-                  <.icon name="hero-check-circle" class="h-8 w-8" style="color:var(--vt-color-primary)" />
+                  <.icon
+                    name="hero-check-circle"
+                    class="h-8 w-8"
+                    style="color:var(--vt-color-primary)"
+                  />
                 </div>
                 <p class="vt-copy">
                   Your account is now protected with an extra layer of security.

@@ -23,6 +23,8 @@ defmodule Sigra.Install.Features.Passkeys do
     [
       {:eex, "passkeys/user_passkey.ex",
        Path.join(["lib", otp_app, context_slug, "user_passkey.ex"])},
+      {:eex, "passkeys/create_user_passkeys.exs",
+       migration_target(binding, :user_passkeys, "create_user_passkeys.exs")},
       {:eex, "passkeys/passkey_browser.js", Path.join(["assets", "js", "passkey_browser.js"])},
       {:eex, "passkeys/passkey_hooks.js", Path.join(["assets", "js", "passkey_hooks.js"])},
       {:eex, "passkeys/package.json", Path.join(["assets", "package.json"])}
@@ -118,6 +120,15 @@ defmodule Sigra.Install.Features.Passkeys do
     relative_path
     |> read_template!()
     |> EEx.eval_string(binding, trim: false)
+  end
+
+  defp migration_target(binding, slot_key, basename) do
+    ts =
+      binding
+      |> Keyword.get(:migration_timestamps, %{})
+      |> Map.get(slot_key, "TIMESTAMP")
+
+    Path.join(["priv", "repo", "migrations", "#{ts}_#{basename}"])
   end
 
   defp read_template!(relative_path) do

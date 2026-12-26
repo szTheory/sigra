@@ -10,6 +10,9 @@ files:
   - lib/sigra/error.ex
   - lib/sigra/auth.ex
   - test/fixtures/brand/public-surfaces.json
+audit_acknowledged:
+  milestone: v1.53
+  at: 2026-12-21
 ---
 
 Registry row: `lib-moduledoc-claims` in `test/fixtures/brand/public-surfaces.json` (state `not_proven`, kind `library`, no compared dimensions: this is prose, not a request surface, so no probe exists).

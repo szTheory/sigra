@@ -7,7 +7,13 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
   @moduletag :scaffold
 
   @passkey_import ~s(import { PasskeyHooks } from "./passkey_hooks")
+  @passkey_login_import ~s(import { attachPasskeyLogin } from "./passkey_browser")
   @passkey_hooks_line ~s(hooks: { ...colocatedHooks, ...PasskeyHooks })
+  @passkey_login_startup """
+  document.addEventListener("DOMContentLoaded", () =>
+    attachPasskeyLogin({ enableConditionalUI: true, silentConditionalErrors: true })
+  )
+  """
   @passkey_start_marker "// Sigra passkeys:start"
   @passkey_end_marker "// Sigra passkeys:end"
   @standard_app_js """
@@ -35,7 +41,8 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
     test "injects a marker-wrapped merged hooks block into the standard Phoenix app.js shape" do
       %{app_dir: app_dir} = setup_tmp_app_with_standard_app_js!()
 
-      assert {:ok, _stdout} = InstallFixture.run_sigra_install(app_dir, ["--passkeys"])
+      assert {:ok, _stdout} =
+               InstallFixture.run_sigra_install(app_dir, ["--passkeys", "--no-admin"])
 
       app_js = InstallFixture.read_asset_file(app_dir, "js/app.js")
       browser_helper = InstallFixture.read_asset_file(app_dir, "js/passkey_browser.js")
@@ -43,7 +50,9 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
       assert app_js =~ @passkey_start_marker
       assert app_js =~ @passkey_end_marker
       assert app_js =~ @passkey_import
+      assert app_js =~ @passkey_login_import
       assert app_js =~ @passkey_hooks_line
+      assert normalize_whitespace(app_js) =~ normalize_whitespace(@passkey_login_startup)
       assert String.contains?(app_js, @passkey_start_marker)
       assert browser_helper =~ "startRegistration"
       assert browser_helper =~ "startAuthentication"
@@ -52,15 +61,24 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
     test "rerunning install keeps a single passkey marker block" do
       %{app_dir: app_dir} = setup_tmp_app_with_standard_app_js!()
 
-      assert {:ok, _stdout} = InstallFixture.run_sigra_install(app_dir, ["--passkeys"])
-      assert {:ok, _stdout} = InstallFixture.run_sigra_install(app_dir, ["--passkeys"])
+      assert {:ok, _stdout} =
+               InstallFixture.run_sigra_install(app_dir, ["--passkeys", "--no-admin"])
+
+      assert {:ok, _stdout} =
+               InstallFixture.run_sigra_install(app_dir, ["--passkeys", "--no-admin"])
 
       app_js = InstallFixture.read_asset_file(app_dir, "js/app.js")
 
       assert count_occurrences(app_js, @passkey_start_marker) == 1
       assert count_occurrences(app_js, @passkey_end_marker) == 1
       assert count_occurrences(app_js, @passkey_import) == 1
+      assert count_occurrences(app_js, @passkey_login_import) == 1
       assert count_occurrences(app_js, @passkey_hooks_line) == 1
+
+      assert count_occurrences(
+               normalize_whitespace(app_js),
+               normalize_whitespace(@passkey_login_startup)
+             ) == 1
     end
 
     test "leaves non-standard app.js untouched and prints exact manual instructions" do
@@ -79,11 +97,14 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
 
       :ok = InstallFixture.write_asset_file(app_dir, "js/app.js", custom_app_js)
 
-      assert {:ok, stdout} = InstallFixture.run_sigra_install(app_dir, ["--passkeys"])
+      assert {:ok, stdout} =
+               InstallFixture.run_sigra_install(app_dir, ["--passkeys", "--no-admin"])
 
       assert InstallFixture.read_asset_file(app_dir, "js/app.js") == custom_app_js
       assert stdout =~ @passkey_import
+      assert stdout =~ @passkey_login_import
       assert stdout =~ @passkey_hooks_line
+      assert normalize_whitespace(stdout) =~ normalize_whitespace(@passkey_login_startup)
     end
   end
 
@@ -105,6 +126,8 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
           ] do
         assert hook_template =~ expected or browser_helper =~ expected
       end
+
+      refute hook_template =~ ~s(accept: "application/json")
 
       for expected <- [
             "attachPasskeyLogin",
@@ -303,7 +326,7 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
       end
     end
 
-    test "controller login conditional UI fetches options without email and uses conditional mediation" do
+    test "controller login conditional UI fetches anonymous options and uses conditional mediation" do
       if node = System.find_executable("node") do
         stdout = run_browser_helper_node!(node, "conditional")
         result = Jason.decode!(stdout)
@@ -313,12 +336,15 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
         assert result["fetches"] == [
                  %{
                    "url" => "/users/log_in/passkey/options",
-                   "body" => %{"conditional" => "true"},
+                   "body" => %{},
                    "csrf" => "csrf-token"
                  }
                ]
 
-        assert result["credentialRequests"] == [%{"mediation" => "conditional"}]
+        assert result["credentialRequests"] == [
+                 %{"allowCredentials" => [], "mediation" => "conditional"}
+               ]
+
         assert result["submittedAction"] == "/users/log_in/passkey"
         assert result["responseValue"] =~ "credential-id"
         refute result["responseValue"] =~ "user@example.com"
@@ -327,7 +353,58 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
       end
     end
 
-    test "controller login explicit click includes email and submits without conditional mediation" do
+    test "explicit login cancels conditional mediation and reuses its one challenge" do
+      if node = System.find_executable("node") do
+        result =
+          run_browser_helper_node!(node, "conditional_explicit")
+          |> Jason.decode!()
+
+        assert result["fetches"] == [
+                 %{
+                   "url" => "/users/log_in/passkey/options",
+                   "body" => %{},
+                   "csrf" => "csrf-token"
+                 }
+               ]
+
+        assert result["credentialRequests"] == [
+                 %{"allowCredentials" => [], "mediation" => "conditional"},
+                 %{"allowCredentials" => [], "mediation" => nil}
+               ]
+
+        assert result["submittedAction"] == "/users/log_in/passkey"
+      else
+        flunk("node executable is required for passkey browser helper coverage")
+      end
+    end
+
+    test "a newer explicit login cancels the previous browser ceremony" do
+      if node = System.find_executable("node") do
+        result =
+          run_browser_helper_node!(node, "explicit_double")
+          |> Jason.decode!()
+
+        assert result["fetches"] == [
+                 %{
+                   "url" => "/users/log_in/passkey/options",
+                   "body" => %{},
+                   "csrf" => "csrf-token"
+                 }
+               ]
+
+        assert result["credentialRequests"] == [
+                 %{"allowCredentials" => [], "mediation" => nil},
+                 %{"allowCredentials" => [], "mediation" => nil}
+               ]
+
+        assert result["explicitAbortObserved"] == true
+        assert result["submittedAction"] == "/users/log_in/passkey"
+      else
+        flunk("node executable is required for passkey browser helper coverage")
+      end
+    end
+
+    test "controller login explicit click fetches discoverable options without an identity" do
       if node = System.find_executable("node") do
         stdout = run_browser_helper_node!(node, "explicit")
         result = Jason.decode!(stdout)
@@ -335,14 +412,18 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
         assert result["fetches"] == [
                  %{
                    "url" => "/users/log_in/passkey/options",
-                   "body" => %{"user" => %{"email" => "user@example.com"}},
+                   "body" => %{},
                    "csrf" => "csrf-token"
                  }
                ]
 
-        assert result["credentialRequests"] == [%{"mediation" => nil}]
+        assert result["credentialRequests"] == [
+                 %{"allowCredentials" => [], "mediation" => nil}
+               ]
+
         assert result["submittedAction"] == "/users/log_in/passkey"
         assert result["responseValue"] =~ "credential-id"
+        assert result["emailDisabled"] == true
       else
         flunk("node executable is required for passkey browser helper coverage")
       end
@@ -408,6 +489,12 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
     |> Kernel.-(1)
   end
 
+  defp normalize_whitespace(contents) do
+    contents
+    |> String.replace(~r/\s+/, " ")
+    |> String.trim()
+  end
+
   defp run_node_script!(node, files) do
     tmp_dir =
       Path.join(System.tmp_dir!(), "sigra_passkey_js_#{System.unique_integer([:positive])}")
@@ -462,8 +549,8 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
       }
     }
 
-    export async function startAuthentication({ optionsJSON, useBrowserAutofill }) {
-      return globalThis.__browserStartAuthentication(optionsJSON, useBrowserAutofill)
+    export async function startAuthentication({ optionsJSON, useBrowserAutofill, signal }) {
+      return globalThis.__browserStartAuthentication(optionsJSON, useBrowserAutofill, signal)
     }
     """
   end
@@ -516,20 +603,57 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
     }
     form.querySelector = function(selector) {
       if (selector === "input[name='user[email]']") return emailInput
-      if (selector === "input[name='user[email]']:not([data-passkey-email-shadow])") return emailInput
       if (selector === "input[name='passkey[response]']") return responseInput
       if (selector === "[data-passkey-login-status]") return statusElement
       if (selector === "[data-passkey-fallback]") return fallbackElement
       return null
     }
+    form.querySelectorAll = function(selector) {
+      return selector === "input[name='user[email]']" ? [emailInput] : []
+    }
 
     const scenario = #{inspect(scenario)}
     const explicitScenario = scenario.startsWith("explicit_")
     const failureScenario = explicitScenario ? scenario.replace("explicit_", "") : scenario
+    let signalConditionalStarted
+    const conditionalStarted = new Promise(resolve => {
+      signalConditionalStarted = resolve
+    })
+    let signalExplicitStarted
+    const explicitStarted = new Promise(resolve => {
+      signalExplicitStarted = resolve
+    })
+    let explicitAbortObserved = false
 
     globalThis.__browserAutofillAvailable = failureScenario !== "unsupported"
-    globalThis.__browserStartAuthentication = async (_optionsJSON, useBrowserAutofill) => {
-      credentialRequests.push({ mediation: useBrowserAutofill ? "conditional" : null })
+    globalThis.__browserStartAuthentication = async (optionsJSON, useBrowserAutofill, signal) => {
+      credentialRequests.push({
+        allowCredentials: optionsJSON.allowCredentials || [],
+        mediation: useBrowserAutofill ? "conditional" : null
+      })
+
+      if (scenario === "conditional_explicit" && useBrowserAutofill) {
+        signalConditionalStarted()
+        return new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            const error = new Error("conditional ceremony aborted")
+            error.name = "AbortError"
+            reject(error)
+          }, { once: true })
+        })
+      }
+
+      if (scenario === "explicit_double" && !useBrowserAutofill && credentialRequests.length === 1) {
+        signalExplicitStarted()
+        return new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            explicitAbortObserved = true
+            const error = new Error("explicit ceremony superseded")
+            error.name = "AbortError"
+            reject(error)
+          }, { once: true })
+        })
+      }
 
       if (failureScenario === "abort") {
         const error = new Error("raw browser abort message")
@@ -578,7 +702,7 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
         json: async () => ({
           options: {
             challenge: "AQID",
-            allowCredentials: [{ id: "BAUG", type: "public-key" }]
+            allowCredentials: []
           }
         })
       }
@@ -586,7 +710,18 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
 
     const result = await attachPasskeyLogin({ enableConditionalUI: !(scenario === "explicit" || explicitScenario) })
 
-    if (scenario === "explicit" || explicitScenario) {
+    if (scenario === "conditional_explicit") {
+      await conditionalStarted
+      await button.click()
+    }
+
+    if (scenario === "explicit_double") {
+      button.click()
+      await explicitStarted
+      await button.click()
+    }
+
+    if (scenario === "explicit" || (explicitScenario && scenario !== "explicit_double")) {
       await button.click()
     }
 
@@ -599,6 +734,8 @@ defmodule Sigra.Install.Features.PasskeysJsTest do
       credentialRequests,
       submittedAction: form.submittedAction ?? null,
       responseValue: responseInput.value,
+      emailDisabled: emailInput.disabled === true,
+      explicitAbortObserved,
       status: statusElement.dataset.passkeyStatus ?? null,
       statusText: statusElement.textContent,
       fallbackVisible: fallbackElement.hidden === false

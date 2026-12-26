@@ -1,0 +1,4 @@
+.sg-admin-topbar,
+.sg-bottom-nav {
+  position: static !important;
+}

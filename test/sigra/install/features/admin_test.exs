@@ -7,6 +7,7 @@ defmodule Sigra.Install.Features.AdminTest do
     only: [extract_css_block: 2, extract_css_blocks: 2, extract_sg_declarations: 1]
 
   alias Sigra.Install.Features.Admin
+  alias Sigra.Branding.Contrast
 
   describe "enabled?/1" do
     test "returns true by default" do
@@ -66,6 +67,12 @@ defmodule Sigra.Install.Features.AdminTest do
 
       assert {:eex, "admin/sigra_admin.css", "priv/static/assets/sigra_admin.css"} in files
     end
+
+    test "emits admin_hooks.js installer template to host assets/js/ (SHELL-01)" do
+      files = Admin.files(otp_app: :my_app, web_module: "MyAppWeb")
+
+      assert {:eex, "admin/admin_hooks.js", "assets/js/admin_hooks.js"} in files
+    end
   end
 
   describe "migrations/1" do
@@ -80,16 +87,22 @@ defmodule Sigra.Install.Features.AdminTest do
   describe "injections/1" do
     test "owns the admin router, layout, and error-handler wiring" do
       injections =
-        Admin.injections(otp_app: :my_app, web_module: "MyAppWeb", app_module: "MyApp")
+        Admin.injections(
+          otp_app: :my_app,
+          web_module: "MyAppWeb",
+          app_module: "MyApp",
+          organizations?: true
+        )
 
       assert Enum.map(injections, & &1.target) == [
                "lib/my_app_web/router.ex",
                "lib/my_app_web/components/layouts.ex",
                "lib/my_app_web/components/layouts.ex",
-               "lib/my_app_web/auth_error_handler.ex"
+               "lib/my_app_web/auth_error_handler.ex",
+               "assets/js/app.js"
              ]
 
-      [router, layouts_import, layouts_admin, error_handler] = injections
+      [router, layouts_import, layouts_admin, error_handler, app_js] = injections
 
       assert router.marker == "# Sigra admin"
       assert router.anchor == :before_last_end
@@ -117,6 +130,11 @@ defmodule Sigra.Install.Features.AdminTest do
       assert error_handler.anchor == :before_last_end
       assert error_handler.content =~ ":insufficient_scope"
       assert error_handler.content =~ ":not_found"
+
+      assert app_js.marker == "// Sigra admin hooks:start"
+      assert app_js.anchor == :app_js_admin_hooks
+      assert app_js.content =~ ~s(import "./admin_hooks")
+      assert app_js.content =~ "// Sigra admin hooks:end"
     end
   end
 
@@ -179,7 +197,8 @@ defmodule Sigra.Install.Features.AdminTest do
       otp_app: :my_app,
       web_module: "MyAppWeb",
       app_module: "MyApp",
-      context_module: "MyApp.Accounts"
+      context_module: "MyApp.Accounts",
+      organizations?: true
     ]
 
     test "mounts UsersIndexLive in global admin live_session" do
@@ -202,6 +221,16 @@ defmodule Sigra.Install.Features.AdminTest do
                ~s|live "/users/:id", Elixir.Sigra.Admin.Live.UserShowLive, :show|
     end
 
+    test "keeps global admin in no-organizations installs and omits organization routes" do
+      content = render_router_template(Keyword.put(@router_binding, :organizations?, false))
+
+      assert content =~ ~s|live "/admin", Elixir.Sigra.Admin.Live.IndexLive, :index|
+      assert content =~ "organizations: nil"
+      refute content =~ "pipeline :admin_organization"
+      refute content =~ ~s|scope "/admin/organizations/:org"|
+      refute content =~ "MyApp.Organizations"
+    end
+
     test "preserves existing mounts (no regression on audit or admin index lines)" do
       content = render_router_template()
 
@@ -219,10 +248,10 @@ defmodule Sigra.Install.Features.AdminTest do
       assert content =~ ~s|live "/users/:id/audit", Elixir.Sigra.Admin.Live.AuditUserLive, :show|
     end
 
-    defp render_router_template do
+    defp render_router_template(binding \\ @router_binding) do
       "priv/templates/sigra.install/admin/router_injection.ex"
       |> File.read!()
-      |> EEx.eval_string(@router_binding)
+      |> EEx.eval_string(binding)
     end
   end
 
@@ -326,9 +355,14 @@ defmodule Sigra.Install.Features.AdminTest do
       assert source =~ "sg-admin-loading-bar"
       assert source =~ "data-sg-admin-loading-bar"
       assert source =~ ~s|aria-hidden="true"|
-      assert source =~ ~s(<nav class="sg-admin-crumbs" aria-label="Breadcrumb">)
+
+      assert source =~
+               ~s(<nav :if={@show_admin_breadcrumb?} class="sg-admin-crumbs" aria-label="Breadcrumb">)
+
       refute source =~ ":if={not overview_active?(@page_title)}"
-      assert source_order?(source, "sg-nav-title\">Overviews<", "sg-nav-title\">Workspace<")
+      assert source =~ ~s(<ul class="sg-admin-nav__links">)
+      assert source =~ "navigation_title(assigns.page_title, breadcrumb_items)"
+      refute source =~ "sg-nav-title"
 
       bottom_nav = source_fragment(source, ~s(aria-label="Admin bottom nav"), 1600)
       assert source_order?(bottom_nav, "overview_link(@admin_scope)", "users_link(@admin_scope)")
@@ -410,6 +444,16 @@ defmodule Sigra.Install.Features.AdminTest do
 
       assert template == example,
              "content mismatch — example copy has diverged from the installer template; resync with: cp priv/templates/sigra.install/admin/sigra_admin.css test/example/priv/static/assets/sigra_admin.css"
+    end
+  end
+
+  describe "DIST-05 example≡template byte-parity (sigra_auth.css)" do
+    test "the example auth stylesheet is byte-identical to the installer template" do
+      template = File.read!("priv/templates/sigra.install/core/sigra_auth.css")
+      example = File.read!("test/example/priv/static/assets/sigra_auth.css")
+
+      assert example == template,
+             "example auth CSS has drifted from the installer template; resync the generated copy"
     end
   end
 
@@ -508,6 +552,32 @@ defmodule Sigra.Install.Features.AdminTest do
                  "#{inspect(admin_dark)} != #{inspect(auth_dark)} — " <>
                  "update sigra_auth.css to restore ember parity with admin dark tokens"
       end
+    end
+
+    test "dark auth fallback action colors meet AA and match the brand book" do
+      auth_css = File.read!("priv/templates/sigra.install/core/sigra_auth.css")
+
+      accent_fallbacks =
+        Regex.scan(
+          ~r/--sigra-auth-accent:\s*var\(--sigra-auth-dark-accent,\s*(#[0-9A-Fa-f]{6})\)/,
+          auth_css,
+          capture: :all_but_first
+        )
+        |> List.flatten()
+
+      foreground_fallbacks =
+        Regex.scan(
+          ~r/--sigra-auth-on-accent:\s*var\(--sigra-auth-dark-on-accent,\s*(#[0-9A-Fa-f]{6})\)/,
+          auth_css,
+          capture: :all_but_first
+        )
+        |> List.flatten()
+
+      assert Enum.map(accent_fallbacks, &String.upcase/1) == ["#F08A55", "#F08A55"]
+      assert Enum.map(foreground_fallbacks, &String.upcase/1) == ["#17120F", "#17120F"]
+
+      assert Contrast.contrast_ratio("#17120F", "#F08A55") >= 4.5,
+             "dark auth button label must meet WCAG AA on Kiln Bright"
     end
 
     test "admin token reference documents every canonical :root --sg-* token" do

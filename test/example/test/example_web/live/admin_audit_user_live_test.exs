@@ -7,7 +7,7 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
   alias Example.Repo
 
   describe "Phase 158 shared chrome components (AUDX-03)" do
-    test "renders Overview / Users / email / Audit breadcrumb instead of a back button", %{
+    test "renders Users / email / Audit breadcrumb instead of a back button", %{
       conn: conn
     } do
       platform_admin = platform_admin_fixture()
@@ -22,8 +22,7 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
 
       breadcrumb = breadcrumb_fragment(html)
 
-      assert breadcrumb =~ ~s(href="/admin")
-      assert breadcrumb =~ "Overview"
+      refute breadcrumb =~ "Overview"
       assert breadcrumb =~ ~s(href="/admin/users?order_by=inserted_at&amp;order_direction=desc")
       assert breadcrumb =~ "Users"
 
@@ -33,7 +32,6 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
       assert breadcrumb =~ subject.email
       assert breadcrumb =~ ~s(aria-current="page")
       assert breadcrumb =~ "Audit"
-      assert html_offset(breadcrumb, "Overview") < html_offset(breadcrumb, "Users")
       assert html_offset(breadcrumb, "Users") < html_offset(breadcrumb, subject.email)
       assert html_offset(breadcrumb, subject.email) < html_offset(breadcrumb, "Audit")
       refute html =~ "Back to user"
@@ -56,8 +54,8 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
       assert html =~ "No scoped events are currently tied to this user.",
              "empty_state body must match per-user copy contract"
 
-      assert html =~ "User audit"
-      assert html =~ "Review recorded activity for this user."
+      assert html =~ "Audit for audit-empty-subject@example.com"
+      refute html =~ "Review recorded activity for this user."
     end
 
     test "filtered zero state explains that the selected filters have no matching events", %{
@@ -274,24 +272,19 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
       assert html =~ "Event codes",
              "<summary> must contain the 'Event codes' disclosure label"
 
-      # The event id and action code render inside the disclosure (as sg-code elements)
+      # Verify both the visible codes and their copy payloads inside the desktop disclosure.
+      codes =
+        html
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query(
+          ~s([data-testid="admin-audit-user-desktop-results"] details code.sg-code)
+        )
+        |> Enum.map(fn code ->
+          {LazyHTML.text(code), LazyHTML.attribute(code, "data-copy")}
+        end)
+
       event_id_string = to_string(event.id)
-
-      # Extract the disclosure region (after the summary close tag) and assert both codes appear
-      disclosure_region = extract_disclosure_region(html)
-
-      assert disclosure_region =~ event_id_string,
-             "event id must appear inside the disclosure region (after <summary>)"
-
-      assert disclosure_region =~ event.action,
-             "event action code must appear inside the disclosure region (after <summary>)"
-
-      # Both values should be wrapped in code.sg-code elements
-      assert html =~ ~s(<code class="sg-code">#{event_id_string}</code>),
-             "event id must be wrapped in <code class=\"sg-code\">"
-
-      assert html =~ ~s(<code class="sg-code">#{event.action}</code>),
-             "action code must be wrapped in <code class=\"sg-code\">"
+      assert codes == [{event_id_string, [event_id_string]}, {event.action, [event.action]}]
     end
   end
 
@@ -333,30 +326,6 @@ defmodule ExampleWeb.AdminAuditUserLiveTest do
     case :binary.match(html, marker) do
       {start, _} -> binary_part(html, start, byte_size(html) - start)
       :nomatch -> ""
-    end
-  end
-
-  defp extract_disclosure_region(html) do
-    # Find the "Event codes" summary text, then slice after its </summary> close tag
-    # (there is also a "More filters" <details> earlier on the page — must target "Event codes")
-    event_codes_marker = "Event codes"
-
-    case :binary.match(html, event_codes_marker) do
-      {marker_start, _} ->
-        # Now find the </summary> that follows "Event codes"
-        html_from_marker = binary_part(html, marker_start, byte_size(html) - marker_start)
-
-        case :binary.match(html_from_marker, "</summary>") do
-          {close_start, close_len} ->
-            after_close_start = marker_start + close_start + close_len
-            binary_part(html, after_close_start, min(500, byte_size(html) - after_close_start))
-
-          :nomatch ->
-            ""
-        end
-
-      :nomatch ->
-        ""
     end
   end
 

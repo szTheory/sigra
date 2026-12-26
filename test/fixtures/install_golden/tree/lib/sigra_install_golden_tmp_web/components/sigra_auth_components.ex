@@ -49,10 +49,10 @@ defmodule SigraInstallGoldenTmpWeb.SigraAuthComponents do
             <p class="sigra-auth__product">{@branding.product_name}</p>
           </div>
 
-          <p :if={@success_message} class="sigra-auth-status sigra-auth-status--success" role="status">
+          <p :if={@success_message} class="sigra-auth-feedback sigra-auth-feedback--success" role="status">
             {@success_message}
           </p>
-          <p :if={@error_message} class="sigra-auth-status sigra-auth-status--danger" role="alert" aria-live="assertive">
+          <p :if={@error_message} class="sigra-auth-feedback sigra-auth-feedback--danger" role="alert" aria-live="assertive">
             {@error_message}
           </p>
 

@@ -1,0 +1,970 @@
+{
+  "revision": "5ca046e95",
+  "red": {
+    "metadata": {
+      "targetTest": "Sigra.Install.Features.AdminHooksJsTest test attribute-only timestamp patches restore metadata and settle without writes",
+      "expected": "Restored complementary title and marker after patch",
+      "actual": "Title and marker absent",
+      "exitCode": 2
+    },
+    "chips": {
+      "targetTest": "ExampleWeb.AdminUserSessionsLiveTest test known IPs copy on both screens and missing IPs stay inert",
+      "expected": "Known IP carries an explicit copy payload and title",
+      "actual": "No matching code with data-copy exists",
+      "exitCode": 2
+    },
+    "scrub": {
+      "targetTest": "ExampleWeb.CatalogTest test planted controls (pure, in memory) fractional capture stamps are scrubbed in all ISO attributes",
+      "expected": "Scrub fractional stamp in all ISO attributes",
+      "actual": "Original capture stamp remained",
+      "exitCode": 2
+    },
+    "precision": {
+      "targetTest": "Sigra.Admin.ComponentsTest test timestamp preserves fractional precision in every ISO attribute",
+      "expected": "Fractional ISO timestamp in data-copy",
+      "actual": "Second-only payload",
+      "exitCode": 2
+    }
+  },
+  "green": {
+    "focused_exunit": 98,
+    "example_all": 497,
+    "preview": 1,
+    "auth_isolated_retry": 1,
+    "generated_theme_reload": 1,
+    "chromium_theme": 37
+  },
+  "root_before_glossary_reanchor": {
+    "baseline": [
+      "test byte-identical assets priv/templates/sigra.install/passkeys/passkey_hooks.js: example copy equals the installer template (Sigra.Install.AssetParityTest)",
+      "test catalog-only status mark specimen Suspended renders as a pure specimen and stays out of runtime page output (Sigra.Brand.CatalogTest)",
+      "test completed ownership proof and contributor topology remain immutable (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "test every <%= web_module %>.\u2026 reference is backed by a feature files/1 template (Sigra.Templates.GeneratorEmissionAuditTest)",
+      "test generated UI and controllers propagate the current scope and handle typed denial (Sigra.Install.GeneratedImpersonationParityTest)",
+      "test generated lane the committed inventory equals the extraction (Sigra.Brand.CopyInventoryTest)",
+      "test generated lane the raw auth inventory equals its generated-source extraction (Sigra.Brand.CopyInventoryTest)",
+      "test library lane keeps the product-truth anchors the vocabulary table cites (Sigra.Brand.CopyInventoryTest)",
+      "test priv/templates/sigra.install/core/* contains exactly 52 templates (Sigra.Install.IsolationTest)",
+      "test ratchet css_classes_sg: baseline is a subset of the current surface (Sigra.Brand.FrozenSurfaceTest)",
+      "test ratchet gettext msgids stay frozen per template except for the approved rename table (Sigra.Brand.FrozenSurfaceTest)",
+      "test real scan of scope :generated (installer templates) hits equal the committed baseline exactly (no new, no stale) (Sigra.Brand.CopyContractTest)",
+      "test templates have been relocated under core/ subdirectory (Sigra.Install.TemplatesLayoutTest)",
+      "test the 1.7.1 stylesheet keeps status and session content visible without overlap (Sigra.Install.OldAdminCssCompatibilityTest)",
+      "test the shipped admin CSS coverage every class emitted by library and installer markup has a shipped selector (Sigra.Install.CssUndefinedClassesTest)",
+      "test the submit button renders verbatim (Sigra.Planning.Phase236AuditUrlOwnershipTest)",
+      "test tier 1 state matrix after mode writes a file for every tier-1 state (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix clock control: no output carries a date later than the pinned clock or on the run day (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix every state shows what its name says (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix locked user detail and list render the canonical status mark deterministically (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix no output holds a raw UUID, a csrf value or relative wall-clock text (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix the tier-1 output passes the privacy scan: personas are fictional .test addresses (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix two renders of every state normalize to identical, non-empty bytes (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix unfiltered empty users state is framed as a first-use state (Sigra.Brand.CatalogTest)",
+      "test write!/2 in after mode writes the tier-1 files under tier1-library-admin/ of the output directory (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode a raw dir with a missing lane is an error naming the lane, and writes nothing (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode lists the example sources changed against origin/main, sorted, render paths only (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode personas are the tier-1 personas plus the seeded cohort found in tier 2, not bulk rows or the capture sender (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode refuses to overwrite once MANIFEST.json exists, and changes nothing (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode writes the lane files and the manifest last, then verify_manifest/1 is clean (Sigra.Brand.CatalogTest)"
+    ],
+    "subsequently_passed": [
+      "test anchors each cited term sits on a line the document actually cites (Sigra.Brand.VocabularyDocsTest)",
+      "test anchors every anchor in the document sits on a line that holds a registered term (Sigra.Brand.VocabularyDocsTest)",
+      "test anchors every anchor sits on a line holding a term its own row registers (Sigra.Brand.VocabularyDocsTest)",
+      "test authenticated strict pass is reconciled exactly into FAST-01 and its residual (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "test semantic fixture parsing stays isolated from the authenticated default path (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)"
+    ]
+  },
+  "chromium_failures": [
+    "[chromium] \u203a tests/admin-theme.spec.ts:1231:7 \u203a admin theme switch \u203a users summary metrics expose accessible help on desktop and mobile ",
+    "[chromium] \u203a tests/admin-theme.spec.ts:1483:7 \u203a admin theme switch \u203a user detail uses breadcrumbs for filtered list context ",
+    "[chromium] \u203a tests/admin-theme.spec.ts:1678:7 \u203a admin theme switch \u203a lockup keeps 2T clear space at 96px minimum in Light and Dark "
+  ],
+  "generated_host_failures": [
+    "[admin-generated] \u203a tests/admin-generated.spec.ts:793:5 \u203a generated auth shell communicates hierarchy and survives theme and reflow states ",
+    "[admin-generated] \u203a tests/admin-generated.spec.ts:1025:5 \u203a generated host admin shell renders on desktop and mobile ",
+    "[admin-generated] \u203a tests/admin-generated.spec.ts:1183:5 \u203a generated host admin denial responses show explicit copy ",
+    "[admin-generated] \u203a tests/admin-generated.spec.ts:1279:5 \u203a generated audit presets expose one effective filter value and visible applied state "
+  ],
+  "snapshot_scope": {
+    "changed_pngs": 39,
+    "changes_since_reviewed_tree": 0,
+    "canaries": 6,
+    "active_allowlist_entries": 0
+  },
+  "hosted_run": 51664753529,
+  "final_revision": "7a950c5e5",
+  "final_root": {
+    "baseline": [
+      "test byte-identical assets priv/templates/sigra.install/passkeys/passkey_hooks.js: example copy equals the installer template (Sigra.Install.AssetParityTest)",
+      "test catalog-only status mark specimen Suspended renders as a pure specimen and stays out of runtime page output (Sigra.Brand.CatalogTest)",
+      "test completed ownership proof and contributor topology remain immutable (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "test every <%= web_module %>.\u2026 reference is backed by a feature files/1 template (Sigra.Templates.GeneratorEmissionAuditTest)",
+      "test generated UI and controllers propagate the current scope and handle typed denial (Sigra.Install.GeneratedImpersonationParityTest)",
+      "test generated lane the committed inventory equals the extraction (Sigra.Brand.CopyInventoryTest)",
+      "test generated lane the raw auth inventory equals its generated-source extraction (Sigra.Brand.CopyInventoryTest)",
+      "test library lane keeps the product-truth anchors the vocabulary table cites (Sigra.Brand.CopyInventoryTest)",
+      "test priv/templates/sigra.install/core/* contains exactly 52 templates (Sigra.Install.IsolationTest)",
+      "test ratchet css_classes_sg: baseline is a subset of the current surface (Sigra.Brand.FrozenSurfaceTest)",
+      "test ratchet gettext msgids stay frozen per template except for the approved rename table (Sigra.Brand.FrozenSurfaceTest)",
+      "test real scan of scope :generated (installer templates) hits equal the committed baseline exactly (no new, no stale) (Sigra.Brand.CopyContractTest)",
+      "test templates have been relocated under core/ subdirectory (Sigra.Install.TemplatesLayoutTest)",
+      "test the 1.7.1 stylesheet keeps status and session content visible without overlap (Sigra.Install.OldAdminCssCompatibilityTest)",
+      "test the shipped admin CSS coverage every class emitted by library and installer markup has a shipped selector (Sigra.Install.CssUndefinedClassesTest)",
+      "test the submit button renders verbatim (Sigra.Planning.Phase236AuditUrlOwnershipTest)",
+      "test tier 1 state matrix after mode writes a file for every tier-1 state (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix clock control: no output carries a date later than the pinned clock or on the run day (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix every state shows what its name says (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix locked user detail and list render the canonical status mark deterministically (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix no output holds a raw UUID, a csrf value or relative wall-clock text (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix the tier-1 output passes the privacy scan: personas are fictional .test addresses (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix two renders of every state normalize to identical, non-empty bytes (Sigra.Brand.CatalogTest)",
+      "test tier 1 state matrix unfiltered empty users state is framed as a first-use state (Sigra.Brand.CatalogTest)",
+      "test write!/2 in after mode writes the tier-1 files under tier1-library-admin/ of the output directory (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode a raw dir with a missing lane is an error naming the lane, and writes nothing (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode lists the example sources changed against origin/main, sorted, render paths only (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode personas are the tier-1 personas plus the seeded cohort found in tier 2, not bulk rows or the capture sender (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode refuses to overwrite once MANIFEST.json exists, and changes nothing (Sigra.Brand.CatalogTest)",
+      "test write!/2 in before mode writes the lane files and the manifest last, then verify_manifest/1 is clean (Sigra.Brand.CatalogTest)"
+    ],
+    "sandbox_only_passed_separately": [
+      "test authenticated strict pass is reconciled exactly into FAST-01 and its residual (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)",
+      "test semantic fixture parsing stays isolated from the authenticated default path (Sigra.Planning.Phase235Fast01SourceCompleteContractTest)"
+    ]
+  },
+  "keyboard": {
+    "red": "Missing named button for the known session IP",
+    "green": {
+      "example_all": 497,
+      "chromium_copy": 6,
+      "storybook": 3,
+      "gallery_with_setup": 2
+    },
+    "actions": [
+      "Enter",
+      "Space",
+      "click"
+    ],
+    "css_parity": [
+      "template",
+      "example",
+      "golden"
+    ]
+  },
+  "install_golden_before_keyboard": [
+    "test golden diff generated tree matches committed fixture byte-for-byte (migration filenames normalized) (Sigra.Install.GoldenDiffTest)",
+    "test golden diff captured stdout matches committed STDOUT.txt after normalization (Sigra.Install.GoldenDiffTest)",
+    "test mix sigra.install opt out passkeys disabled omits passkey routes, files, dependencies, and residue (Sigra.Install.GeneratorPasskeysOptOutTest)",
+    "test mix sigra.install opt out passkeys disabled with organizations disabled omits passkey routes, files, dependencies, and residue (Sigra.Install.GeneratorPasskeysOptOutTest)",
+    "test upgrade after --no-organizations install (zero-org path \u2014 ORG-02 + GEN-03 org-axis) mix sigra.upgrade --yes on a --no-organizations install emits zero ALTERs and leaves the app bootable (Sigra.UpgradeIntegrationTest)",
+    "test upgrade after default install (org-enabled path \u2014 ORG-UPGRADE-02) login after backfill-off upgrade redirects to /organizations with 302 and no 500s (Sigra.UpgradeIntegrationTest)",
+    "test mix sigra.upgrade --backfill-personal-orgs (ORG-UPGRADE-01) every user gets a personal org; re-run is a no-op (Sigra.UpgradeIntegrationTest)"
+  ],
+  "hosted": {
+    "run": 51664753529,
+    "commit": "5ca046e9585d0e5c99263f275cbae2bf0b10f98f",
+    "result": "failure",
+    "jobs": [
+      {
+        "name": "Release ref guard",
+        "result": "success",
+        "seconds": 2,
+        "start_offset_seconds": 7,
+        "slowest_steps": [
+          [
+            "Set up job",
+            0
+          ],
+          [
+            "Require release tag ref for manual release evidence",
+            0
+          ],
+          [
+            "Complete job",
+            0
+          ]
+        ]
+      },
+      {
+        "name": "Fast checks (milestone/installer/contracts/snapshot/ledger guards)",
+        "result": "failure",
+        "seconds": 14,
+        "start_offset_seconds": 7,
+        "slowest_steps": [
+          [
+            "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            9
+          ],
+          [
+            "Tracked privacy guard self-test",
+            1
+          ],
+          [
+            "Tracked privacy tree scan",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "Detect docs-only change",
+        "result": "success",
+        "seconds": 16,
+        "start_offset_seconds": 19,
+        "slowest_steps": [
+          [
+            "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            9
+          ],
+          [
+            "Set up job",
+            2
+          ],
+          [
+            "Detect docs-only change",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "Generated admin Playwright smoke",
+        "result": "failure",
+        "seconds": 734,
+        "start_offset_seconds": 11,
+        "slowest_steps": [
+          [
+            "Run generated public auth smoke",
+            465
+          ],
+          [
+            "Run generated admin acceptance smoke",
+            156
+          ],
+          [
+            "Install Playwright browsers",
+            64
+          ]
+        ]
+      },
+      {
+        "name": "Library tests shard",
+        "result": "failure",
+        "seconds": 89,
+        "start_offset_seconds": 11,
+        "slowest_steps": [
+          [
+            "Run contributor CI gate",
+            47
+          ],
+          [
+            "Initialize containers",
+            22
+          ],
+          [
+            "Run erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124",
+            5
+          ]
+        ]
+      },
+      {
+        "name": "Install golden + idempotency contract (subprocess harness)",
+        "result": "failure",
+        "seconds": 216,
+        "start_offset_seconds": 14,
+        "slowest_steps": [
+          [
+            "Run install golden + idempotency tests",
+            173
+          ],
+          [
+            "Initialize containers",
+            23
+          ],
+          [
+            "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            8
+          ]
+        ]
+      },
+      {
+        "name": "Library tests (dep-off \u2014 Threadline absent)",
+        "result": "success",
+        "seconds": 50,
+        "start_offset_seconds": 40,
+        "slowest_steps": [
+          [
+            "Initialize containers",
+            23
+          ],
+          [
+            "Run erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124",
+            5
+          ],
+          [
+            "Check docs build cleanly",
+            5
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (admin_behavior)",
+        "result": "failure",
+        "seconds": 709,
+        "start_offset_seconds": 37,
+        "slowest_steps": [
+          [
+            "Run admin behavior browser truth",
+            552
+          ],
+          [
+            "Boot isolated example app",
+            118
+          ],
+          [
+            "Initialize containers",
+            20
+          ]
+        ]
+      },
+      {
+        "name": "Example unit smoke (ExUnit + ConnTest)",
+        "result": "success",
+        "seconds": 56,
+        "start_offset_seconds": 37,
+        "slowest_steps": [
+          [
+            "Initialize containers",
+            22
+          ],
+          [
+            "Run smoke tests",
+            12
+          ],
+          [
+            "Run erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124",
+            4
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (design_gallery)",
+        "result": "failure",
+        "seconds": 355,
+        "start_offset_seconds": 37,
+        "slowest_steps": [
+          [
+            "Run design gallery behavior",
+            236
+          ],
+          [
+            "Boot isolated example app",
+            94
+          ],
+          [
+            "Initialize containers",
+            19
+          ]
+        ]
+      },
+      {
+        "name": "Example HTTP smoke (boot + curl critical routes)",
+        "result": "success",
+        "seconds": 66,
+        "start_offset_seconds": 37,
+        "slowest_steps": [
+          [
+            "Initialize containers",
+            24
+          ],
+          [
+            "Run HTTP smoke harness",
+            10
+          ],
+          [
+            "Run erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124",
+            6
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (non_admin_smoke)",
+        "result": "success",
+        "seconds": 349,
+        "start_offset_seconds": 37,
+        "slowest_steps": [
+          [
+            "Run non-admin example browser smoke",
+            171
+          ],
+          [
+            "Boot isolated example app",
+            137
+          ],
+          [
+            "Initialize containers",
+            22
+          ]
+        ]
+      },
+      {
+        "name": "Install smoke (fresh phx.new + sigra.install)",
+        "result": "success",
+        "seconds": 303,
+        "start_offset_seconds": 37,
+        "slowest_steps": [
+          [
+            "Run install smoke harness",
+            132
+          ],
+          [
+            "Run focused generated controller confirmation probe",
+            131
+          ],
+          [
+            "Initialize containers",
+            21
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (admin_checkpoints)",
+        "result": "success",
+        "seconds": 232,
+        "start_offset_seconds": 37,
+        "slowest_steps": [
+          [
+            "Run admin checkpoints",
+            103
+          ],
+          [
+            "Boot isolated example app",
+            96
+          ],
+          [
+            "Initialize containers",
+            23
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (demo_showcase)",
+        "result": "failure",
+        "seconds": 164,
+        "start_offset_seconds": 37,
+        "slowest_steps": [
+          [
+            "Boot isolated example app",
+            100
+          ],
+          [
+            "Run demo showcase",
+            34
+          ],
+          [
+            "Initialize containers",
+            20
+          ]
+        ]
+      },
+      {
+        "name": "Library tests",
+        "result": "failure",
+        "seconds": 2,
+        "start_offset_seconds": 108,
+        "slowest_steps": [
+          [
+            "Set up job",
+            1
+          ],
+          [
+            "Require the library suite owner to pass",
+            0
+          ],
+          [
+            "Complete job",
+            0
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright smoke (full lifecycle)",
+        "result": "failure",
+        "seconds": 3,
+        "start_offset_seconds": 753,
+        "slowest_steps": [
+          [
+            "Set up job",
+            0
+          ],
+          [
+            "Aggregate every Playwright shard result",
+            0
+          ],
+          [
+            "Complete job",
+            0
+          ]
+        ]
+      },
+      {
+        "name": "ci-gate",
+        "result": "failure",
+        "seconds": 10,
+        "start_offset_seconds": 763,
+        "slowest_steps": [
+          [
+            "Checkout (honest-skip manifest)",
+            5
+          ],
+          [
+            "Set up job",
+            1
+          ],
+          [
+            "Honest-skip verdict (GATE-03)",
+            0
+          ]
+        ]
+      }
+    ],
+    "browser_failures": [
+      "[chromium] \u203a tests/admin-coherence-sweep.spec.ts:82:7 \u203a Phase 159 coherence sweep \u203a all 6 admin screens satisfy the coherence contract ",
+      "[chromium] \u203a tests/admin-flow-platform-admin.spec.ts:153:9 \u203a Phase 190 platform admin flow (FLOW-01..03, DATA-01) \u203a main-error \u2014 dave locked/unconfirmed \u203a user detail shows locked/unconfirmed state; audit shows auth.login.failure and auth.lockout.start ",
+      "[chromium] \u203a tests/admin-flow-platform-admin.spec.ts:218:9 \u203a Phase 190 platform admin flow (FLOW-01..03, DATA-01) \u203a boundary \u2014 frank scheduled-deletion + empty/no-data filter \u203a frank shows scheduled-deletion indicator; empty search renders empty state without error ",
+      "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:171:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a happy path \u2014 alice (find \u2192 audit evidence \u2192 impersonate \u2192 return) \u203a read-only Alice audit returns to the same Users search through the breadcrumb ",
+      "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:262:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a main-error \u2014 dave locked/unconfirmed \u203a investigator finds dave, user detail shows locked state indicators \u2014 no impersonation attempt ",
+      "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:285:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a boundary \u2014 frank scheduled-deletion \u203a investigator finds frank, user detail shows deletion-scheduled indicator ",
+      "[chromium] \u203a tests/admin-theme.spec.ts:725:7 \u203a admin timestamp switch \u203a keeps working in memory when storage is unavailable ",
+      "[chromium] \u203a tests/admin-theme.spec.ts:1231:7 \u203a admin theme switch \u203a users summary metrics expose accessible help on desktop and mobile ",
+      "[chromium] \u203a tests/admin-theme.spec.ts:1483:7 \u203a admin theme switch \u203a user detail uses breadcrumbs for filtered list context ",
+      "[chromium] \u203a tests/admin-theme.spec.ts:1678:7 \u203a admin theme switch \u203a lockup keeps 2T clear space at 96px minimum in Light and Dark ",
+      "[chromium] \u203a tests/admin-user-operations.spec.ts:76:7 \u203a Phase 31 admin user operations browser contract (D-04 1/2) \u203a @smoke search -> filter -> open user -> revoke session keeps scope visible ",
+      "[chromium] \u203a tests/impersonation.spec.ts:96:7 \u203a Phase 31 admin impersonation browser contract (D-04 3) \u203a fresh sudo enables impersonation start, persistent banner visibility, and stop from a non-admin page ",
+      "[admin-design-chromium] \u203a tests/admin-design.spec.ts:698:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme ",
+      "[admin-design-mobile] \u203a tests/admin-design.spec.ts:698:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme ",
+      "[admin-design-mobile] \u203a tests/admin-design.spec.ts:1136:7 \u203a Design gallery board snapshots \u203a component and group boards do not overflow at required responsive widths ",
+      "[admin-design-dark] \u203a tests/admin-design.spec.ts:698:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme ",
+      "[demo-showcase-chromium] \u203a tests/demo-showcase.spec.ts:890:7 \u203a demo-showcase \u203a demo personas structural assertions and evaluator screenshots "
+    ],
+    "generated_admin_failures": [
+      "Missing header filtered by Admin on desktop/mobile shell and scoped denial views",
+      "Actor input inside a collapsed filter"
+    ],
+    "public_auth": "passed"
+  },
+  "current_controls": {
+    "revision": "1e898dabe",
+    "timestamp_and_copy_chromium_passed": 13,
+    "failure_injection": "Block only the preference write after LiveView connects. Verify the attempted Local write and the complementary UTC title."
+  },
+  "latest_hosted": {
+    "run": 51667023552,
+    "commit": "c08dc66843be25f08039994e7fa860d946b80b8e",
+    "result": "failure",
+    "jobs": [
+      {
+        "name": "Release ref guard",
+        "result": "success",
+        "seconds": 3,
+        "start_offset_seconds": 17,
+        "slowest_steps": [
+          [
+            "Require release tag ref for manual release evidence",
+            1
+          ],
+          [
+            "Set up job",
+            0
+          ],
+          [
+            "Complete job",
+            0
+          ]
+        ]
+      },
+      {
+        "name": "Detect docs-only change",
+        "result": "success",
+        "seconds": 13,
+        "start_offset_seconds": 6,
+        "slowest_steps": [
+          [
+            "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            9
+          ],
+          [
+            "Detect docs-only change",
+            1
+          ],
+          [
+            "Set up job",
+            0
+          ]
+        ]
+      },
+      {
+        "name": "Fast checks (milestone/installer/contracts/snapshot/ledger guards)",
+        "result": "failure",
+        "seconds": 14,
+        "start_offset_seconds": 10,
+        "slowest_steps": [
+          [
+            "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            9
+          ],
+          [
+            "Set up job",
+            1
+          ],
+          [
+            "Resolve base ref",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "Example unit smoke (ExUnit + ConnTest)",
+        "result": "success",
+        "seconds": 74,
+        "start_offset_seconds": 21,
+        "slowest_steps": [
+          [
+            "Initialize containers",
+            28
+          ],
+          [
+            "Run smoke tests",
+            16
+          ],
+          [
+            "Run erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124",
+            5
+          ]
+        ]
+      },
+      {
+        "name": "Example HTTP smoke (boot + curl critical routes)",
+        "result": "success",
+        "seconds": 60,
+        "start_offset_seconds": 22,
+        "slowest_steps": [
+          [
+            "Initialize containers",
+            22
+          ],
+          [
+            "Run HTTP smoke harness",
+            8
+          ],
+          [
+            "Run erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124",
+            5
+          ]
+        ]
+      },
+      {
+        "name": "Install golden + idempotency contract (subprocess harness)",
+        "result": "failure",
+        "seconds": 288,
+        "start_offset_seconds": 27,
+        "slowest_steps": [
+          [
+            "Run install golden + idempotency tests",
+            239
+          ],
+          [
+            "Initialize containers",
+            21
+          ],
+          [
+            "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            10
+          ]
+        ]
+      },
+      {
+        "name": "Install smoke (fresh phx.new + sigra.install)",
+        "result": "success",
+        "seconds": 308,
+        "start_offset_seconds": 22,
+        "slowest_steps": [
+          [
+            "Run install smoke harness",
+            132
+          ],
+          [
+            "Run focused generated controller confirmation probe",
+            132
+          ],
+          [
+            "Initialize containers",
+            22
+          ]
+        ]
+      },
+      {
+        "name": "Library tests (dep-off \u2014 Threadline absent)",
+        "result": "success",
+        "seconds": 48,
+        "start_offset_seconds": 27,
+        "slowest_steps": [
+          [
+            "Initialize containers",
+            21
+          ],
+          [
+            "Check docs build cleanly",
+            7
+          ],
+          [
+            "Run erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124",
+            5
+          ]
+        ]
+      },
+      {
+        "name": "Generated admin Playwright smoke",
+        "result": "failure",
+        "seconds": 767,
+        "start_offset_seconds": 23,
+        "slowest_steps": [
+          [
+            "Run generated public auth smoke",
+            449
+          ],
+          [
+            "Run generated admin acceptance smoke",
+            159
+          ],
+          [
+            "Install Playwright browsers",
+            103
+          ]
+        ]
+      },
+      {
+        "name": "Library tests shard",
+        "result": "failure",
+        "seconds": 102,
+        "start_offset_seconds": 22,
+        "slowest_steps": [
+          [
+            "Run contributor CI gate",
+            55
+          ],
+          [
+            "Initialize containers",
+            21
+          ],
+          [
+            "Run erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124",
+            6
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (admin_behavior)",
+        "result": "failure",
+        "seconds": 655,
+        "start_offset_seconds": 22,
+        "slowest_steps": [
+          [
+            "Run admin behavior browser truth",
+            527
+          ],
+          [
+            "Boot isolated example app",
+            96
+          ],
+          [
+            "Initialize containers",
+            21
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (demo_showcase)",
+        "result": "failure",
+        "seconds": 187,
+        "start_offset_seconds": 23,
+        "slowest_steps": [
+          [
+            "Boot isolated example app",
+            115
+          ],
+          [
+            "Run demo showcase",
+            39
+          ],
+          [
+            "Initialize containers",
+            22
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (non_admin_smoke)",
+        "result": "success",
+        "seconds": 341,
+        "start_offset_seconds": 23,
+        "slowest_steps": [
+          [
+            "Run non-admin example browser smoke",
+            176
+          ],
+          [
+            "Boot isolated example app",
+            127
+          ],
+          [
+            "Initialize containers",
+            21
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (design_gallery)",
+        "result": "failure",
+        "seconds": 562,
+        "start_offset_seconds": 22,
+        "slowest_steps": [
+          [
+            "Run design gallery behavior",
+            384
+          ],
+          [
+            "Boot isolated example app",
+            144
+          ],
+          [
+            "Initialize containers",
+            21
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright shard (admin_checkpoints)",
+        "result": "success",
+        "seconds": 238,
+        "start_offset_seconds": 22,
+        "slowest_steps": [
+          [
+            "Run admin checkpoints",
+            112
+          ],
+          [
+            "Boot isolated example app",
+            92
+          ],
+          [
+            "Initialize containers",
+            19
+          ]
+        ]
+      },
+      {
+        "name": "Library tests",
+        "result": "failure",
+        "seconds": 2,
+        "start_offset_seconds": 131,
+        "slowest_steps": [
+          [
+            "Set up job",
+            0
+          ],
+          [
+            "Require the library suite owner to pass",
+            0
+          ],
+          [
+            "Complete job",
+            0
+          ]
+        ]
+      },
+      {
+        "name": "Example Playwright smoke (full lifecycle)",
+        "result": "failure",
+        "seconds": 2,
+        "start_offset_seconds": 684,
+        "slowest_steps": [
+          [
+            "Aggregate every Playwright shard result",
+            1
+          ],
+          [
+            "Set up job",
+            0
+          ],
+          [
+            "Complete job",
+            0
+          ]
+        ]
+      },
+      {
+        "name": "ci-gate",
+        "result": "failure",
+        "seconds": 7,
+        "start_offset_seconds": 796,
+        "slowest_steps": [
+          [
+            "Checkout (honest-skip manifest)",
+            4
+          ],
+          [
+            "Set up job",
+            0
+          ],
+          [
+            "Honest-skip verdict (GATE-03)",
+            0
+          ]
+        ]
+      }
+    ],
+    "browser_failures": [
+      "[chromium] \u203a tests/admin-coherence-sweep.spec.ts:82:7 \u203a Phase 159 coherence sweep \u203a all 6 admin screens satisfy the coherence contract ",
+      "[chromium] \u203a tests/admin-flow-platform-admin.spec.ts:153:9 \u203a Phase 190 platform admin flow (FLOW-01..03, DATA-01) \u203a main-error \u2014 dave locked/unconfirmed \u203a user detail shows locked/unconfirmed state; audit shows auth.login.failure and auth.lockout.start ",
+      "[chromium] \u203a tests/admin-flow-platform-admin.spec.ts:218:9 \u203a Phase 190 platform admin flow (FLOW-01..03, DATA-01) \u203a boundary \u2014 frank scheduled-deletion + empty/no-data filter \u203a frank shows scheduled-deletion indicator; empty search renders empty state without error ",
+      "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:171:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a happy path \u2014 alice (find \u2192 audit evidence \u2192 impersonate \u2192 return) \u203a read-only Alice audit returns to the same Users search through the breadcrumb ",
+      "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:262:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a main-error \u2014 dave locked/unconfirmed \u203a investigator finds dave, user detail shows locked state indicators \u2014 no impersonation attempt ",
+      "[chromium] \u203a tests/admin-flow-support-investigator.spec.ts:285:9 \u203a Phase 190 support investigator flow (FLOW-01..03, DATA-01) \u203a boundary \u2014 frank scheduled-deletion \u203a investigator finds frank, user detail shows deletion-scheduled indicator ",
+      "[chromium] \u203a tests/admin-theme.spec.ts:1248:7 \u203a admin theme switch \u203a users summary metrics expose accessible help on desktop and mobile ",
+      "[chromium] \u203a tests/admin-theme.spec.ts:1500:7 \u203a admin theme switch \u203a user detail uses breadcrumbs for filtered list context ",
+      "[chromium] \u203a tests/admin-theme.spec.ts:1695:7 \u203a admin theme switch \u203a lockup keeps 2T clear space at 96px minimum in Light and Dark ",
+      "[chromium] \u203a tests/admin-user-operations.spec.ts:76:7 \u203a Phase 31 admin user operations browser contract (D-04 1/2) \u203a @smoke search -> filter -> open user -> revoke session keeps scope visible ",
+      "[chromium] \u203a tests/impersonation.spec.ts:96:7 \u203a Phase 31 admin impersonation browser contract (D-04 3) \u203a fresh sudo enables impersonation start, persistent banner visibility, and stop from a non-admin page ",
+      "[demo-showcase-chromium] \u203a tests/demo-showcase.spec.ts:890:7 \u203a demo-showcase \u203a demo personas structural assertions and evaluator screenshots ",
+      "[admin-design-chromium] \u203a tests/admin-design.spec.ts:704:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme ",
+      "[admin-design-mobile] \u203a tests/admin-design.spec.ts:704:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme ",
+      "[admin-design-mobile] \u203a tests/admin-design.spec.ts:1142:7 \u203a Design gallery board snapshots \u203a component and group boards do not overflow at required responsive widths ",
+      "[admin-design-dark] \u203a tests/admin-design.spec.ts:704:7 \u203a Design gallery board snapshots \u203a selected command rows and current tabs use the brand tokens in every theme "
+    ],
+    "root_failures_match_local_baseline": true,
+    "timestamp_and_clipboard_passed": [
+      "admin timestamp preference \u203a timestamp preference formats every timestamp and reveals the complementary zone (3.4s)",
+      "admin timestamp preference \u203a a fresh context defaults to UTC and leaves the server text unchanged (3.8s)",
+      "admin timestamp formatter completeness \u203a every admin surface formats every timestamp and keeps a complementary title (7.4s)",
+      "admin timestamp switch \u203a defaults to UTC, persists Local across reload, and formats every timestamp (4.3s)",
+      "admin timestamp switch \u203a keyboard navigation uses radiogroup semantics (4.0s)",
+      "admin timestamp switch \u203a keeps working in memory when storage is unavailable (3.5s)",
+      "admin timestamp switch \u203a a missing hooks bundle reveals UTC text and keeps the theme switch visible (4.7s)",
+      "admin copy contract \u203a copies the same fractional instant in UTC and Local (3.7s)",
+      "admin copy contract \u203a copies the attribute payload from data-copy and confirms once (4.0s)",
+      "admin copy contract \u203a copies user IDs and session IPs but ignores an unknown IP (5.1s)",
+      "admin copy contract \u203a a second copy replaces the toast instead of stacking a duplicate (4.2s)",
+      "admin copy contract \u203a a rejected clipboard write reports the failure instead of silence (3.5s)",
+      "admin copy contract \u203a an unavailable clipboard reports the failure instead of silence (3.4s)"
+    ],
+    "desktop_mobile_equivalence_passes": 3,
+    "generated_admin_failures": [
+      "Missing header filtered by Admin on desktop/mobile shell and scoped denial views",
+      "Actor input inside a collapsed filter"
+    ],
+    "public_auth": "passed",
+    "upgrade_retest": {
+      "passed": 3,
+      "environment": "Disposable apps configured for the isolated PostgreSQL port. Two passed in the first targeted run. The zero-org case passed when its port was set before compilation."
+    }
+  }
+}

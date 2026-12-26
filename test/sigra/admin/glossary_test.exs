@@ -2,20 +2,53 @@ defmodule Sigra.Admin.GlossaryTest do
   use ExUnit.Case, async: true
   @moduledoc false
 
+  import Phoenix.LiveViewTest
+
+  alias Sigra.Admin.Components
+  alias Sigra.Test.Brand.CopyScan
+
   # ---------------------------------------------------------------------------
   # Admin Glossary Drift Guard (D-07)
   #
-  # Parses the 9 in-scope admin source files for banned synonym terms.
-  # Violations fail with: file:line — found '#{term}' — use '#{canonical}' instead (#{description})
+  # Scans the in-scope admin source files for banned synonym terms. A violation
+  # reads: file: <segment> — found '<match>' — use '<canonical>' instead (<description>)
   #
-  # Scope (D-08): exactly the 8 admin LiveViews + components.ex.
-  # Generated auth forms/emails under priv/templates/sigra.install/ are host-owned, never scanned.
+  # The segment replaces the line number because one copy segment may span
+  # several lines (a hard-wrapped sentence, a heredoc body), so a line is not the
+  # unit the extractor works in.
   #
-  # Carve-out (D-09): branding_live.ex auth-replica block (class="sigra-auth sigra-auth--preview")
-  # is exempt — it mirrors host-generated auth copy which may intentionally say "Log in".
-  # The admin chrome heading "Login preview" (line 583) sits ABOVE the carve-out and IS scanned.
+  # Copy extraction belongs to `CopyScan.copy_segments/3` — the same extractor
+  # the brand copy contract runs in CI. It owns the copy extraction rules (string
+  # literals, HEEx text nodes, copy attributes), the auth-replica carve-out and
+  # heredoc handling. A hand-rolled line scanner cannot do this job: on
+  # `lib/sigra/admin/scope_switcher.ex` it produces 13 false positives on HEEx
+  # expressions (`org={@org}`, `@org.name`, `:if={@org}`), and its `^\s*defp\s`
+  # strip pattern hides `defp scope_label(...), do: "Org · " <> name`.
   #
-  # This test ships with the library so adopters who customize admin copy inherit the drift guard.
+  # Scope (D-08): the 8 admin LiveViews, components.ex, the compact scope
+  # switcher and the audit presenter. Generated auth forms and emails under
+  # priv/templates/sigra.install/ are host-owned, never scanned.
+  #
+  # Carve-outs (@carve_outs) — exactly two, each keyed on one file plus the one
+  # trimmed segment it permits, so neither can exempt another file or another
+  # string:
+  #
+  #   * "Org ·" in lib/sigra/admin/scope_switcher.ex — the compact scope pill,
+  #     which is width-constrained and so abbreviates. The glossary rules the
+  #     pill legitimate in its **Org ·** row; every other visible surface spells
+  #     "organization" out.
+  #   * "Suspended" in lib/sigra/admin/components.ex — the catalog-only status
+  #     specimen ADR 005 Decision 6 mandates. `status_for_user/2` returns only
+  #     :deleting, :deleted, :locked, :unconfirmed or :active, so no shipped
+  #     surface can render it; the glossary records the same rule on its
+  #     `suspend` rows. The specimen is exempted by name, never deleted.
+  #
+  # The planted-control tests below prove both carve-outs stay narrow: the same
+  # word in any other in-scope file is still a violation, and any other banned
+  # word in components.ex is still a violation.
+  #
+  # This test ships with the library so adopters who customize admin copy
+  # inherit the drift guard.
   # ---------------------------------------------------------------------------
 
   @in_scope_files [
@@ -27,8 +60,15 @@ defmodule Sigra.Admin.GlossaryTest do
     "lib/sigra/admin/live/branding_live.ex",
     "lib/sigra/admin/live/audit_index_live.ex",
     "lib/sigra/admin/live/audit_user_live.ex",
-    "lib/sigra/admin/components.ex"
+    "lib/sigra/admin/components.ex",
+    "lib/sigra/admin/scope_switcher.ex",
+    "lib/sigra/admin/audit/presenter.ex"
   ]
+
+  @carve_outs %{
+    "lib/sigra/admin/scope_switcher.ex" => ["Org ·"],
+    "lib/sigra/admin/components.ex" => ["Suspended"]
+  }
 
   describe "admin glossary drift guard" do
     test "no banned synonyms in admin chrome source files" do
@@ -46,29 +86,81 @@ defmodule Sigra.Admin.GlossaryTest do
     end
   end
 
-  describe "strip_non_copy_lines regression — action= human copy" do
-    test "action=\"...\" lines with human copy survive stripping and are scanned" do
-      # Build a synthetic indexed_lines list in memory (no file I/O).
-      # "logins" is a banned term (canonical: "sessions") — it should be caught
-      # when it appears inside an action="..." component attribute value.
-      indexed_lines = [{"          action=\"Review logins\"", 99}]
+  describe "CopyScan regression — copy extraction" do
+    test "an action=\"...\" value is copy, so a banned term inside it is scanned" do
+      lines = [~s'<.button action="Review logins">Go</.button>']
 
-      # The line must NOT be stripped — action="{" is stripped, not action="..."
-      surviving = strip_non_copy_lines(indexed_lines)
-      assert surviving != [], "Expected action=\"...\" line to survive strip_non_copy_lines/1"
+      assert CopyScan.copy_segments(:admin, "lib/sigra/admin/x.ex", lines) == ["Review logins"]
 
-      # The surviving line must trigger a banned-term violation for "logins"
-      violations =
-        Enum.flat_map(surviving, fn {line, _line_num} ->
-          banned_terms()
-          |> Enum.flat_map(fn {pattern, _canonical, _description} ->
-            regex = Regex.compile!(pattern, [:caseless])
-            Regex.scan(regex, line) |> Enum.map(fn [matched | _] -> matched end)
-          end)
-        end)
+      assert violations_for(lines, "lib/sigra/admin/x.ex") != [],
+             "an action=\"...\" copy value must still be scanned for banned terms"
+    end
 
-      assert Enum.any?(violations, &String.match?(&1, ~r/logins/i)),
-             "Expected banned term 'logins' to be caught in action=\"...\" value, got: #{inspect(violations)}"
+    test "the auth-replica carve-out still holds in components.ex" do
+      refute "Log in" in segments_of("lib/sigra/admin/components.ex"),
+             "the auth-replica preview block is host copy and stays exempt"
+    end
+  end
+
+  describe "carve-outs are narrow (planted controls)" do
+    test "a Suspended segment in another in-scope file is a violation" do
+      lines = [~s'~H"""', ~s'<p>Suspended</p>', ~s'"""']
+
+      assert violations_for(lines, "lib/sigra/admin/live/users_index_live.ex") != [],
+             "the Suspended carve-out must not exempt another file"
+    end
+
+    test "another banned word in components.ex is a violation" do
+      lines = [~s'~H"""', ~s'<p>Login</p>', ~s'"""']
+
+      assert violations_for(lines, "lib/sigra/admin/components.ex") != [],
+             "the Suspended carve-out must not exempt another string in the same file"
+    end
+
+    test "the exact carved-out segments are exempt in their own files" do
+      assert violations_for(
+               [~s'~H"""', ~s'<p>Suspended</p>', ~s'"""'],
+               "lib/sigra/admin/components.ex"
+             ) == []
+
+      assert violations_for(
+               [~s'~H"""', ~s'<span>Org ·</span>', ~s'"""'],
+               "lib/sigra/admin/scope_switcher.ex"
+             ) == []
+    end
+
+    test "the account ban keeps the glossary's 'account takeover' security idiom" do
+      assert violations_for(
+               [~s'~H"""', ~s'<p>Account takeover attempt blocked.</p>', ~s'"""'],
+               "lib/sigra/admin/live/users_index_live.ex"
+             ) == []
+
+      assert violations_for(
+               [~s'~H"""', ~s'<p>Account settings</p>', ~s'"""'],
+               "lib/sigra/admin/live/users_index_live.ex"
+             ) != []
+    end
+  end
+
+  describe "ADR 005 catalog-only specimen" do
+    test ":suspended is still an accepted status_mark/1 value" do
+      attr =
+        Components.__components__()
+        |> Map.fetch!(:status_mark)
+        |> Map.fetch!(:attrs)
+        |> Enum.find(&(&1.name == :status))
+
+      assert :suspended in attr.opts[:values],
+             "ADR 005 Decision 6 keeps a catalog-only Suspended specimen; status_mark/1 must still accept it"
+    end
+
+    test "status_mark/1 still renders the Suspended specimen" do
+      html = render_component(&Components.status_mark/1, status: :suspended)
+
+      assert html =~ ~s(data-status="suspended")
+
+      visible = html |> String.replace(~r/<[^>]+>/, "") |> String.trim()
+      assert visible == "Suspended"
     end
   end
 
@@ -76,217 +168,44 @@ defmodule Sigra.Admin.GlossaryTest do
   # Core helpers
   # ---------------------------------------------------------------------------
 
-  # Reads a file, strips the carve-out region (branding_live.ex only), strips
-  # non-copy lines, then checks every remaining line for banned terms.
-  # Returns a list of violation strings: "file:line — found '...' — use '...' instead (...)"
   defp check_file(file_path) do
-    content = File.read!(file_path)
-
-    # Split into {line_content, original_1-based_line_number} pairs
-    indexed_lines =
-      content
-      |> String.split("\n")
-      |> Enum.with_index(1)
-
-    indexed_lines
-    |> strip_carve_outs(file_path)
-    |> strip_non_copy_lines()
-    |> Enum.flat_map(fn {line, line_num} ->
-      banned_terms()
-      |> Enum.flat_map(fn {pattern, canonical, description} ->
-        regex = Regex.compile!(pattern, [:caseless])
-
-        Regex.scan(regex, line)
-        |> Enum.map(fn [matched | _] ->
-          "#{file_path}:#{line_num} — found '#{matched}' — use '#{canonical}' instead (#{description})"
-        end)
-      end)
-    end)
+    file_path
+    |> File.read!()
+    |> String.split("\n")
+    |> violations_for(file_path)
   end
 
-  # ---------------------------------------------------------------------------
-  # Carve-out: auth-replica preview block (branding_live.ex AND components.ex)
-  #
-  # Uses DOM-marker anchoring — NOT hardcoded line numbers — so the carve-out
-  # remains correct even if lines above or below the block shift due to future edits.
-  #
-  # Two hosts carry the auth-replica markup: the branding workbench LiveView
-  # (`branding_live.ex`) and the `preview_pair/1` component it was promoted into
-  # (`components.ex`, Phase 203). Both render the same opening marker, so the same
-  # marker-driven state machine strips the "Log in" replica copy in either file.
-  #
-  # State machine:
-  #   - INACTIVE until a line containing "sigra-auth sigra-auth--preview" is seen
-  #     (the class attribute on the opening <div> of the auth-replica block).
-  #   - When the marker is found: mark ACTIVE, begin skipping (including the marker line).
-  #   - While ACTIVE: track <div> nesting depth (increment on lines containing "<div",
-  #     decrement on lines containing "</div>"). When depth returns to 0 after the opening
-  #     marker was consumed, the closing </div> has been reached — skip it and mark INACTIVE.
-  #   - Lines before the opening marker (e.g. branding_live's "<h2>Login preview</h2>"
-  #     chrome heading) and lines after the closing </div> are kept and remain scanned.
-  # ---------------------------------------------------------------------------
-
-  defp strip_carve_outs(indexed_lines, file)
-       when file in [
-              "lib/sigra/admin/live/branding_live.ex",
-              "lib/sigra/admin/components.ex"
-            ] do
-    {result, _state} =
-      Enum.reduce(indexed_lines, {[], :inactive}, fn {line, line_num}, {acc, state} ->
-        case state do
-          :inactive ->
-            if String.contains?(line, "sigra-auth sigra-auth--preview") do
-              # This is the carve-out opening marker line — skip it, enter active state
-              # depth starts at 1 because we just consumed one opening <div
-              depth = count_div_depth(line)
-              {acc, {:active, depth}}
-            else
-              {[{line, line_num} | acc], :inactive}
-            end
-
-          {:active, depth} ->
-            new_depth = depth + count_div_delta(line)
-
-            if new_depth <= 0 do
-              # The closing </div> for the carve-out block — skip it, return to inactive
-              {acc, :inactive}
-            else
-              # Still inside the carve-out block — skip the line
-              {acc, {:active, new_depth}}
-            end
-        end
-      end)
-
-    Enum.reverse(result)
+  defp segments_of(file_path) do
+    file_path
+    |> File.read!()
+    |> String.split("\n")
+    |> then(&CopyScan.copy_segments(:admin, file_path, &1))
   end
 
-  defp strip_carve_outs(indexed_lines, _file), do: indexed_lines
+  # Returns a list of violation strings for the copy segments of `lines`.
+  # A segment is skipped only when its trimmed value is registered for that same
+  # file in @carve_outs.
+  defp violations_for(lines, file_path) do
+    permitted = Map.get(@carve_outs, file_path, [])
 
-  # Count net div depth change from a line
-  # +1 for each <div occurrence, -1 for each </div> occurrence
-  defp count_div_delta(line) do
-    opens = line |> String.split("<div") |> length() |> Kernel.-(1)
-    closes = line |> String.split("</div>") |> length() |> Kernel.-(1)
-    opens - closes
+    :admin
+    |> CopyScan.copy_segments(file_path, lines)
+    |> Enum.reject(&(&1 in permitted))
+    |> Enum.flat_map(&segment_violations(file_path, &1))
   end
 
-  # Count only opens (for the initial marker line)
-  defp count_div_depth(line) do
-    opens = line |> String.split("<div") |> length() |> Kernel.-(1)
-    closes = line |> String.split("</div>") |> length() |> Kernel.-(1)
-    # Start depth at 1 because the carve-out opening marker IS a <div we are tracking
-    max(1, opens - closes)
+  defp segment_violations(file_path, segment) do
+    for {pattern, canonical, description} <- banned_terms(),
+        matched <- matched_texts(pattern, segment) do
+      "#{file_path}: #{segment} — found '#{matched}' — use '#{canonical}' instead (#{description})"
+    end
   end
 
-  # ---------------------------------------------------------------------------
-  # Strip non-copy lines
-  #
-  # Rejects lines that contain technical Elixir/HEEx patterns rather than
-  # visible rendered copy. Without stripping, module names, function names,
-  # CSS class strings, and data attributes produce false positives.
-  # ---------------------------------------------------------------------------
-
-  @strip_patterns [
-    # Module / function declarations
-    ~r/^\s*(defmodule|def\s|defp\s)/,
-    # Module directives
-    ~r/^\s*(alias|import|use|require)\s/,
-    # Module attributes and doc strings (strips @doc, @moduledoc, @attr, etc.)
-    ~r/^\s*@/,
-    # Comments — Elixir single-line (#) and HEEx block comment open (<%!--)
-    ~r/^\s*#/,
-    ~r/<%!--/,
-    # Test IDs (kebab-case identifiers, not visible copy) — both data-testid= and *_testid= attrs
-    ~r/data-testid=/,
-    ~r/\w+_testid=/,
-    # Design-system data attributes
-    ~r/data-sg-/,
-    # CSS class attribute values — strip lines where class= is the only content interest.
-    # Exclude lines that have visible text between HTML tags (e.g. <h2 class="...">Text</h2>)
-    # so that headings/labels with class= attributes are still scanned for banned terms.
-    ~r/class=(?!.*>\s*[A-Za-z][^<]+<)/,
-    # URL / event HTML attributes — strip Elixir-expression form actions (action={...})
-    # and href/phx-* attrs; but leave action="..." string literals live so component
-    # copy values (e.g. action="Review users") are scanned for banned terms.
-    ~r/(href=|action=\{|phx-\w+=)/,
-    # Input name attributes
-    ~r/(name=|input\s+.*name)=/,
-    # Elixir pipeline expressions
-    ~r/\|>/,
-    # Regex literals inside source
-    ~r/~r\//,
-    # Struct patterns
-    ~r/(%\{|%Ecto|__struct__)/,
-    # Elixir inspect calls (function heads with inspect — not end-user copy)
-    ~r/inspect\(/,
-    # Raise guards
-    ~r/raise\s+[A-Z]/,
-    # Component attribute / slot declarations
-    ~r/^\s+(attr|slot)\s+:/
-  ]
-
-  # ---------------------------------------------------------------------------
-  # Strip multi-line doc blocks and HEEx comment blocks
-  #
-  # This runs BEFORE strip_non_copy_lines/1 to remove content lines inside:
-  #   - @doc """...""" and @moduledoc """...""" (Elixir heredoc doc strings)
-  #   - <%!-- ... --%> (HEEx comment blocks)
-  #
-  # Without this, content lines inside doc strings are not prefixed with "@"
-  # and thus not caught by the @strip_patterns line-by-line filter.
-  # ---------------------------------------------------------------------------
-
-  defp strip_doc_and_heex_comment_blocks(indexed_lines) do
-    {result, _state} =
-      Enum.reduce(indexed_lines, {[], :copy}, fn {line, line_num}, {acc, state} ->
-        case state do
-          :copy ->
-            cond do
-              # Elixir @doc / @moduledoc heredoc open (e.g. @doc """ or @moduledoc ~S"""
-              Regex.match?(~r/^\s*@(doc|moduledoc)\s+(~[A-Z])?"""/, line) ->
-                # Strip this line too; enter doc state
-                {acc, :doc}
-
-              # HEEx block comment open — strip from this line through --%>
-              String.contains?(line, "<%!--") ->
-                if String.contains?(line, "--%>") do
-                  # Single-line comment — strip and stay in :copy
-                  {acc, :copy}
-                else
-                  {acc, :heex_comment}
-                end
-
-              true ->
-                {[{line, line_num} | acc], :copy}
-            end
-
-          :doc ->
-            # Strip lines until we see the closing """ on its own
-            if Regex.match?(~r/^\s*"""/, line) do
-              {acc, :copy}
-            else
-              {acc, :doc}
-            end
-
-          :heex_comment ->
-            # Strip lines until we see --%>
-            if String.contains?(line, "--%>") do
-              {acc, :copy}
-            else
-              {acc, :heex_comment}
-            end
-        end
-      end)
-
-    Enum.reverse(result)
-  end
-
-  defp strip_non_copy_lines(indexed_lines) do
-    indexed_lines
-    |> strip_doc_and_heex_comment_blocks()
-    |> Enum.reject(fn {line, _line_num} ->
-      Enum.any?(@strip_patterns, &Regex.match?(&1, line))
-    end)
+  defp matched_texts(pattern, segment) do
+    pattern
+    |> Regex.compile!([:caseless])
+    |> Regex.scan(segment)
+    |> Enum.map(fn [matched | _] -> matched end)
   end
 
   # ---------------------------------------------------------------------------
@@ -295,10 +214,12 @@ defmodule Sigra.Admin.GlossaryTest do
   # Each entry: {regex_pattern, canonical_replacement, description}
   # Patterns use word-boundary anchors (\b) and are matched case-insensitively.
   #
-  # IMPORTANT: "account" is NOT in this list. It has too many legitimate uses
-  # ("account takeover" as a security idiom, first-person "your account", etc.)
-  # The 6 account-as-person-noun violations are handled by per-file edits in Wave 2.
-  # See RESEARCH.md §Pitfall 1 for rationale.
+  # "suspended" fires everywhere in the admin lane except the catalog-only
+  # `status_label(:suspended)` specimen in components.ex, which @carve_outs
+  # exempts by file and exact segment (ADR 005 Decision 6).
+  #
+  # "account" is banned as a person-noun only. The negative lookahead keeps the
+  # glossary's documented security-idiom exception ("account takeover") honest.
   # ---------------------------------------------------------------------------
 
   defp banned_terms do
@@ -310,8 +231,6 @@ defmodule Sigra.Admin.GlossaryTest do
       {"\\bsignin\\b", "sign in", "signin"},
       {"\\bsign\\s+off\\b", "sign out", "sign off"},
       # Auth noun violations — D-02: "sign-in" is the canonical modifier/noun
-      # Note: \blogin\b is also triggered by the "Login preview" heading (admin chrome, line 583)
-      # which IS intentionally caught — that heading sits above the carve-out.
       {"\\blogin\\b", "sign-in", "login (noun or modifier)"},
       # Plural sessions — D-02: "sessions" replaces "logins"
       {"\\blogins\\b", "sessions", "logins (plural noun)"},
@@ -324,7 +243,14 @@ defmodule Sigra.Admin.GlossaryTest do
       {"\\bteammates?\\b", "member(s)", "teammate(s)"},
       # Other banned person-noun synonyms (D-02)
       {"\\bcollaborators?\\b", "member(s)", "collaborator(s)"},
-      {"\\bseat\\b", "member", "seat (as person-noun)"}
+      {"\\bseat\\b", "member", "seat (as person-noun)"},
+      # No shipped surface may say "Suspended" — the only permitted appearance is
+      # the ADR 005 catalog-only specimen, carved out by file and exact segment.
+      {"\\bsuspended\\b", "suspend (no shipped surface may say Suspended)",
+       "Suspended (no product state)"},
+      # "account" as a person-noun; "account takeover" is the allowed security idiom.
+      {"\\baccount\\b(?!\\s+takeover)", "user",
+       "account (as person-noun; 'account takeover' is the allowed security idiom)"}
     ]
   end
 end

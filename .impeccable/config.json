@@ -7,19 +7,19 @@
         "rule": "overused-font",
         "value": "space grotesk",
         "createdAt": "2026-11-16T16:07:15.842Z",
-        "reason": "project decision: Phase 261-07 kept Space Grotesk for Tasklane host chrome because default.css inherits the app.css --font-sans override; see 261-07-SUMMARY.md"
+        "reason": "Intentional example admin font: Phase 261 documents this self-hosted face for deterministic rendering and confines it to the example app."
       },
       {
         "rule": "overused-font",
         "value": "fraunces",
         "createdAt": "2026-11-16T16:07:15.903Z",
-        "reason": "project decision: the Vaultr mini-brand intentionally uses Fraunces for display, distinct from Sigra; see 261-UI-SPEC.md Typography and app.css mini-brand comments"
+        "reason": "Intentional Vaultr example mini-brand display font: the CSS documents the self-hosted OFL font as example-only and separate from Sigra branding."
       },
       {
         "rule": "overused-font",
         "value": "inter",
         "createdAt": "2026-11-16T16:07:15.963Z",
-        "reason": "project decision: the Vaultr mini-brand intentionally uses Inter for body text, distinct from Sigra; see 261-UI-SPEC.md Typography and app.css mini-brand comments"
+        "reason": "Intentional Vaultr example mini-brand body font: the CSS documents the self-hosted OFL font as example-only and separate from Sigra branding."
       },
       {
         "rule": "side-tab",

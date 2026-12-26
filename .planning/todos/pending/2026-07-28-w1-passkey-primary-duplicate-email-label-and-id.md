@@ -1,7 +1,7 @@
 ---
 created: 2026-07-28T00:00:00.000Z
 status: pending
-title: Passkey-primary login renders two identically-labelled email fields, and four inputs share id="user_email"
+title: Passkey-primary login still needs generated-host browser proof for label and ID relationships
 area: auth-ui
 severity: high
 audit_finding: W-1
@@ -18,7 +18,12 @@ source: 2026-07-28 v1.46 milestone audit (cross-phase integration check)
 audit_acknowledged:
   milestone: v1.47
   at: 2026-09-15
+resolves_phase: 272
 ---
+
+## Current status — 2026-11-22
+
+The current generated template has distinct explicit IDs for the magic-link, password, and enterprise email fields. The passkey-primary form has no email field of its own, and the alternate methods use distinct labels. The original duplicate-ID/label claim is not visible in current template source. The generated-host smoke still installs with `--no-passkeys`, so Phase 272 must verify the rendered passkey branch before this proof gap can close. Treat the original finding below as historical evidence; reproduce any remaining defect before applying its proposed change.
 
 ## What
 

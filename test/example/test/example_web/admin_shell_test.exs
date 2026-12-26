@@ -36,6 +36,21 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "phx-hook=\"ThemeSwitch\""
       assert html =~ "data-sg-admin-js"
       assert html =~ "data-sg-admin-theme-preference"
+      assert html =~ "data-sg-admin-time-preference"
+      assert html =~ "data-sg-admin-time-js"
+
+      time_switch = time_switch_markup(html)
+      assert time_switch =~ ~s(role="radiogroup")
+      assert time_switch =~ ~s(aria-label="Timestamps")
+      assert time_switch =~ ~s(phx-hook="TimeSwitch")
+      [utc_half, local_half] = String.split(time_switch, ~s(data-time-value="local"))
+      assert utc_half =~ ~s(data-time-value="utc")
+      assert utc_half =~ ~s(aria-checked="true")
+      assert utc_half =~ ~s(tabindex="0")
+      assert local_half =~ ~s(aria-checked="false")
+      assert local_half =~ ~s(tabindex="-1")
+      assert html =~ ~s(id="sg-timestamp-copy-hint")
+      assert html =~ "Copies the timestamp in UTC"
       assert html =~ "sg-admin-loading-bar"
       assert html =~ "data-sg-admin-loading-bar"
       assert html =~ "aria-hidden=\"true\""
@@ -65,9 +80,9 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "active this week"
       refute html =~ ~r/<dd class="sg-metric__subvalue">\d+ this month<\/dd>/
       assert html =~ "data-scope=\"global\""
-      assert sidebar_overviews_before_workspace?(html)
+      assert flat_admin_navigation?(html)
       assert bottom_nav_overview_first?(html)
-      assert overview_breadcrumb?(html, "Overview")
+      refute html =~ ~s(aria-label="Breadcrumb")
     end
 
     test "ships the book's path-only Sigra lockup assets with one title" do
@@ -90,7 +105,7 @@ defmodule ExampleWeb.AdminShellTest do
       end
     end
 
-    test "renders parent and current breadcrumb for global workspace pages" do
+    test "uses the page title without a breadcrumb for top-level workspace pages" do
       platform_admin =
         AccountsFixtures.user_fixture(%{
           email: "platform-admin+users-crumb-#{System.unique_integer([:positive])}@example.com"
@@ -98,15 +113,10 @@ defmodule ExampleWeb.AdminShellTest do
 
       conn = build_conn() |> log_in_user(platform_admin) |> get(~p"/admin/users")
 
-      breadcrumb = breadcrumb_fragment(html_response(conn, 200))
+      html = html_response(conn, 200)
 
-      assert breadcrumb =~ ~s(href="/admin")
-      assert breadcrumb =~ "Overview"
-      assert breadcrumb =~ "sg-breadcrumb__sep"
-      assert breadcrumb =~ ~s(aria-current="page")
-      assert breadcrumb =~ "Users"
-      assert html_offset(breadcrumb, "Overview") < html_offset(breadcrumb, "Users")
-      refute breadcrumb =~ "Global"
+      refute html =~ ~s(aria-label="Breadcrumb")
+      assert html =~ ~s(<h1 class="sg-page-title sg-visually-hidden">Users</h1>)
     end
 
     test "renders explicit multi-step breadcrumbs when a page supplies them" do
@@ -128,6 +138,9 @@ defmodule ExampleWeb.AdminShellTest do
 
       breadcrumb = breadcrumb_fragment(html)
 
+      assert html_offset(html, "class=\"sg-admin-main") <
+               html_offset(html, "aria-label=\"Breadcrumb\"")
+
       assert breadcrumb =~ ~s(href="/admin")
       assert breadcrumb =~ "Overview"
       assert breadcrumb =~ ~s(href="/admin/users?order_by=inserted_at&amp;order_direction=desc")
@@ -136,9 +149,10 @@ defmodule ExampleWeb.AdminShellTest do
       assert breadcrumb =~ "person@example.com"
       assert html_offset(breadcrumb, "Overview") < html_offset(breadcrumb, "Users")
       assert html_offset(breadcrumb, "Users") < html_offset(breadcrumb, "person@example.com")
+      assert_current_nav_link(html, "/admin/users")
     end
 
-    test "renders Admin and the organization name for an organization scope" do
+    test "renders the Sigra mark and the organization name for an organization scope" do
       org_admin =
         AccountsFixtures.user_fixture(%{
           email: "platform-admin+org-shell-#{System.unique_integer([:positive])}@example.com"
@@ -156,7 +170,7 @@ defmodule ExampleWeb.AdminShellTest do
 
       html = html_response(conn, 200)
 
-      assert html =~ "Admin"
+      assert html =~ ~s(aria-label="Sigra admin overview")
       assert html =~ "Acme Ops"
       assert html =~ "Organization overview"
       assert html =~ "Users"
@@ -166,15 +180,42 @@ defmodule ExampleWeb.AdminShellTest do
       assert html =~ "Members, audit events, and invitations stay within this organization."
       assert html =~ "data-scope=\"organization\""
       assert html =~ "Org · Acme Ops"
-      assert sidebar_overviews_before_workspace?(html)
-      assert overview_breadcrumb?(html, "Overview")
-      assert_live_nav_link(html, "/admin/organizations/#{organization.slug}")
-      assert_live_nav_link(html, "/admin/organizations/#{organization.slug}/users")
-      assert_live_nav_link(html, "/admin/organizations/#{organization.slug}/audit")
+      assert flat_admin_navigation?(html)
+      refute html =~ ~s(aria-label="Breadcrumb")
+      sidebar = admin_navigation_fragment(html)
+      assert_live_nav_link(sidebar, "/admin/organizations/#{organization.slug}")
+      assert_live_nav_link(sidebar, "/admin/organizations/#{organization.slug}/users")
+      assert_live_nav_link(sidebar, "/admin/organizations/#{organization.slug}/audit")
       refute_live_nav_link(html, "/admin")
     end
 
-    test "renders Overview parent breadcrumb for organization workspace pages" do
+    test "preserves a maximum-length organization name in shell labels" do
+      org_admin =
+        AccountsFixtures.user_fixture(%{
+          email: "platform-admin+long-shell-#{System.unique_integer([:positive])}@example.com"
+        })
+
+      prefix = "Phase 264 #{System.unique_integer([:positive])} "
+      name = prefix <> String.duplicate("🧪", 255 - String.length(prefix))
+      assert String.length(name) == 255
+
+      organization =
+        AccountsFixtures.create_organization(%{name: name, slug: "phase264-long-shell"})
+
+      AccountsFixtures.create_membership(org_admin, organization, :admin)
+
+      html =
+        build_conn()
+        |> log_in_user(org_admin)
+        |> get(~p"/admin/organizations/#{organization.slug}")
+        |> html_response(200)
+
+      assert html =~ name
+      assert html =~ "Org · #{name}"
+      assert html =~ "data-overview-label=\"#{name}\""
+    end
+
+    test "uses the Users title without a breadcrumb for organization workspace pages" do
       org_admin =
         AccountsFixtures.user_fixture(%{
           email: "org-admin+users-crumb-#{System.unique_integer([:positive])}@example.com"
@@ -193,15 +234,10 @@ defmodule ExampleWeb.AdminShellTest do
         |> log_in_user(org_admin)
         |> get(~p"/admin/organizations/#{organization.slug}/users")
 
-      breadcrumb = breadcrumb_fragment(html_response(conn, 200))
+      html = html_response(conn, 200)
 
-      assert breadcrumb =~ ~s(href="/admin/organizations/#{organization.slug}")
-      assert breadcrumb =~ "Overview"
-      assert breadcrumb =~ "sg-breadcrumb__sep"
-      assert breadcrumb =~ ~s(aria-current="page")
-      assert breadcrumb =~ "Acme Ops Users"
-      assert html_offset(breadcrumb, "Overview") < html_offset(breadcrumb, "Acme Ops Users")
-      refute breadcrumb =~ "Global"
+      refute html =~ ~s(aria-label="Breadcrumb")
+      assert html =~ ~s(<h1 class="sg-page-title sg-visually-hidden">Users</h1>)
     end
 
     test "renders explicit impersonation chrome with real admin, effective user, and app-wide stop path" do
@@ -262,12 +298,45 @@ defmodule ExampleWeb.AdminShellTest do
       refute html =~ "Dismiss"
       refute html =~ "Hide banner"
     end
+
+    test "hides both preference switches in a catalog preview and keeps them in the app shell" do
+      preview =
+        render_component(&AdminShell.admin_shell/1,
+          admin_scope: %{mode: :global, platform_admin?: true},
+          current_scope: nil,
+          storybook_preview: true,
+          inner_block: [%{inner_block: fn _, _ -> "Body" end}]
+        )
+
+      refute preview =~ ~s(id="admin-time-switch")
+      refute preview =~ ~s(id="admin-theme-switch")
+      refute preview =~ "sg-time-switch"
+      refute preview =~ "sg-theme-switch"
+      refute preview =~ ~s(phx-hook="TimeSwitch")
+      refute preview =~ ~s(phx-hook="ThemeSwitch")
+
+      in_app =
+        render_component(&AdminShell.admin_shell/1,
+          admin_scope: %{mode: :global, platform_admin?: true},
+          current_scope: nil,
+          inner_block: [%{inner_block: fn _, _ -> "Body" end}]
+        )
+
+      assert in_app =~ ~s(id="admin-time-switch")
+      assert in_app =~ ~s(id="admin-theme-switch")
+      assert in_app =~ "sg-time-switch"
+      assert in_app =~ "sg-theme-switch"
+    end
   end
 
-  defp sidebar_overviews_before_workspace?(html) do
-    ov = html_offset(html, "sg-nav-title\">Overviews<")
-    ws = html_offset(html, "sg-nav-title\">Workspace<")
-    is_integer(ov) and is_integer(ws) and ov < ws
+  defp flat_admin_navigation?(html) do
+    navigation = admin_navigation_fragment(html)
+    overview = html_offset(navigation, "Overview")
+    users = html_offset(navigation, "Users")
+    audit = html_offset(navigation, "Audit")
+
+    not String.contains?(navigation, "sg-nav-title") and is_integer(overview) and
+      is_integer(users) and is_integer(audit) and overview < users and users < audit
   end
 
   defp bottom_nav_overview_first?(html) do
@@ -285,15 +354,6 @@ defmodule ExampleWeb.AdminShellTest do
       :nomatch ->
         false
     end
-  end
-
-  defp overview_breadcrumb?(html, page_title) do
-    breadcrumb = breadcrumb_fragment(html)
-
-    breadcrumb =~ ~s(aria-label="Breadcrumb") and
-      breadcrumb =~ ~s(aria-current="page") and
-      breadcrumb =~ page_title and
-      not String.contains?(breadcrumb, "sg-breadcrumb__sep")
   end
 
   defp assert_live_nav_link(html, href) do
@@ -314,6 +374,21 @@ defmodule ExampleWeb.AdminShellTest do
     [_before, after_nav] = String.split(html, ~s(<nav aria-label="Admin navigation"), parts: 2)
     [fragment | _] = String.split(after_nav, "</nav>", parts: 2)
     fragment
+  end
+
+  defp time_switch_markup(html) do
+    case :binary.match(html, ~s(id="admin-time-switch")) do
+      {start, _} ->
+        fragment = binary_part(html, start, min(1_200, byte_size(html) - start))
+
+        case :binary.match(fragment, "</div>") do
+          {stop, length} -> binary_part(fragment, 0, stop + length)
+          :nomatch -> fragment
+        end
+
+      :nomatch ->
+        ""
+    end
   end
 
   defp refute_live_nav_link(html, href) do

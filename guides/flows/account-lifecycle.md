@@ -78,13 +78,13 @@ Sensitive — requires **current password** in addition to the new one:
 
 ## Set password (OAuth-only users)
 
-Users who signed up via Google/GitHub have no password. To let them add one (so they can log in without the provider), use `set_password/4` — gated by sudo mode:
+Passwordless users have no password. To let them add one (so they can log in without their existing provider or magic-link flow), use `set_password/4` after proving ownership of the account and the active browser session:
 
     def handle_event("set_password", %{"user" => params}, socket) do
       user = socket.assigns.current_scope.user
 
-      unless sudo_mode?(socket.assigns.current_scope.session) do
-        # Redirect to sudo confirmation first
+      unless recent_sudo_proof?(socket.assigns.current_scope.session) do
+        # Redirect to account and current-session verification first
         {:noreply, redirect(socket, to: ~p"/users/sudo?return_to=/users/settings/password")}
       else
         case Sigra.Auth.set_password(config(), user, params, changeset_fn: &User.password_changeset/2) do
@@ -93,6 +93,10 @@ Users who signed up via Google/GitHub have no password. To let them add one (so 
         end
       end
     end
+
+The generated passwordless-account flow sends a one-time email link bound to both the account and the signed-in session. The link expires after ten minutes, must be opened in that same browser, and requires an explicit confirmation submit; merely opening it does not redeem the proof. It returns the user to settings. Configured MFA remains required by the authenticated routes. Existing password accounts keep the password-based sudo form.
+
+The first-password form appears only while proof is fresh. Submission checks the current owner session, passwordless eligibility, and proof freshness again while the account row is locked. A stale or revoked session must repeat email proof, and an account that already has a password retains its credentials.
 
 ## Sudo mode
 
@@ -130,6 +134,8 @@ Immediate deletion is dangerous: users change their minds, and you lose audit hi
 ### Step 2: Cancel (before grace period ends)
 
 If the user logs in during the grace window, show a reactivation banner:
+
+Passwordless users can use the generated magic-link sign-in during this window. Sigra delivers that link only while the scheduled deletion time is still in the future; password-reset recovery remains unavailable for a scheduled account.
 
     def handle_event("cancel_deletion", _params, socket) do
       user = socket.assigns.current_scope.user

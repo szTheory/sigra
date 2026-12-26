@@ -7,7 +7,8 @@
 #
 # COVERAGE
 # Covered: dgettext("sigra", ...) msgids, literal put_flash messages, text nodes of ~H
-#   blocks, and multi-word literals in the email builders.
+#   blocks and standalone .heex files, plus multi-word literals in the installer and OAuth
+#   generator templates.
 # Not covered: browser-side copy in .js hooks (for example the passkey status messages),
 #   HEEx attribute values (aria-label, title, placeholder and similar), and raw string
 #   literals outside dgettext, put_flash, ~H text and the email builders (for example
@@ -21,23 +22,22 @@
 #
 # DO NOT HAND-EDIT. Regenerate with:
 #   SIGRA_BRAND_COPY=regen mix test test/sigra/brand/copy_inventory_test.exs
-admin/components/admin_shell.ex	heex_text	Admin
 admin/components/admin_shell.ex	heex_text	Audit
 admin/components/admin_shell.ex	heex_text	Brand
 admin/components/admin_shell.ex	heex_text	Branding
+admin/components/admin_shell.ex	heex_text	Copies the timestamp in UTC
 admin/components/admin_shell.ex	heex_text	Dark
 admin/components/admin_shell.ex	heex_text	End impersonation
 admin/components/admin_shell.ex	heex_text	Exit to global
-admin/components/admin_shell.ex	heex_text	Global overview
 admin/components/admin_shell.ex	heex_text	Impersonating
 admin/components/admin_shell.ex	heex_text	Jump to…
 admin/components/admin_shell.ex	heex_text	Light
-admin/components/admin_shell.ex	heex_text	Organization overview
-admin/components/admin_shell.ex	heex_text	Overviews
+admin/components/admin_shell.ex	heex_text	Local
+admin/components/admin_shell.ex	heex_text	Overview
 admin/components/admin_shell.ex	heex_text	Signed in as
 admin/components/admin_shell.ex	heex_text	System
+admin/components/admin_shell.ex	heex_text	UTC
 admin/components/admin_shell.ex	heex_text	Users
-admin/components/admin_shell.ex	heex_text	Workspace
 admin/components/admin_shell.ex	heex_text	⌘K
 admin/impersonation_controller.ex	flash	End the current impersonation session before starting another one.
 admin/impersonation_controller.ex	flash	Impersonation ended.
@@ -55,20 +55,25 @@ core/api_token_created_email.ex	msgid	Scopes:
 core/api_token_created_email.ex	msgid	Token name:
 core/confirmation_controller.ex	msgid	A new confirmation email has been sent.
 core/confirmation_controller.ex	msgid	Invalid confirmation code. Please try again.
-core/confirmation_controller.ex	msgid	This confirmation link is invalid or has expired.
+core/confirmation_controller.ex	msgid	Please sign in to confirm your email.
 core/confirmation_controller.ex	msgid	Too many attempts. Please wait a few minutes before trying again.
 core/confirmation_controller.ex	msgid	Your email has been confirmed.
 core/confirmation_controller.ex	msgid	Your email is already confirmed.
 core/confirmation_html.ex	msgid	Confirm email
 core/confirmation_html.ex	msgid	Confirm your email
+core/confirmation_html.ex	msgid	Confirm your email address to finish setting up your account.
 core/confirmation_html.ex	msgid	Confirmation code
 core/confirmation_html.ex	msgid	Confirmation link expired
 core/confirmation_html.ex	msgid	Didn't receive a code?
 core/confirmation_html.ex	msgid	Email already confirmed
 core/confirmation_html.ex	msgid	Enter the 6-digit code we sent to your email, or check your inbox for a confirmation link.
+core/confirmation_html.ex	msgid	Please sign in to confirm your email. After signing in, reopen the original confirmation email.
 core/confirmation_html.ex	msgid	Send new confirmation email
 core/confirmation_html.ex	msgid	Sign in
-core/confirmation_html.ex	msgid	This confirmation link has expired or was already used.
+core/confirmation_html.ex	msgid	Sign in as the account that received this email, then reopen the original confirmation email.
+core/confirmation_html.ex	msgid	Sign in to confirm your email
+core/confirmation_html.ex	msgid	This confirmation link is invalid or has expired, or was already used. Sign in as the account that received it and request a new email.
+core/confirmation_html.ex	msgid	Use the account that received this email
 core/confirmation_html.ex	msgid	Your email was already confirmed. You can sign in below.
 core/confirmation_live.ex	msgid	A new confirmation email has been sent.
 core/confirmation_live.ex	msgid	Confirm email
@@ -82,14 +87,16 @@ core/confirmation_live.ex	msgid	Email already confirmed
 core/confirmation_live.ex	msgid	Email confirmed
 core/confirmation_live.ex	msgid	Enter the 6-digit code we sent to your email, or check your inbox for a confirmation link.
 core/confirmation_live.ex	msgid	Invalid confirmation code. Please try again.
-core/confirmation_live.ex	msgid	Please sign in to confirm your email.
+core/confirmation_live.ex	msgid	Please sign in to confirm your email. Then reopen the link from your confirmation email.
 core/confirmation_live.ex	msgid	Send new confirmation email
 core/confirmation_live.ex	msgid	Sending...
 core/confirmation_live.ex	msgid	Sign in
+core/confirmation_live.ex	msgid	Sign in as the account that received this email, then reopen the original confirmation email.
 core/confirmation_live.ex	msgid	Sign in required
 core/confirmation_live.ex	msgid	This confirmation link has expired or was already used.
 core/confirmation_live.ex	msgid	This confirmation link is invalid or has expired.
 core/confirmation_live.ex	msgid	Too many attempts. Please wait a few minutes before trying again.
+core/confirmation_live.ex	msgid	Use the account that received this email
 core/confirmation_live.ex	msgid	Your email has been confirmed.
 core/confirmation_live.ex	msgid	Your email is already confirmed.
 core/confirmation_live.ex	msgid	Your email was already confirmed. You can sign in below.
@@ -117,6 +124,7 @@ core/emails.ex	msgid	Confirm Email Change
 core/emails.ex	msgid	Confirm email address
 core/emails.ex	msgid	Confirm new email address
 core/emails.ex	msgid	Confirm via this link:
+core/emails.ex	msgid	Confirm your account session
 core/emails.ex	msgid	Confirm your email
 core/emails.ex	msgid	Confirm your new email address
 core/emails.ex	msgid	Continue with enterprise sign-in
@@ -136,6 +144,7 @@ core/emails.ex	msgid	Hi, please confirm your email address by clicking the butto
 core/emails.ex	msgid	Hi, we received a request to reset your password. If you didn't make this request, you can ignore this email.
 core/emails.ex	msgid	Hi, your organization %{organization} requires enterprise sign-in. Use your organization sign-in before requesting local account recovery.
 core/emails.ex	msgid	IP address:
+core/emails.ex	msgid	If the button does not work, open this link in your signed-in browser:
 core/emails.ex	msgid	If this was you, wait for the lockout to expire and try again. If this wasn't you, change your password immediately.
 core/emails.ex	msgid	If this was you, you can safely ignore this email.
 core/emails.ex	msgid	If this was you, you can try again after the lockout period.
@@ -186,10 +195,12 @@ core/emails.ex	msgid	Two-factor authentication has been enabled on your %{app_na
 core/emails.ex	msgid	Two-factor authentication was disabled on your %{app_name} account. If this wasn't you, re-enable MFA and change your password.
 core/emails.ex	msgid	Use enterprise sign-in
 core/emails.ex	msgid	Verification Temporarily Locked
+core/emails.ex	msgid	Verify this browser and continue
 core/emails.ex	msgid	We detected multiple failed login attempts on your account. For your security, your account has been temporarily locked for 15 minutes.
 core/emails.ex	msgid	We detected multiple failed two-factor authentication attempts on your %{app_name} account. Verification has been temporarily locked for 15 minutes.
 core/emails.ex	msgid	We noticed a new sign-in to your account from an unrecognized device or location.
 core/emails.ex	msgid	We received a request to reset your password. If you didn't make this request, you can ignore this email.
+core/emails.ex	msgid	We received a request to set a password for your account. Open this link in the browser where you are already signed in. It expires in 10 minutes and does not sign you in on another device.
 core/emails.ex	msgid	You received this email because your %{app_name} account experienced a security event.
 core/emails.ex	msgid	You requested to change your %{app_name} account email to this address. Click the button below to confirm the change.
 core/emails.ex	msgid	You're invited to join %{org}
@@ -221,6 +232,7 @@ core/login_html.ex	msgid	Email
 core/login_html.ex	msgid	Email for sign-in link
 core/login_html.ex	msgid	Email me a sign-in link
 core/login_html.ex	msgid	Enter your work email. We'll continue to your organization's sign-in page when there is an exact active match.
+core/login_html.ex	msgid	Forgot your password?
 core/login_html.ex	msgid	Keep me signed in
 core/login_html.ex	msgid	New here?
 core/login_html.ex	msgid	Other ways to sign in
@@ -235,6 +247,7 @@ core/mfa_challenge_controller.ex	msgid	Invalid verification code. %{remaining} a
 core/mfa_challenge_controller.ex	msgid	MFA is not enabled on your account.
 core/mfa_challenge_controller.ex	msgid	Too many failed attempts. Try again in %{minutes} minutes.
 core/mfa_challenge_controller.ex	msgid	Two-factor authentication verified.
+core/mfa_challenge_controller.ex	msgid	We couldn't finish MFA sign-in. Sign in again to continue.
 core/mfa_challenge_html.ex	msgid	6-digit authenticator code
 core/mfa_challenge_html.ex	msgid	Authenticator code
 core/mfa_challenge_html.ex	msgid	Backup code
@@ -246,11 +259,7 @@ core/mfa_challenge_html.ex	msgid	Two-factor authentication
 core/mfa_challenge_html.ex	msgid	Verification method
 core/mfa_challenge_html.ex	msgid	Verify
 core/mfa_challenge_html.ex	msgid	XXXX-XXXX
-core/mfa_challenge_live.ex	flash	Invalid verification code. #{remaining} attempts remaining.
-core/mfa_challenge_live.ex	flash	MFA is not enabled on your account.
 core/mfa_challenge_live.ex	flash	No MFA challenge pending.
-core/mfa_challenge_live.ex	flash	Too many failed attempts. Try again in #{minutes} minutes.
-core/mfa_challenge_live.ex	flash	Two-factor authentication verified.
 core/mfa_challenge_live.ex	heex_text	Authenticator code
 core/mfa_challenge_live.ex	heex_text	Backup code
 core/mfa_challenge_live.ex	heex_text	Cancel and sign out
@@ -365,16 +374,24 @@ core/mfa_settings_live.ex	msgid	You'll still need another sign-in method before 
 core/mfa_settings_live.ex	msgid	You're removing your last passkey. Make sure you can still sign in with your password, authenticator code, backup code, or magic link.
 core/mfa_settings_live.ex	msgid	Your account is now protected with an extra layer of security.
 core/mfa_settings_live.ex	msgid	Your backup codes were regenerated. Save your new backup codes.
+core/mfa_settings_live.ex	msgid	Your session has ended. Sign in again.
 core/mfa_settings_live.ex	msgid	of 8 backup codes remaining
 core/reactivation_live.ex	flash	Account deletion cancelled. Your account is active again.
 core/reactivation_live.ex	flash	Something went wrong while processing your request. Please try again.
 core/reactivation_live.ex	flash	You can't change account security settings while impersonating.
 core/reactivation_live.ex	heex_text	Cancel deletion and keep my account
+core/reactivation_live.ex	heex_text	Continue to account settings
 core/reactivation_live.ex	heex_text	Finalization will follow the configured deletion strategy.
 core/reactivation_live.ex	heex_text	I understand, sign me out
 core/reactivation_live.ex	heex_text	If you'd like to keep your account, you can cancel the deletion now.
+core/reactivation_live.ex	heex_text	Sign out
+core/reactivation_live.ex	heex_text	This account is no longer active and no deletion can be cancelled here.
+core/reactivation_live.ex	heex_text	Your account is active
+core/reactivation_live.ex	heex_text	Your account is active. No deletion is scheduled.
+core/reactivation_live.ex	heex_text	Your account is no longer active
 core/reactivation_live.ex	heex_text	Your account is scheduled for deletion
 core/reactivation_live.ex	heex_text	Your account is scheduled for deletion on .
+core/registration_controller.ex	msgid	If an account can be created for this email, check for any confirmation instructions, then sign in.
 core/registration_html.ex	msgid	Add a passkey after creating your account
 core/registration_html.ex	msgid	After confirming your email, you will continue to passkey setup.
 core/registration_html.ex	msgid	Already registered?
@@ -383,6 +400,7 @@ core/registration_html.ex	msgid	Email
 core/registration_html.ex	msgid	Password
 core/registration_html.ex	msgid	Register
 core/registration_html.ex	msgid	Sign in
+core/registration_html.ex	msgid	We couldn't create your account. Check the highlighted fields and try again.
 core/registration_html.ex	msgid	to your account now.
 core/registration_live.ex	msgid	Add a passkey after creating your account
 core/registration_live.ex	msgid	After confirming your email, you will continue to passkey setup.
@@ -391,7 +409,7 @@ core/registration_live.ex	msgid	Create an account
 core/registration_live.ex	msgid	Creating account...
 core/registration_live.ex	msgid	Email
 core/registration_live.ex	msgid	Fair
-core/registration_live.ex	msgid	If this email is available, your account has been created. Please check your email.
+core/registration_live.ex	msgid	If an account can be created for this email, check for any confirmation instructions, then sign in.
 core/registration_live.ex	msgid	Password
 core/registration_live.ex	msgid	Register
 core/registration_live.ex	msgid	Sign in
@@ -400,6 +418,7 @@ core/registration_live.ex	msgid	We couldn't create your account. Check the highl
 core/registration_live.ex	msgid	Weak
 core/registration_live.ex	msgid	to your account now.
 core/reset_password_controller.ex	msgid	If your email is in our system, you will receive reset instructions shortly.
+core/reset_password_controller.ex	msgid	We couldn't send your request right now. Please try again later.
 core/reset_password_controller.ex	msgid	Your password has been reset.
 core/reset_password_html.ex	msgid	Back to sign in
 core/reset_password_html.ex	msgid	Confirm new password
@@ -409,11 +428,11 @@ core/reset_password_html.ex	msgid	Enter your new password below.
 core/reset_password_html.ex	msgid	Forgot your password?
 core/reset_password_html.ex	msgid	New password
 core/reset_password_html.ex	msgid	Request new reset email
-core/reset_password_html.ex	msgid	Reset link expired
+core/reset_password_html.ex	msgid	Reset link unavailable
 core/reset_password_html.ex	msgid	Reset password
 core/reset_password_html.ex	msgid	Reset your password
 core/reset_password_html.ex	msgid	Send reset instructions
-core/reset_password_html.ex	msgid	This password reset link has expired or was already used.
+core/reset_password_html.ex	msgid	This password reset link is no longer available. Request a new reset email to continue.
 core/reset_password_live.ex	msgid	Back to sign in
 core/reset_password_live.ex	msgid	Confirm new password
 core/reset_password_live.ex	msgid	Email
@@ -424,15 +443,16 @@ core/reset_password_live.ex	msgid	Forgot your password?
 core/reset_password_live.ex	msgid	If your email is in our system, you will receive reset instructions shortly.
 core/reset_password_live.ex	msgid	New password
 core/reset_password_live.ex	msgid	Request new reset email
-core/reset_password_live.ex	msgid	Reset link expired
+core/reset_password_live.ex	msgid	Reset link unavailable
 core/reset_password_live.ex	msgid	Reset password
 core/reset_password_live.ex	msgid	Reset your password
 core/reset_password_live.ex	msgid	Resetting...
 core/reset_password_live.ex	msgid	Send reset instructions
 core/reset_password_live.ex	msgid	Sending...
 core/reset_password_live.ex	msgid	Strong
-core/reset_password_live.ex	msgid	This password reset link has expired or was already used.
+core/reset_password_live.ex	msgid	This password reset link is no longer available. Request a new reset email to continue.
 core/reset_password_live.ex	msgid	We couldn't reset your password. Check the highlighted fields and try again.
+core/reset_password_live.ex	msgid	We couldn't send your request right now. Please try again later.
 core/reset_password_live.ex	msgid	Weak
 core/reset_password_live.ex	msgid	Your password has been reset.
 core/session_controller.ex	msgid	Account created successfully!
@@ -445,25 +465,35 @@ core/session_controller.ex	msgid	Magic link is invalid or has expired.
 core/session_controller.ex	msgid	Passkey added.
 core/session_controller.ex	msgid	Passkey deleted.
 core/session_controller.ex	msgid	This passkey is already registered.
+core/session_controller.ex	msgid	This password reset link is no longer available. Request a new reset email to continue.
 core/session_controller.ex	msgid	Two-factor authentication verified.
 core/session_controller.ex	msgid	We couldn't delete that passkey. Re-authenticate and try again.
 core/session_controller.ex	msgid	We couldn't determine your organization from that work email. Enter your organization and try again.
 core/session_controller.ex	msgid	We couldn't find an enterprise sign-in route for that work email. Check your organization details and try again.
 core/session_controller.ex	msgid	We couldn't finish adding this passkey. Try again or use another way to continue.
 core/session_controller.ex	msgid	We couldn't finish passkey sign-in. Try again or use another way to continue.
+core/session_controller.ex	msgid	We couldn't reset your password. Update the password fields and try again.
+core/session_controller.ex	msgid	We couldn't send your request right now. Please try again later.
 core/session_controller.ex	msgid	Welcome back!
 core/session_controller.ex	msgid	Welcome!
 core/session_controller.ex	msgid	You can't change account security settings while impersonating.
 core/session_controller.ex	msgid	Your organization requires enterprise sign-in.
+core/session_controller.ex	msgid	Your password has been reset.
 core/session_live.ex	flash	Session revoked.
+core/session_live.ex	flash	This session could not be revoked.
+core/session_live.ex	flash	This session is no longer active.
+core/session_live.ex	flash	Your session has ended. Sign in again.
 core/session_live.ex	heex_text	Active Sessions
 core/session_live.ex	heex_text	Log out of all devices
 core/session_live.ex	heex_text	Revoke session
 core/session_live.ex	heex_text	These devices are currently signed in to your account.
 core/session_live.ex	heex_text	This device
 core/settings_live.ex	msgid	(awaiting confirmation)
+core/settings_live.ex	msgid	A password is already set for this account.
 core/settings_live.ex	msgid	Account Settings
 core/settings_live.ex	msgid	Account deletion cancelled. Your account is active again.
+core/settings_live.ex	msgid	Account security navigation
+core/settings_live.ex	msgid	Active sessions
 core/settings_live.ex	msgid	Are you sure? Your account will be deactivated immediately, all sessions will be signed out, and finalization will follow your configured deletion strategy.
 core/settings_live.ex	msgid	Cancel deletion
 core/settings_live.ex	msgid	Cancel email change
@@ -471,8 +501,10 @@ core/settings_live.ex	msgid	Change password
 core/settings_live.ex	msgid	Changing to:
 core/settings_live.ex	msgid	Check your inbox.
 core/settings_live.ex	msgid	Confirm new password
+core/settings_live.ex	msgid	Confirm your identity to continue. Review the deletion request when you return.
 core/settings_live.ex	msgid	Current email:
 core/settings_live.ex	msgid	Current password
+core/settings_live.ex	msgid	Current password is incorrect. Please try again.
 core/settings_live.ex	msgid	Delete account
 core/settings_live.ex	msgid	Delete my account
 core/settings_live.ex	msgid	Email address
@@ -483,10 +515,13 @@ core/settings_live.ex	msgid	New password
 core/settings_live.ex	msgid	Password
 core/settings_live.ex	msgid	Password set successfully. You can now sign in with email and password.
 core/settings_live.ex	msgid	Schedule account deletion according to your configured deletion strategy. After the grace period expires, the selected strategy is applied to your account.
+core/settings_live.ex	msgid	Security settings
 core/settings_live.ex	msgid	Set a password
 core/settings_live.ex	msgid	Something went wrong while processing your request. Please try again.
 core/settings_live.ex	msgid	This confirmation link is invalid or has expired. Request a new email change from your settings.
 core/settings_live.ex	msgid	Update email
+core/settings_live.ex	msgid	Verify email to set a password
+core/settings_live.ex	msgid	Verify your email again before setting a password.
 core/settings_live.ex	msgid	We sent a confirmation link to
 core/settings_live.ex	msgid	We sent a confirmation link to %{new_email}. Your current email stays active until you confirm.
 core/settings_live.ex	msgid	You can't change account deletion while impersonating.
@@ -494,22 +529,37 @@ core/settings_live.ex	msgid	You can't change account security settings while imp
 core/settings_live.ex	msgid	You can't delete an account while impersonating.
 core/settings_live.ex	msgid	You must change your password before you can continue using your account.
 core/settings_live.ex	msgid	You recently cancelled a deletion request. Please wait before requesting again.
-core/settings_live.ex	msgid	You signed in with a social provider. Set a password to enable email login.
+core/settings_live.ex	msgid	You signed in without a password. Verify your email to set one for email sign-in.
 core/settings_live.ex	msgid	Your account is already scheduled for deletion.
 core/settings_live.ex	msgid	Your account is scheduled for deletion on
-core/settings_live.ex	msgid	Your account is scheduled for deletion on %{date}. You can cancel this from your settings.
+core/settings_live.ex	msgid	Your account is scheduled for deletion on %{date}. You have been signed out. Sign in again to review your reactivation options.
 core/settings_live.ex	msgid	Your email has been updated.
 core/settings_live.ex	msgid	Your password has been changed. All other sessions have been signed out.
+core/settings_live.ex	msgid	Your session has ended. Sign in again.
 core/sigra_auth_components.ex	heex_text	Privacy
 core/sigra_auth_components.ex	heex_text	Support
 core/sigra_auth_components.ex	heex_text	Terms
-core/sudo_controller.ex	flash	Incorrect password. Please try again.
-core/sudo_controller.ex	flash	Password confirmed.
+core/sudo_controller.ex	msgid	Email verified. Continue with your account settings.
+core/sudo_controller.ex	msgid	Incorrect password. Please try again.
+core/sudo_controller.ex	msgid	Password confirmed.
+core/sudo_controller.ex	msgid	This verification link is invalid or has expired. Request another link from your settings.
+core/sudo_controller.ex	msgid	This verification link is invalid, expired, or no longer matches this session. Request another link.
+core/sudo_controller.ex	msgid	We couldn't send a verification link right now. Please try again.
+core/sudo_controller.ex	msgid	We sent a verification link to your email. Open it in this browser within 10 minutes.
+core/sudo_controller.ex	msgid	You can't change account security settings while impersonating.
+core/sudo_html.ex	msgid	Cancel and return to settings
+core/sudo_html.ex	msgid	Confirm email and continue
 core/sudo_html.ex	msgid	Confirm password
+core/sudo_html.ex	msgid	Confirm this browser
+core/sudo_html.ex	msgid	For your security, confirm this signed-in browser using the link we send to your account email.
 core/sudo_html.ex	msgid	For your security, please re-enter your password to continue.
 core/sudo_html.ex	msgid	Go back
+core/sudo_html.ex	msgid	Open the link in this browser. It will not create a sign-in session on another device.
 core/sudo_html.ex	msgid	Password
 core/sudo_html.ex	msgid	Re-enter your password
+core/sudo_html.ex	msgid	Send verification link
+core/sudo_html.ex	msgid	This confirms the active account session. It will not set a password until you submit the form in settings.
+core/sudo_html.ex	msgid	Verify your email
 core/user_auth.ex	msgid	Please confirm your email. Check your inbox or request a new confirmation email.
 core/user_auth.ex	msgid	You must change your password before you can continue using your account.
 core/user_auth.ex	msgid	You must confirm your email before logging in. We've sent a new confirmation email.
@@ -526,9 +576,9 @@ organizations/controllers/enterprise_sso_controller.ex	flash	Welcome!
 organizations/controllers/organization_switch_controller.ex	flash	Switched to #{org.name}.
 organizations/live/invitation_accept_live.ex	flash	Welcome to #{org.name}.
 organizations/live/invitation_accept_live.ex	flash	You joined #{org.name}.
-organizations/live/invitation_accept_live.ex	flash	You're already a member of #{org.name}.
-organizations/live/invitation_accept_live.ex	heex_text	, or ask the person who
+organizations/live/invitation_accept_live.ex	heex_text	, reopen the original invitation email to continue.
 organizations/live/invitation_accept_live.ex	heex_text	Accept & join
+organizations/live/invitation_accept_live.ex	heex_text	Already have an account for this address?
 organizations/live/invitation_accept_live.ex	heex_text	Create account & join
 organizations/live/invitation_accept_live.ex	heex_text	Create your account to accept.
 organizations/live/invitation_accept_live.ex	heex_text	Invalid invitation
@@ -537,22 +587,25 @@ organizations/live/invitation_accept_live.ex	heex_text	Invitation expired
 organizations/live/invitation_accept_live.ex	heex_text	Invitation no longer valid
 organizations/live/invitation_accept_live.ex	heex_text	Join
 organizations/live/invitation_accept_live.ex	heex_text	Not you?
-organizations/live/invitation_accept_live.ex	heex_text	Return home
+organizations/live/invitation_accept_live.ex	heex_text	Sign in
+organizations/live/invitation_accept_live.ex	heex_text	Sign in as ,
 organizations/live/invitation_accept_live.ex	heex_text	Sign out
 organizations/live/invitation_accept_live.ex	heex_text	Sign out and switch account
+organizations/live/invitation_accept_live.ex	heex_text	Sign out, sign in as , then reopen the original
 organizations/live/invitation_accept_live.ex	heex_text	This invitation belongs to another account
-organizations/live/invitation_accept_live.ex	heex_text	This invitation has already been accepted.
+organizations/live/invitation_accept_live.ex	heex_text	This invitation has already been accepted. Sign in to continue.
 organizations/live/invitation_accept_live.ex	heex_text	This invitation has expired. Ask the person who invited you to send a new one.
-organizations/live/invitation_accept_live.ex	heex_text	This invitation is locked to .
-organizations/live/invitation_accept_live.ex	heex_text	This invitation is no longer valid.
-organizations/live/invitation_accept_live.ex	heex_text	This invitation link is not valid.
+organizations/live/invitation_accept_live.ex	heex_text	This invitation is no longer available. Ask the person who invited you whether you should
+organizations/live/invitation_accept_live.ex	heex_text	This invitation link is not valid. Ask the person who invited you to send a new invitation.
 organizations/live/invitation_accept_live.ex	heex_text	This invitation was sent to .
-organizations/live/invitation_accept_live.ex	heex_text	To accept this invitation, sign out and sign in as
+organizations/live/invitation_accept_live.ex	heex_text	This invited address is read-only. You can select and copy it. After signing in as
 organizations/live/invitation_accept_live.ex	heex_text	You are signed in as .
 organizations/live/invitation_accept_live.ex	heex_text	as .
+organizations/live/invitation_accept_live.ex	heex_text	invitation email.
 organizations/live/invitation_accept_live.ex	heex_text	invited
 organizations/live/invitation_accept_live.ex	heex_text	invited you to join
-organizations/live/invitation_accept_live.ex	heex_text	invited you to resend it.
+organizations/live/invitation_accept_live.ex	heex_text	receive a new invitation.
+organizations/live/invitation_accept_live.ex	heex_text	then reopen the original invitation email.
 organizations/live/invitation_accept_live.ex	heex_text	to join
 organizations/live/organization_members_live.ex	flash	Invitation for #{invitation.email} revoked.
 organizations/live/organization_members_live.ex	flash	Invitation not found.
@@ -672,3 +725,38 @@ organizations/organization_invitation_email.ex	msgid	You're invited to join %{or
 organizations/organization_invitation_email.ex	msgid	as
 organizations/organization_invitation_email.ex	msgid	invited you to join
 organizations/organization_invitation_email.ex	msgid	on
+priv/templates/sigra.gen.oauth/oauth_buttons.html.heex	heex_text	Continue with
+priv/templates/sigra.gen.oauth/oauth_buttons.html.heex	heex_text	or
+priv/templates/sigra.gen.oauth/oauth_controller.ex	flash	An account with this email exists. Sign in to link your #{provider} account.
+priv/templates/sigra.gen.oauth/oauth_controller.ex	flash	Could not connect to #{provider}. Please try again.
+priv/templates/sigra.gen.oauth/oauth_controller.ex	flash	Could not sign in with #{provider}. Please try again or use another method.
+priv/templates/sigra.gen.oauth/oauth_controller.ex	flash	Unknown provider.
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	&middot; Last used
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	Add a sign-in method
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	All available providers are connected.
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	Connected Accounts
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	Continue with
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	Link a sign-in provider for faster access.
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	Linked
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	Manage your linked sign-in providers.
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	No connected accounts
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	No password set.
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	Set a password
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	Unlink
+priv/templates/sigra.gen.oauth/oauth_settings.html.heex	heex_text	to enable email sign-in and as a backup.
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	flash	#{provider_name} has been removed from your account.
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	flash	Could not unlink provider. Please try again.
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	flash	Set a password first to keep access to your account.
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	&middot; Last used
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	Add a sign-in method
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	All available providers are connected.
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	Connected Accounts
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	Continue with
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	Link a sign-in provider for faster access.
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	Linked
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	Manage your linked sign-in providers.
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	No connected accounts
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	No password set.
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	Set a password
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	Unlink
+priv/templates/sigra.gen.oauth/oauth_settings_live.ex	heex_text	to enable email sign-in and as a backup.

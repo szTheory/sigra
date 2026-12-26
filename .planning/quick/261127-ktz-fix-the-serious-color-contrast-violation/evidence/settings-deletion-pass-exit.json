@@ -1,0 +1,5 @@
+{
+  "runner_exit_code": 0,
+  "receipt": "settings-deletion-pass.json",
+  "invocation": "bash scripts/ci/generated-public-auth-smoke.sh --core live --passkeys off --journey settings-deletion tests/generated-public-auth.spec.ts"
+}

@@ -26,6 +26,10 @@ defmodule SigraInstallGoldenTmp.Organizations do
 
   import Ecto.Query
 
+  use Phoenix.VerifiedRoutes,
+    endpoint: SigraInstallGoldenTmpWeb.Endpoint,
+    router: SigraInstallGoldenTmpWeb.Router
+
   alias SigraInstallGoldenTmp.Accounts.OrganizationAuthPolicy
   alias SigraInstallGoldenTmp.Accounts.OrganizationAuthPolicyExemption
   alias SigraInstallGoldenTmp.Repo
@@ -38,7 +42,30 @@ defmodule SigraInstallGoldenTmp.Organizations do
       invitation: SigraInstallGoldenTmp.Accounts.OrganizationInvitation,
       user: SigraInstallGoldenTmp.Accounts.User,
       scope: SigraInstallGoldenTmp.Accounts.Scope
-    ]
+    ],
+    audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent
+
+  @doc false
+  def __sigra_org_config__ do
+    super()
+    |> Map.put(:secret_key_base, SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base))
+    |> Map.put(:url_builder, &invitation_url/1)
+    |> Map.put(:emails_module, SigraInstallGoldenTmp.Accounts.Emails)
+    |> Map.put(:user_registration_changeset_fn, &invitation_registration_changeset/1)
+  end
+
+  @doc "Builds the host-verified absolute URL for an invitation token."
+  def invitation_url(signed_token) when is_binary(signed_token) do
+    url(~p"/invitations/#{signed_token}/accept")
+  end
+
+  @doc "Builds a signup changeset with the generated host User schema."
+  def invitation_registration_changeset(attrs) do
+    SigraInstallGoldenTmp.Accounts.User.registration_changeset(
+      %SigraInstallGoldenTmp.Accounts.User{},
+      attrs
+    )
+  end
 
   @doc """
   Sets the active organization for the current request.

@@ -209,6 +209,9 @@ defmodule Sigra.Brand.CatalogTest do
 
       assert populated =~ "Members, audit events, and invitations stay within this organization."
       assert populated =~ "Review members"
+      refute populated =~ "No flagged accounts"
+      assert empty =~ "No members need review"
+      refute empty =~ "No flagged accounts"
       assert empty =~ "No members yet"
       assert empty =~ "No pending invitations"
       refute empty =~ "Review members"
@@ -798,9 +801,9 @@ defmodule Sigra.Brand.CatalogTest do
     # produces only for that state, so a state cannot silently render as another.
     @state_markers [
       {{UsersIndexLive, :populated}, "Open user"},
-      {{UsersIndexLive, :empty}, "No users match this view"},
-      {{UsersIndexLive, :filtered_empty}, "No users match the active filters"},
-      {{UserShowLive, :active}, "MFA + passkeys"},
+      {{UsersIndexLive, :empty}, "No users yet"},
+      {{UsersIndexLive, :filtered_empty}, "No users match this view"},
+      {{UserShowLive, :active}, "Enabled"},
       {{UserShowLive, :unconfirmed}, "Email unconfirmed"},
       {{UserShowLive, :locked}, "Locked — review active sessions with Manage sessions."},
       {{UserShowLive, :scheduled_deletion}, "Deletion scheduled"},
@@ -808,7 +811,7 @@ defmodule Sigra.Brand.CatalogTest do
       {{UserSessionsLive, :empty}, "This user has no active sessions in the current scope."},
       {{AuditIndexLive, :populated}, "Impersonation started"},
       {{AuditIndexLive, :empty}, "No audit events yet."},
-      {{AuditUserLive, :populated}, "Review recorded activity for this user."},
+      {{AuditUserLive, :populated}, "Impersonation started"},
       {{AuditUserLive, :empty}, "No scoped events are currently tied to this user."},
       {{OrganizationLive, :populated}, "members need review"},
       {{OrganizationLive, :empty}, "No members yet"},
@@ -817,6 +820,56 @@ defmodule Sigra.Brand.CatalogTest do
       {{BrandingLive, :default_profile}, "Config defaults"},
       {{BrandingLive, :explicit_profile}, "Admin profile"}
     ]
+
+    test "locked user detail and list render the canonical status mark deterministically" do
+      locked_detail_entry = {UserShowLive, :locked}
+      users_index_entry = {UsersIndexLive, :populated}
+      locked_detail = Catalog.tier1_html(locked_detail_entry)
+      users_index = Catalog.tier1_html(users_index_entry)
+      locked_status_mark = ~r/<span[^>]*data-status="locked"[^>]*>(?s:.*?)Locked(?s:.*?)<\/span>/
+      locked_email = "locked.user@demo.tasklane.test"
+
+      locked_desktop_row =
+        users_index |> String.split("<tr") |> Enum.find(&String.contains?(&1, locked_email))
+
+      locked_mobile_card =
+        users_index |> String.split("<article") |> Enum.find(&String.contains?(&1, locked_email))
+
+      assert Regex.match?(locked_status_mark, locked_detail)
+      assert is_binary(locked_desktop_row)
+      assert Regex.match?(locked_status_mark, locked_desktop_row)
+      assert is_binary(locked_mobile_card)
+      assert Regex.match?(locked_status_mark, locked_mobile_card)
+      assert locked_detail != ""
+      assert users_index != ""
+      assert locked_detail == Catalog.tier1_html(locked_detail_entry)
+      assert users_index == Catalog.tier1_html(users_index_entry)
+    end
+
+    test "populated and empty user sessions show their status deterministically" do
+      populated_entry = {UserSessionsLive, :populated}
+      empty_entry = {UserSessionsLive, :empty}
+      populated = Catalog.tier1_html(populated_entry)
+      empty = Catalog.tier1_html(empty_entry)
+
+      assert populated =~ "Active"
+      assert populated =~ "Revoke all sessions"
+      assert populated != ""
+      assert populated == Catalog.tier1_html(populated_entry)
+
+      assert empty =~ "Unconfirmed"
+      assert empty =~ "This user has no active sessions in the current scope."
+      assert empty != ""
+      assert empty == Catalog.tier1_html(empty_entry)
+    end
+
+    test "unfiltered empty users state is framed as a first-use state" do
+      html = Catalog.tier1_html({UsersIndexLive, :empty})
+
+      assert html =~ "No users yet"
+      assert html =~ "Users appear here as people register and sign in."
+      refute html =~ "No users match this view"
+    end
 
     test "tier1_states/0 is a sorted, unique list that covers the planned matrix" do
       states = Catalog.tier1_states()
@@ -862,6 +915,18 @@ defmodule Sigra.Brand.CatalogTest do
 
         assert html =~ marker, "#{inspect(entry)} does not contain #{inspect(marker)}"
       end
+
+      filtered = Catalog.tier1_html({UsersIndexLive, :filtered_empty})
+      assert filtered =~ "Adjust or clear the filters above."
+      refute filtered =~ "No users yet"
+
+      active = Catalog.tier1_html({UserShowLive, :active})
+      assert active =~ "MFA"
+      assert active =~ "1 passkey"
+
+      audit = Catalog.tier1_html({AuditUserLive, :populated})
+      assert audit =~ "User audit filter presets"
+      refute audit =~ "No scoped events are currently tied to this user."
     end
 
     test "two renders of every state normalize to identical, non-empty bytes" do

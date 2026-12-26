@@ -109,8 +109,7 @@ export async function loginDemoMorgan(page: Page): Promise<void> {
 /**
  * Asserts the admin scope ribbon ("chrome") is visible in the page header.
  *
- * Locates the first `header` element and asserts it contains the literal
- * text "Admin" (exact match) and the `scopeLabel` text (substring match).
+ * Checks the overview link and scope label in the admin top bar.
  *
  * Usage:
  *   - `await assertScopeChrome(page, 'Global')` — platform admin global posture
@@ -122,11 +121,9 @@ export async function assertScopeChrome(
   page: Page,
   scopeLabel: string,
 ): Promise<void> {
-  const header = page.locator('header').first();
-  await expect(header.getByText('Admin', { exact: true })).toBeVisible();
-  // Org scope renders a tenant-marked chip ("Org · {name}"); global stays "Global".
-  // Substring match keeps the scope label assertion robust to that prefix/glyph.
-  await expect(header.getByText(scopeLabel, { exact: false }).first()).toBeVisible();
+  const header = page.locator('.sg-admin-topbar');
+  await expect(header.getByRole('link', { name: 'Sigra admin overview' })).toBeVisible();
+  await expect(header.locator('.sg-scope-pill')).toContainText(scopeLabel);
 }
 
 // ---------------------------------------------------------------------------

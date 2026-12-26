@@ -1,0 +1,26 @@
+{
+  "status": "blocked",
+  "admin_tracer": {
+    "focused_auth": "passed after asset readiness fix",
+    "full": "passed",
+    "required_repeat": "passed",
+    "database": "disposable PostgreSQL on port 55482; effective target checked before database operations"
+  },
+  "ci_boundary": {
+    "local_contract_and_asset_parity": "64 tests passed",
+    "act_fixture": {
+      "admin_success_public_success": "passed",
+      "admin_failure_public_success": "admin annotation emitted; public step ran; final gate failed",
+      "admin_success_public_failure": "public step ran; final gate failed"
+    },
+    "hosted_ci": "not run"
+  },
+  "public_auth_matrix": {
+    "live_off": "failed reactivation fixture seeding before browser",
+    "live_on": "failed reactivation fixture seeding before browser",
+    "controller_off": "failed MFA fixture seeding before browser",
+    "controller_on": "passed",
+    "controller_off_no_organizations": "passed",
+    "diagnosis": "Raw failure logs were deleted by the runner. A focused live/off reactivation diagnostic passed; the original failures remain unexplained."
+  }
+}

@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { adminUsersEmailLocator } from '../helpers/adminUsersIndex';
 import { TEST_PASSWORD } from '../helpers/fixtures';
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from '../helpers/registration';
 
 // Phase 31 Plan 2: canonical admin impersonation browser contract.
 //
@@ -31,7 +35,8 @@ async function registerUser(page: Page, email: string, password: string) {
   await page.locator('form:has(input[name="user[password]"])').first().evaluate((form) => {
     (form as HTMLFormElement).requestSubmit();
   });
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 }
 
 async function clearBrowserSession(page: Page) {
@@ -127,8 +132,8 @@ test.describe('Phase 31 admin impersonation browser contract (D-04 3)', () => {
 
     await page.goto(`/admin/organizations/${orgSlug}/users`);
     await waitForLiveViewReady(page);
-    await expect(page.locator('header').first()).toContainText('Admin');
-    await expect(page.locator('header').first()).toContainText(orgName);
+    await expect(page.getByRole('link', { name: 'Sigra admin overview' })).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar .sg-scope-pill')).toContainText(orgName);
     await expect(page.locator('section').filter({ hasText: 'Impersonating' }).first()).toContainText(targetEmail);
 
     await page.goto(`/organizations/${orgSlug}/members`);
@@ -140,8 +145,8 @@ test.describe('Phase 31 admin impersonation browser contract (D-04 3)', () => {
     await page.getByRole('button', { name: 'End impersonation' }).click();
     await expect(page).toHaveURL(/\/admin\/users\?.*q=/);
     await waitForLiveViewReady(page);
-    await expect(page.locator('header').first()).toContainText('Admin');
-    await expect(page.locator('header').first()).toContainText('Global');
+    await expect(page.getByRole('link', { name: 'Sigra admin overview' })).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar .sg-scope-pill')).toContainText('Global');
     await expect(page.getByRole('button', { name: 'End impersonation' })).toHaveCount(0);
   });
 });
