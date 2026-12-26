@@ -1413,5 +1413,36 @@
     }
   },
   "publication": "not attempted; independent review and hosted proof remain",
-  "planning": "deferred verification retained; no summary or phase advancement"
+  "planning": "deferred verification retained; no summary or phase advancement",
+  "root_gate_isolation_followup": {
+    "tested_base": "690bf9bafbd310c30a7afa004a9f43671df72740",
+    "status": "passed",
+    "command": "MIX_ENV=test mix ci",
+    "environment": {
+      "SIGRA_TEST_PG_HOSTNAME": "127.0.0.1",
+      "SIGRA_TEST_PG_PORT": "55482",
+      "PGHOST": "127.0.0.1",
+      "PGPORT": "55482",
+      "PGUSER": "postgres",
+      "elixir": "1.19.5-otp-28",
+      "erlang": "28.5",
+      "phx_new": "1.8.8",
+      "hex_and_mix_home": "task-owned copies"
+    },
+    "database_proof": "Before database creation, PostgreSQL reported 127.0.0.1:55482 and its data directory under the task-owned temporary directory; root Chimeway.Repo configuration matched. Generated dev and test configurations were checked against that target before compilation and database actions. Three upgrade databases were observed on that private server.",
+    "focused_controls": "Two tests passed: invalid or missing target rejection and effective dev/test override with drift detection.",
+    "initial_attempt": "Interrupted after broad suite reported two known nested sandbox-exec permission failures; installer group was incomplete. The task-owned process tree was stopped before retry.",
+    "retry": {
+      "exit": 0,
+      "duration_seconds": 444,
+      "broad_suite": "33 doctests, 3 properties, 3709 tests, 0 failures, 12 skipped, 33 excluded",
+      "installer_and_upgrade": "43 tests, 0 failures",
+      "dependency_off": "69 tests, 0 failures, 3709 excluded"
+    },
+    "alias": "One child Mix test process runs the full installer and upgrade list; a separate process is required because the broad suite already invokes the Mix test task.",
+    "cleanup": "The task-owned generated server and PostgreSQL were stopped; task temporary files removed after evidence capture. A pre-existing listener from an older task was left untouched.",
+    "advisory_notice": "Hex reported dependency security advisories during dependency fetching; this passing test result does not assess or resolve those notices.",
+    "prior_incident": "The earlier interrupted run reported three upgrade database names on the shared port, of unknown provenance. No shared database was queried, reset, or removed in this follow-up.",
+    "scope": "Root gate only. Existing privacy finding, other gate outcomes, deferred verification and hosted proof remain open."
+  }
 }
