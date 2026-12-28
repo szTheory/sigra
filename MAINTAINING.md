@@ -302,12 +302,15 @@ and Playwright `skipped` for the 28 `@snapshot` board tests. No `if:` predicate 
 compare-on, `admin_design_recapture`, `admin_checkpoint_recapture`,
 `scripts/ci/run-playwright-drift.sh` and `scripts/ci/snapshot-recapture-gate.sh` compare with no
 change. "Compare on dispatch" is narrower than it reads: `release_ref_guard` lets a manual `ci.yml`
-dispatch through in four shapes only. (1) From a `v*` tag. (2) With `recapture_branch` set. (3) With
+dispatch through in five shapes only. (1) From a `v*` tag. (2) With `recapture_branch` set. (3) With
 `phase_244_final_main=true` from `refs/heads/main`, no recapture branch and both probes false; this
 is the dispatch that runs the required consumers against `main`, so PNGs are compared there. (4) The
 dedicated Phase 246 evidence branch (`phase_246_ci_evidence=true`, no recapture branch, both probes
-false). In practice PNG comparison happens in release-tag evidence runs, final-main evidence runs
-and recapture runs. `playwright-github-pages.yml` does not set the switch, keeps comparing
+false). (5) With `verify_only=true` from a `refs/heads/*` ref, with no recapture branch and every
+Phase 244/246 flag and probe false; this is the branch-verification dispatch, which runs the
+required lanes and excludes both recapture jobs, so PNGs are compared there too. In practice PNG
+comparison happens in release-tag evidence runs, final-main evidence runs, branch-verification
+(`verify_only`) runs and recapture runs. `playwright-github-pages.yml` does not set the switch, keeps comparing
 `admin-checkpoints.spec.ts`, and will report drift after Phase 261 changes rendered output until the
 baselines are recaptured; it is not a required context and not part of `ci-gate`. The
 impersonation-banner canary guard (`scripts/ci/snapshot-canary-guard.sh`, run from `fast_checks`) is

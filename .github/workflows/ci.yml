@@ -16,10 +16,15 @@ on:
         type: boolean
         default: false
       recapture_branch:
-        description: 'Branch to run branch-scoped baseline recapture against (D-04). When set, the two amd64 recapture jobs (admin_design_recapture, admin_checkpoint_recapture) run on this ref and their PRs target it instead of main. Leave empty for ordinary release-evidence dispatches.'
+        description: 'Branch to run branch-scoped baseline recapture against (D-04). When set, the two amd64 recapture jobs (admin_design_recapture, admin_checkpoint_recapture) run on this ref and their PRs target it instead of main. Leave empty for ordinary release-evidence dispatches. For a branch dispatch that must not recapture, use verify_only instead.'
         required: false
         type: string
         default: ''
+      verify_only:
+        description: 'Verify the dispatched branch without running the two amd64 baseline recapture jobs. Authorizes a refs/heads/* ref for a manual verification dispatch; mutually exclusive with recapture_branch, the Phase 244/246 evidence flags and both failure probes.'
+        required: false
+        type: boolean
+        default: false
       review_canaries:
         description: 'Capture independent review samples. With scoped_recapture, review the timestamp boards and verify the design canary.'
         type: boolean
@@ -99,6 +104,7 @@ jobs:
           PHASE_244_FINAL_MAIN: ${{ inputs.phase_244_final_main }}
           PHASE_246_CI_EVIDENCE: ${{ inputs.phase_246_ci_evidence }}
           RECAPTURE_BRANCH: ${{ inputs.recapture_branch }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
           FORCE_FAIL_PROBE: ${{ inputs.force_fail_probe }}
           FORCE_ROT_PROBE: ${{ inputs.force_rot_probe }}
           REF: ${{ github.ref }}
@@ -106,6 +112,25 @@ jobs:
           set -euo pipefail
           if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
             echo "Non-manual CI run; release-ref guard not applicable."
+            exit 0
+          fi
+          if [ "$VERIFY_ONLY" = "true" ]; then
+            case "$REF" in
+              refs/heads/*) ;;
+              *)
+                echo "verify_only requires a branch ref (refs/heads/*); got ${REF}"
+                exit 1
+                ;;
+            esac
+            if [ -n "$RECAPTURE_BRANCH" ] \
+              || [ "$PHASE_244_FINAL_MAIN" = "true" ] \
+              || [ "$PHASE_246_CI_EVIDENCE" = "true" ] \
+              || [ "$FORCE_FAIL_PROBE" = "true" ] \
+              || [ "$FORCE_ROT_PROBE" = "true" ]; then
+              echo "verify_only is mutually exclusive with recapture_branch, the Phase 244/246 evidence flags and both failure probes."
+              exit 1
+            fi
+            echo "Authorized verify-only branch dispatch (${REF}); recapture jobs remain excluded."
             exit 0
           fi
           if [ "$PHASE_246_CI_EVIDENCE" = "true" ]; then
@@ -2019,7 +2044,7 @@ jobs:
     name: Recapture admin-design baselines (in-CI)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true && !inputs.review_canaries
+    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true && !inputs.review_canaries && inputs.verify_only != true
     needs: release_ref_guard
     permissions:
       contents: write   # REQUIRED — workflow default is `contents: read` (ci.yml:26)
@@ -2286,7 +2311,7 @@ jobs:
     name: Recapture admin-checkpoint baselines (in-CI)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true && !inputs.review_canaries
+    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true && !inputs.review_canaries && inputs.verify_only != true
     needs: release_ref_guard
     permissions:
       contents: write   # REQUIRED — workflow default is `contents: read` (ci.yml:26)
