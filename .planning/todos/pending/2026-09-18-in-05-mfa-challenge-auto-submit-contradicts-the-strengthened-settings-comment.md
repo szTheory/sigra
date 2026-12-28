@@ -8,6 +8,7 @@ files:
   - priv/templates/sigra.install/core/mfa_settings_live.ex
 
 source: "Phase 239 code review (239-REVIEW.md, IN-05) — pre-existing on both sites (both predate aa1372cb), surfaced because 239-06's comment rewrite turned a latent inconsistency into a documented one."
+resolves_phase: 275
 audit_acknowledged:
   milestone: v1.48
   at: 2026-09-18

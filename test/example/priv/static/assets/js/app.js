@@ -7025,12 +7025,6 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     return csrfMeta ? csrfMeta.getAttribute("content") || "" : "";
   }
   function safeLoginStatus(error) {
-    if (error === "email_required") {
-      return {
-        status: "email_required",
-        message: "Enter your email to continue with a passkey.",
-      };
-    }
     if (
       error &&
       (error.code === ERROR_PASSKEY_UNSUPPORTED ||
@@ -7086,19 +7080,6 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     }
     statusElement.dataset.passkeyStatus = "";
     statusElement.textContent = "";
-  }
-  function findEmailInput(form, options) {
-    if (options.emailInput) {
-      return options.emailInput;
-    }
-    return (
-      (form.dataset.emailInput
-        ? document.querySelector(form.dataset.emailInput)
-        : null) ||
-      form.querySelector(
-        "input[name='user[email]']:not([data-passkey-email-shadow])",
-      )
-    );
   }
   function fetchJsonOptions(optionsUrl, body) {
     return fetch(optionsUrl, {
@@ -7365,6 +7346,9 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
   function submitPasskeyLogin(form, completeUrl, responseInput, response) {
     responseInput.value = JSON.stringify(response);
     form.action = completeUrl;
+    form.querySelectorAll("input[name='user[email]']").forEach(function (input) {
+      input.disabled = true;
+    });
     HTMLFormElement.prototype.submit.call(form);
   }
   function attachPasskeyLogin(options) {
@@ -7375,8 +7359,6 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     if (!form || !button) {
       return { attached: false };
     }
-    var emailInput = findEmailInput(form, options);
-    var emailShadowInput = form.querySelector("[data-passkey-email-shadow]");
     var responseInput = form.querySelector("input[name='passkey[response]']");
     if (!responseInput) {
       return { attached: false };
@@ -7392,28 +7374,57 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
       "/users/log_in/passkey/options";
     var completeUrl =
       options.completeUrl || form.action || "/users/log_in/passkey";
+    var loginAttemptId = 0;
+    var activeController = null;
+    var authenticationOptionsPromise = null;
+    function fetchLoginOptions() {
+      if (!authenticationOptionsPromise) {
+        authenticationOptionsPromise = fetchJsonOptions(optionsUrl, {}).catch(
+          function (error) {
+            authenticationOptionsPromise = null;
+            throw error;
+          },
+        );
+      }
+      return authenticationOptionsPromise;
+    }
     function authenticateExplicit(event) {
       event.preventDefault();
-      var email = emailInput && emailInput.value ? emailInput.value.trim() : "";
-      if (!email) {
-        updateLoginStatus(form, "email_required");
-        return Promise.resolve();
+      var operationId = ++loginAttemptId;
+      if (activeController) {
+        activeController.abort();
       }
+      var controller = new AbortController();
+      activeController = controller;
       clearLoginStatus(form);
-      return fetchJsonOptions(optionsUrl, { user: { email: email } })
+      return fetchLoginOptions()
         .then(function (optionsJSON) {
+          if (operationId !== loginAttemptId) return null;
           return startAuthentication({
             optionsJSON: optionsJSON,
             useBrowserAutofill: false,
+            signal: controller.signal,
           });
         })
         .then(function (response) {
-          if (emailShadowInput) {
-            emailShadowInput.value = email;
+          if (
+            !response ||
+            operationId !== loginAttemptId ||
+            controller.signal.aborted
+          ) {
+            return;
+          }
+          if (activeController === controller) {
+            activeController = null;
           }
           submitPasskeyLogin(form, completeUrl, responseInput, response);
         })
         .catch(function (error) {
+          if (operationId !== loginAttemptId) return;
+          if (activeController === controller) {
+            activeController = null;
+          }
+          authenticationOptionsPromise = null;
           updateLoginStatus(form, error);
         });
     }
@@ -7421,37 +7432,69 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     form.addEventListener("submit", authenticateExplicit);
     var ready =
       options.enableConditionalUI === true
-        ? conditionalMediationAvailable()
-            .then(function (available) {
-              if (!available) {
-                throw new WebAuthnError(
-                  "unsupported",
-                  ERROR_PASSKEY_UNSUPPORTED,
-                );
-              }
-              return fetchJsonOptions(optionsUrl, { conditional: "true" })
-                .then(function (optionsJSON) {
+        ? (function () {
+            var operationId = loginAttemptId;
+            var controller = null;
+            return conditionalMediationAvailable()
+              .then(function (available) {
+                if (!available) {
+                  throw new WebAuthnError(
+                    "unsupported",
+                    ERROR_PASSKEY_UNSUPPORTED,
+                  );
+                }
+                if (operationId !== loginAttemptId) return null;
+                controller = new AbortController();
+                activeController = controller;
+                return fetchLoginOptions().then(function (optionsJSON) {
+                  if (
+                    operationId !== loginAttemptId ||
+                    controller.signal.aborted
+                  ) {
+                    return null;
+                  }
                   return startAuthentication({
                     optionsJSON: optionsJSON,
                     useBrowserAutofill: true,
+                    signal: controller.signal,
                   });
-                })
-                .then(function (response) {
-                  submitPasskeyLogin(
-                    form,
-                    completeUrl,
-                    responseInput,
-                    response,
-                  );
                 });
-            })
-            .catch(function (error) {
-              if (options.silentConditionalErrors === false) {
-                updateLoginStatus(form, error);
-              } else {
-                clearLoginStatus(form);
-              }
-            })
+              })
+              .then(function (response) {
+                if (
+                  !response ||
+                  operationId !== loginAttemptId ||
+                  (controller && controller.signal.aborted)
+                ) {
+                  return;
+                }
+                submitPasskeyLogin(
+                  form,
+                  completeUrl,
+                  responseInput,
+                  response,
+                );
+              })
+              .catch(function (error) {
+                if (
+                  operationId !== loginAttemptId ||
+                  (controller && controller.signal.aborted)
+                ) {
+                  return;
+                }
+                authenticationOptionsPromise = null;
+                if (options.silentConditionalErrors === false) {
+                  updateLoginStatus(form, error);
+                } else {
+                  clearLoginStatus(form);
+                }
+              })
+              .finally(function () {
+                if (activeController === controller) {
+                  activeController = null;
+                }
+              });
+          })()
         : Promise.resolve();
     return { attached: true, ready: ready };
   }
@@ -7837,12 +7880,13 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
 // Sigra admin hooks:start
 // Plain JS (NO import/export) mirror of test/example/assets/js/admin_hooks.js.
 // Defines window.SigraAdminHooks = { CmdK, CopyToClipboard, ThemeSwitch,
-// AuthBrandingPreview } and installs delegated admin affordances.
+// TimeSwitch, AuthBrandingPreview } and installs delegated admin affordances.
 (function () {
   "use strict";
 
   var THEME_STORAGE_KEY = "sigra.admin.theme";
   var THEMES = ["light", "dark", "system"];
+  var TIME_STORAGE_KEY = "sigra.admin.timestamps";
   var PAGE_LOADING_DELAY_MS = 180;
   var PAGE_LOADING_MIN_VISIBLE_MS = 220;
   var PAGE_LOADING_FADE_MS = 160;
@@ -7853,6 +7897,8 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     redirect: true,
   };
   var AUTH_BRANDING_HEX = /^#[0-9a-fA-F]{6}$/;
+  var COPY_SUCCESS_MESSAGE = "Copied to clipboard";
+  var COPY_FAILURE_MESSAGE = "Could not copy. Select the text and copy it.";
   var AUTH_BRANDING_COLOR_TOKENS = {
     accent_color: "--sigra-auth-light-accent",
     accent_foreground: "--sigra-auth-light-on-accent",
@@ -7901,6 +7947,208 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
 
   applyTheme(storedTheme());
 
+  // ---- timestamp display preference (UTC / Local) -------------------------
+  // The server always renders the UTC value. This one formatter rewrites the
+  // display text in the chosen zone and puts the complementary rendering in
+  // the element's `title`. A stored value is only ever `local` or `utc`, so a
+  // crafted localStorage string cannot select anything else (T-278-05).
+  function storedTimePreference() {
+    try {
+      var value =
+        window.localStorage && window.localStorage.getItem(TIME_STORAGE_KEY);
+      return value === "local" ? "local" : "utc";
+    } catch (err) {
+      return "utc";
+    }
+  }
+
+  function applyTimePreference(value) {
+    var preference = value === "local" ? "local" : "utc";
+    document.documentElement.setAttribute(
+      "data-sg-admin-time-preference",
+      preference,
+    );
+    return preference;
+  }
+
+  function currentTimePreference() {
+    return document.documentElement.getAttribute(
+      "data-sg-admin-time-preference",
+    ) === "local"
+      ? "local"
+      : "utc";
+  }
+
+  function padTwo(value) {
+    return value < 10 ? "0" + value : String(value);
+  }
+
+  // Deterministic YYYY-MM-DD HH:MM:SS in UTC, no locale punctuation.
+  function renderUtc(date) {
+    return (
+      date.getUTCFullYear() +
+      "-" +
+      padTwo(date.getUTCMonth() + 1) +
+      "-" +
+      padTwo(date.getUTCDate()) +
+      " " +
+      padTwo(date.getUTCHours()) +
+      ":" +
+      padTwo(date.getUTCMinutes()) +
+      ":" +
+      padTwo(date.getUTCSeconds())
+    );
+  }
+
+  // Deterministic YYYY-MM-DD HH:MM:SS in the browser zone, assembled from
+  // formatToParts so the shape never picks up locale separators.
+  function renderLocal(date) {
+    var parts = new Intl.DateTimeFormat("en-US", {
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(date);
+    var get = function (type) {
+      for (var i = 0; i < parts.length; i += 1) {
+        if (parts[i].type === type) return parts[i].value;
+      }
+      return "";
+    };
+    return (
+      get("year") +
+      "-" +
+      get("month") +
+      "-" +
+      get("day") +
+      " " +
+      get("hour") +
+      ":" +
+      get("minute") +
+      ":" +
+      get("second")
+    );
+  }
+
+  function shortZoneName(date) {
+    try {
+      var parts = new Intl.DateTimeFormat(undefined, {
+        timeZoneName: "short",
+      }).formatToParts(date);
+      for (var i = 0; i < parts.length; i += 1) {
+        if (parts[i].type === "timeZoneName") return parts[i].value;
+      }
+      return "";
+    } catch (err) {
+      return "";
+    }
+  }
+
+  // A per-element failure must degrade to the server's UTC text, never a blank
+  // cell, so the marker is set even when the body throws (T-278-07).
+  function formatTimestamp(element, preference) {
+    try {
+      var iso = element.getAttribute("data-utc");
+      if (!iso) return;
+      var date = new Date(iso);
+      if (isNaN(date.getTime())) return;
+      var target = element.querySelector("time") || element;
+      var local = renderLocal(date);
+      var text;
+      var title;
+      if (preference === "local") {
+        text = local;
+        title = "UTC: " + renderUtc(date);
+      } else {
+        var zone = shortZoneName(date);
+        text = renderUtc(date);
+        title = "Local: " + local + (zone ? " " + zone : "");
+      }
+      if (element.getAttribute("title") !== title) {
+        element.setAttribute("title", title);
+      }
+      // Compare before writing: a LiveView patch rewrites this text node, and
+      // an unconditional write would make the observer re-trigger forever.
+      if (target.textContent !== text) target.textContent = text;
+    } catch (err) {
+      // Leave the server's UTC text in place.
+    } finally {
+      if (element.getAttribute("data-sg-time-formatted") !== "") {
+        element.setAttribute("data-sg-time-formatted", "");
+      }
+    }
+  }
+
+  function formatAllTimestamps(preference) {
+    var elements = document.querySelectorAll(
+      "[data-utc]:not([data-sg-time-formatted])",
+    );
+    for (var i = 0; i < elements.length; i += 1) {
+      formatTimestamp(elements[i], preference);
+    }
+  }
+
+  function rewriteAllTimestamps(preference) {
+    var elements = document.querySelectorAll("[data-utc]");
+    for (var i = 0; i < elements.length; i += 1) {
+      formatTimestamp(elements[i], preference);
+    }
+  }
+
+  function installTimestampFormatter() {
+    if (window.__sigraTimestampFormatterInstalled) return;
+    window.__sigraTimestampFormatterInstalled = true;
+
+    var run = function () {
+      formatAllTimestamps(currentTimePreference());
+    };
+
+    if (document.readyState === "complete") {
+      run();
+    } else {
+      document.addEventListener("DOMContentLoaded", run);
+    }
+    window.addEventListener("phx:page-loading-stop", run);
+
+    var shell = document.querySelector(".sg-admin-shell");
+    if (shell && typeof window.MutationObserver === "function") {
+      // LiveView can drop timestamp metadata without changing the UTC text.
+      // Only write changed values so the observer settles after the repair.
+      var observer = new window.MutationObserver(function (mutations) {
+        var preference = currentTimePreference();
+        var seen = [];
+        var format = function (element) {
+          if (seen.indexOf(element) !== -1) return;
+          seen.push(element);
+          formatTimestamp(element, preference);
+        };
+        for (var i = 0; i < mutations.length; i += 1) {
+          var target = mutations[i].target;
+          var host =
+            target && target.closest ? target.closest("[data-utc]") : null;
+          if (host) format(host);
+          var added = mutations[i].addedNodes;
+          for (var j = 0; j < added.length; j += 1) {
+            var node = added[j];
+            if (!node || node.nodeType !== 1) continue;
+            if (node.matches("[data-utc]")) format(node);
+            var nested = node.querySelectorAll("[data-utc]");
+            for (var k = 0; k < nested.length; k += 1) format(nested[k]);
+          }
+        }
+      });
+      observer.observe(shell, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["data-utc", "title", "data-sg-time-formatted"],
+      });
+    }
+  }
+
   function ensureToastRegion() {
     var region = document.querySelector(".sg-toast-region");
     if (!region) {
@@ -7914,6 +8162,12 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
 
   function showToast(message) {
     var region = ensureToastRegion();
+    var existing = region.querySelectorAll(".sg-toast");
+    for (var i = 0; i < existing.length; i += 1) {
+      if (existing[i].parentNode) {
+        existing[i].parentNode.removeChild(existing[i]);
+      }
+    }
     var toast = document.createElement("div");
     toast.className = "sg-toast sg-toast--enter";
     toast.setAttribute("role", "status");
@@ -8275,40 +8529,44 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     window.__sigraCopyDelegateInstalled = true;
 
     document.addEventListener("click", function (event) {
-      var target = event.target;
-      if (!target || typeof target.closest !== "function") return;
-      var code = target.closest(".sg-admin-shell code.sg-code, code.vt-code--copy");
-      if (!code) return;
-
-      var text = (code.textContent || "").trim();
-      if (!text) return;
-
-      var done = function () {
-        showToast("Copied");
-      };
+      var source;
 
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done, function () {});
-        }
-      } catch (err) {}
-    });
+        var target = event && event.target;
+        source =
+          target && typeof target.closest === "function"
+            ? target.closest("[data-copy]")
+            : null;
+      } catch (err) {
+        return;
+      }
 
-    var label = function () {
-      var chips = document.querySelectorAll(
-        ".sg-admin-shell code.sg-code, code.vt-code--copy",
-      );
-      chips.forEach(function (chip) {
-        if (!chip.getAttribute("title")) {
-          chip.setAttribute("title", "Click to copy");
-        }
-      });
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", label);
-    } else {
-      label();
-    }
+      if (!source) return;
+
+      var payload = (source.getAttribute("data-copy") || "").trim();
+      if (!payload) return;
+
+      var clipboard =
+        typeof navigator === "undefined" ? null : navigator.clipboard;
+
+      if (!clipboard || typeof clipboard.writeText !== "function") {
+        showToast(COPY_FAILURE_MESSAGE);
+        return;
+      }
+
+      try {
+        clipboard.writeText(payload).then(
+          function () {
+            showToast(COPY_SUCCESS_MESSAGE);
+          },
+          function () {
+            showToast(COPY_FAILURE_MESSAGE);
+          },
+        );
+      } catch (err) {
+        showToast(COPY_FAILURE_MESSAGE);
+      }
+    });
   }
 
   function installDemoPasswordFill() {
@@ -8951,7 +9209,93 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     },
   };
 
+  var TimeSwitch = {
+    mounted: function () {
+      var self = this;
+      this.buttons = Array.prototype.slice.call(
+        this.el.querySelectorAll("[data-time-value]"),
+      );
+      this._onClick = function (event) {
+        var button = event.target.closest("[data-time-value]");
+        if (!button || self.buttons.indexOf(button) === -1) return;
+        event.preventDefault();
+        self.setTimePreference(button.dataset.timeValue || "utc", true);
+      };
+      this.el.addEventListener("click", this._onClick);
+      this._onKeydown = function (event) {
+        self.handleKeydown(event);
+      };
+      this.el.addEventListener("keydown", this._onKeydown);
+      this._onStorage = function (event) {
+        if (event.key === TIME_STORAGE_KEY) {
+          self.setTimePreference(storedTimePreference(), false);
+        }
+      };
+      window.addEventListener("storage", this._onStorage);
+      this.setTimePreference(storedTimePreference(), false);
+    },
+
+    setTimePreference: function (value, persist) {
+      var preference = applyTimePreference(value);
+      if (persist) {
+        try {
+          window.localStorage.setItem(TIME_STORAGE_KEY, preference);
+        } catch (err) {}
+      }
+      this.buttons.forEach(function (button) {
+        var selected = button.dataset.timeValue === preference;
+        button.setAttribute("aria-checked", selected ? "true" : "false");
+        button.setAttribute("tabindex", selected ? "0" : "-1");
+        button.classList.toggle("is-active", selected);
+      });
+      rewriteAllTimestamps(preference);
+    },
+
+    handleKeydown: function (event) {
+      var currentIndex = this.buttons.indexOf(document.activeElement);
+      if (currentIndex === -1) return;
+      var key = event.key;
+      var nextIndex = currentIndex;
+      if (key === "ArrowRight" || key === "ArrowDown") {
+        nextIndex = (currentIndex + 1) % this.buttons.length;
+      } else if (key === "ArrowLeft" || key === "ArrowUp") {
+        nextIndex =
+          (currentIndex - 1 + this.buttons.length) % this.buttons.length;
+      } else if (key === "Home") {
+        nextIndex = 0;
+      } else if (key === "End") {
+        nextIndex = this.buttons.length - 1;
+      } else if (key === " " || key === "Enter") {
+        event.preventDefault();
+        this.setTimePreference(
+          document.activeElement.dataset.timeValue || "utc",
+          true,
+        );
+        return;
+      } else {
+        return;
+      }
+      event.preventDefault();
+      var next = this.buttons[nextIndex];
+      next.focus();
+      this.setTimePreference(next.dataset.timeValue || "utc", true);
+    },
+
+    destroyed: function () {
+      if (this.el && this._onClick) {
+        this.el.removeEventListener("click", this._onClick);
+      }
+      if (this.el && this._onKeydown) {
+        this.el.removeEventListener("keydown", this._onKeydown);
+      }
+      if (this._onStorage) {
+        window.removeEventListener("storage", this._onStorage);
+      }
+    },
+  };
+
   installCopyDelegate();
+  installTimestampFormatter();
   installDemoPasswordFill();
   installDemoPersonaSwitch();
   installMetricHelp();
@@ -8964,6 +9308,7 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
     ConfirmDialog: ConfirmDialog,
     CopyToClipboard: CopyToClipboard,
     ThemeSwitch: ThemeSwitch,
+    TimeSwitch: TimeSwitch,
   };
 })();
 // Sigra admin hooks:end
@@ -8981,8 +9326,8 @@ removing illegal node: "${(i.outerHTML || i.nodeValue).trim()}"
       AuthBrandingPreview: (window.SigraAdminHooks || {}).AuthBrandingPreview,
       CmdK: (window.SigraAdminHooks || {}).CmdK,
       ConfirmDialog: (window.SigraAdminHooks || {}).ConfirmDialog,
-      CopyToClipboard: (window.SigraAdminHooks || {}).CopyToClipboard,
       ThemeSwitch: (window.SigraAdminHooks || {}).ThemeSwitch,
+      TimeSwitch: (window.SigraAdminHooks || {}).TimeSwitch,
     },
     params: { _csrf_token: csrfToken },
   });

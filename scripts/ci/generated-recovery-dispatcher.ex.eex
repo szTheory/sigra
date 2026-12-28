@@ -1,0 +1,82 @@
+defmodule <%= app_module %>.GeneratedRecoveryDispatcher do
+  @behaviour Sigra.Recovery
+
+  @table "sigra_generated_recovery_jobs"
+  @repo <%= app_module %>.Repo
+
+  @impl true
+  def enqueue(host_id, envelope, _opts) do
+    case @repo.query!(
+           "INSERT INTO #{@table} (host_id, envelope) VALUES ($1, $2) RETURNING id",
+           [host_id, envelope]
+         ) do
+      %{rows: [[id]]} -> {:ok, id}
+      _ -> {:error, :recovery_unavailable}
+    end
+  rescue
+    _ -> {:error, :recovery_unavailable}
+  end
+
+  @impl true
+  def checkpoint_once(job_ref, repo, prepare, opts) do
+    host_id = Keyword.fetch!(opts, :host_id)
+    secret = Keyword.fetch!(opts, :secret_key_base)
+
+    case repo.transact(fn ->
+           case repo.query!(
+                  "SELECT checkpoint FROM #{@table} WHERE id = $1 AND host_id = $2 FOR UPDATE",
+                  [job_ref, host_id]
+                ) do
+             %{rows: []} ->
+               {:error, :missing_job}
+
+             %{rows: [[encrypted]]} when is_binary(encrypted) ->
+               case Sigra.Recovery.decrypt_checkpoint(secret, host_id, job_ref, encrypted) do
+                 {:ok, descriptor} -> {:ok, {descriptor, false, %{}}}
+                 {:error, _} -> {:error, :invalid_checkpoint}
+               end
+
+             %{rows: [[nil]]} ->
+               with {:ok, %{descriptor: descriptor, audit_changes: audit_changes}} <- prepare.(),
+                    {:ok, encrypted} <-
+                      Sigra.Recovery.encrypt_checkpoint(secret, host_id, job_ref, descriptor),
+                    %{num_rows: 1} <-
+                      repo.query!(
+                        "UPDATE #{@table} SET checkpoint = $1 WHERE id = $2 AND host_id = $3",
+                        [encrypted, job_ref, host_id]
+                      ) do
+                 {:ok, {descriptor, true, audit_changes}}
+               else
+                 _ -> {:error, :recovery_failed}
+               end
+           end
+         end) do
+      {:ok, {descriptor, fresh?, audit_changes}} ->
+        {:ok, descriptor, fresh?, audit_changes}
+
+      {:error, _reason} ->
+        {:error, :recovery_failed}
+    end
+  rescue
+    _ -> {:error, :recovery_failed}
+  end
+
+  def jobs do
+    @repo.query!(
+      "SELECT id, host_id, envelope FROM #{@table} ORDER BY id"
+    ).rows
+  end
+
+  def setup_table do
+    @repo.query!("""
+    CREATE TABLE IF NOT EXISTS #{@table} (
+      id bigserial PRIMARY KEY,
+      host_id text NOT NULL,
+      envelope text NOT NULL,
+      checkpoint text
+    )
+    """)
+
+    @repo.query!("TRUNCATE TABLE #{@table} RESTART IDENTITY")
+  end
+end

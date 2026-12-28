@@ -1,0 +1,187 @@
+
+Running 8 tests using 1 worker
+
+  ✓  1 [admin-design-setup-mobile] › tests/admin-design.setup.ts:50:6 › authenticate admin design mobile (2.5s)
+  ✓  2 [admin-design-setup-chromium] › tests/admin-design.setup.ts:42:6 › authenticate admin design chromium (2.0s)
+  ✘  3 [admin-design-chromium] › tests/admin-design.spec.ts:492:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned (18.1s)
+  ✘  4 [admin-design-chromium] › tests/admin-design.spec.ts:561:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope (16.5s)
+  ✘  5 [admin-design-chromium] › tests/admin-design.spec.ts:604:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection (16.6s)
+  ✘  6 [admin-design-mobile] › tests/admin-design.spec.ts:492:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned (19.1s)
+  ✘  7 [admin-design-mobile] › tests/admin-design.spec.ts:561:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope (17.1s)
+  ✘  8 [admin-design-mobile] › tests/admin-design.spec.ts:604:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection (17.6s)
+
+
+  1) [admin-design-chromium] › tests/admin-design.spec.ts:492:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"true"[39m
+    Received: [31mnull[39m
+
+    Call Log:
+    - Timeout 15000ms exceeded while waiting on the predicate
+
+      503 |       new CustomEvent('phx:page-loading-start', { detail: { kind: 'redirect' } }),
+      504 |     ));
+    > 505 |     await expect.poll(() => shell.getAttribute('aria-busy')).toBe('true');
+          |     ^
+      506 |     await expect.poll(() => page.locator('html').getAttribute('data-sg-admin-page-loading'))
+      507 |       .toBe('true');
+      508 |     await expect(navigationLink).toBeVisible();
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:505:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-chromium/error-context.md
+
+  2) [admin-design-chromium] › tests/admin-design.spec.ts:561:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope 
+
+    TimeoutError: locator.fill: Timeout 15000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('textbox', { name: 'Organization name' })[22m
+
+
+      168 |   await page.goto('/organizations');
+      169 |   await waitForLiveViewReady(page);
+    > 170 |   await page.getByRole('textbox', { name: 'Organization name' }).fill(name);
+          |                                                                  ^
+      171 |   await expect(page.locator('#slug-preview')).toHaveText(slug);
+      172 |   await page.getByRole('button', { name: 'Create organization' }).click();
+      173 |   await expect(page).toHaveURL(new RegExp(`/organizations/${slug}/members$`));
+        at createLongOrganization (/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:170:66)
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:562:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-chromium/error-context.md
+
+  3) [admin-design-chromium] › tests/admin-design.spec.ts:604:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection 
+
+    TimeoutError: locator.fill: Timeout 15000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('textbox', { name: 'Organization name' })[22m
+
+
+      168 |   await page.goto('/organizations');
+      169 |   await waitForLiveViewReady(page);
+    > 170 |   await page.getByRole('textbox', { name: 'Organization name' }).fill(name);
+          |                                                                  ^
+      171 |   await expect(page.locator('#slug-preview')).toHaveText(slug);
+      172 |   await page.getByRole('button', { name: 'Create organization' }).click();
+      173 |   await expect(page).toHaveURL(new RegExp(`/organizations/${slug}/members$`));
+        at createLongOrganization (/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:170:66)
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:605:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-chromium/error-context.md
+
+  4) [admin-design-mobile] › tests/admin-design.spec.ts:492:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"true"[39m
+    Received: [31mnull[39m
+
+    Call Log:
+    - Timeout 15000ms exceeded while waiting on the predicate
+
+      503 |       new CustomEvent('phx:page-loading-start', { detail: { kind: 'redirect' } }),
+      504 |     ));
+    > 505 |     await expect.poll(() => shell.getAttribute('aria-busy')).toBe('true');
+          |     ^
+      506 |     await expect.poll(() => page.locator('html').getAttribute('data-sg-admin-page-loading'))
+      507 |       .toBe('true');
+      508 |     await expect(navigationLink).toBeVisible();
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:505:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-dcb99--and-error-stay-shell-owned-admin-design-mobile/error-context.md
+
+  5) [admin-design-mobile] › tests/admin-design.spec.ts:561:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope 
+
+    TimeoutError: locator.fill: Timeout 15000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('textbox', { name: 'Organization name' })[22m
+
+
+      168 |   await page.goto('/organizations');
+      169 |   await waitForLiveViewReady(page);
+    > 170 |   await page.getByRole('textbox', { name: 'Organization name' }).fill(name);
+          |                                                                  ^
+      171 |   await expect(page.locator('#slug-preview')).toHaveText(slug);
+      172 |   await page.getByRole('button', { name: 'Create organization' }).click();
+      173 |   await expect(page).toHaveURL(new RegExp(`/organizations/${slug}/members$`));
+        at createLongOrganization (/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:170:66)
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:562:22
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-f7212-ls-fit-navigation-and-scope-admin-design-mobile/error-context.md
+
+  6) [admin-design-mobile] › tests/admin-design.spec.ts:604:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection 
+
+    TimeoutError: locator.fill: Timeout 15000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('textbox', { name: 'Organization name' })[22m
+
+
+      168 |   await page.goto('/organizations');
+      169 |   await waitForLiveViewReady(page);
+    > 170 |   await page.getByRole('textbox', { name: 'Organization name' }).fill(name);
+          |                                                                  ^
+      171 |   await expect(page.locator('#slug-preview')).toHaveText(slug);
+      172 |   await page.getByRole('button', { name: 'Create organization' }).click();
+      173 |   await expect(page).toHaveURL(new RegExp(`/organizations/${slug}/members$`));
+        at createLongOrganization (/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:170:66)
+        at /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests/admin-design.spec.ts:605:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-mobile/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/admin-design-Design-galler-27168-ng-label-keyboard-selection-admin-design-mobile/error-context.md
+
+  6 failed
+    [admin-design-chromium] › tests/admin-design.spec.ts:492:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned 
+    [admin-design-chromium] › tests/admin-design.spec.ts:561:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope 
+    [admin-design-chromium] › tests/admin-design.spec.ts:604:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection 
+    [admin-design-mobile] › tests/admin-design.spec.ts:492:7 › Design gallery board snapshots › Phase 264 UI state coverage: route loading and error stay shell-owned 
+    [admin-design-mobile] › tests/admin-design.spec.ts:561:7 › Design gallery board snapshots › Phase 264 UI state coverage: long organization labels fit navigation and scope 
+    [admin-design-mobile] › tests/admin-design.spec.ts:604:7 › Design gallery board snapshots › Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection 
+  2 passed (1.9m)

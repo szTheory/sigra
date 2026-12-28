@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "inventory": "272-AUTH-INVENTORY.md",
+  "installer": {
+    "manifest_source": "lib/mix/tasks/sigra.install.ex",
+    "feature_order": ["Sigra.Install.Features.Core", "Sigra.Install.Features.Organizations", "Sigra.Install.Features.Passkeys", "Sigra.Install.Features.Admin"],
+    "defaults": {"live": true, "api": false, "jwt": false, "binary_id": true, "organizations": true, "passkeys": true, "admin": true},
+    "switches": ["--live/--no-live", "--api", "--jwt", "--organizations/--no-organizations", "--passkeys/--no-passkeys", "--admin/--no-admin", "--binary-id/--no-binary-id", "--table", "--auth-prefix", "--yes"]
+  },
+  "topology": {
+    "route_groups": [
+      {"id":"core_login","scope":"/users (web alias)","gate":["browser","redirect_if_user_is_authenticated"],"mount":"Controller routes; no LiveView mount.","availability":"Core is mandatory in all installer configurations; login remains controller-rendered for --live and --no-live.","templates":["priv/templates/sigra.install/core/login_html.ex","priv/templates/sigra.install/core/session_controller.ex"],"route_keys":["GET|/users/log_in|SessionController|:new","POST|/users/log_in|SessionController|:create","GET|/users/log_in/:token|SessionController|:magic_link"]},
+      {"id":"core_register_live","scope":"/users (web alias)","gate":["browser","redirect_if_user_is_authenticated"],"mount":"RegistrationLive; no explicit live_session mount.","availability":"--live (default). Replaced by core_register_controller under --no-live.","templates":["priv/templates/sigra.install/core/registration_live.ex"],"route_keys":["LIVE|/users/register|RegistrationLive|"]},
+      {"id":"core_confirmation_live","scope":"/users (web alias)","gate":["browser"],"mount":"live_session :sigra_confirmation; UserAuth.mount_current_scope.","availability":"--live (default); deliberately outside the authenticated-user redirect scope. Replaced by core_confirmation_controller under --no-live.","templates":["priv/templates/sigra.install/core/confirmation_live.ex"],"route_keys":["LIVE|/users/confirm|ConfirmationLive|","LIVE|/users/confirm/:token|ConfirmationLive|:confirm"]},
+      {"id":"core_reset_live","scope":"/users (web alias)","gate":["browser","redirect_if_user_is_authenticated"],"mount":"ResetPasswordLive; no explicit live_session mount.","availability":"--live (default). Replaced by core_reset_controller under --no-live.","templates":["priv/templates/sigra.install/core/reset_password_live.ex"],"route_keys":["LIVE|/users/reset-password|ResetPasswordLive|:new","LIVE|/users/reset-password/:token|ResetPasswordLive|:edit"]},
+      {"id":"core_mfa_live","scope":"/users (web alias)","gate":["browser","require_mfa_capability"],"mount":"MFAChallengeLive; no explicit live_session mount.","availability":"--live (default), gated at runtime by MFA capability. Replaced by core_mfa_controller under --no-live.","templates":["priv/templates/sigra.install/core/mfa_challenge_live.ex"],"route_keys":["LIVE|/users/mfa|MFAChallengeLive|"]},
+      {"id":"core_authenticated","scope":"/users (web alias)","gate":["browser","require_authenticated"],"mount":"Controller routes; require_authenticated includes the MFA gate.","availability":"All installer configurations.","templates":["priv/templates/sigra.install/core/session_controller.ex","priv/templates/sigra.install/core/sudo_controller.ex"],"route_keys":["DELETE|/users/log_out|SessionController|:delete","GET|/users/sudo|Auth.SudoController|:new","POST|/users/sudo|Auth.SudoController|:create"]},
+      {"id":"core_account_live","scope":"/users (web alias)","gate":["browser","require_authenticated"],"mount":"SessionLive, SettingsLive, ReactivationLive; authenticated pipeline.","availability":"--live (default); these routes have no controller-mode equivalent in the current installer injection.","templates":["priv/templates/sigra.install/core/session_live.ex","priv/templates/sigra.install/core/settings_live.ex","priv/templates/sigra.install/core/reactivation_live.ex"],"route_keys":["LIVE|/users/sessions|Auth.SessionLive|:index","LIVE|/users/settings|SettingsLive|:edit","LIVE|/users/reactivation|ReactivationLive|"]},
+      {"id":"core_mfa_settings_live","scope":"/users (web alias)","gate":["browser","require_auth_settings_capability","require_authenticated","require_sudo"],"mount":"MFASettingsLive; sudo required.","availability":"--live (default); controller-mode MFA settings template is emitted but has no active route.","templates":["priv/templates/sigra.install/core/mfa_settings_live.ex","priv/templates/sigra.install/core/mfa_settings_html.ex"],"route_keys":["LIVE|/users/settings/mfa|MFASettingsLive|"]},
+      {"id":"core_register_controller","scope":"/users (web alias)","gate":["browser","redirect_if_user_is_authenticated"],"mount":"RegistrationController; no LiveView mount.","availability":"--no-live only; replaces core_register_live.","templates":["priv/templates/sigra.install/core/registration_controller.ex","priv/templates/sigra.install/core/registration_html.ex"],"route_keys":["GET|/users/register|RegistrationController|:new","POST|/users/register|RegistrationController|:create"]},
+      {"id":"core_confirmation_controller","scope":"/users (web alias)","gate":["browser"],"mount":"ConfirmationController; public browser scope, no LiveView mount.","availability":"--no-live only; replaces core_confirmation_live.","templates":["priv/templates/sigra.install/core/confirmation_controller.ex","priv/templates/sigra.install/core/confirmation_html.ex"],"route_keys":["GET|/users/confirm|ConfirmationController|:new","POST|/users/confirm|ConfirmationController|:create","GET|/users/confirm/:token|ConfirmationController|:confirm","POST|/users/confirm/resend|ConfirmationController|:resend","POST|/users/confirm/:token|ConfirmationController|:redeem"]},
+      {"id":"core_reset_controller","scope":"/users (web alias)","gate":["browser","redirect_if_user_is_authenticated"],"mount":"ResetPasswordController; no LiveView mount.","availability":"--no-live only; replaces core_reset_live.","templates":["priv/templates/sigra.install/core/reset_password_controller.ex","priv/templates/sigra.install/core/reset_password_html.ex"],"route_keys":["GET|/users/reset-password|ResetPasswordController|:new","POST|/users/reset-password|ResetPasswordController|:create","GET|/users/reset-password/:token|ResetPasswordController|:edit","PUT|/users/reset-password/:token|ResetPasswordController|:update"]},
+      {"id":"core_mfa_controller","scope":"/users (web alias)","gate":["browser","require_mfa_capability"],"mount":"MFAChallengeController; no LiveView mount.","availability":"--no-live only; replaces core_mfa_live.","templates":["priv/templates/sigra.install/core/mfa_challenge_controller.ex","priv/templates/sigra.install/core/mfa_challenge_html.ex"],"route_keys":["GET|/users/mfa|MFAChallengeController|:new","POST|/users/mfa|MFAChallengeController|:create"]},
+      {"id":"organizations_invitation","scope":"/ (web alias)","gate":["browser"],"mount":"live_session :invitations_public; UserAuth.mount_current_scope.","availability":"Organizations feature enabled (default), independent of --live.","templates":["priv/templates/sigra.install/organizations/live/invitation_accept_live.ex"],"route_keys":["LIVE|/invitations/:token/accept|InvitationAcceptLive|"]},
+      {"id":"organizations_picker","scope":"/ (web alias)","gate":["browser","require_authenticated"],"mount":"live_session :organizations_unscoped; UserAuth.ensure_authenticated and assign_user_organizations.","availability":"Organizations feature enabled (default); POST switch and two LiveViews are emitted.","templates":["priv/templates/sigra.install/organizations/controllers/organization_switch_controller.ex","priv/templates/sigra.install/organizations/live/organizations_live/index.ex","priv/templates/sigra.install/organizations/live/organizations_live/new.ex"],"route_keys":["POST|/organizations/switch|OrganizationSwitchController|:update","LIVE|/organizations|OrganizationsLive.Index|:index","LIVE|/organizations/new|OrganizationsLive.New|:new"]},
+      {"id":"organizations_sso","scope":"/organizations/:org (web alias)","gate":["browser"],"mount":"EnterpriseSSOController actions; provider-specific authorization belongs to configured integration code.","availability":"Organizations feature enabled (default), independent of --live.","templates":["priv/templates/sigra.install/organizations/controllers/enterprise_sso_controller.ex"],"route_keys":["GET|/organizations/:org/sso|EnterpriseSSOController|:new","POST|/organizations/:org/sso|EnterpriseSSOController|:create","GET|/organizations/:org/sso/callback|EnterpriseSSOController|:callback"]},
+      {"id":"organizations_scoped","scope":"/organizations/:org (web alias)","gate":["browser","require_authenticated","org_scoped"],"mount":"live_session :organization_scoped; ensure_authenticated, assign_user_organizations, OrganizationScope.","availability":"Organizations feature enabled (default), independent of --live.","templates":["priv/templates/sigra.install/organizations/live/organization_settings_live.ex","priv/templates/sigra.install/organizations/live/organization_members_live.ex"],"route_keys":["LIVE|/organizations/:org/settings|OrganizationSettingsLive|:edit","LIVE|/organizations/:org/members|OrganizationMembersLive|:index"]},
+      {"id":"passkeys_mfa","scope":"/users (web alias)","gate":["browser","require_mfa_capability","require_passkeys_capability"],"mount":"SessionController; MFA-pending branch plus passkeys runtime capability.","availability":"Passkeys feature enabled (default); omitted with --no-passkeys.","templates":["priv/templates/sigra.install/passkeys/router_injection.ex","priv/templates/sigra.install/core/session_controller.ex"],"route_keys":["POST|/users/mfa/passkey|SessionController|:complete_mfa_passkey","POST|/users/mfa/passkey/options|SessionController|:passkey_mfa_options"]},
+      {"id":"passkeys_login","scope":"/users (web alias)","gate":["browser","require_passkeys_capability","redirect_if_user_is_authenticated"],"mount":"SessionController; passkey-primary login page is controller-rendered.","availability":"Passkeys feature enabled (default); omitted with --no-passkeys. The primary button also requires runtime passkey-primary configuration.","templates":["priv/templates/sigra.install/passkeys/router_injection.ex","priv/templates/sigra.install/core/login_html.ex","priv/templates/sigra.install/passkeys/passkey_browser.js"],"route_keys":["POST|/users/log_in/passkey|SessionController|:complete_passkey","POST|/users/log_in/passkey/options|SessionController|:passkey_authentication_options"]},
+      {"id":"passkeys_management","scope":"/users (web alias)","gate":["browser","require_passkeys_capability","require_authenticated","require_sudo"],"mount":"SessionController; authenticated, sudo-gated passkey registration and removal actions.","availability":"Passkeys feature enabled (default); omitted with --no-passkeys. Enrollment ceremony is not proven by these route rows.","templates":["priv/templates/sigra.install/passkeys/router_injection.ex","priv/templates/sigra.install/core/session_controller.ex","priv/templates/sigra.install/core/mfa_settings_live.ex"],"route_keys":["POST|/users/settings/mfa/passkeys/options|SessionController|:passkey_registration_options","POST|/users/settings/mfa/passkeys|SessionController|:complete_passkey_registration","POST|/users/settings/mfa/passkeys/:id/delete|SessionController|:delete_passkey"]},
+      {"id":"admin_global_controller","scope":"/ (alias: false)","gate":["browser","require_authenticated","admin_global"],"mount":"Controller routes; RequireAdminAccess global policy.","availability":"Admin feature enabled (default), independent of --live.","templates":["priv/templates/sigra.install/admin/router_injection.ex","priv/templates/sigra.install/admin/impersonation_controller.ex","priv/templates/sigra.install/admin/audit_export_controller.ex"],"route_keys":["POST|/admin/users/:id/impersonation|Admin.ImpersonationController|:create","GET|/admin/audit/export.csv|Admin.AuditExportController|:index","GET|/admin/users/:id/audit/export.csv|Admin.AuditExportController|:index"]},
+      {"id":"admin_global_live","scope":"/ (alias: false)","gate":["browser","require_authenticated","admin_global"],"mount":"live_session :admin_global; UserAuth.ensure_authenticated and AdminScope mode global.","availability":"Admin feature enabled (default), independent of --live.","templates":["priv/templates/sigra.install/admin/router_injection.ex","priv/templates/sigra.install/admin/*"],"route_keys":["LIVE|/admin|Elixir.Sigra.Admin.Live.IndexLive|:index","LIVE|/admin/audit|Elixir.Sigra.Admin.Live.AuditIndexLive|:index","LIVE|/admin/auth-branding|Elixir.Sigra.Admin.Live.BrandingLive|:index","LIVE|/admin/users|Elixir.Sigra.Admin.Live.UsersIndexLive|:index","LIVE|/admin/users/:id|Elixir.Sigra.Admin.Live.UserShowLive|:show","LIVE|/admin/users/:id/audit|Elixir.Sigra.Admin.Live.AuditUserLive|:show","LIVE|/admin/users/:id/sessions|Elixir.Sigra.Admin.Live.UserSessionsLive|:show"]},
+      {"id":"admin_org_controller","scope":"/admin/organizations/:org (alias: false)","gate":["browser","require_authenticated","admin_organization"],"mount":"Controller routes; RequireAdminAccess organization policy.","availability":"Admin feature enabled (default), independent of --live.","templates":["priv/templates/sigra.install/admin/router_injection.ex","priv/templates/sigra.install/admin/impersonation_controller.ex","priv/templates/sigra.install/admin/audit_export_controller.ex"],"route_keys":["POST|/admin/organizations/:org/users/:id/impersonation|Admin.ImpersonationController|:create","GET|/admin/organizations/:org/audit/export.csv|Admin.AuditExportController|:index","GET|/admin/organizations/:org/users/:id/audit/export.csv|Admin.AuditExportController|:index"]},
+      {"id":"admin_org_live","scope":"/admin/organizations/:org (alias: false)","gate":["browser","require_authenticated","admin_organization"],"mount":"live_session :admin_organization; UserAuth.ensure_authenticated and AdminScope mode organization.","availability":"Admin feature enabled (default), independent of --live.","templates":["priv/templates/sigra.install/admin/router_injection.ex","priv/templates/sigra.install/admin/*"],"route_keys":["LIVE|/admin/organizations/:org|Elixir.Sigra.Admin.Live.OrganizationLive|:show","LIVE|/admin/organizations/:org/audit|Elixir.Sigra.Admin.Live.AuditIndexLive|:index","LIVE|/admin/organizations/:org/users|Elixir.Sigra.Admin.Live.UsersIndexLive|:index","LIVE|/admin/organizations/:org/users/:id|Elixir.Sigra.Admin.Live.UserShowLive|:show","LIVE|/admin/organizations/:org/users/:id/audit|Elixir.Sigra.Admin.Live.AuditUserLive|:show","LIVE|/admin/organizations/:org/users/:id/sessions|Elixir.Sigra.Admin.Live.UserSessionsLive|:show"]},
+      {"id":"admin_stop_impersonation","scope":"/ (web alias)","gate":["browser","require_authenticated"],"mount":"Admin.ImpersonationController.delete; persistent stop action.","availability":"Admin feature enabled (default), independent of --live.","templates":["priv/templates/sigra.install/admin/router_injection.ex","priv/templates/sigra.install/admin/impersonation_controller.ex"],"route_keys":["DELETE|/impersonation|Admin.ImpersonationController|:delete"]},
+      {"id":"api_tokens","scope":"/api (web alias)","gate":["api","api_authenticated"],"mount":"APITokenController; bearer scopes and sudo for token creation.","availability":"--api or --jwt; absent by default.","templates":["priv/templates/sigra.install/core/api_token_controller.ex","priv/templates/sigra.install/core/user_api_token.ex"],"route_keys":["GET|/api/tokens|APITokenController|:index","POST|/api/tokens|APITokenController|:create","DELETE|/api/tokens/:id|APITokenController|:delete","DELETE|/api/tokens|APITokenController|:delete_all"]},
+      {"id":"jwt_tokens","scope":"/api/auth (web alias)","gate":["api"],"mount":"TokenController; token issue, refresh, MFA exchange and revoke actions.","availability":"--jwt; implies --api and api_tokens routes.","templates":["priv/templates/sigra.install/core/token_controller.ex"],"route_keys":["POST|/api/auth/token|TokenController|:create","POST|/api/auth/token/refresh|TokenController|:refresh","POST|/api/auth/token/mfa|TokenController|:mfa","DELETE|/api/auth/token|TokenController|:revoke"]}
+    ],
+    "branches": [
+      {"id":"default","options":{},"groups":["core_login","core_register_live","core_confirmation_live","core_reset_live","core_mfa_live","core_authenticated","core_account_live","core_mfa_settings_live","organizations_invitation","organizations_picker","organizations_sso","organizations_scoped","passkeys_mfa","passkeys_login","passkeys_management","admin_global_controller","admin_global_live","admin_org_controller","admin_org_live","admin_stop_impersonation"]},
+      {"id":"controller_mode","options":{"live":false},"groups":["core_login","core_register_controller","core_confirmation_controller","core_reset_controller","core_mfa_controller","core_authenticated","organizations_invitation","organizations_picker","organizations_sso","organizations_scoped","passkeys_mfa","passkeys_login","passkeys_management","admin_global_controller","admin_global_live","admin_org_controller","admin_org_live","admin_stop_impersonation"]},
+      {"id":"passkeys_off","options":{"passkeys":false},"groups":["core_login","core_register_live","core_confirmation_live","core_reset_live","core_mfa_live","core_authenticated","core_account_live","core_mfa_settings_live","organizations_invitation","organizations_picker","organizations_sso","organizations_scoped","admin_global_controller","admin_global_live","admin_org_controller","admin_org_live","admin_stop_impersonation"]},
+      {"id":"organizations_off","options":{"organizations":false},"groups":["core_login","core_register_live","core_confirmation_live","core_reset_live","core_mfa_live","core_authenticated","core_account_live","core_mfa_settings_live","passkeys_mfa","passkeys_login","passkeys_management","admin_global_controller","admin_global_live","admin_org_controller","admin_org_live","admin_stop_impersonation"]},
+      {"id":"admin_off","options":{"admin":false},"groups":["core_login","core_register_live","core_confirmation_live","core_reset_live","core_mfa_live","core_authenticated","core_account_live","core_mfa_settings_live","organizations_invitation","organizations_picker","organizations_sso","organizations_scoped","passkeys_mfa","passkeys_login","passkeys_management"]},
+      {"id":"api_enabled","options":{"api":true},"groups":["core_login","core_register_live","core_confirmation_live","core_reset_live","core_mfa_live","core_authenticated","core_account_live","core_mfa_settings_live","organizations_invitation","organizations_picker","organizations_sso","organizations_scoped","passkeys_mfa","passkeys_login","passkeys_management","admin_global_controller","admin_global_live","admin_org_controller","admin_org_live","admin_stop_impersonation","api_tokens"]},
+      {"id":"jwt_enabled","options":{"jwt":true},"groups":["core_login","core_register_live","core_confirmation_live","core_reset_live","core_mfa_live","core_authenticated","core_account_live","core_mfa_settings_live","organizations_invitation","organizations_picker","organizations_sso","organizations_scoped","passkeys_mfa","passkeys_login","passkeys_management","admin_global_controller","admin_global_live","admin_org_controller","admin_org_live","admin_stop_impersonation","api_tokens","jwt_tokens"]}
+    ],
+    "non_auth_golden_router_rows": [
+      {"key":"GET|/|PageController|:home","reason":"Host application's product home route; it is not generated authentication UI."},
+      {"key":"LIVE_DASHBOARD|/dev/dashboard|Phoenix.LiveDashboard.Router|","reason":"Development-only dashboard under the host's compile-time dev_routes condition."},
+      {"key":"FORWARD|/dev/mailbox|Plug.Swoosh.MailboxPreview|","reason":"Development-only email preview forwarding route; not an authentication screen."}
+    ],
+    "option_effects": [
+      {"option":"--live/--no-live","route_effect":"Switches registration, confirmation, reset-password and MFA challenge to LiveViews or controllers. Login is controller-rendered in both. Session, account settings, reactivation and MFA settings routes are emitted only in LiveView mode."},
+      {"option":"--passkeys/--no-passkeys","route_effect":"Enables or removes all seven passkey MFA, sign-in and management POST routes and passkey templates/assets."},
+      {"option":"--organizations/--no-organizations","route_effect":"Enables or removes invitation acceptance, organization picker/switch, SSO, settings and member routes. Organization schema/migrations and email support follow the same feature flag."},
+      {"option":"--admin/--no-admin","route_effect":"Enables or removes global/organization admin screens, audit/impersonation endpoints, and stop-impersonation route; default admin scopes require an authenticated session and an admin policy grant."},
+      {"option":"--api","route_effect":"Adds API-token routes and API-token templates; default false."},
+      {"option":"--jwt","route_effect":"Implies --api and adds JWT issue, refresh, MFA and revoke routes; default false."},
+      {"option":"--binary-id, --table, --auth-prefix, context/schema names, --yes","route_effect":"Changes schema identifiers, persistence placement or install prompting; no route path/action change in the rendered router."}
+    ]
+  },
+  "runtime_branches": [
+    {"id":"passkey_primary","condition":"Passkeys feature is installed and runtime passkeys capability plus passkey_primary_enabled are true.","surface":"The login controller renders the passkey primary action; otherwise login remains on the email-link primary composition.","evidence":["GH-PASSKEY-OPTIONS-27201","GH-PASSKEY-OFF-FINAL-27203","GH-PASSKEY-ON-FINAL-27203"],"browser_status":"both required generated-host login compositions pass; confirmation is a separate generated-host receipt"},
+    {"id":"work_sign_in","condition":"enterprise_sign_in_enabled and provider configuration are present.","surface":"Generated login may render the configured work sign-in form; OAuth/provider-specific integrations are outside the installer-generated routes.","evidence":["AUTH-SOURCE-RUNTIME-GATES"],"browser_status":"source/contract only"},
+    {"id":"mfa_and_passkeys","condition":"MFA, passkeys and auth-settings runtime capability gates are independent of installer emission.","surface":"MFA challenge, passkey management and sensitive settings routes fail closed through capability, authentication and sudo pipelines.","evidence":["AUTH-SOURCE-RUNTIME-GATES","HTTP-CAPABILITY-PROBE-REFERENCE"],"browser_status":"source/contract or HTTP-only; enrollment ceremony unproved"},
+    {"id":"session_states","condition":"Signed-out, mfa_pending, signed-in and sudo states are evaluated by UserAuth pipelines and LiveView on_mount callbacks.","surface":"Public login/token and confirmation scopes remain distinct from authenticated, MFA and sudo-protected routes.","evidence":["AUTH-SOURCE-TOPOLOGY"],"browser_status":"source/contract only except explicitly named sign-in and admin cases"},
+    {"id":"token_lifecycle","condition":"Confirmation, magic-link, reset and optional API/JWT tokens are validated by their respective controllers/LiveViews.","surface":"A route being emitted does not prove a token is valid, expired, spent or bound to the correct account.","evidence":["AUTH-SOURCE-TOPOLOGY"],"browser_status":"confirmation journey has retained browser proof; reset completion and invalid/expired lifecycle branches remain Phase 274 gaps"},
+    {"id":"admin_access","condition":"Admin global and organization scopes require authenticated sessions and RequireAdminAccess policy checks.","surface":"Admin routes have source-derived Plug and AdminScope boundaries; browser proof is recorded separately from auth-page proof.","evidence":["AUTH-SOURCE-TOPOLOGY"],"browser_status":"full-lane diagnostic has mixed results; auth plan does not treat admin UI cases as a pass"}
+  ],
+  "gaps": [
+    {"id":"gap-public-recovery","severity":"high","surfaces":["registration","reactivation","password-reset request"],"status":"not covered by current sign-in browser slices","follow_up":"Phase 273 / AUTHUI-06; see pending W-3 record for generated-host coverage boundary."},
+    {"id":"gap-token-acceptance","severity":"high","surfaces":["password-reset completion","invitation acceptance token branches","invalid/expired/mismatched token feedback"],"status":"source/contract evidence only beyond retained confirmation journey","follow_up":"Phase 274 / AUTHUI-07; retain current confirmation proof and add token-bound generated-host fixtures there."},
+    {"id":"gap-authenticated-controls","severity":"high","surfaces":["MFA enrollment and backup codes","passkey enrollment ceremony","session revocation","destructive account actions","signed-in/sudo settings branches"],"status":"not proven by passkey options request or sign-in cancellation fixture","follow_up":"Phase 275 / AUTHUI-08. A request/cancellation case is not evidence of successful WebAuthn enrollment."},
+    {"id":"gap-org-disabled-admin","severity":"medium","surfaces":["organization-scoped admin routes when --no-organizations is combined with default --admin"],"status":"resolved in Phase 275: the generated no-organizations host keeps global admin available and omits organization-admin routes; the fresh-host browser matrix passes.","follow_up":"No route-code follow-up remains. Hosted PR/push CI is tracked separately under PROOF-05 and is not claimed by this local receipt."},
+    {"id":"gap-enterprise-provider","severity":"medium","surfaces":["organization SSO and separately generated OAuth/provider integrations"],"status":"installer source exposes SSO route/controller seam; provider-specific login journeys are not emitted by the core installer","follow_up":"Out of Phase 272 scope; require a separately scoped provider integration record before making provider behavior claims."}
+  ],
+  "evidence_classes": ["generated_host_browser", "source_contract", "example_app", "http_only"],
+  "green_phase_claim": {"status":"pass", "required_generated_host_slices":["passkeys_off_login_and_confirmation","passkeys_on_login"],"required_example_cases":["passkey-login.spec.ts","passkey-options.spec.ts","passkeys-hooks.spec.ts"],"qualifying_generated_host_receipts":["GH-PASSKEY-OFF-FINAL-27203","GH-CONFIRMATION-FINAL-27203","GH-PASSKEY-ON-FINAL-27203"],"qualifying_example_receipt":"EXAMPLE-PASSKEY-CASES-27203","full_admin_acceptance_lane":"partial_failure; see verification_diagnostics"},
+  "verification_diagnostics": [
+    {
+      "id":"admin_acceptance_all",
+      "command":"GITHUB_WORKSPACE=\"$PWD\" scripts/ci/admin-acceptance-smoke.sh --test all",
+      "selection":"admin-generated / tests/admin-generated.spec.ts / --grep-invert @generated-passkeys-on; the script stops after this passkeys-off batch fails.",
+      "source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty","fingerprint_sha256":"38a61e268d1d901428842534d6fdddc70ac756fc0341d1eb04e251f6bf7e0c6d","fingerprint_scope":[".tool-versions","mix.exs","mix.lock","config/**","lib/**","priv/templates/sigra.install/**","scripts/ci/**","test/example/priv/playwright/**"]},
+      "configuration":{"live":true,"api":false,"jwt":false,"organizations":true,"passkeys":false,"admin":true},
+      "fixture":{"kind":"fresh_generated_host","identity":"Fresh sigra_admin_smoke Phoenix app generated at /tmp/sigra_admin_smoke with the installed --no-passkeys feature; the runner resets sigra_admin_smoke_dev and uses local port 4017."},
+      "result":{"status":"partial_failure","exit_code":1,"run_id":null,"passed_cases":6,"failed_cases":2,"skipped_cases":1,"scenarios":[
+        {"name":"generated auth shell communicates hierarchy and survives theme and reflow states","status":"pass"},
+        {"name":"generated host admin shell renders on desktop and mobile","status":"fail","diagnostic":"Expected the Sigra admin overview link; the link was absent."},
+        {"name":"generated host admin denial responses show explicit copy","status":"fail","diagnostic":"Expected the allowed-organization header; the admin header was absent."},
+        {"name":"VFY-01 generated host global users index lists users for platform admin","status":"pass"},
+        {"name":"OPS-01 bounded enterprise surface organization settings render stage-based enterprise guidance","status":"pass"},
+        {"name":"VFY-01 generated host audit CSV export returns CSV with stable audit header columns","status":"pass"},
+        {"name":"generated audit presets expose one effective filter value and visible applied state","status":"pass"},
+        {"name":"revoked platform admin is denied on the next authorization check","status":"skip"},
+        {"name":"VFY-01 generated host impersonation start starts impersonation after fresh sudo for seeded non-admin user","status":"pass"}
+      ]}
+    }
+  ],
+  "evidence": [
+    {
+      "id": "GH-PASSKEY-OPTIONS-27201",
+      "type": "generated_host_browser",
+      "producer": "272-01",
+      "source": {"revision":"7c053149d1646edd4b93d9166d10e81e7cebcf1f","provenance":".planning/phases/272-generated-auth-inventory-and-sign-in/272-01-SUMMARY.md#Browser-Evidence"},
+      "proof_location": "test/example/priv/playwright/tests/admin-generated.spec.ts#generated passkey sign-in tries the untouched primary action",
+      "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/passkeys-default-smoke.sh --browser",
+      "selection": "admin-generated / tests/admin-generated.spec.ts / --grep @generated-passkeys-on",
+      "install_invocation": "MIX_ENV=dev mix sigra.install Accounts User users --yes",
+      "configuration": {"live":true,"api":false,"jwt":false,"organizations":true,"passkeys":true,"admin":true},
+      "fixture": {"kind":"fresh_generated_host","identity":"Disposable Phoenix host created by passkeys-default-smoke.sh --browser; unique temporary directory and database, removed after the run."},
+      "claim": "The untouched passkey-primary action sends one same-origin POST with an empty JSON object to the generated options route, receives HTTP 200 with a challenge and no allow-credentials, then presents canceled feedback.",
+      "result": {"status":"pass","exit_code":0,"run_id":null,"scenarios":[{"name":"generated passkey sign-in tries the untouched primary action","status":"pass","request_method":"POST","request_path":"/users/log_in/passkey/options","request_body":{},"response_status":200,"allow_credentials":[],"outcome":"canceled"}]}
+    },
+    {
+      "id": "GH-PASSKEY-RECOVERY-27202",
+      "type": "generated_host_browser",
+      "producer": "272-02",
+      "source": {"revision":"deb05709d0e0ca653408715221e44c981fc77cd1","provenance":".planning/phases/272-generated-auth-inventory-and-sign-in/272-02-SUMMARY.md#Browser-Evidence"},
+      "proof_location": "test/example/priv/playwright/tests/admin-generated.spec.ts#@generated-passkeys-on",
+      "command": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/passkeys-default-smoke.sh --browser",
+      "selection": "admin-generated / tests/admin-generated.spec.ts / --grep @generated-passkeys-on",
+      "install_invocation": "MIX_ENV=dev mix sigra.install Accounts User users --yes",
+      "configuration": {"live":true,"api":false,"jwt":false,"organizations":true,"passkeys":true,"admin":true},
+      "fixture": {"kind":"fresh_generated_host","identity":"Disposable Phoenix host created by passkeys-default-smoke.sh --browser with a confirmed synthetic account; unique temporary directory and database, removed after the run."},
+      "claim": "The passkey-primary page retains alternate sign-in and recovers through the confirmed password account after canceled and unavailable passkey outcomes; pending, timeout, generic failure, theme/reflow and scoped axe cases are described in the Plan 02 summary.",
+      "result": {"status":"pass","exit_code":0,"run_id":null,"passed_cases":6,"skipped_cases":0,"provenance_note":"The committed Plan 02 summary records all six tagged generated-host cases as passing."}
+    },
+    {
+      "id":"AUTH-SOURCE-PASSKEY-OPTIONS","type":"source_contract","producer":"272-03","source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty","validator_test_sha256":"d4182fb7be9c853536523d768fde02177414e52ebabe1978f730828cbe33cfef"},"proof_location":".planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs#passkey options topology","command":"mix test .planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs --only auth_inventory_topology","configuration":{"live":true,"api":false,"jwt":false,"organizations":true,"passkeys":true,"admin":true},"claim":"The normalized POST route and action are present in rendered feature output and the installed host golden router, and are absent when the passkeys feature is disabled.","result":{"status":"pass","exit_code":0,"test_count":3,"tag":"auth_inventory_topology"}
+    },
+    {
+      "id":"AUTH-SOURCE-TOPOLOGY","type":"source_contract","producer":"272-03","source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty","validator_test_sha256":"d4182fb7be9c853536523d768fde02177414e52ebabe1978f730828cbe33cfef"},"proof_location":"test/sigra/install/features/core_test.exs; test/sigra/install/generated_capability_gates_test.exs; test/sigra/install/generated_confirmation_ci_contract_test.exs","command":"mix test .planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs test/sigra/planning/phase_234_playwright_inventory_contract_test.exs test/sigra/install/generated_passkey_sign_in_ci_contract_test.exs test/sigra/install/generated_confirmation_ci_contract_test.exs test/sigra/install/asset_parity_test.exs --exclude auth_inventory_final","configuration":{"default_and_supported_flag_branches":"see topology.branches"},"claim":"Feature injection and runtime capability source contracts complement browser receipts; they do not prove UI rendering or a complete token/WebAuthn journey.","result":{"status":"pass","exit_code":0,"test_count":52,"failures":0}
+    },
+    {
+      "id":"AUTH-SOURCE-RUNTIME-GATES","type":"source_contract","producer":"272-03","source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty"},"proof_location":"test/sigra/install/generated_capability_gates_test.exs#generated router plugs fail closed before protected actions","command":"mix test test/sigra/install/generated_capability_gates_test.exs","configuration":{"runtime_capabilities":"MFA/passkeys/enterprise independent"},"claim":"Generated helpers and plugs gate runtime presentation and protected actions; this is not a browser proof.","result":{"status":"pass","exit_code":0,"test_count":4,"failures":0}
+    },
+    {
+      "id":"EXAMPLE-PASSKEY-OPTIONS","type":"example_app","producer":"existing-example-suite","source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty"},"proof_location":"test/example/priv/playwright/tests/passkey-options.spec.ts","command":"CI=true npm --prefix test/example/priv/playwright exec -- playwright test --config test/example/priv/playwright/playwright.config.ts --project=chromium tests/passkey-options.spec.ts --retries=0","configuration":{"host":"example_app","passkeys":true},"claim":"The example-app options browser case is a distinct reference and cannot be used as generated-host proof.","result":{"status":"not_run_in_272_01_or_272_02"}
+    },
+    {
+      "id":"HTTP-CAPABILITY-PROBE-REFERENCE","type":"http_only","producer":"existing generated capability probe","source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty"},"proof_location":"scripts/ci/install-smoke.sh#generated_capability_gate_probe_test.exs; test/sigra/install/generated_capability_gates_test.exs#fresh-host proof disables consumer capabilities without disabling OAuth","command":"See scripts/ci/install-smoke.sh owned fresh-install probe selection.","configuration":{"passkeys_runtime_enabled":false,"oauth":"separate capability"},"claim":"The existing HTTP probe distinguishes a fail-closed 404 from a rendered-browser result; it does not prove login UI or enrollment.","result":{"status":"not_run_in_272_03"}
+    },
+    {
+      "id":"GH-PASSKEY-OFF-FINAL-27203",
+      "type":"generated_host_browser",
+      "producer":"272-03",
+      "source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty","fingerprint_sha256":"38a61e268d1d901428842534d6fdddc70ac756fc0341d1eb04e251f6bf7e0c6d","fingerprint_scope":[".tool-versions","mix.exs","mix.lock","config/**","lib/**","priv/templates/sigra.install/**","scripts/ci/**","test/example/priv/playwright/**"]},
+      "slice":"passkeys_off_login",
+      "proof_location":"test/example/priv/playwright/tests/admin-generated.spec.ts#generated auth shell communicates hierarchy",
+      "command":"GITHUB_WORKSPACE=\"$PWD\" scripts/ci/admin-acceptance-smoke.sh --test auth",
+      "selection":"admin-generated / tests/admin-generated.spec.ts / -g generated auth shell communicates hierarchy; then the runner's revoked-admin denial case",
+      "install_invocation":"mix sigra.install --yes Accounts User users --no-passkeys",
+      "configuration":{"live":true,"api":false,"jwt":false,"organizations":true,"passkeys":false,"admin":true},
+      "fixture":{"kind":"fresh_generated_host","identity":"Fresh sigra_admin_smoke Phoenix host generated at /tmp/sigra_admin_smoke with the --no-passkeys install; the script resets sigra_admin_smoke_dev and uses local port 4017."},
+      "claim":"The passkeys-off login keeps email-link primary and omits the passkey primary button; the scoped auth case and follow-up revoked-admin denial case pass.",
+      "result":{"status":"pass","exit_code":0,"run_id":null,"job_conclusion":"success","passed_cases":2,"skipped_cases":0,"scenarios":[
+        {"name":"generated auth shell communicates hierarchy and survives theme and reflow states","status":"pass","observed":{"primary_action":"Email me a sign-in link","passkey_primary_button_count":0,"alternate_disclosure":"keyboard reachable and usable"}},
+        {"name":"revoked platform admin is denied on the next authorization check","status":"pass"}
+      ]}
+    },
+    {
+      "id":"GH-CONFIRMATION-FINAL-27203",
+      "type":"generated_host_browser",
+      "producer":"272-03",
+      "source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty","fingerprint_sha256":"38a61e268d1d901428842534d6fdddc70ac756fc0341d1eb04e251f6bf7e0c6d","fingerprint_scope":[".tool-versions","mix.exs","mix.lock","config/**","lib/**","priv/templates/sigra.install/**","scripts/ci/**","test/example/priv/playwright/**"]},
+      "slice":"confirmation",
+      "proof_location":"test/example/priv/playwright/tests/generated-confirmation.spec.ts#generated confirmation accepts the literal email code paste and announces retry feedback",
+      "command":"GITHUB_WORKSPACE=\"$PWD\" scripts/ci/admin-acceptance-smoke.sh --test confirmation",
+      "selection":"generated-host-chromium / tests/generated-confirmation.spec.ts",
+      "install_invocation":"mix sigra.install --yes Accounts User users --no-passkeys",
+      "configuration":{"live":true,"api":false,"jwt":false,"organizations":true,"passkeys":false,"admin":true},
+      "fixture":{"kind":"fresh_generated_host","identity":"Fresh sigra_admin_smoke Phoenix host generated at /tmp/sigra_admin_smoke with the --no-passkeys install; the script resets sigra_admin_smoke_dev and uses local port 4017."},
+      "claim":"The generated-host confirmation browser case covers retry feedback and successful literal email-code paste. It does not claim broader invalid/expired token coverage.",
+      "result":{"status":"pass","exit_code":0,"run_id":null,"job_conclusion":"success","passed_cases":1,"skipped_cases":0,"scenarios":[
+        {"name":"generated confirmation accepts the literal email code paste and announces retry feedback","status":"pass","observed":{"invalid_code_retry_feedback":true,"literal_clipboard_paste":true,"successful_confirmation":true,"axe_violations":0}}
+      ]}
+    },
+    {
+      "id":"GH-PASSKEY-ON-FINAL-27203",
+      "type":"generated_host_browser",
+      "producer":"272-03",
+      "source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty","fingerprint_sha256":"38a61e268d1d901428842534d6fdddc70ac756fc0341d1eb04e251f6bf7e0c6d","fingerprint_scope":[".tool-versions","mix.exs","mix.lock","config/**","lib/**","priv/templates/sigra.install/**","scripts/ci/**","test/example/priv/playwright/**"]},
+      "slice":"passkeys_on_login",
+      "proof_location":"test/example/priv/playwright/tests/admin-generated.spec.ts#@generated-passkeys-on",
+      "command":"GITHUB_WORKSPACE=\"$PWD\" scripts/ci/passkeys-default-smoke.sh --browser",
+      "selection":"admin-generated / tests/admin-generated.spec.ts / --grep @generated-passkeys-on",
+      "install_invocation":"MIX_ENV=dev mix sigra.install Accounts User users --yes",
+      "configuration":{"live":true,"api":false,"jwt":false,"organizations":true,"passkeys":true,"admin":true},
+      "fixture":{"kind":"fresh_generated_host","identity":"Disposable sigra_passkeys_default Phoenix host and uniquely named temporary database created by passkeys-default-smoke.sh --browser; removed after the run; local port 65495."},
+      "claim":"The passkey-primary sign-in composition, options request, alternates and recovery behavior pass in the freshly generated passkeys-on host.",
+      "result":{"status":"pass","exit_code":0,"run_id":null,"job_conclusion":"success","passed_cases":6,"skipped_cases":0,"scenarios":[
+        {"name":"generated passkey sign-in tries the untouched primary action","status":"pass"},
+        {"name":"unavailable passkey sign-in can recover with the confirmed password account","status":"pass"},
+        {"name":"the native disclosure keeps configured methods in keyboard order","status":"pass"},
+        {"name":"a pending passkey attempt leaves the native alternate disclosure usable","status":"pass"},
+        {"name":"timeout and generic passkey failures keep their established status copy","status":"pass"},
+        {"name":"passkey recovery stays readable with Light, Dark, and System themes","status":"pass"}
+      ]}
+    },
+    {
+      "id":"EXAMPLE-PASSKEY-CASES-27203",
+      "type":"example_app",
+      "producer":"272-03",
+      "source":{"revision":"2c365af68c80c64c49dddf2bc0e3f9db0c4d8fbd","working_tree":"dirty","fingerprint_sha256":"38a61e268d1d901428842534d6fdddc70ac756fc0341d1eb04e251f6bf7e0c6d","fingerprint_scope":[".tool-versions","mix.exs","mix.lock","config/**","lib/**","priv/templates/sigra.install/**","scripts/ci/**","test/example/priv/playwright/**"]},
+      "proof_location":"test/example/priv/playwright/tests/passkey-login.spec.ts; test/example/priv/playwright/tests/passkey-options.spec.ts; test/example/priv/playwright/tests/passkeys-hooks.spec.ts",
+      "command":"CI=true SIGRA_EXAMPLE_URL=http://localhost:4004 npm --prefix test/example/priv/playwright exec -- playwright test --config test/example/priv/playwright/playwright.config.ts --project=chromium tests/passkey-login.spec.ts tests/passkey-options.spec.ts tests/passkeys-hooks.spec.ts --retries=0",
+      "selection":"chromium / passkey-login.spec.ts + passkey-options.spec.ts + passkeys-hooks.spec.ts / retries=0",
+      "configuration":{"host":"example_app","passkeys":true,"database":"sigra_27203_example_passkeys","port":4004},
+      "fixture":{"kind":"example_app","identity":"The ready test/example dev host at localhost:4004 used the task-created sigra_27203_example_passkeys database; the database was dropped after the passing run."},
+      "claim":"These are example-app cases and are not generated-host evidence: primary fallback, the real options request, the served MFA options flow and a virtual-authenticator registration/authentication ceremony.",
+      "result":{"status":"pass","exit_code":0,"run_id":null,"job_conclusion":"success","passed_cases":4,"skipped_cases":0,"scenarios":[
+        {"name":"passkey-primary login fallback smoke keeps identifier, password, and magic-link fallback visible on the real login page","status":"pass"},
+        {"name":"passkey-primary login fallback smoke clicking passkey login requests real options path without leaking browser errors","status":"pass"},
+        {"name":"enrollment requests real passkey options from the served MFA settings page","status":"pass"},
+        {"name":"generated passkey hooks complete real browser registration and authentication with a virtual authenticator","status":"pass"}
+      ]}
+    },
+    {
+      "id":"AUTH-ADMIN-NO-ORGANIZATIONS-275",
+      "type":"generated_host_browser",
+      "producer":"275-05",
+      "source":{"revision":"a4bb73dcbb3c2073574ef21f75f595be11982e1b","working_tree":"dirty","fingerprint_sha256":"cebd9cb5d9d067cb27ab5cfd6c09a3bb26a6ddf64630d2b7388330acb21d3fda","provenance":".planning/phases/275-signed-in-security-and-browser-evidence/275-05-SUMMARY.md#Local-Matrix"},
+      "proof_location":"test/example/priv/playwright/tests/generated-public-auth.spec.ts#@no-organizations",
+      "command":"GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts",
+      "selection":"controller / passkeys off / organizations off / @no-organizations",
+      "install_invocation":"mix sigra.install Accounts User users --yes --no-live --no-passkeys --no-organizations (admin remains default-on)",
+      "configuration":{"core":"controller","live":false,"api":false,"jwt":false,"organizations":false,"passkeys":false,"admin":true},
+      "fixture":{"kind":"fresh_generated_host","identity":"Run-owned confirmed synthetic account with a persisted platform-admin grant; runner removes the generated host and database."},
+      "claim":"A platform admin can sign in and reach global /admin without Organizations; the organization-admin path responds 404.",
+      "result":{"status":"pass","exit_code":0,"passed_cases":1,"failed_cases":0,"skipped_cases":0,"receipt":".planning/phases/275-signed-in-security-and-browser-evidence/evidence/275-05/generated-public-auth-controller-off-organizations-off-sigrapublicauthcontrollerofforganizationsoffrrtyun.json"}
+    }
+  ]
+}

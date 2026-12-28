@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from "../helpers/registration";
+
+// This scenario handles an emailed confirmation code. Do not retain browser
+// artifacts that can show the code or its entry state after a failed run.
+test.use({ screenshot: "off", trace: "off", video: "off" });
 
 type MailboxMessage = {
   html_body: string | null;
@@ -81,10 +89,13 @@ test("generated confirmation accepts the literal email code paste and announces 
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create an account" }).click();
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 
   const confirmationCode = await confirmationCodeFromMailbox(page, email);
-  expect(confirmationCode).toMatch(/^[0-9](?: [0-9]){5}$/);
+  if (!/^[0-9](?: [0-9]){5}$/.test(confirmationCode)) {
+    throw new Error("Delivered confirmation code did not use the expected format");
+  }
 
   await page.goto("/users/confirm");
   await waitForLiveViewReady(page);
@@ -106,13 +117,23 @@ test("generated confirmation accepts the literal email code paste and announces 
   await expect(page.getByRole("alert")).toContainText(
     "Invalid confirmation code. Please try again.",
   );
+  const { violations: retryViolations } = await new AxeBuilder({ page })
+    .include("main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    retryViolations,
+    `generated confirmation retry axe violations: ${JSON.stringify(retryViolations).slice(0, 2000)}`,
+  ).toHaveLength(0);
 
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.evaluate((value) => navigator.clipboard.writeText(value), confirmationCode);
   await codeInput.fill("");
   await codeInput.click();
   await codeInput.press("ControlOrMeta+V");
-  await expect(codeInput).toHaveValue(confirmationCode);
+  if ((await codeInput.inputValue()) !== confirmationCode) {
+    throw new Error("Confirmation input did not preserve the pasted email code");
+  }
   await page.getByRole("button", { name: "Confirm email" }).click();
 
   await expect(page.getByRole("status")).toContainText(
@@ -121,4 +142,12 @@ test("generated confirmation accepts the literal email code paste and announces 
   await expect(
     page.getByRole("heading", { name: "Email confirmed", exact: true }),
   ).toBeVisible();
+  const { violations: successViolations } = await new AxeBuilder({ page })
+    .include("main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    successViolations,
+    `generated confirmation success axe violations: ${JSON.stringify(successViolations).slice(0, 2000)}`,
+  ).toHaveLength(0);
 });

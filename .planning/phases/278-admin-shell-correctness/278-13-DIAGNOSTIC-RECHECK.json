@@ -1,0 +1,34 @@
+{
+  "tested_revision": "0e4f8a781",
+  "scope": "Local follow-up for the hosted installer and generated-admin diagnostics; hosted proof and gallery review remain open.",
+  "environment": {
+    "erlang": "28.5",
+    "elixir": "1.19.5-otp-28",
+    "phx_new": "1.8.8",
+    "database": "Task-owned PostgreSQL at 127.0.0.1:55482; server data directory verified inside the task temporary directory.",
+    "package_homes": "Task-owned Hex and Mix homes, seeded from existing caches; verified Phoenix generator installed into the private Mix home."
+  },
+  "root": {
+    "command": "MIX_ENV=test SIGRA_CI_REQUIRED=1 mix ci",
+    "database_environment": "SIGRA_TEST_PG_HOSTNAME=127.0.0.1 SIGRA_TEST_PG_PORT=55482 PGHOST=127.0.0.1 PGPORT=55482 PGUSER=postgres",
+    "exit": 0,
+    "duration_seconds": 442.80,
+    "broad": "33 doctests, 3 properties, 3709 tests, 0 failures, 12 skipped, 33 excluded; 9.0 seconds",
+    "traced_installer_and_upgrade": "43 tests, 0 failures; 422.6 seconds",
+    "dependency_off": "69 tests, 0 failures, 3709 excluded; 2.2 seconds",
+    "initial_attempt": "Exit 2 after 483.31 seconds: three broad-suite database setup failures occurred because the private sigra_test database had not yet been created. The traced installer and upgrade lane passed 43 tests and dependency-off passed 69 tests. Created the database in the isolated cluster and reran the entire command."
+  },
+  "generated_admin": {
+    "command": "scripts/ci/admin-acceptance-smoke.sh --test all",
+    "exit": 0,
+    "duration_seconds": 118.26,
+    "environment": "MIX_ENV=dev, PGDATABASE unset, PGHOST=127.0.0.1, PGPORT=55482, PGUSER=postgres, private TMP_APP_DIR and package homes",
+    "instrumentation": "Temporary copies of the scripts and their relative helpers forced and checked the effective dev and test database configurations for each generated host before database work, redirected disposable browser output, and printed successful assertion patterns. The production script and assertions were otherwise retained.",
+    "assertions": "The actual installer output contained Passkeys: enabled (default); the revised grep assertion and every subsequent assertion matched real generated files or output.",
+    "results": "Generated policy test passed; 9 passkeys-off browser cases, the revocation case, and 6 passkeys-on browser cases passed.",
+    "initial_attempts": "A temporary config reader failed before database work; a second attempt was interrupted by editing its running temporary script. The corrected complete run passed."
+  },
+  "timing_observation": "The 422.6-second traced installer and upgrade lane dominated the 442.8-second root run. Individual generated installer tests commonly took around 20 seconds. This local measurement does not establish the cause of the prior hosted stall or justify weakening coverage.",
+  "limitations": "The previous hosted passkey failure's original log remains unavailable; local success does not establish its exact cause. No hosted dispatch, image change, or phase advancement was performed.",
+  "cleanup": "Task-owned PostgreSQL and orphaned generated upgrade servers were stopped after their executable, parent and working directory were identified. Disposable logs, generated apps and private caches were removed after recording these results. Shared services and the existing dirty project configuration were preserved."
+}

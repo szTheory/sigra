@@ -1,0 +1,4 @@
+command: HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=test mix ci
+source_sha: 51da2a5a8c960f43ce407dfebaace89a98839777
+exit_status: 0
+elapsed_seconds: 17

@@ -7,6 +7,9 @@ severity: minor
 source: Phase 259 BPOL-06
 files:
   - test/example/AGENTS.md
+audit_acknowledged:
+  milestone: v1.53
+  at: 2026-12-21
 ---
 
 `test/example/AGENTS.md` line 7 tells agents to keep "Rail Accent brand assets" intact when working on Sigra admin UI from that directory. It names no `brandbook/` path, so it is not the identical retired-pointer defect that the owner approval of 2026-11-13 covers (pointers to the new `brand/` book in the root instruction files and the two admin guides). It was therefore not edited by Phase 259.

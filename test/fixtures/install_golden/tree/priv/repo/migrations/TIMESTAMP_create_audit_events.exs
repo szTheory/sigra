@@ -18,6 +18,7 @@ defmodule SigraInstallGoldenTmp.Repo.Migrations.CreateAuditEvents do
       add :target_type, :string, null: true, size: 64
       add :ip_address, :string, null: true, size: 64
       add :user_agent, :string, null: true, size: 512
+
       add :metadata, :map, null: false, default: %{}
 
       timestamps(type: :utc_datetime_usec, updated_at: false)

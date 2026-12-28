@@ -10,8 +10,10 @@ defmodule <%= web_module %>.RegistrationHTML do
   import <%= web_module %>.SigraAuthComponents
 
   def new(assigns) do
+    assigns = Map.put(assigns, :form, to_form(assigns.changeset, as: "user"))
+
     ~H"""
-    <.sigra_auth_page>
+    <.sigra_auth_page flash={@flash}>
       <div class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
       <.header>
         {dgettext("sigra", "Register")}
@@ -25,6 +27,10 @@ defmodule <%= web_module %>.RegistrationHTML do
       </.header>
 
       <.form :let={f} for={@form} id="registration_form" action={~p"/users/register"} method="post" class="sigra-auth-stack sigra-auth-stack--4">
+        <p :if={@check_errors} class="sigra-auth-notice sigra-auth-notice--danger" role="alert" aria-live="assertive">
+          {dgettext("sigra", "We couldn't create your account. Check the highlighted fields and try again.")}
+        </p>
+
         <%% # Add custom fields here (e.g., :name, :company) %>
         <.input field={f[:email]} type="email" label={dgettext("sigra", "Email")} autocomplete="username" required />
         <.input field={f[:password]} type="password" label={dgettext("sigra", "Password")} autocomplete="new-password" required />

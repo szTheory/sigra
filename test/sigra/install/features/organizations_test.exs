@@ -9,6 +9,38 @@ defmodule Sigra.Install.Features.OrganizationsTest do
   use ExUnit.Case, async: true
 
   alias Sigra.Install.Features.Organizations
+  alias Sigra.Install.Features.Core
+
+  @core_binding [
+    otp_app: :my_app,
+    context_alias: "Accounts",
+    context_module: "MyApp.Accounts",
+    schema_module: "MyApp.Accounts.User",
+    schema_alias: "User",
+    table_name: "users",
+    web_module: "MyAppWeb",
+    app_module: "MyApp",
+    app_name: "MyApp",
+    from_email: "noreply@example.test",
+    log_in_url: "/users/log_in",
+    reset_password_url: "https://example.test/users/reset-password",
+    settings_url: "https://example.test/users/settings",
+    repo_module: "MyApp.Repo",
+    binary_id: true,
+    live: true,
+    api: false,
+    jwt: false,
+    organizations?: true,
+    opts: [live: true, api: false, jwt: false, binary_id: true]
+  ]
+
+  @org_binding [
+    app_module: "MyApp",
+    context_module: "MyApp.Accounts",
+    repo_module: "MyApp.Repo",
+    schema_alias: "User",
+    web_module: "MyAppWeb"
+  ]
 
   describe "injection templates on disk" do
     test "injection template files exist on disk for Features.Organizations" do
@@ -227,12 +259,15 @@ defmodule Sigra.Install.Features.OrganizationsTest do
       app_module = "Sigra.Test.OrgsTemplateCompile#{suffix}"
       context_module = "#{app_module}.Accounts"
       repo_module = "#{app_module}.Repo"
+      web_module = "#{app_module}Web"
+      endpoint_module = Module.concat([web_module, "Endpoint"])
 
       bindings = [
         app_module: app_module,
         context_module: context_module,
         repo_module: repo_module,
-        schema_alias: "User"
+        schema_alias: "User",
+        web_module: web_module
       ]
 
       # Define stub schema + scope modules so NimbleOptions `:atom` validation
@@ -241,6 +276,25 @@ defmodule Sigra.Install.Features.OrganizationsTest do
 
       schemas_source = """
       defmodule #{app_module}.Repo do
+      end
+
+      defmodule #{web_module}.Endpoint do
+        def config(key),
+          do: Application.get_env(:sigra, __MODULE__, []) |> Keyword.get(key)
+
+        def struct_url, do: URI.parse("https://runtime.example.test")
+        def path(path), do: path
+        def url, do: "https://runtime.example.test"
+      end
+
+      defmodule #{web_module}.InvitationController do
+        def init(opts), do: opts
+        def call(conn, _opts), do: conn
+      end
+
+      defmodule #{web_module}.Router do
+        use Phoenix.Router
+        get "/invitations/:token/accept", #{web_module}.InvitationController, :index
       end
 
       defmodule #{context_module}.Organization do
@@ -280,6 +334,10 @@ defmodule Sigra.Install.Features.OrganizationsTest do
         schema "users_template_compile_#{suffix}" do
           field :email, :string
         end
+
+        def registration_changeset(user, attrs) do
+          Ecto.Changeset.cast(user, attrs, [:email])
+        end
       end
 
       defmodule #{context_module}.OrganizationAuthPolicy do
@@ -303,6 +361,10 @@ defmodule Sigra.Install.Features.OrganizationsTest do
       defmodule #{context_module}.Scope do
         defstruct [:user, :active_organization, :membership, :impersonating_from]
       end
+
+      defmodule #{context_module}.AuditEvent do
+        defstruct [:action]
+      end
       """
 
       Code.compile_string(schemas_source)
@@ -318,11 +380,35 @@ defmodule Sigra.Install.Features.OrganizationsTest do
       [{mod, _bin} | _] = Code.compile_string(rendered)
       assert Code.ensure_loaded?(mod)
 
+      previous_endpoint_config = Application.get_env(:sigra, endpoint_module, :missing)
+      Application.put_env(:sigra, endpoint_module, secret_key_base: "host-runtime-secret")
+
+      on_exit(fn ->
+        case previous_endpoint_config do
+          :missing -> Application.delete_env(:sigra, endpoint_module)
+          config -> Application.put_env(:sigra, endpoint_module, config)
+        end
+      end)
+
       # Sanity-check that the generated wrapper exposes the Phase 14
       # plug/on_mount accessor.
       assert function_exported?(mod, :__sigra_org_config__, 0)
       config = mod.__sigra_org_config__()
       assert is_map(config)
+      assert config.secret_key_base == "host-runtime-secret"
+      assert config.audit_schema == Module.concat([context_module, "AuditEvent"])
+      assert config.emails_module == Module.concat([context_module, "Emails"])
+
+      assert config.url_builder.("signed-token") ==
+               "https://runtime.example.test/invitations/signed-token/accept"
+
+      assert is_function(config.user_registration_changeset_fn, 1)
+
+      registration_changeset =
+        config.user_registration_changeset_fn.(%{"email" => "invitee@example.test"})
+
+      assert registration_changeset.data.__struct__ == Module.concat([context_module, "User"])
+
       assert is_map(config.schemas)
       assert config.schemas.organization == Module.concat([context_module, "Organization"])
 
@@ -632,6 +718,85 @@ defmodule Sigra.Install.Features.OrganizationsTest do
       assert template =~ "phx-submit=\"rename\""
       assert template =~ "phx-submit=\"update_slug\""
       assert template =~ "phx-submit=\"soft_delete\""
+    end
+  end
+
+  describe "generated invitation host wiring" do
+    test "Organizations resolves the endpoint key, verified URL, email module, and signup changeset at runtime" do
+      wrapper =
+        EEx.eval_file("priv/templates/sigra.install/organizations/organizations.ex", @org_binding)
+
+      assert wrapper =~ "use Phoenix.VerifiedRoutes"
+      assert wrapper =~ "endpoint: MyAppWeb.Endpoint"
+      assert wrapper =~ "router: MyAppWeb.Router"
+      assert wrapper =~ "MyAppWeb.Endpoint.config(:secret_key_base)"
+      assert wrapper =~ ~S|url(~p"/invitations/#{signed_token}/accept")|
+      assert wrapper =~ "Map.put(:emails_module, MyApp.Accounts.Emails)"
+      assert wrapper =~ "&invitation_registration_changeset/1"
+      assert wrapper =~ "MyApp.Accounts.User.registration_changeset("
+      assert wrapper =~ "%MyApp.Accounts.User{}"
+
+      organizations_source = File.read!("lib/sigra/organizations.ex")
+      assert organizations_source =~ "defoverridable __sigra_org_config__: 0"
+
+      assert organizations_source =~
+               "Sigra.Organizations.Invitations.create(__sigra_org_config__(), attrs)"
+    end
+
+    test "invitation delivery is present in both Core modes and omitted when Organizations is off" do
+      for live? <- [true, false] do
+        binding =
+          @core_binding
+          |> Keyword.put(:live, live?)
+          |> Keyword.put(:opts, live: live?, api: false, jwt: false, binary_id: true)
+
+        sources = Core.files(binding) |> Enum.map(fn {:eex, source, _target} -> source end)
+        assert "core/emails.ex" in sources
+
+        if live? do
+          assert "core/registration_live.ex" in sources
+          refute "core/registration_controller.ex" in sources
+        else
+          assert "core/registration_controller.ex" in sources
+          refute "core/registration_live.ex" in sources
+        end
+
+        organization_sources =
+          Organizations.files(otp_app: :my_app)
+          |> Enum.map(fn {:eex, source, _target} -> source end)
+
+        assert "organizations/organizations.ex" in organization_sources
+
+        email_source =
+          EEx.eval_file(
+            "priv/templates/sigra.install/core/emails.ex",
+            Keyword.put(binding, :organizations?, true)
+          )
+
+        assert email_source =~ "def organization_invitation(invitation, org, inviter, accept_url)"
+        assert email_source =~ "MyApp.Mailer.deliver(email)"
+        assert length(Regex.scan(~r/MyApp\.Mailer\.deliver\(email\)/, email_source)) == 1
+        assert email_source =~ "{:ok, _delivered} -> email"
+        assert email_source =~ "{:error, reason} -> {:error, reason}"
+      end
+
+      disabled_email_source =
+        EEx.eval_file(
+          "priv/templates/sigra.install/core/emails.ex",
+          Keyword.put(@core_binding, :organizations?, false)
+        )
+
+      refute disabled_email_source =~ "def organization_invitation"
+      assert Organizations.enabled?(organizations: false) == false
+    end
+
+    test "the standalone invitation email reference fragment matches the generated function" do
+      email_template = File.read!("priv/templates/sigra.install/core/emails.ex")
+
+      reference_fragment =
+        File.read!("priv/templates/sigra.install/organizations/organization_invitation_email.ex")
+
+      assert invitation_function(email_template) == invitation_function(reference_fragment)
     end
   end
 
@@ -1167,5 +1332,15 @@ defmodule Sigra.Install.Features.OrganizationsTest do
       assert template =~ ~s(where: "accepted_at IS NULL AND revoked_at IS NULL"),
              "Pending-invitation partial index must keep its IMMUTABLE-safe IS NULL predicate"
     end
+  end
+
+  defp invitation_function(source) do
+    [_before, function] = String.split(source, "def organization_invitation(", parts: 2)
+    [function, _helpers] = Regex.split(~r/\n\s*defp inviter_display_name/, function, parts: 2)
+
+    ("def organization_invitation(" <> function)
+    |> String.split("\n")
+    |> Enum.map(&String.trim/1)
+    |> Enum.join("\n")
   end
 end

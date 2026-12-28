@@ -80,10 +80,14 @@ defmodule SigraInstallGoldenTmpWeb.UserAuth do
   such as completing MFA verification. It renews the Plug session before
   writing the token, matching `log_in_user/3`'s fixation protection.
   """
-  def put_user_session_token(conn, token) when is_binary(token) do
+  def put_user_session_token(conn, token, opts \\ []) when is_binary(token) do
     conn
     |> renew_session()
     |> put_token_in_session(token)
+    |> maybe_write_remember_me_cookie(
+      token,
+      if(Keyword.get(opts, :remember_me, false), do: %{"remember_me" => "true"}, else: %{})
+    )
   end
 
   def begin_impersonation(conn, impersonation_token, admin_token, opts \\ [])

@@ -15,31 +15,72 @@ defmodule <%= web_module %>.Auth.SudoHTML do
 
   def new(assigns) do
     ~H"""
-    <.sigra_auth_page>
+    <.sigra_auth_page flash={@flash}>
       <div class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
       <.header>
-        {dgettext("sigra", "Re-enter your password")}
-        <:subtitle>{dgettext("sigra", "For your security, please re-enter your password to continue.")}</:subtitle>
+        {if @passwordless?, do: dgettext("sigra", "Verify your email"), else: dgettext("sigra", "Re-enter your password")}
+        <:subtitle>
+          {if @passwordless?,
+            do: dgettext("sigra", "For your security, confirm this signed-in browser using the link we send to your account email."),
+            else: dgettext("sigra", "For your security, please re-enter your password to continue.")}
+        </:subtitle>
       </.header>
 
-      <.form :let={f} for={@form} action={~p"/users/sudo"} method="post" class="sigra-auth-stack sigra-auth-stack--4">
-        <input type="hidden" name="sudo[return_to]" value={@return_to} />
-        <.input
-          field={f[:password]}
-          type="password"
-          label={dgettext("sigra", "Password")}
-          autocomplete="current-password"
-          autofocus
-          required
-        />
-        <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">{dgettext("sigra", "Confirm password")}</.sigra_auth_button>
-      </.form>
+      <%%= if @passwordless? do %>
+        <.form for={@form} action={~p"/users/sudo/email-link"} method="post" class="sigra-auth-stack sigra-auth-stack--4">
+          <input type="hidden" name="sudo[return_to]" value={@return_to} />
+          <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
+            {dgettext("sigra", "Send verification link")}
+          </.sigra_auth_button>
+        </.form>
+        <p :if={@email_step_up_sent?} class="sigra-auth-copy sigra-auth-copy--muted">
+          {dgettext("sigra", "Open the link in this browser. It will not create a sign-in session on another device.")}
+        </p>
+      <%% else %>
+        <.form :let={f} for={@form} action={~p"/users/sudo"} method="post" class="sigra-auth-stack sigra-auth-stack--4">
+          <input type="hidden" name="sudo[return_to]" value={@return_to} />
+          <.input
+            field={f[:password]}
+            type="password"
+            label={dgettext("sigra", "Password")}
+            autocomplete="current-password"
+            autofocus
+            required
+          />
+          <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">{dgettext("sigra", "Confirm password")}</.sigra_auth_button>
+        </.form>
+      <%% end %>
 
       <p class="sigra-auth-copy sigra-auth-copy--center">
-        <.link navigate={@return_to || ~p"/"}>
+        <.link href={@return_to || ~p"/"}>
           {dgettext("sigra", "Go back")}
         </.link>
       </p>
+      </div>
+    </.sigra_auth_page>
+    """
+  end
+
+  def confirm(assigns) do
+    ~H"""
+    <.sigra_auth_page flash={@flash}>
+      <div class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
+        <.header>
+          {dgettext("sigra", "Confirm this browser")}
+          <:subtitle>{dgettext("sigra", "This confirms the active account session. It will not set a password until you submit the form in settings.")}</:subtitle>
+        </.header>
+
+        <.form for={@form} action={~p"/users/sudo/confirm"} method="post" class="sigra-auth-stack sigra-auth-stack--4">
+          <input type="hidden" name="sudo[token]" value={@token} />
+          <input type="hidden" name="sudo[return_to]" value={@return_to} />
+          <.sigra_auth_button class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
+            {dgettext("sigra", "Confirm email and continue")}
+          </.sigra_auth_button>
+        </.form>
+
+        <p class="sigra-auth-copy sigra-auth-copy--center">
+          <.link href={@return_to}>{dgettext("sigra", "Cancel and return to settings")}</.link>
+        </p>
       </div>
     </.sigra_auth_page>
     """

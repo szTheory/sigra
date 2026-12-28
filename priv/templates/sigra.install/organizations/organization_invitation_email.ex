@@ -50,6 +50,7 @@ def organization_invitation(invitation, org, inviter, accept_url)
   <h1 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 600; line-height: 1.2; color: #18181b; font-family: #{@font_family};">
     #{dgettext("sigra", "You're invited to join %{org}", org: org_name_safe)}
   </h1>
+  #{cta_button(dgettext("sigra", "Accept invitation"), accept_url)}
   <p style="margin: 0 0 16px 0; font-size: 16px; line-height: 1.5; color: #3f3f46; font-family: #{@font_family};">
     #{dgettext("sigra", "%{inviter} invited you to join %{org} as %{role} on %{product}.", inviter: inviter_safe, org: org_name_safe, role: role_safe, product: product_safe)}
   </p>
@@ -64,7 +65,6 @@ def organization_invitation(invitation, org, inviter, accept_url)
       <strong>#{dgettext("sigra", "Expires:")}</strong> #{expires_formatted}
     </p>
   </div>
-  #{cta_button(dgettext("sigra", "Accept invitation"), accept_url)}
   <p style="margin: 24px 0 8px 0; font-size: 14px; color: #71717a; line-height: 1.5; font-family: #{@font_family};">
     #{dgettext("sigra", "Or copy and paste this link into your browser:")}
   </p>
@@ -79,28 +79,37 @@ def organization_invitation(invitation, org, inviter, accept_url)
   org_name_plain = org.name
 
   text_body = """
+  #{dgettext("sigra", "Accept the invitation:")}
+  #{accept_url}
+
   #{inviter_display} #{dgettext("sigra", "invited you to join")} #{org_name_plain} #{dgettext("sigra", "as")} #{role_label} #{dgettext("sigra", "on")} #{product_name}.
 
   #{dgettext("sigra", "Organization:")} #{org_name_plain}
   #{dgettext("sigra", "Role:")} #{role_label}
   #{dgettext("sigra", "Expires:")} #{expires_formatted}
 
-  #{dgettext("sigra", "Accept the invitation:")}
-  #{accept_url}
-
   #{dgettext("sigra", "If you weren't expecting this invitation, you can safely ignore this email.")}
   #{dgettext("sigra", "It will expire on")} #{expires_date}.
+
+  ---
+  #{footer_text()}
   """
 
-  base_email(invitation.email)
-  |> subject(
-    dgettext("sigra", "%{inviter} invited you to join %{org}",
-      inviter: inviter_display,
-      org: org.name
+  email =
+    base_email(invitation.email)
+    |> subject(
+      dgettext("sigra", "%{inviter} invited you to join %{org}",
+        inviter: inviter_display,
+        org: org.name
+      )
     )
-  )
-  |> html_body(base_layout(html_content))
-  |> text_body(text_body)
+    |> html_body(base_layout(html_content))
+    |> text_body(text_body)
+
+  case <%= app_module %>.Mailer.deliver(email) do
+    {:ok, _delivered} -> email
+    {:error, reason} -> {:error, reason}
+  end
 end
 
 defp inviter_display_name(inviter) do

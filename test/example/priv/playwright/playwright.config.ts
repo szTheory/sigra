@@ -30,6 +30,7 @@ const ADMIN_CHECKPOINTS_SPEC = /admin-checkpoints\.spec\.ts/;
 const ADMIN_DESIGN_SPEC = /admin-design\.spec\.ts/;
 const ADMIN_GENERATED_SPEC = /admin-generated\.spec\.ts/;
 const GENERATED_CONFIRMATION_SPEC = /generated-confirmation\.spec\.ts/;
+const GENERATED_PUBLIC_AUTH_SPEC = /generated-public-auth\.spec\.ts/;
 // Phase 189 Plan 03: dedicated modal-interaction spec (PAGE-03 APG gates).
 // Runs on the main `chromium` behavior lane (NOT excluded from it).
 // Excluded from `mobile` (admin behavior stays on chromium per D-01..D-05).
@@ -46,6 +47,7 @@ const DEMO_SHOWCASE_SPEC = /demo-showcase\.spec\.ts/;
 // (iPhone 13, warn-only), admin-eval-dark (colorScheme:'dark', warn-only).
 // D-15: geometry probes hard-gate only in admin-eval (chromium DPR1).
 const ADMIN_EVAL_SPEC = /admin-eval\.spec\.ts/;
+const ADMIN_EVAL_SETUP_SPEC = /admin-eval\.setup\.ts/;
 
 // GitHub Pages publish job sets SIGRA_PLAYWRIGHT_PAGES_PUBLISH=1 so reviewer
 // videos are retained on green runs (default CI keeps video on failure only).
@@ -96,7 +98,7 @@ export default defineConfig({
     // specs so those stay scoped to their partitioned projects.
     {
       name: 'chromium',
-      testIgnore: [ADMIN_CHECKPOINTS_SPEC, ADMIN_DESIGN_SPEC, ADMIN_GENERATED_SPEC, GENERATED_CONFIRMATION_SPEC, DEMO_SHOWCASE_SPEC, ADMIN_EVAL_SPEC],
+      testIgnore: [ADMIN_CHECKPOINTS_SPEC, ADMIN_DESIGN_SPEC, ADMIN_GENERATED_SPEC, GENERATED_PUBLIC_AUTH_SPEC, GENERATED_CONFIRMATION_SPEC, DEMO_SHOWCASE_SPEC, ADMIN_EVAL_SPEC],
       use: { ...devices['Desktop Chrome'] },
     },
     // Mobile coverage for non-admin flows (golden-path, organizations,
@@ -111,6 +113,7 @@ export default defineConfig({
         ADMIN_DESIGN_SPEC,
         ADMIN_GENERATED_SPEC,
         GENERATED_CONFIRMATION_SPEC,
+        GENERATED_PUBLIC_AUTH_SPEC,
         WEBAUTHN_CDP_SPECS,
         DEMO_SHOWCASE_SPEC,
         ADMIN_MODAL_SPEC,
@@ -177,6 +180,13 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         video: checkpointVideo,
       },
+    },
+    // Fresh generated-host public auth flows have a dedicated literal owner;
+    // they never run against the independently seeded example application.
+    {
+      name: 'generated-public-auth-chromium',
+      testMatch: GENERATED_PUBLIC_AUTH_SPEC,
+      use: { ...devices['Desktop Chrome'] },
     },
     // Evaluator-facing demo showcase lane: exercises seeded personas and
     // captures four committed PNG baselines for evaluator-facing screenshots.
@@ -245,29 +255,63 @@ export default defineConfig({
         storageState: 'test-results/.auth/admin-design-dark.json',
       },
     },
+    // Phase 267 invariant: exactly three setup projects, one unique account and
+    // one distinct storageState file per eval project. Keep `retries: 0` above,
+    // the ADMIN_EVAL_SPEC matcher, complete matrix, and non-gating CI status intact.
+    {
+      name: 'admin-eval-setup',
+      testMatch: ADMIN_EVAL_SETUP_SPEC,
+      grep: /authenticate admin eval desktop/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'admin-eval-setup-mobile',
+      testMatch: ADMIN_EVAL_SETUP_SPEC,
+      grep: /authenticate admin eval mobile/,
+      use: { ...devices['iPhone 13'] },
+    },
+    {
+      name: 'admin-eval-setup-dark',
+      testMatch: ADMIN_EVAL_SETUP_SPEC,
+      grep: /authenticate admin eval dark/,
+      use: {
+        ...devices['Desktop Chrome'],
+        colorScheme: 'dark',
+      },
+    },
     // Admin eval lane (Desktop Chrome DPR1): render matrix + probes + bundle writes.
     // This is the HARD-GATE geometry project (D-15): gate-severity probe findings
     // fail the test. Geometry probes run at capture via page.evaluate (D-11).
     {
       name: 'admin-eval',
       testMatch: ADMIN_EVAL_SPEC,
-      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['admin-eval-setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'test-results/.auth/admin-eval-desktop.json',
+      },
     },
     // Admin eval lane (mobile): iPhone 13 render + probe capture, warn-only (D-15).
     // Geometry probes collect findings but do not fail (mobile metrics vary by OS).
     {
       name: 'admin-eval-mobile',
       testMatch: ADMIN_EVAL_SPEC,
-      use: { ...devices['iPhone 13'] },
+      dependencies: ['admin-eval-setup-mobile'],
+      use: {
+        ...devices['iPhone 13'],
+        storageState: 'test-results/.auth/admin-eval-mobile.json',
+      },
     },
     // Admin eval lane (dark theme): dark-mode render + probe capture, warn-only (D-15).
     // Geometry/color probes collect findings but do not fail in dark-mode runs.
     {
       name: 'admin-eval-dark',
       testMatch: ADMIN_EVAL_SPEC,
+      dependencies: ['admin-eval-setup-dark'],
       use: {
         ...devices['Desktop Chrome'],
         colorScheme: 'dark',
+        storageState: 'test-results/.auth/admin-eval-dark.json',
       },
     },
   ],

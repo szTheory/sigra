@@ -12,10 +12,13 @@ defmodule Sigra.Admin.Users.Detail do
   @audit_preview_limit 5
 
   @spec load!(map(), Scope.t(), binary()) :: map()
-  def load!(config, %Scope{} = admin_scope, user_id) when is_binary(user_id) do
+  @spec load!(map(), Scope.t(), binary(), keyword()) :: map()
+  def load!(config, %Scope{} = admin_scope, user_id, opts \\ []) when is_binary(user_id) do
     hooks = Hooks.resolve(config)
     helpers = helpers(config)
     user = load_user!(config, admin_scope, user_id, helpers)
+    now = Keyword.get(opts, :now, DateTime.utc_now())
+    lockout_options = lockout_options(config, now)
 
     display_name =
       safe_apply(hooks, :display_name, [user]) || Map.get(user, :display_name) || user.email
@@ -34,11 +37,13 @@ defmodule Sigra.Admin.Users.Detail do
       copy_overrides: safe_apply(hooks, :copy_overrides, []) || %{},
       extra_detail_sections: safe_apply(hooks, :extra_detail_sections, [user]) || [],
       scope_label: scope_label(admin_scope),
+      lockout_options: lockout_options,
       identity: %{
         email: user.email,
         display_name: display_name,
         confirmed?: not is_nil(Map.get(user, :confirmed_at)),
-        locked?: not is_nil(Map.get(user, :locked_at)),
+        locked?:
+          Sigra.Lockout.locked?(Map.put_new(user, :failed_login_attempts, 0), lockout_options),
         deleted?: not is_nil(Map.get(user, :deleted_at)),
         inserted_at: Map.get(user, :inserted_at)
       },
@@ -243,6 +248,16 @@ defmodule Sigra.Admin.Users.Detail do
       mfa_schema: mfa_schema(config, accounts_module),
       passkey_schema: passkey_schema(config, accounts_module)
     }
+  end
+
+  defp lockout_options(config, now) do
+    lockout = Map.get(config, :lockout, []) || []
+
+    [
+      threshold: Keyword.get(lockout, :threshold, 5),
+      duration: Keyword.get(lockout, :duration, 900),
+      now: now
+    ]
   end
 
   defp membership_user_ids_query(membership_schema, org_id) do

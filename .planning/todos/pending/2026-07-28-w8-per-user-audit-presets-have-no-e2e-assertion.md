@@ -7,6 +7,7 @@ severity: low
 audit_finding: W-8
 audit_source: .planning/v1.46-MILESTONE-AUDIT.md
 requirements: [AUDIT-01, AUDIT-02]
+resolves_phase: 279
 files:
 
   - lib/sigra/admin/live/audit_user_live.ex

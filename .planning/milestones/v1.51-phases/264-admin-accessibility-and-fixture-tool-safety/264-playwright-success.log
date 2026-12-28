@@ -1,0 +1,75 @@
+(node:7221) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:7224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7224) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:7224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [admin-design-setup-mobile] › tests/admin-design.setup.ts:50:6 › authenticate admin design mobile (4ms)
+(node:7233) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7233) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:7233) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [admin-design-setup-chromium] › tests/admin-design.setup.ts:42:6 › authenticate admin design chromium (0ms)
+
+
+  1) [admin-design-setup-mobile] › tests/admin-design.setup.ts:50:6 › authenticate admin design mobile 
+
+    Error: browserType.launch: Target page, context or browser has been closed
+    Browser logs:
+
+    <launching> $HOME/Library/Caches/ms-playwright/webkit-2272/pw_run.sh --inspector-pipe --headless --no-startup-window
+    <launched> pid=7225
+    [pid=7225][err] $HOME/Library/Caches/ms-playwright/webkit-2272/pw_run.sh: line 7:  7231 Abort trap: 6           DYLD_FRAMEWORK_PATH="$DYLIB_PATH" DYLD_LIBRARY_PATH="$DYLIB_PATH" "$PLAYWRIGHT" "$@"
+    Call log:
+    [2m  - <launching> $HOME/Library/Caches/ms-playwright/webkit-2272/pw_run.sh --inspector-pipe --headless --no-startup-window[22m
+    [2m  - <launched> pid=7225[22m
+    [2m  - [pid=7225][err] $HOME/Library/Caches/ms-playwright/webkit-2272/pw_run.sh: line 7:  7231 Abort trap: 6           DYLD_FRAMEWORK_PATH="$DYLIB_PATH" DYLD_LIBRARY_PATH="$DYLIB_PATH" "$PLAYWRIGHT" "$@"[22m
+    [2m  - [pid=7225] <gracefully close start>[22m
+    [2m  - [pid=7225] <kill>[22m
+    [2m  - [pid=7225] <will force kill>[22m
+    [2m  - [pid=7225] exception while trying to kill process: Error: kill EPERM[22m
+    [2m  - [pid=7225] <process did exit: exitCode=134, signal=null>[22m
+    [2m  - [pid=7225] starting temporary directories cleanup[22m
+    [2m  - [pid=7225] finished temporary directories cleanup[22m
+    [2m  - [pid=7225] <gracefully close end>[22m
+
+
+    Error Context: test-results/admin-design.setup.ts-authenticate-admin-design-mobile-admin-design-setup-mobile/error-context.md
+
+  2) [admin-design-setup-chromium] › tests/admin-design.setup.ts:42:6 › authenticate admin design chromium 
+
+    Error: browserType.launch: Target page, context or browser has been closed
+    Browser logs:
+
+    <launching> $HOME/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/var/folders/f3/f0clj9rd2zb85n2c849wcsrc0000gn/T/playwright_chromiumdev_profile-7ViV91 --remote-debugging-pipe --no-startup-window
+    <launched> pid=7235
+    [pid=7235][err] [1119/230201.557727:ERROR:base/power_monitor/thermal_state_observer_mac.mm:140] ThermalStateObserverMac unable to register to power notifications. Result: 9
+    [pid=7235][err] [1119/230201.569684:ERROR:net/dns/dns_config_service_posix.cc:138] DNS config watch failed to start.
+    [pid=7235][err] [1119/230201.575779:FATAL:base/apple/mach_port_rendezvous_mac.cc:159] Check failed: kr == KERN_SUCCESS. bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer.7235: Permission denied (1100)
+    Call log:
+    [2m  - <launching> $HOME/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/var/folders/f3/f0clj9rd2zb85n2c849wcsrc0000gn/T/playwright_chromiumdev_profile-7ViV91 --remote-debugging-pipe --no-startup-window[22m
+    [2m  - <launched> pid=7235[22m
+    [2m  - [pid=7235][err] [1119/230201.557727:ERROR:base/power_monitor/thermal_state_observer_mac.mm:140] ThermalStateObserverMac unable to register to power notifications. Result: 9[22m
+    [2m  - [pid=7235][err] [1119/230201.569684:ERROR:net/dns/dns_config_service_posix.cc:138] DNS config watch failed to start.[22m
+    [2m  - [pid=7235][err] [1119/230201.575779:FATAL:base/apple/mach_port_rendezvous_mac.cc:159] Check failed: kr == KERN_SUCCESS. bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer.7235: Permission denied (1100)[22m
+    [2m  - [pid=7235] <gracefully close start>[22m
+    [2m  - [pid=7235] <kill>[22m
+    [2m  - [pid=7235] <will force kill>[22m
+    [2m  - [pid=7235] exception while trying to kill process: Error: kill EPERM[22m
+    [2m  - [pid=7235] <process did exit: exitCode=null, signal=SIGTRAP>[22m
+    [2m  - [pid=7235] starting temporary directories cleanup[22m
+    [2m  - [pid=7235] finished temporary directories cleanup[22m
+    [2m  - [pid=7235] <gracefully close end>[22m
+
+
+    Error Context: test-results/admin-design.setup.ts-authenticate-admin-design-chromium-admin-design-setup-chromium/error-context.md
+
+  2 failed
+    [admin-design-setup-mobile] › tests/admin-design.setup.ts:50:6 › authenticate admin design mobile 
+    [admin-design-setup-chromium] › tests/admin-design.setup.ts:42:6 › authenticate admin design chromium 
+  6 did not run

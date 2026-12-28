@@ -1,0 +1,38 @@
+{
+  "status": "open",
+  "observed_at": "2026-11-22T04:52:12.320985+00:00",
+  "product_source": "a00ad6527d3fd3d26d3848600c13b6ac37b9145a",
+  "chrome": {
+    "browser": "Google Chrome",
+    "headless": false,
+    "url": "http://127.0.0.1:4389/admin/storybook/support_investigation",
+    "heading": "Tasklane support investigation",
+    "ordinaryCase": "Alice in Acme",
+    "bounds": {
+      "left": 22,
+      "top": 55,
+      "width": 1200,
+      "height": 839,
+      "windowState": "normal"
+    },
+    "visibility": "visible",
+    "viewport": {
+      "width": 1200,
+      "height": 696
+    },
+    "title": "Phoenix Storybook - Support Investigation"
+  },
+  "runtime": {
+    "pid": 96983,
+    "bind": "127.0.0.1:4389",
+    "database": "storybook_tasklane_27001",
+    "build_path": "/private/tmp/sigra-storybook-270-01/build",
+    "source_directory": "$HOME/projects/sigra/test/example",
+    "log": "/private/tmp/sigra-storybook-270-01/owner-server.log",
+    "anonymous_http_status": 302,
+    "observed_connected_journey_mount_after_restart": true,
+    "launch": "Parent-owned detached Mix dev process on the existing seeded database and exact warm build"
+  },
+  "candidate_proof": "271-01-EVIDENCE.json",
+  "feedback": null
+}

@@ -1,0 +1,21 @@
+{
+  "source_head": "06d536a6f011adf5c252619612fc5ed65a199755",
+  "gap_closure_base": "f2e8c62ad6412226610ab8ad228486eb595e5bf0",
+  "tracked_worktree_clean": true,
+  "gap_closure_diff": {
+    "path": "test/example/priv/static/assets/css/app.css",
+    "additions": 0,
+    "deletions": 4,
+    "removed_rule": ".sg-bottom-nav__item:focus-visible { outline: none; box-shadow: var(--sg-focus-ring); }"
+  },
+  "sha256": {
+    "lib/mix/tasks/sigra.fixture.rebless_golden.ex": "e972a8210a03a871cea7377a7a00200f4173e5171ac07657d0f5367024abda09",
+    "test/sigra/install/fixture_rebless_golden_test.exs": "818f0aea03a66a0f6008ccb20dfb678b266dcd1cda23236dedf10ee0eb0dd77e",
+    "priv/templates/sigra.install/admin/sigra_admin.css": "7b8d2b9b9d54f2a552bdceb6572dea5d609984230e9abf8c6da9d2e399997d9f",
+    "test/example/priv/static/assets/sigra_admin.css": "7b8d2b9b9d54f2a552bdceb6572dea5d609984230e9abf8c6da9d2e399997d9f",
+    "test/fixtures/install_golden/tree/priv/static/assets/sigra_admin.css": "7b8d2b9b9d54f2a552bdceb6572dea5d609984230e9abf8c6da9d2e399997d9f",
+    "test/example/priv/static/assets/css/app.css": "35ee75f6b31e9b90edcf0d2ae677a9e12f8f6850113dd71835164452f3e087da",
+    "test/example/priv/playwright/tests/admin-design.spec.ts": "e4605742d6f05b0779c84788efdf97171aec9ce500424ccf0de94cb5cca39c9f",
+    "test/example/priv/playwright/tests/passkey-login.spec.ts": "c9198a6558b2662de9af542d78fe8714a64b0155a32412adde80f1409bc1a3be"
+  }
+}

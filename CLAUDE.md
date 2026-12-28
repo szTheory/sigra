@@ -227,11 +227,13 @@ No project skills found. Add skills to any of: `.claude/skills/`, `.agents/skill
 
 ## Admin UI Direction
 
-When changing Sigra admin UI, follow `guides/reference/admin-ui-principles.md` and `guides/reference/admin-design-contract.md`. Preserve the `sg-*` cascade-layer/BEM design system, use the brand book in `brand/` (identity rules in `brand/BRAND.md`, tokens in `brand/tokens.json`), support Light/Dark/System theme behavior, and keep browser tests deterministic. The `--sg-*` token names stay; token values move to the book in a later phase.
+When changing Sigra admin UI, follow `guides/reference/admin-ui-principles.md` and `guides/reference/admin-design-contract.md`. Preserve the `sg-*` cascade-layer/BEM design system, use the brand book in `brand/` (identity rules in `brand/BRAND.md`, reference values in `brand/tokens.json`), support Light/Dark/System theme behavior, and keep browser tests deterministic. The `--sg-*` token names stay.
 
 ## GSD Workflow Preferences
 
 Standing owner preferences for GSD runs, including `/gsd-autonomous`. Subagents: apply these by default.
+
+For the milestone-end Storybook handoff and durable direction rules, follow [AGENTS.md](AGENTS.md#milestone-direction-and-review).
 
 ### Discuss phases
 
@@ -250,6 +252,8 @@ Standing owner preferences for GSD runs, including `/gsd-autonomous`. Subagents:
 - **Throwaway verification is fine.** Not everything belongs in CI; add to CI only when there is recurring value.
 - **Record it so we never loop.** Once a verification is automated, record where, so it is not revisited; reduce toil.
 - **CI efficiency sweep.** Whenever a CI run is in progress or has just finished, evaluate low-hanging fruit to make it faster and cheaper (iteration time, GitHub Actions minutes) without lowering quality; no pointless bottlenecks. This guidance is also referenced from the CI and release sections of `MAINTAINING.md`.
+- **Local mirror before hosted gates.** Run the cheapest relevant preflight and the repository's closest exact CI commands before dispatching or waiting on hosted CI/release checks. Use `act` when a job's services, runtime, and permissions are reproducible locally; otherwise run its exact scripts directly and record what remains hosted-only. Local results do not replace required GitHub statuses. Follow the [canonical verification policy](.planning/VERIFICATION-POLICY.md#ci-and-release-efficiency), including its [task-owned process cleanup](.planning/VERIFICATION-POLICY.md#task-owned-process-and-resource-cleanup).
+- **Docker cleanup.** Name or label task-owned containers, networks, and volumes with the project and purpose; track what the task creates and remove those resources when finished. Remove images only when uniquely owned by the task. Never use global prune commands or delete pre-existing/shared resources.
 
 <!-- GSD:workflow-start source:GSD defaults -->
 ## GSD Workflow Enforcement

@@ -66,7 +66,7 @@ defmodule Sigra.Admin.Live.OrganizationLive do
         <%= if @needs_review > 0 do %>
           {@needs_review} {if @needs_review == 1, do: "member needs", else: "members need"} review — <.notice_link href={users_path(@admin_scope) <> "?needs_review=true"}>Review members</.notice_link>
         <% else %>
-          No flagged accounts
+          No members need review
         <% end %>
       </.notice>
 
@@ -127,7 +127,7 @@ defmodule Sigra.Admin.Live.OrganizationLive do
               <div class="sg-cluster">
                 <span class="sg-status-pill" data-tone={role_tone(invite.role)}>{role_label(invite.role)}</span>
                 <span :if={invite.expired?} class="sg-status-pill" data-tone="risk">Expired</span>
-                <span :if={not invite.expired?} class="sg-meta-label">Expires {format_date(invite.expires_at)}</span>
+                <span :if={not invite.expired?} class="sg-meta-label">Expires <span class="sg-nowrap">{format_date(invite.expires_at)}</span></span>
               </div>
             </div>
           </div>

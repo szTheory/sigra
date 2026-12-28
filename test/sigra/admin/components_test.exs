@@ -65,13 +65,13 @@ defmodule Sigra.Admin.ComponentsTest do
   # In HEEx attribute position, atom :risk renders as "risk", so data-tone="risk" matches.
   # The notice component ships sg-notice (pixel-neutral — sg-notice is a byte-clone of
   # sg-list-row per app.css:945-993, Phase 154 intent).
-  @notice_golden "<div class=\"sg-notice \" data-tone=\"risk\">\n  <div class=\"sg-text-sm\">Locked — revoke active sessions and unlock below.</div>\n</div>"
+  @notice_golden "<div class=\"sg-notice \" data-tone=\"risk\">\n  <div class=\"sg-text-sm\">Locked — review active sessions with Manage sessions.</div>\n</div>"
 
   # notice_link — inline notice action link. It is intentionally an underlined
   # native anchor, not a button-looking split action.
   # Structural rendering test — inner_block text is arbitrary; copy hygiene is
   # out of scope here (test files are excluded from the glossary drift guard).
-  @notice_link_golden "<a href=\"/admin/users?needs_review=true\" class=\"sg-notice__action \">\n  Review accounts\n</a>"
+  @notice_link_golden "<a href=\"/admin/users?needs_review=true\" class=\"sg-notice__action \">\n  Review users\n</a>"
 
   # ---------------------------------------------------------------------------
   # audit_row goldens (D-10, D-11) — Phase 158, Plan 01
@@ -80,20 +80,23 @@ defmodule Sigra.Admin.ComponentsTest do
   #   Characterization source: user_show_live.ex recent-audit block (~:264-272).
   #   Fixed row: outcome="success", action_badge=nil → audit_tone=nil → data-tone omitted.
   #   Root class: "sg-list-row sg-stack sg-stack--2 " (trailing space, @class=nil house convention).
-  #   Timestamp: ~U[2026-06-04 12:30:00Z] → "2026-06-04 12:30" (no seconds, %Y-%m-%d %H:%M).
+  #   Timestamp: ~U[2026-06-04 12:30:00Z] → timestamp/1 button carrying the ISO
+  #   copy payload and the seconds-bearing UTC display ("2026-06-04 12:30:00").
   #
   # Full variant (show_detail=true, show_codes=true):
-  #   Impersonation row: action_badge="Impersonation", outcome="success" → audit_tone="info".
+  #   Cross-actor row: action_badge="Impersonation", outcome="success" → audit_tone="info".
   #   Shows Actor/Effective-user lines and id/action code lines.
   #
-  # Tone golden (D-10): risk row → data-tone="risk"; impersonation → data-tone="info"; success → omitted.
+  # Tone golden (D-10): risk row → data-tone="risk"; cross-actor badge → data-tone="info";
+  # success → omitted. An admin.impersonation.* row carries its label alone and no tone,
+  # because its label already names impersonation.
   # ---------------------------------------------------------------------------
 
   # Compact: success row, no badge, show_detail=false, show_codes=false
-  @audit_row_compact_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \">\n  <div class=\"sg-cluster sg-cluster--2\">\n    <span class=\"sg-status-pill\">Impersonation started</span>\n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com</span>\n  \n  \n  <span class=\"sg-muted sg-text-xs\">2026-06-04 12:30</span>\n  \n  \n</article>"
+  @audit_row_compact_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \">\n  <div class=\"sg-cluster sg-cluster--2\">\n    \n    <span class=\"sg-status-pill\">Impersonation started</span>\n    \n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com</span>\n  \n  \n  <button type=\"button\" class=\"sg-timestamp sg-muted sg-text-xs sg-nowrap\" data-copy=\"2026-06-04T12:30:00Z\" data-utc=\"2026-06-04T12:30:00Z\" aria-describedby=\"sg-timestamp-copy-hint\">\n  <time datetime=\"2026-06-04T12:30:00Z\">2026-06-04 12:30:00</time>\n</button>\n\n  \n  \n</article>"
 
-  # Full: impersonation row, badge="Impersonation", show_detail=true, show_codes=true
-  @audit_row_full_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \" data-tone=\"info\">\n  <div class=\"sg-cluster sg-cluster--2\">\n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation started</span>\n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation</span>\n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com acting as user@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Actor: admin@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Effective user: user@example.com</span>\n  <span class=\"sg-muted sg-text-xs\">2026-06-04 12:30</span>\n  <code class=\"sg-code\">uuid-5678</code>\n  <code class=\"sg-code\">admin.impersonation.start</code>\n</article>"
+  # Full: cross-actor row, badge="Impersonation", show_detail=true, show_codes=true
+  @audit_row_full_golden "<article class=\"sg-list-row sg-stack sg-stack--2 \" data-tone=\"info\">\n  <div class=\"sg-cluster sg-cluster--2\">\n    \n    <span class=\"sg-status-pill\" data-tone=\"info\">Session Create</span>\n    <span class=\"sg-status-pill\" data-tone=\"info\">Impersonation</span>\n    \n  </div>\n  <span class=\"sg-muted sg-text-sm\">admin@example.com acting as user@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Actor: admin@example.com</span>\n  <span class=\"sg-muted sg-text-sm\">Effective user: user@example.com</span>\n  <button type=\"button\" class=\"sg-timestamp sg-muted sg-text-xs sg-nowrap\" data-copy=\"2026-06-04T12:30:00Z\" data-utc=\"2026-06-04T12:30:00Z\" aria-describedby=\"sg-timestamp-copy-hint\">\n  <time datetime=\"2026-06-04T12:30:00Z\">2026-06-04 12:30:00</time>\n</button>\n\n  <code class=\"sg-code\" data-copy=\"uuid-5678\" title=\"Click to copy\">uuid-5678</code>\n  <code class=\"sg-code\" data-copy=\"session.create\" title=\"Click to copy\">session.create</code>\n</article>"
 
   # Fixed rows for audit_row tests
   @compact_row %{
@@ -111,9 +114,21 @@ defmodule Sigra.Admin.ComponentsTest do
   @impersonation_row %{
     id: "uuid-5678",
     inserted_at: ~U[2026-06-04 12:30:00Z],
+    action: "session.create",
+    action_label: "Session Create",
+    action_badge: "Impersonation",
+    actor_label: "admin@example.com",
+    effective_user_label: "user@example.com",
+    actor_summary: "admin@example.com acting as user@example.com",
+    outcome: "success"
+  }
+
+  @impersonation_event_row %{
+    id: "uuid-7777",
+    inserted_at: ~U[2026-06-04 12:30:00Z],
     action: "admin.impersonation.start",
     action_label: "Impersonation started",
-    action_badge: "Impersonation",
+    action_badge: nil,
     actor_label: "admin@example.com",
     effective_user_label: "user@example.com",
     actor_summary: "admin@example.com acting as user@example.com",
@@ -322,7 +337,8 @@ defmodule Sigra.Admin.ComponentsTest do
             {:active, "Active"},
             {:unconfirmed, "Unconfirmed"},
             {:locked, "Locked"},
-            {:deleting, "Deletion scheduled"}
+            {:deleting, "Deletion scheduled"},
+            {:deleted, "Deleted"}
           ] do
         html = render_component(&Components.status_mark/1, status: status)
         classless_html = Regex.replace(~r/\sclass="[^"]*"/, html, "")
@@ -335,6 +351,7 @@ defmodule Sigra.Admin.ComponentsTest do
 
     test "derives one status from persisted fields in the documented precedence" do
       now = ~U[2026-06-04 12:30:00Z]
+      lockout_opts = [threshold: 5, duration: 900, now: now]
 
       assert Components.status_for_user(%{
                deleted_at: now,
@@ -343,8 +360,15 @@ defmodule Sigra.Admin.ComponentsTest do
                confirmed_at: nil
              }) == :deleting
 
-      assert Components.status_for_user(%{deleted_at: nil, locked_at: now, confirmed_at: nil}) ==
-               :locked
+      assert Components.status_for_user(
+               %{
+                 deleted_at: nil,
+                 locked_at: now,
+                 confirmed_at: nil,
+                 failed_login_attempts: 5
+               },
+               lockout_opts
+             ) == :locked
 
       assert Components.status_for_user(%{deleted_at: nil, locked_at: nil, confirmed_at: nil}) ==
                :unconfirmed
@@ -353,11 +377,34 @@ defmodule Sigra.Admin.ComponentsTest do
                :active
     end
 
-    test "falls back safely when an adopter schema has no scheduled-deletion field" do
+    test "marks finalized deletion when an adopter schema has no scheduled-deletion field" do
       now = ~U[2026-06-04 12:30:00Z]
 
       assert Components.status_for_user(%{deleted_at: now, locked_at: nil, confirmed_at: now}) ==
-               :active
+               :deleted
+    end
+
+    test "derives locked status from the canonical lockout window" do
+      now = ~U[2026-06-04 12:30:00Z]
+      opts = [threshold: 5, duration: 900, now: now]
+
+      active_lock = %{
+        deleted_at: nil,
+        scheduled_deletion_at: nil,
+        confirmed_at: nil,
+        failed_login_attempts: 5,
+        locked_at: ~U[2026-06-04 12:25:00Z]
+      }
+
+      expired_lock = %{active_lock | locked_at: ~U[2026-06-04 12:14:59Z]}
+      scheduled_delete = %{expired_lock | deleted_at: now, scheduled_deletion_at: now}
+      finalized_delete = %{expired_lock | deleted_at: now, scheduled_deletion_at: nil}
+
+      assert Components.status_for_user(active_lock, opts) == :locked
+      assert Components.status_for_user(expired_lock, opts) == :unconfirmed
+      assert Components.status_for_user(%{expired_lock | confirmed_at: now}, opts) == :active
+      assert Components.status_for_user(scheduled_delete, opts) == :deleting
+      assert Components.status_for_user(finalized_delete, opts) == :deleted
     end
   end
 
@@ -445,7 +492,7 @@ defmodule Sigra.Admin.ComponentsTest do
       render_component(&Components.notice/1,
         tone: :risk,
         inner_block: [
-          %{inner_block: fn _, _ -> "Locked — revoke active sessions and unlock below." end}
+          %{inner_block: fn _, _ -> "Locked — review active sessions with Manage sessions." end}
         ]
       )
 
@@ -481,7 +528,7 @@ defmodule Sigra.Admin.ComponentsTest do
     html =
       render_component(&Components.notice_link/1,
         href: "/admin/users?needs_review=true",
-        inner_block: [%{inner_block: fn _, _ -> "Review accounts" end}]
+        inner_block: [%{inner_block: fn _, _ -> "Review users" end}]
       )
 
     assert html == @notice_link_golden,
@@ -685,6 +732,23 @@ defmodule Sigra.Admin.ComponentsTest do
            "audit_row full drifted — see admin-design-contract.md; do not re-record Playwright baselines"
   end
 
+  test "audit_row renders one pill and no tone for an impersonation event row" do
+    html =
+      render_component(&Components.audit_row/1,
+        row: @impersonation_event_row,
+        show_detail: true
+      )
+
+    refute html =~ "data-tone",
+           "an admin.impersonation.* row must carry its label alone, without an info tone"
+
+    assert length(Regex.scan(~r/<span class="sg-status-pill"/, html)) == 1,
+           "an admin.impersonation.* row must render exactly one status pill"
+
+    refute html =~ ">Impersonation</span>",
+           "an admin.impersonation.* row must not repeat its label in a second badge"
+  end
+
   # ---------------------------------------------------------------------------
   # audit_row tone-mapping golden (D-10) — single source of truth
   # ---------------------------------------------------------------------------
@@ -711,43 +775,77 @@ defmodule Sigra.Admin.ComponentsTest do
   end
 
   # ---------------------------------------------------------------------------
-  # format_date unit cases — D-09 NaiveDateTime fix
-  # Exercised via audit_row rendering (private helper, no public surface widened).
+  # timestamp rendering through audit_row — the single datetime helper
   # ---------------------------------------------------------------------------
 
-  test "format_date: %DateTime formats as YYYY-MM-DD HH:MM (no seconds)" do
+  test "audit_row timestamp: %DateTime renders seconds-bearing UTC text and ISO copy payload" do
     row = Map.put(@compact_row, :inserted_at, ~U[2026-06-04 12:30:00Z])
     html = render_component(&Components.audit_row/1, row: row)
 
-    assert html =~ "2026-06-04 12:30",
-           "format_date drifted: %DateTime must render as YYYY-MM-DD HH:MM — do not re-record Playwright baselines"
+    assert html =~ ~s(data-utc="2026-06-04T12:30:00Z"),
+           "timestamp drifted: audit_row must carry the full-precision ISO-8601 UTC value"
 
-    refute html =~ "12:30:00",
-           "format_date drifted: seconds must not appear in compact timestamp — do not re-record Playwright baselines"
+    assert html =~ "2026-06-04 12:30:00",
+           "timestamp drifted: audit_row must render YYYY-MM-DD HH:MM:SS"
+
+    refute html =~ "12:30 PM",
+           "timestamp drifted: the display must be a 24-hour clock"
   end
 
-  test "format_date: %NaiveDateTime formats as YYYY-MM-DD HH:MM (D-09 fix)" do
+  test "audit_row timestamp: %NaiveDateTime is treated as UTC" do
     row = Map.put(@compact_row, :inserted_at, ~N[2026-06-04 12:30:00])
     html = render_component(&Components.audit_row/1, row: row)
 
-    assert html =~ "2026-06-04 12:30",
-           "format_date drifted: %NaiveDateTime must render as YYYY-MM-DD HH:MM — do not re-record Playwright baselines"
+    assert html =~ ~s(data-utc="2026-06-04T12:30:00Z"),
+           "timestamp drifted: a NaiveDateTime must be treated as UTC"
+
+    assert html =~ "2026-06-04 12:30:00",
+           "timestamp drifted: a NaiveDateTime must render the seconds-bearing UTC text"
   end
 
-  test "format_date: nil renders em-dash placeholder" do
+  test "audit_row timestamp: nil renders the em dash with no copy attributes" do
     row = Map.put(@compact_row, :inserted_at, nil)
     html = render_component(&Components.audit_row/1, row: row)
 
     assert html =~ "—",
-           "format_date drifted: nil must render \"—\" — do not re-record Playwright baselines"
+           "timestamp drifted: nil must render the em dash placeholder"
+
+    refute html =~ "data-copy",
+           "timestamp drifted: nil must not carry a copy payload"
+
+    refute html =~ "data-utc",
+           "timestamp drifted: nil must not carry data-utc"
   end
 
-  test "format_date: wrong type raises ArgumentError (D-09 no-silent-swallow)" do
+  test "audit_row timestamp: wrong type raises ArgumentError (no silent swallow)" do
     row = Map.put(@compact_row, :inserted_at, ~D[2026-06-04])
 
     assert_raise ArgumentError, fn ->
       render_component(&Components.audit_row/1, row: row)
     end
+  end
+
+  test "rendered audit rows carry no zone suffix and no 12-hour clock" do
+    for row <- [@compact_row, @impersonation_row, @impersonation_event_row, @failure_row] do
+      html =
+        render_component(&Components.audit_row/1,
+          row: row,
+          show_detail: true,
+          show_codes: true
+        )
+
+      refute html =~ ~r/\b(?:UTC|GMT)\b/,
+             "audit_row drifted: no timestamp may print a zone suffix inline"
+
+      refute html =~ ~r/\b\d{1,2}:\d{2}(?::\d{2})?\s?[AP]M\b/,
+             "audit_row drifted: no timestamp may print a 12-hour clock"
+    end
+
+    html = render_component(&Components.audit_table_row/1, row: @compact_row)
+    refute html =~ ~r/\b(?:UTC|GMT)\b/, "audit_table_row drifted: no zone suffix inline"
+
+    refute html =~ ~r/\b\d{1,2}:\d{2}(?::\d{2})?\s?[AP]M\b/,
+           "audit_table_row drifted: no 12-hour clock"
   end
 
   test "audit pagination renders a non-link Previous control at the first cursor page" do
@@ -780,18 +878,117 @@ defmodule Sigra.Admin.ComponentsTest do
     refute html =~ ~s(href="/admin/audit?cursor=next-cursor")
   end
 
-  test "activity_value renders equivalent offsets as the same UTC instant" do
-    utc = ~U[2025-02-02 14:07:00Z]
-    plus_two = %{utc | hour: 16, utc_offset: 7_200, time_zone: "UTC+02", zone_abbr: "+02"}
-    minus_five = %{utc | hour: 9, utc_offset: -18_000, time_zone: "UTC-05", zone_abbr: "-05"}
-    expected = "2025-02-02 2:07 PM UTC"
-
-    assert Components.activity_value(utc) == expected
-    assert Components.activity_value(plus_two) == expected
-    assert Components.activity_value(minus_five) == expected
+  test "timestamp preserves fractional precision in every ISO attribute" do
+    for {value, iso} <- [
+          {~U[2026-05-14 07:10:13.123456Z], "2026-05-14T07:10:13.123456Z"},
+          {~N[2026-05-14 07:10:13.654321], "2026-05-14T07:10:13.654321Z"},
+          {~N[2026-05-14 07:10:13.120], "2026-05-14T07:10:13.120Z"}
+        ] do
+      html = render_component(&Components.timestamp/1, value: value)
+      assert html =~ ~s(data-copy="#{iso}")
+      assert html =~ ~s(data-utc="#{iso}")
+      assert html =~ ~s(<time datetime="#{iso}">2026-05-14 07:10:13</time>)
+    end
   end
 
-  test "activity_value keeps the unavailable timestamp fallback" do
-    assert Components.activity_value(nil) == "Not available"
+  test "timestamp renders equivalent offsets as the same UTC instant" do
+    utc = ~U[2025-02-02 14:07:00.120Z]
+    plus_two = %{utc | hour: 16, utc_offset: 7_200, time_zone: "UTC+02", zone_abbr: "+02"}
+    minus_five = %{utc | hour: 9, utc_offset: -18_000, time_zone: "UTC-05", zone_abbr: "-05"}
+
+    for value <- [utc, plus_two, minus_five] do
+      html = render_component(&Components.timestamp/1, value: value)
+
+      assert html =~ ~s(data-utc="2025-02-02T14:07:00.120Z"),
+             "timestamp drifted: every offset must copy the same UTC instant"
+
+      assert html =~ "2025-02-02 14:07:00",
+             "timestamp drifted: every offset must display the same UTC instant"
+    end
+  end
+
+  test "timestamp keeps the em dash placeholder for an unavailable value" do
+    html = render_component(&Components.timestamp/1, value: nil)
+
+    assert html =~ "—",
+           "timestamp drifted: an unavailable value must render the em dash placeholder"
+  end
+
+  # ---------------------------------------------------------------------------
+  # timestamp/1 — the single admin datetime contract (SHELL-03/04/05)
+  # ---------------------------------------------------------------------------
+
+  test "timestamp derives data-copy, data-utc, <time datetime>, and display from one input" do
+    html =
+      render_component(&Components.timestamp/1,
+        value: ~U[2026-05-14 07:10:13Z],
+        class: "sg-text-sm"
+      )
+
+    iso = "2026-05-14T07:10:13Z"
+
+    assert html =~ ~s(class="sg-timestamp sg-text-sm"),
+           "timestamp drifted: the caller class must merge onto sg-timestamp"
+
+    assert html =~ ~s(data-copy="#{iso}"),
+           "timestamp drifted: data-copy must be the full-precision ISO-8601 UTC string"
+
+    assert html =~ ~s(data-utc="#{iso}"),
+           "timestamp drifted: data-utc must be the same ISO-8601 string as data-copy"
+
+    assert html =~ ~s(<time datetime="#{iso}">2026-05-14 07:10:13</time>),
+           "timestamp drifted: <time datetime> and display text must derive from the same input"
+
+    assert html =~ ~s(aria-describedby="sg-timestamp-copy-hint"),
+           "timestamp drifted: the copy hint association must be present"
+
+    refute html =~ "UTC",
+           "timestamp drifted: no zone may print inline"
+
+    refute html =~ ~r/\d{1,2}:\d{2}(:\d{2})? [AP]M/,
+           "timestamp drifted: the display must be a 24-hour clock"
+
+    refute html =~ "title=",
+           "timestamp drifted: title is reserved for the complementary zone, written by the client"
+  end
+
+  test "timestamp renders a muted em dash with no copy affordance for nil" do
+    html = render_component(&Components.timestamp/1, value: nil)
+
+    assert html =~ "—", "timestamp drifted: nil must render the em dash placeholder"
+    refute html =~ "<button", "timestamp drifted: nil must not render a copy button"
+    refute html =~ "<time", "timestamp drifted: nil must not render a time element"
+    refute html =~ "data-copy", "timestamp drifted: nil must not carry a copy payload"
+    refute html =~ "data-utc", "timestamp drifted: nil must not carry data-utc"
+    refute html =~ "title=", "timestamp drifted: nil must not carry a title"
+  end
+
+  test "timestamp treats a NaiveDateTime as UTC" do
+    html = render_component(&Components.timestamp/1, value: ~N[2026-01-15 10:30:00])
+
+    assert html =~ ~s(data-copy="2026-01-15T10:30:00Z"),
+           "timestamp drifted: a NaiveDateTime must be treated as UTC"
+
+    assert html =~ ~s(<time datetime="2026-01-15T10:30:00Z">2026-01-15 10:30:00</time>),
+           "timestamp drifted: a NaiveDateTime must render the seconds-bearing UTC text"
+  end
+
+  test "timestamp raises ArgumentError on a wrong-typed value instead of rendering a blank" do
+    assert_raise ArgumentError, ~r/timestamp\/1 expected/, fn ->
+      render_component(&Components.timestamp/1, value: ~D[2026-06-04])
+    end
+  end
+
+  test "audit_table_row renders the Occurred cell through timestamp/1" do
+    html = render_component(&Components.audit_table_row/1, row: @compact_row)
+
+    assert html =~ ~s(class="sg-timestamp sg-text-sm"),
+           "audit_table_row drifted: the Occurred cell must render through timestamp/1"
+
+    assert html =~ ~s(data-utc="2026-06-04T12:30:00Z"),
+           "audit_table_row drifted: the Occurred cell must carry data-utc"
+
+    assert html =~ ~s(<time datetime="2026-06-04T12:30:00Z">2026-06-04 12:30:00</time>),
+           "audit_table_row drifted: the Occurred cell must render seconds-bearing UTC text"
   end
 end

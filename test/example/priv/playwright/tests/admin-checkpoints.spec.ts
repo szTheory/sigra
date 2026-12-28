@@ -4,6 +4,10 @@ import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { captureAdminCheckpoint } from '../helpers/adminArtifacts';
 import { adminUsersEmailLocator } from '../helpers/adminUsersIndex';
 import { TEST_PASSWORD } from '../helpers/fixtures';
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from '../helpers/registration';
 
 // Phase 31 Plan 2: curated admin checkpoint spec.
 //
@@ -54,7 +58,8 @@ async function registerUser(page: Page, email: string, password: string) {
   await page.locator('form:has(input[name="user[password]"])').first().evaluate((form) => {
     (form as HTMLFormElement).requestSubmit();
   });
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 }
 
 async function clearBrowserSession(page: Page) {
@@ -186,7 +191,11 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
   test('captures curated admin review pages across desktop/mobile/dark', async ({
     page,
   }, testInfo) => {
-    const suffix = Date.now();
+    // Each recapture job starts with a fresh database. Keep the visible names
+    // stable across runs while keeping all three projects distinct.
+    const suffix = process.env.SIGRA_FRESH_CHECKPOINT_DB === '1'
+      ? testInfo.project.name.replace('admin-checkpoints-', '')
+      : Date.now();
     const password = TEST_PASSWORD;
     const targetEmail = `checkpoint-target-${suffix}@example.test`;
     // Example.SigraAdminPolicy grants platform-admin to users whose email
@@ -241,8 +250,11 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // The targetEmail row appears on page 1 (just registered, sorted DESC).
     await page.goto('/admin/users');
     await waitForLiveViewReady(page);
-    await expect(page.locator('header').first()).toContainText('Admin');
-    await expect(page.locator('header').first()).toContainText('Global');
+    const topbar = page.locator('.sg-admin-topbar');
+    const overview = topbar.getByRole('link', { name: 'Sigra admin overview' });
+    const scope = topbar.locator('.sg-scope-pill');
+    await expect(overview).toBeVisible();
+    await expect(scope).toContainText('Global');
     await expect(adminUsersEmailLocator(page, targetEmail)).toBeVisible();
     // D-08: multi-page pagination <nav> must render (list-scale proof).
     // The nav uses class sg-cluster--between (no aria-label attribute); the prev/next
@@ -257,7 +269,8 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // session controls moved to UserSessionsLive (Plan 02 D-04); the detail
     // page is now a calm read-only identity surface with link-outs.
     await openUserDetail(page, targetEmail);
-    await expect(page.getByText('Global user operations')).toBeVisible();
+    await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
+    await expect(page.getByText('Global user operations', { exact: true })).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: 'Manage sessions' }),
     ).toBeVisible();
@@ -290,8 +303,8 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // data-rich org-scoped layout rather than the org landing stub.
     await page.goto(`/admin/organizations/${orgSlug}/users`);
     await waitForLiveViewReady(page);
-    await expect(page.locator('header').first()).toContainText('Admin');
-    await expect(page.locator('header').first()).toContainText(orgName);
+    await expect(overview).toBeVisible();
+    await expect(scope).toContainText(orgName);
     await captureAndVerify(page, testInfo, 'org-scoped-admin');
     await assertCheckpointScreenshot(page, testInfo, 'org-scoped-admin');
 
@@ -341,11 +354,15 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
     // Self-justifying capture (Phase 158): the screenshot is a by-product of
     // asserted-correct, tone-mapped DOM — not something a human must bless.
     // Shared lib-owned chrome present on every project:
-    await expect(page.getByText('Global audit explorer')).toBeVisible(); // scope_ribbon/1
-    // D-06 HARD-FAIL + tone proof: assert a VISIBLE loaded impersonation row
-    // carrying data-tone="info" (the exact tone the ExUnit golden pins), in the
+    await expect(page.locator('.sg-admin-topbar')).toContainText('Global');
+    await expect(page.getByText('Global audit explorer', { exact: true })).toHaveCount(0);
+    // D-06 HARD-FAIL: assert a VISIBLE loaded impersonation row in the
     // project-appropriate layout — NOT just .phx-connected. This user was
     // impersonated immediately above, so admin.impersonation.* rows exist.
+    // Those rows carry their label alone and no info tone (the label already
+    // names impersonation), so assert the single label pill instead of a
+    // data-tone attribute. The info-tone proof lives in the ExUnit tone golden
+    // and the design-gallery board (a cross-actor row with the badge).
     const isMobileProject = testInfo.project.name.includes('mobile');
     if (isMobileProject) {
       const mobileResults = page.locator('[data-testid="admin-audit-user-mobile-results"]');
@@ -353,18 +370,28 @@ test.describe('Phase 31 admin checkpoint inventory (D-28)', () => {
       await expect(
         page.locator('[data-testid="admin-audit-user-desktop-results"]'),
       ).toBeHidden();
-      await expect(
-        mobileResults.locator('article[data-tone="info"]').first(),
-      ).toBeVisible();
+      const mobileImpersonationRow = mobileResults
+        .locator('article', { hasText: /Impersonation (started|ended)/ })
+        .first();
+      await expect(mobileImpersonationRow).toBeVisible();
+      await expect(mobileImpersonationRow.locator('.sg-status-pill')).toHaveCount(1);
+      await expect(mobileImpersonationRow.locator('.sg-status-pill')).toHaveText(
+        /^Impersonation (started|ended)$/,
+      );
     } else {
       const desktopResults = page.locator('[data-testid="admin-audit-user-desktop-results"]');
       await expect(desktopResults).toBeVisible();
       await expect(
         page.locator('[data-testid="admin-audit-user-mobile-results"]'),
       ).toBeHidden();
-      await expect(
-        desktopResults.locator('tbody tr[data-tone="info"]').first(),
-      ).toBeVisible();
+      const desktopImpersonationRow = desktopResults
+        .locator('tbody tr', { hasText: /Impersonation (started|ended)/ })
+        .first();
+      await expect(desktopImpersonationRow).toBeVisible();
+      await expect(desktopImpersonationRow.locator('.sg-status-pill')).toHaveCount(1);
+      await expect(desktopImpersonationRow.locator('.sg-status-pill')).toHaveText(
+        /^Impersonation (started|ended)$/,
+      );
     }
     await captureAndVerify(page, testInfo, 'user-audit');
     await assertCheckpointScreenshot(page, testInfo, 'user-audit');

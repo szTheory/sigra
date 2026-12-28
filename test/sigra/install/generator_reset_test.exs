@@ -28,9 +28,9 @@ defmodule Sigra.Install.GeneratorResetTest do
     test "renders module name from assigns", %{rendered: result} do
       assert result =~ "defmodule MyAppWeb.ResetPasswordController do"
       assert result =~ "use MyAppWeb, :controller"
-      # Plan 10.1-02 fix #7 dropped the unused `alias <%= context_module %>`
-      # from this template; calls are fully qualified instead.
-      assert result =~ "MyApp.Auth.get_user_by_email"
+      # Public recovery requests queue before the worker performs account lookup.
+      assert result =~ "MyApp.Auth.queue_recovery_request(:reset, email)"
+      refute result =~ "MyApp.Auth.deliver_user_reset_password_instructions("
       refute result =~ ~r/^\s*alias MyApp\.Auth\s*$/m
     end
 
@@ -48,10 +48,14 @@ defmodule Sigra.Install.GeneratorResetTest do
       assert result =~ "get_user_by_reset_password_token"
     end
 
-    test "contains update action with auto-login after reset", %{rendered: result} do
+    test "completes reset with the signed token and returns to ordinary sign-in", %{
+      rendered: result
+    } do
       assert result =~ ~s(def update(conn, %{"token" => token)
       assert result =~ "reset_user_password"
-      assert result =~ "log_in_user"
+      assert result =~ "reset_user_password(token, password_params)"
+      assert result =~ "redirect(to: ~p\"/users/log_in\")"
+      refute result =~ "log_in_user"
     end
 
     test "uses dgettext for i18n", %{rendered: result} do
@@ -78,8 +82,12 @@ defmodule Sigra.Install.GeneratorResetTest do
       assert template =~ ~s(autocomplete="new-password")
     end
 
-    test "contains expired page with re-request button", %{raw: template} do
-      assert template =~ "Reset link expired"
+    test "contains neutral unavailable page with re-request button", %{raw: template} do
+      assert template =~ "Reset link unavailable"
+
+      assert template =~
+               "This password reset link is no longer available. Request a new reset email to continue."
+
       assert template =~ "Request new reset email"
     end
 
@@ -116,13 +124,61 @@ defmodule Sigra.Install.GeneratorResetTest do
       assert template =~ "Reset your password"
     end
 
-    test "handles expired token inline", %{raw: template} do
+    test "handles unavailable token inline with normal sign-in after reset", %{raw: template} do
       assert template =~ "token_invalid?"
-      assert template =~ "Reset link expired"
+      assert template =~ "Reset link unavailable"
+      assert template =~ "reset_user_password("
+      assert template =~ "Map.delete(password_params, \"token\")"
+      assert template =~ "name=\"user[token]\""
+      assert template =~ "action={~p\"/users/log_in?_action=password_reset\"}"
+      assert template =~ "{:error, %Ecto.Changeset{} = changeset} ->"
+      assert template =~ "redirect(to: ~p\"/users/log_in\")"
+      refute template =~ "phx-trigger-action"
+    end
+
+    test "ignores forged password events without a valid reset-token form", %{raw: template} do
+      assert template =~
+               ~S|def handle_event("validate", %{"user" => user_params}, socket) when is_map(user_params) do|
+
+      assert template =~ ~S|def handle_event("validate", _params, socket), do: {:noreply, socket}|
+      assert template =~ ~S|def handle_event("reset", _params, socket), do: {:noreply, socket}|
+      assert template =~ "if reset_form_available?(socket) do"
+
+      assert template =~
+               "match?(%<%= context_module %>.<%= schema_alias %>{}, socket.assigns[:user])"
+
+      assert template =~ "is_binary(socket.assigns[:token])"
+    end
+
+    test "reset LiveView renders and parses with its fully qualified user schema" do
+      template_path = Path.join(@templates_dir, "reset_password_live.ex")
+      rendered = EEx.eval_file(template_path, @sample_assigns)
+
+      assert {:ok, _ast} = Code.string_to_quoted(rendered, file: template_path)
     end
 
     test "uses dgettext for i18n", %{raw: template} do
       assert template =~ ~s(dgettext("sigra")
+    end
+  end
+
+  describe "session_controller.ex reset fallback" do
+    setup do
+      %{raw: read_template("session_controller.ex")}
+    end
+
+    test "completes the LiveView form's native fallback with its signed token", %{raw: template} do
+      [reset_handlers, _rest] =
+        String.split(template, "<%= if organizations? do %>", parts: 2)
+
+      assert reset_handlers =~ ~s("_action" => "password_reset")
+
+      assert reset_handlers =~
+               "Auth.reset_user_password(token, Map.delete(user_params, \"token\"))"
+
+      assert reset_handlers =~ "redirect(to: ~p\"/users/log_in\")"
+      assert reset_handlers =~ "redirect(to: ~p\"/users/reset-password/\#{token}\")"
+      refute reset_handlers =~ "log_in_user"
     end
   end
 

@@ -13,7 +13,7 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeHTML do
 
   def mfa_challenge(assigns) do
     ~H"""
-    <.sigra_auth_page>
+    <.sigra_auth_page flash={@flash}>
       <div class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
       <.header>
         {dgettext("sigra", "Two-factor authentication")}
@@ -112,6 +112,7 @@ defmodule SigraInstallGoldenTmpWeb.MFAChallengeHTML do
                 name="mfa[code]"
                 placeholder={dgettext("sigra", "XXXX-XXXX")}
                 required
+                autofocus={@tab == "backup"}
                 class="sigra-auth-code-input"
                 aria-label={dgettext("sigra", "Backup code")}
               />

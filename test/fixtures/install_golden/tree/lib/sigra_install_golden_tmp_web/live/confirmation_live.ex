@@ -71,9 +71,21 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
               inputmode="numeric"
               autocomplete="one-time-code"
               aria-label={dgettext("sigra", "Confirmation code")}
+              aria-invalid={if @code_error, do: "true", else: nil}
+              aria-describedby={if @code_error, do: "confirmation_code_error", else: nil}
               class="sigra-auth-code-input"
               required
             />
+
+            <p
+              :if={@code_error}
+              id="confirmation_code_error"
+              class="sigra-auth-feedback sigra-auth-feedback--danger"
+              role="alert"
+              aria-live="assertive"
+            >
+              {@code_error}
+            </p>
 
             <.sigra_auth_button phx-disable-with={dgettext("sigra", "Confirming...")} class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block">
               {dgettext("sigra", "Confirm email")} <span aria-hidden="true">&rarr;</span>
@@ -104,7 +116,21 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
           <.header>
             {dgettext("sigra", "Sign in required")}
             <:subtitle>
-              {dgettext("sigra", "Please sign in to confirm your email.")}
+              {dgettext("sigra", "Please sign in to confirm your email. Then reopen the link from your confirmation email.")}
+            </:subtitle>
+          </.header>
+
+          <p class="sigra-auth-copy sigra-auth-copy--center">
+            <.link navigate={~p"/users/log_in"}>
+              {dgettext("sigra", "Sign in")}
+            </.link>
+          </p>
+
+        <% :account_mismatch -> %>
+          <.header>
+            {dgettext("sigra", "Use the account that received this email")}
+            <:subtitle>
+              {dgettext("sigra", "Sign in as the account that received this email, then reopen the original confirmation email.")}
             </:subtitle>
           </.header>
 
@@ -135,23 +161,51 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
     form = to_form(%{"code" => ""}, as: "confirmation")
     link_form = to_form(%{}, as: "confirmation_link")
 
-    {:ok, assign(socket, form: form, link_form: link_form, live_action: :new)}
+    {:ok,
+     assign(socket,
+       form: form,
+       link_form: link_form,
+       code_error: nil,
+       enroll_passkey?: false,
+       live_action: :new
+     )}
   end
 
-  def handle_params(%{"token" => token}, _uri, socket)
+  def handle_params(%{"token" => token} = params, _uri, socket)
       when is_binary(token) and byte_size(token) > 0 do
-    {:noreply, assign(socket, confirmation_token: token, live_action: :confirm)}
+    enroll_passkey? = Map.get(params, "enroll_passkey") == "1"
+
+
+    case socket.assigns[:current_scope] do
+      %{user: user} when not is_nil(user) ->
+        {:noreply,
+         assign(socket,
+           confirmation_token: token,
+           enroll_passkey?: enroll_passkey?,
+           live_action: :confirm
+         )}
+
+      _ ->
+        {:noreply,
+         assign(socket,
+           confirmation_token: nil,
+           enroll_passkey?: false,
+           live_action: :sign_in_required
+         )}
+    end
   end
 
   def handle_params(%{"token" => _token}, _uri, socket) do
-    invalid_confirmation_link_response(socket)
+    socket
+    |> assign(enroll_passkey?: false)
+    |> invalid_confirmation_link_response()
   end
 
   def handle_params(_params, _uri, socket) do
     {:noreply,
      socket
      |> clear_flash(:error)
-     |> assign(confirmation_token: nil, live_action: :new)}
+     |> assign(confirmation_token: nil, enroll_passkey?: false, live_action: :new)}
   end
 
   def handle_event("confirm_link", _params, socket) do
@@ -166,7 +220,7 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
 
   def handle_event("validate", %{"confirmation" => %{"code" => code}}, socket) do
     form = to_form(%{"code" => code}, as: "confirmation")
-    {:noreply, assign(socket, form: form)}
+    {:noreply, socket |> clear_flash(:error) |> assign(form: form, code_error: nil)}
   end
 
   def handle_event("confirm", %{"confirmation" => %{"code" => code}}, socket) do
@@ -193,23 +247,28 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
   end
 
   defp confirm_link_token(socket, token) do
-    case Auth.confirm_user(token) do
-      {:ok, _user} ->
-        {:noreply,
-         socket
-         |> clear_flash(:error)
-         |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
-         |> assign(live_action: :confirmed)}
+    with_confirmation_user(socket, fn socket, user ->
+      case Auth.confirm_user(token, user.id) do
+        {:ok, _user} ->
+          {:noreply,
+           socket
+           |> clear_flash(:error)
+           |> put_flash(:info, dgettext("sigra", "Your email has been confirmed."))
+           |> after_confirmation()}
 
-      {:error, :already_confirmed} ->
-        {:noreply, socket |> clear_flash(:error) |> assign(live_action: :already_confirmed)}
+        {:error, :account_mismatch} ->
+          {:noreply, socket |> clear_flash(:error) |> assign(live_action: :account_mismatch)}
 
-      {:error, :token_expired} ->
-        {:noreply, socket |> clear_flash(:error) |> assign(live_action: :expired)}
+        {:error, :already_confirmed} ->
+          {:noreply, socket |> clear_flash(:error) |> assign(live_action: :already_confirmed)}
 
-      {:error, :token_invalid} ->
-        invalid_confirmation_link_response(socket)
-    end
+        {:error, :token_expired} ->
+          {:noreply, socket |> clear_flash(:error) |> assign(live_action: :expired)}
+
+        {:error, :token_invalid} ->
+          invalid_confirmation_link_response(socket)
+      end
+    end)
   end
 
   defp do_confirm(socket, code) do
@@ -256,15 +315,18 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
   defp invalid_code_response(socket, code) do
     {:noreply,
      socket
-     |> put_flash(:error, dgettext("sigra", "Invalid confirmation code. Please try again."))
-     |> assign(form: to_form(%{"code" => code}, as: "confirmation"))}
+     |> clear_flash(:error)
+     |> assign(
+       form: to_form(%{"code" => code}, as: "confirmation"),
+       code_error: dgettext("sigra", "Invalid confirmation code. Please try again.")
+     )}
   end
 
   defp invalid_confirmation_link_response(socket) do
     {:noreply,
      socket
      |> put_flash(:error, dgettext("sigra", "This confirmation link is invalid or has expired."))
-     |> assign(live_action: :new)}
+     |> assign(confirmation_token: nil, enroll_passkey?: false, live_action: :new)}
   end
 
   defp with_confirmation_user(socket, callback) do
@@ -276,4 +338,19 @@ defmodule SigraInstallGoldenTmpWeb.ConfirmationLive do
         {:noreply, assign(socket, :live_action, :sign_in_required)}
     end
   end
+
+
+  defp after_confirmation(socket) do
+    if socket.assigns[:enroll_passkey?] do
+      redirect(socket, to: passkey_bootstrap_return_to())
+    else
+      assign(socket, live_action: :confirmed)
+    end
+  end
+
+  defp passkey_bootstrap_return_to do
+    return_to = "/users/settings/mfa?bootstrap_passkey=1#passkeys"
+    "/users/sudo?return_to=#{URI.encode_www_form(return_to)}"
+  end
+
 end

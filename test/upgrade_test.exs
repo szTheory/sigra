@@ -42,12 +42,12 @@ defmodule Sigra.UpgradeIntegrationTest do
       # The upgrade task MUST detect the missing organizations table and emit ZERO
       # ALTER migrations (no crash on `mix ecto.migrate`).
       {:ok, %{app_dir: app_dir}} =
-        InstallFixture.setup_tmp_app_without_install(app_name: unique_app_name("upg_zero"))
+        setup_upgrade_app!("upg_zero")
 
       {:ok, _install_out} = InstallFixture.run_sigra_install(app_dir, ["--no-organizations"])
 
       seed_users!(app_dir, 3)
-      {:ok, _} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
+      {:ok, _} = run_mix!(app_dir, ["ecto.migrate"])
 
       # Snapshot priv/repo/migrations/ before upgrade.
       migrations_before =
@@ -57,7 +57,7 @@ defmodule Sigra.UpgradeIntegrationTest do
         |> Enum.sort()
 
       # Act: run upgrade WITHOUT backfill flag.
-      {:ok, upgrade_out} = InstallFixture.run_sigra_upgrade(app_dir, [])
+      {:ok, upgrade_out} = run_upgrade!(app_dir, [])
 
       # Assert: no crash substring in upgrade stdout.
       refute upgrade_out =~ "** (", "upgrade raised: #{upgrade_out}"
@@ -77,8 +77,8 @@ defmodule Sigra.UpgradeIntegrationTest do
              "expected zero new organizations-related migrations, got: #{inspect(alter_migrations)}"
 
       # Assert: app still compiles + migrates + boots.
-      {:ok, _} = InstallFixture.run_mix(app_dir, ["compile"])
-      {:ok, migrate_out} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
+      {:ok, _} = run_mix!(app_dir, ["compile"])
+      {:ok, migrate_out} = run_mix!(app_dir, ["ecto.migrate"])
       refute migrate_out =~ "** (", "ecto.migrate raised: #{migrate_out}"
 
       # Assert: organizations table should be absent in the zero-org path.
@@ -94,24 +94,24 @@ defmodule Sigra.UpgradeIntegrationTest do
       # "login still works, users land on create/accept page, no 500s, nil-guarded
       # template accessors verified by boot test".
       {:ok, %{app_dir: app_dir}} =
-        InstallFixture.setup_tmp_app_without_install(app_name: unique_app_name("upg_default"))
+        setup_upgrade_app!("upg_default")
 
       # Default install = org-enabled (from Plan 18-01; organizations table already
       # has owner_user_id and personal columns).
       {:ok, _install_out} = InstallFixture.run_sigra_install(app_dir, [])
 
       seed_users!(app_dir, 2)
-      {:ok, _} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
+      {:ok, _} = run_mix!(app_dir, ["ecto.migrate"])
 
       # Act: run upgrade WITHOUT backfill flag. ALTER migrations use
       # add_if_not_exists / create_if_not_exists so they are idempotent no-ops
       # against the fresh-install shape.
-      {:ok, upgrade_out} = InstallFixture.run_sigra_upgrade(app_dir, [])
+      {:ok, upgrade_out} = run_upgrade!(app_dir, [])
       refute upgrade_out =~ "** (", "upgrade raised: #{upgrade_out}"
       assert documented_upgrade_command([]) == @documented_upgrade_command
 
-      {:ok, _} = InstallFixture.run_mix(app_dir, ["compile"])
-      {:ok, migrate_out} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
+      {:ok, _} = run_mix!(app_dir, ["compile"])
+      {:ok, migrate_out} = run_mix!(app_dir, ["ecto.migrate"])
       refute migrate_out =~ "** (", "ecto.migrate raised: #{migrate_out}"
 
       # HTTP login assertion (BLOCKER 2 — ORG-UPGRADE-02 proof).
@@ -145,23 +145,23 @@ defmodule Sigra.UpgradeIntegrationTest do
       # Per BLOCKER 1: backfill path requires orgs enabled. Use default install
       # (org-enabled), not --no-organizations.
       {:ok, %{app_dir: app_dir}} =
-        InstallFixture.setup_tmp_app_without_install(app_name: unique_app_name("upg_backfill"))
+        setup_upgrade_app!("upg_backfill")
 
       {:ok, _install_out} = InstallFixture.run_sigra_install(app_dir, [])
 
       seeded_count = 5
       seed_users!(app_dir, seeded_count)
-      {:ok, _} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
+      {:ok, _} = run_mix!(app_dir, ["ecto.migrate"])
 
       # First upgrade: backfill runs.
       {:ok, _upgrade_out} =
-        InstallFixture.run_sigra_upgrade(app_dir, ["--backfill-personal-orgs"])
+        run_upgrade!(app_dir, ["--backfill-personal-orgs"])
 
       assert documented_upgrade_command(["--backfill-personal-orgs"]) ==
                @documented_backfill_command
 
-      {:ok, _} = InstallFixture.run_mix(app_dir, ["compile"])
-      {:ok, _} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
+      {:ok, _} = run_mix!(app_dir, ["compile"])
+      {:ok, _} = run_mix!(app_dir, ["ecto.migrate"])
       run_data_migrations!(app_dir)
 
       if organizations_table_exists?(app_dir) do
@@ -171,8 +171,8 @@ defmodule Sigra.UpgradeIntegrationTest do
                "expected #{seeded_count} personal orgs after first backfill, got #{first_count}"
 
         # Re-run: must be a no-op.
-        {:ok, _} = InstallFixture.run_sigra_upgrade(app_dir, ["--backfill-personal-orgs"])
-        {:ok, _} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
+        {:ok, _} = run_upgrade!(app_dir, ["--backfill-personal-orgs"])
+        {:ok, _} = run_mix!(app_dir, ["ecto.migrate"])
         run_data_migrations!(app_dir)
 
         second_count = count_personal_orgs!(app_dir)
@@ -180,8 +180,8 @@ defmodule Sigra.UpgradeIntegrationTest do
       else
         # Some dependency-minimal install shapes do not install organizations.
         # Backfill must remain a no-op in that shape, including on re-run.
-        {:ok, _} = InstallFixture.run_sigra_upgrade(app_dir, ["--backfill-personal-orgs"])
-        {:ok, _} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
+        {:ok, _} = run_upgrade!(app_dir, ["--backfill-personal-orgs"])
+        {:ok, _} = run_mix!(app_dir, ["ecto.migrate"])
         run_data_migrations!(app_dir)
 
         refute organizations_table_exists?(app_dir),
@@ -191,6 +191,31 @@ defmodule Sigra.UpgradeIntegrationTest do
   end
 
   # ── Helpers ─────────────────────────────────────────────────────
+
+  defp upgrade_target! do
+    config = Application.fetch_env!(:chimeway, Chimeway.Repo)
+    [hostname: Keyword.fetch!(config, :hostname), port: Keyword.fetch!(config, :port)]
+  end
+
+  defp setup_upgrade_app!(prefix) do
+    InstallFixture.setup_tmp_app_without_install(
+      app_name: unique_app_name(prefix),
+      upgrade_repo_target: upgrade_target!()
+    )
+  end
+
+  defp verify_target!(app_dir),
+    do: InstallFixture.verify_upgrade_repo!(app_dir, upgrade_target!())
+
+  defp run_mix!(app_dir, args) do
+    verify_target!(app_dir)
+    InstallFixture.run_mix(app_dir, args)
+  end
+
+  defp run_upgrade!(app_dir, flags) do
+    verify_target!(app_dir)
+    InstallFixture.run_sigra_upgrade(app_dir, flags)
+  end
 
   # Seeds `n` users into the tmp app's DB via `mix run -e`.
   defp seed_users!(app_dir, n) do
@@ -209,9 +234,9 @@ defmodule Sigra.UpgradeIntegrationTest do
     end)
     """
 
-    {:ok, _} = InstallFixture.run_mix(app_dir, ["ecto.create"])
-    {:ok, _} = InstallFixture.run_mix(app_dir, ["ecto.migrate"])
-    {:ok, _} = InstallFixture.run_mix(app_dir, ["run", "-e", script])
+    {:ok, _} = run_mix!(app_dir, ["ecto.create"])
+    {:ok, _} = run_mix!(app_dir, ["ecto.migrate"])
+    {:ok, _} = run_mix!(app_dir, ["run", "-e", script])
   end
 
   # `mix ecto.migrate` only runs schema migrations under
@@ -234,7 +259,7 @@ defmodule Sigra.UpgradeIntegrationTest do
       )
     """
 
-    {:ok, _} = InstallFixture.run_mix(app_dir, ["run", "-e", script])
+    {:ok, _} = run_mix!(app_dir, ["run", "-e", script])
   end
 
   defp count_personal_orgs!(app_dir) do
@@ -252,7 +277,7 @@ defmodule Sigra.UpgradeIntegrationTest do
     IO.puts("SIGRA_TEST_RESULT:" <> Integer.to_string(count))
     """
 
-    {:ok, out} = InstallFixture.run_mix(app_dir, ["run", "-e", script])
+    {:ok, out} = run_mix!(app_dir, ["run", "-e", script])
 
     case Regex.run(~r/SIGRA_TEST_RESULT:(\d+)/, out) do
       [_, value] ->
@@ -278,7 +303,7 @@ defmodule Sigra.UpgradeIntegrationTest do
     IO.puts("SIGRA_TEST_RESULT:" <> Integer.to_string(length(result.rows)))
     """
 
-    case InstallFixture.run_mix(app_dir, ["run", "-e", script]) do
+    case run_mix!(app_dir, ["run", "-e", script]) do
       {:ok, out} ->
         case Regex.run(~r/SIGRA_TEST_RESULT:(\d+)/, out) do
           [_, value] ->
@@ -322,6 +347,8 @@ defmodule Sigra.UpgradeIntegrationTest do
 
     # Seed a user with a known password via generated register_user/1.
     seed_login_user!(app_dir, "login@example.test", "CorrectHorse!1")
+
+    verify_target!(app_dir)
 
     server_task =
       Task.async(fn ->
@@ -441,7 +468,7 @@ defmodule Sigra.UpgradeIntegrationTest do
     #{otp_module}.Accounts.register_user(%{email: "#{email}", password: "#{password}"})
     """
 
-    {:ok, _} = InstallFixture.run_mix(app_dir, ["run", "-e", script])
+    {:ok, _} = run_mix!(app_dir, ["run", "-e", script])
   end
 
   defp wait_for_http(port, timeout_ms) do

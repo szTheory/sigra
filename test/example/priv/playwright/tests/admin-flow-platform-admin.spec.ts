@@ -59,7 +59,7 @@ test.describe('Phase 190 platform admin flow (FLOW-01..03, DATA-01)', () => {
     await page.goto('/admin');
     await waitForLiveViewReady(page);
     await expect(
-      page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('link', { name: 'Global overview' }),
+      page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('link', { name: 'Overview' }),
     ).toHaveAttribute('aria-current', 'page');
   });
 
@@ -163,6 +163,8 @@ test.describe('Phase 190 platform admin flow (FLOW-01..03, DATA-01)', () => {
       await expect(page).toHaveURL(/\/admin\/users\?.*q=/);
       const daveRow = adminUsersEmailLocator(page, DEMO_DAVE_EMAIL);
       await expect(daveRow).toBeVisible();
+      await expect(daveRow.locator('[data-status="locked"]')).toBeVisible();
+      await expect(daveRow.getByText('Unconfirmed', { exact: true })).toBeVisible();
 
       // 2. Open dave's user detail. Navigate via the row's href (the post-Search
       //    LiveView patch swallows an immediate link click — see happy path note).
@@ -176,10 +178,9 @@ test.describe('Phase 190 platform admin flow (FLOW-01..03, DATA-01)', () => {
       await assertScopeChrome(page, 'Global');
 
       // 3. Locked + unconfirmed state indicators must be visible.
-      // dave has locked_at set and is unconfirmed (hashed_password=nil per personas.ex).
-      // The status_pills helper renders these as sg-status-pill elements.
-      const statusArea = page.locator('.sg-cluster').filter({ hasText: /locked|unconfirmed/i });
-      await expect(statusArea.first()).toBeVisible();
+      // The detail mark prioritizes the lock; the list above also proves unconfirmed.
+      await expect(page.locator('.sg-status-mark[data-status="locked"]')).toBeVisible();
+      await expect(page.locator('.sg-status-mark[data-status="locked"]')).toHaveText('Locked');
 
       // 4. Navigate to dave's per-user audit.
       await page.getByRole('link', { name: 'View full audit' }).click();
@@ -239,11 +240,9 @@ test.describe('Phase 190 platform admin flow (FLOW-01..03, DATA-01)', () => {
       await waitForLiveViewReady(page);
 
       // 3. Scheduled-deletion indicator visible.
-      // frank has scheduled_deletion=true — renders as a status pill or notice.
-      const scheduledDeletionIndicator = page.locator(
-        '.sg-status-pill, .sg-notice',
-      ).filter({ hasText: /deletion|scheduled|delete/i });
-      await expect(scheduledDeletionIndicator.first()).toBeVisible();
+      // The detail mark exposes the scheduled-deletion state.
+      await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toBeVisible();
+      await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toHaveText('Deletion scheduled');
 
       // 4. Empty filter: search for a term that matches no users.
       await page.goto('/admin/users');

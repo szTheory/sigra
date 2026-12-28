@@ -1,0 +1,168 @@
+{
+  "schema": "1.0.0",
+  "phase": "262",
+  "repository": "szTheory/sigra",
+  "status": "merged",
+  "prepared_on": "2026-11-17",
+  "base": {
+    "branch": "main",
+    "sha": "f1684e1a540a3004e29bf82fc93a2f3ea6078832"
+  },
+  "code_head_before_delivery_record": "bd0d7c3da1017f14aecd2d03ba0f1aab01517cc0",
+  "remote_write_authorization": "approved_for_push_and_completed",
+  "merge_policy": "Each future PR merge requires fresh explicit owner approval for that specific PR.",
+  "review_lane": {
+    "configured": false,
+    "evidence": [
+      "No tracked CODEOWNERS file or pull request template is present.",
+      "PR #382 had no requested reviewers."
+    ],
+    "action": "No reviewer request is configured."
+  },
+  "verification": {
+    "phase_status": "passed",
+    "requirements_passed": 15,
+    "hard_gate_status": "passed",
+    "hard_gate_checks_passed": 21,
+    "branch_format_checks": "passed",
+    "product_source_matches_verified_phase_head": true,
+    "golden_rebless_invocations": 2,
+    "golden_reblesses_remaining": 0,
+    "no_further_rebless_authorized": true,
+    "final_evidence": ".planning/phases/262-words-and-layout/262-FINAL-VERIFICATION.json",
+    "gate_evidence": ".planning/phases/262-words-and-layout/262-4A-GATE.json",
+    "rebless_evidence": ".planning/phases/262-words-and-layout/262-REBLISS-READINESS.json"
+  },
+  "slices": [
+    {
+      "name": "4a",
+      "branch": "codex/phase-262-4a",
+      "base_branch": "main",
+      "base_sha": "f1684e1a540a3004e29bf82fc93a2f3ea6078832",
+      "prepared_head_sha": "9e83bc37028967a7d81a7421cdd7c9779f96691a",
+      "source_plan_commits": [
+        "2927bae36e2223a789e72b93c918b93427fe25fc",
+        "5ca63caedf60c0bac1991e50da33e01c9fa8cd99",
+        "b167d49e52d7d5d446f2a6290c1521f454253ba4",
+        "682640df52438464bf9f375f180a3abe243b5f38",
+        "7ea1f5edfb81dd32ca4391903e3b9da23013868a",
+        "da57a57e571a2f3eceacefa1c35cc8f72850dec1",
+        "83ab1791bbe48dca8b584ec24249ada7fd8d363a",
+        "d8c928261e2728d4681bac1c285bdc7225e391bb",
+        "61ce6f970eaac2f4006d0d085de984839a8548b6",
+        "dd45a83dd93f08f1957a51066f1e995cdcf5e248",
+        "eedc231e3199a8f6140276ad528e731efa2bdf79",
+        "d0b1aa13c9a187c92a12f381c45fabfe216dc6fa"
+      ],
+      "diff": {
+        "files": 22,
+        "insertions": 2737,
+        "deletions": 43
+      },
+      "gate_status": "passed",
+      "gate_evidence": ".planning/phases/262-words-and-layout/262-4A-GATE.json",
+      "pr": {
+        "url": null,
+        "state": "not_opened",
+        "ci": "not_run",
+        "review_state": "not_requested",
+        "merge_approval": "pending"
+      }
+    },
+    {
+      "name": "4b",
+      "branch": "codex/phase-262-4b",
+      "base_branch": "codex/phase-262-4a",
+      "base_sha": "9e83bc37028967a7d81a7421cdd7c9779f96691a",
+      "prepared_head_sha": "4dd22c184374a757827b71e52193096247f2e5d1",
+      "source_plan_commits": [
+        "3b947140e6ec300f71e121f4f5a864abd3c9bfde",
+        "8d3d8b62abf73303e83db5cf3be58984c0c2afe5",
+        "b19ccc2de4d541f1a8110725b3fae193882b3315",
+        "b2b0ed21d80252a86f9dbc55310d94445360b7cb",
+        "0333e08ee4eefb40f00512acc53dc1892ddcbc79",
+        "ac4c96ba262b540bcb24feb5bf9d6b3ec03ce626",
+        "d95a542d40c13c877e76a8d2e8f7ab227911b279",
+        "6b16c47d941b63c8004f74078d17948190fe329d"
+      ],
+      "diff": {
+        "files": 26,
+        "insertions": 783,
+        "deletions": 50
+      },
+      "pr": {
+        "url": null,
+        "state": "not_opened",
+        "ci": "not_run",
+        "review_state": "not_requested",
+        "merge_approval": "pending"
+      }
+    },
+    {
+      "name": "4c",
+      "branch": "codex/phase-262-4c",
+      "base_branch": "codex/phase-262-4b",
+      "base_sha": "4dd22c184374a757827b71e52193096247f2e5d1",
+      "prepared_head_sha": "de4943224062ad6976b0a9d8b72ef1243fddaabf",
+      "source_plan_commits": [
+        "448eb4702c1882370ced0c81d3cdbc82088b0256",
+        "ccb5fe2c6ed9aeb50eb42437a0f1d5013cca8908",
+        "59b00bb164f75875071151202d3c7b882b809faa",
+        "7c9ef1d9ebe4c3e8211f12e456e7a3c9e4a502e9",
+        "4f280377c063ee85e0090dcfa8579691c21002a9",
+        "9db79c08210a1e652477a442a79d476a857f0ac2",
+        "3cadd5b615d5e57c9ee802e49e0ceabc1cef753b",
+        "4ad8a2946798719a11578b58f754caef96dce19e",
+        "4a564e9e1ddc4daf11395feabb6b5ff468f4a4fe",
+        "d3b2c84021d671c39b2538fe83430ac141d5029f",
+        "15174797a38d877d5526a344a235612abff2fef2",
+        "3a6a1064a6ca24fffa20a3f740aa48005a6dc7bf",
+        "0a0e52ec38fcfc62fec43a3e9c7f90fbe1bf0fda",
+        "a8136e5d7a3ca49375a3c065d39c691298e3e62e",
+        "e4c00253dd96afd6169ab3fef0a1da07cdff7768",
+        "efd7a80f9b47d56a7b96d98e8c9f6d3cc444ab66",
+        "c3bd6282bbe0bd2c08b17826c5e2b642ae5a3c33",
+        "e07e54d5add0daf33bc7e9c919547c2ba070e07b",
+        "18ff5b336a60c5c2e697c77ab077d62efcb07d6e",
+        "c15de71e6b5e00f6b585d9071c50dfbf9d29c90a",
+        "bb7db16ae9a103d34cd221ed36e8adcf380cd2d6",
+        "86f7c398698535a673ae9b88dfc3413de9ece48d",
+        "09fd057c3773ebccd224590525662e94faa118dd",
+        "f72683ccfa8f8d0a2171645ce97503ad10c08544",
+        "f2da2980f2c3729aee05fb33d1e28623eea36beb",
+        "5b25b8d18ce7c9209d4309e6dfad13c9ef6527f0",
+        "f45ce98e1621d593c22886b6c19d276d6bb59216"
+      ],
+      "evidence_commit": "e714fab6b88013d52b7a88e24eb2b0827e3b7cd0",
+      "diff": {
+        "files": 86,
+        "insertions": 6834,
+        "deletions": 1200
+      },
+      "pr": {
+        "url": null,
+        "state": "not_opened",
+        "ci": "not_run",
+        "review_state": "not_requested",
+        "merge_approval": "pending"
+      }
+    }
+  ],
+  "consolidated_delivery": {
+    "pr_number": 383,
+    "url": "https://github.com/szTheory/sigra/pull/383",
+    "state": "merged",
+    "head_sha": "bd0d7c3da1017f14aecd2d03ba0f1aab01517cc0",
+    "base_sha": "f1684e1a540a3004e29bf82fc93a2f3ea6078832",
+    "ci_run_id": 44110518452,
+    "ci_run_number": 1346,
+    "ci_conclusion": "success",
+    "merge_approval": "approved",
+    "merge_policy": "Fresh explicit owner approval was received for PR #383",
+    "merge_method": "squash",
+    "merged_on": "2026-11-17",
+    "merge_commit": "8ab038970c64a11a0eec3cd688b791ac31695209",
+    "merged_tree_matches_ci_head": true
+  },
+  "delivery_authorization": "Owner explicitly authorized consolidating Phase 262 into PR #383, then explicitly approved its squash merge. Required CI run 1346 passed on a tree identical to the merged tree."
+}

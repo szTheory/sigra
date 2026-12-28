@@ -1,0 +1,694 @@
+{
+  "schema_version": 1,
+  "phase": "274-confirmation-reset-completion-and-invitations",
+  "plan": "06",
+  "requirement": "AUTHUI-07",
+  "candidate": {
+    "revision": "2941560341e713a53099b49bc73f17ca0df844e3",
+    "tree": "43e2b75c438a17981750722a9d2807130eea31b2",
+    "working_tree": "dirty",
+    "fingerprint_sha256": "b609ff62f8195453b9203e897bd7a78d88bf834ff624f456306d53bb85997855",
+    "fingerprint_note": "SHA-256 over sorted repository-relative path NUL current bytes NUL records. Scope is the 23 auth, generated-host, CI, browser, and committed mirror files listed below; unrelated shared admin/Storybook work, staged state, and the unstaged router admin hunk are excluded.",
+    "fingerprint_scope": [
+      ".github/workflows/ci.yml",
+      "priv/templates/sigra.install/core/confirmation_controller.ex",
+      "priv/templates/sigra.install/core/confirmation_html.ex",
+      "priv/templates/sigra.install/core/confirmation_live.ex",
+      "priv/templates/sigra.install/core/emails.ex",
+      "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+      "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+      "priv/templates/sigra.install/organizations/organizations.ex",
+      "scripts/ci/generated-confirmation-probe.exs",
+      "scripts/ci/generated-public-auth-invitations.exs",
+      "scripts/ci/generated-public-auth-recovery.exs",
+      "scripts/ci/generated-public-auth-results.py",
+      "scripts/ci/generated-public-auth-smoke.sh",
+      "scripts/ci/install-smoke.sh",
+      "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp/accounts/emails.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/confirmation_controller.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/session_controller.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/confirmation_live.ex",
+      "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex",
+      "test/fixtures/install_golden/tree/priv/static/assets/sigra_auth.css",
+      "test/sigra/install/generated_confirmation_ci_contract_test.exs",
+      "test/sigra/install/generated_token_journeys_ci_contract_test.exs"
+    ]
+  },
+  "commands": {
+    "generated_browser_matrix": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts",
+    "invitation_matrix": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --matrix --journey invitation tests/generated-public-auth.spec.ts",
+    "feature_absence": "GITHUB_WORKSPACE=\"$PWD\" scripts/ci/generated-public-auth-smoke.sh --core controller --passkeys off --organizations off --journey no-organizations tests/generated-public-auth.spec.ts",
+    "golden_rebless": "MIX_ENV=test mix sigra.fixture.rebless_golden --check (clean detached candidate)",
+    "golden_tests": "mix test test/sigra/install/golden_diff_test.exs (clean detached candidate)",
+    "controller_probe": "SIGRA_INSTALL_SMOKE_CORE=controller SIGRA_INSTALL_SMOKE_FOCUS=confirmation TMP_APP_DIR=<run-owned temporary app> GITHUB_WORKSPACE=\"$PWD\" scripts/ci/install-smoke.sh"
+  },
+  "evidence_classes": [
+    "generated_host_browser",
+    "generated_controller_request_and_persisted_state",
+    "source_contract",
+    "clean_detached_golden_clone",
+    "checked_in_example_app_not_run"
+  ],
+  "browser_source": {
+    "revision": "2941560341e713a53099b49bc73f17ca0df844e3",
+    "working_tree": "dirty",
+    "fingerprint_sha256": "2800a3098c589aea5d0bc294b8cc997b14971eb2c550b088f378b6ac84dd2bf8",
+    "fingerprint_scope": [
+      "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+      "priv/templates/sigra.install/organizations/organizations.ex",
+      "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+      "scripts/ci/generated-public-auth-invitations.exs",
+      "scripts/ci/generated-public-auth-recovery.exs",
+      "scripts/ci/generated-public-auth-smoke.sh",
+      "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+    ],
+    "note": "Individual earlier run receipts retain their own revision and fingerprint; generated-public-auth-results.py fingerprints this narrower runtime/browser scope."
+  },
+  "invitation_matrix": {
+    "source_revision": "72d61406086e1f0a63c4f6ed5e55a58b34c8ebb8",
+    "source_fingerprint_sha256": "d0659285223b0223dbff12cf5817f3851d81f5235a95f72e8a926ae2dd9320c9",
+    "working_tree": "dirty",
+    "scenarios": {
+      "invitation_signup": "pass",
+      "invitation_existing_account_switch": "pass",
+      "invitation_already_accepted": "pass",
+      "invitation_invalid": "pass",
+      "invitation_expired": "pass",
+      "invitation_revoked": "pass"
+    },
+    "runs": [
+      {
+        "core": "live",
+        "passkeys": "off",
+        "organizations": "on",
+        "run_id": "sigrapublicauthliveofforganizationsonqbhktm",
+        "database": "sigra_pa_sigrapublicauthliveofforganizationsonqbhktm",
+        "status": "pass",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "stage_timings_seconds": {
+          "dependency_fetch": 4,
+          "dependency_compile_and_install": 21,
+          "generated_compile": 2,
+          "assets": 11,
+          "migrate": 2,
+          "host_ready": 3,
+          "browser": 6
+        }
+      },
+      {
+        "core": "live",
+        "passkeys": "on",
+        "organizations": "on",
+        "run_id": "sigrapublicauthliveonorganizationsonsujgdz",
+        "database": "sigra_pa_sigrapublicauthliveonorganizationsonsujgdz",
+        "status": "pass",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "stage_timings_seconds": {
+          "dependency_fetch": 3,
+          "dependency_compile_and_install": 24,
+          "generated_compile": 3,
+          "assets": 10,
+          "migrate": 1,
+          "host_ready": 3,
+          "browser": 5
+        }
+      },
+      {
+        "core": "controller",
+        "passkeys": "off",
+        "organizations": "on",
+        "run_id": "sigrapublicauthcontrollerofforganizationsonz4mhll",
+        "database": "sigra_pa_sigrapublicauthcontrollerofforganizationsonz4mhll",
+        "status": "pass",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "stage_timings_seconds": {
+          "dependency_fetch": 3,
+          "dependency_compile_and_install": 18,
+          "generated_compile": 2,
+          "assets": 10,
+          "migrate": 2,
+          "host_ready": 2,
+          "browser": 5
+        }
+      },
+      {
+        "core": "controller",
+        "passkeys": "on",
+        "organizations": "on",
+        "run_id": "sigrapublicauthcontrolleronorganizationsonh6idei",
+        "database": "sigra_pa_sigrapublicauthcontrolleronorganizationsonh6idei",
+        "status": "pass",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "stage_timings_seconds": {
+          "dependency_fetch": 3,
+          "dependency_compile_and_install": 22,
+          "generated_compile": 3,
+          "assets": 11,
+          "migrate": 2,
+          "host_ready": 2,
+          "browser": 6
+        }
+      }
+    ],
+    "assertions": [
+      "The same delivered invitation was reopened after switching from a mismatched account; the mismatch did not consume the invitation.",
+      "New and existing invitees, accepted, invalid, expired, and revoked states reported the fixture-matched next action; terminal states had no accept control.",
+      "The signup email/password fields and optional consent behavior, keyboard copy, no-referrer behavior, external-request absence, and post-interaction axe checks passed."
+    ]
+  },
+  "organizations_off": {
+    "direct_selection": {
+      "run_id": "sigrapublicauthcontrollerofforganizationsoffd1g3i5",
+      "database": "sigra_pa_sigrapublicauthcontrollerofforganizationsoffd1g3i5",
+      "status": "pass",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "scenario": "organizations_disabled"
+    },
+    "full_matrix_selection": {
+      "run_id": "sigrapublicauthcontrollerofforganizationsoffnodp5h",
+      "database": "sigra_pa_sigrapublicauthcontrollerofforganizationsoffnodp5h",
+      "source_revision": "f04eb2cbe9f6d0cea07d8f3c98a69c309d600f13",
+      "status": "pass",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "scenario": "organizations_disabled",
+      "stage_timings_seconds": {
+        "dependency_fetch": 4,
+        "dependency_compile_and_install": 17,
+        "generated_compile": 2,
+        "assets": 10,
+        "migrate": 1,
+        "host_ready": 1,
+        "browser": 1
+      }
+    },
+    "claim": "The Organizations-off generated router did not resolve the sample invitation route; uncached request returned 404 without invitation view, controls, or invitation fixture initialization."
+  },
+  "default_matrix": {
+    "source_revision": "2941560341e713a53099b49bc73f17ca0df844e3",
+    "runs": [
+      {
+        "core": "live",
+        "passkeys": "off",
+        "organizations": "on",
+        "run_id": "sigrapublicauthliveofforganizationsondg5s9c",
+        "database": "sigra_pa_sigrapublicauthliveofforganizationsondg5s9c",
+        "status": "pass",
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "scenarios": [
+          "confirmation_code",
+          "registration",
+          "reset_request",
+          "password_change",
+          "invitation_signup",
+          "invitation_existing_account_switch",
+          "invitation_already_accepted",
+          "invitation_invalid",
+          "invitation_expired",
+          "invitation_revoked",
+          "reactivation_keep",
+          "reactivation_signout",
+          "reactivation_active"
+        ],
+        "stage_timings_seconds": {
+          "dependency_fetch": 3,
+          "dependency_compile_and_install": 17,
+          "generated_compile": 2,
+          "assets": 11,
+          "migrate": 3,
+          "reactivation_seed": 2,
+          "host_ready": 2,
+          "browser": 19
+        }
+      },
+      {
+        "core": "controller",
+        "passkeys": "off",
+        "organizations": "on",
+        "run_id": "sigrapublicauthcontrollerofforganizationson9x0ig3",
+        "database": "sigra_pa_sigrapublicauthcontrollerofforganizationson9x0ig3",
+        "status": "pass",
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "scenarios": [
+          "confirmation_code",
+          "registration",
+          "reset_request",
+          "password_change",
+          "invitation_signup",
+          "invitation_existing_account_switch",
+          "invitation_already_accepted",
+          "invitation_invalid",
+          "invitation_expired",
+          "invitation_revoked"
+        ],
+        "stage_timings_seconds": {
+          "dependency_fetch": 4,
+          "dependency_compile_and_install": 24,
+          "generated_compile": 2,
+          "assets": 10,
+          "migrate": 2,
+          "host_ready": 2,
+          "browser": 14
+        }
+      },
+      {
+        "core": "controller",
+        "passkeys": "on",
+        "organizations": "on",
+        "run_id": "sigrapublicauthcontrolleronorganizationsono6btm2",
+        "database": "sigra_pa_sigrapublicauthcontrolleronorganizationsono6btm2",
+        "status": "pass",
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "scenarios": [
+          "confirmation_code",
+          "registration",
+          "reset_request",
+          "password_change",
+          "invitation_signup",
+          "invitation_existing_account_switch",
+          "invitation_already_accepted",
+          "invitation_invalid",
+          "invitation_expired",
+          "invitation_revoked"
+        ],
+        "stage_timings_seconds": {
+          "dependency_fetch": 3,
+          "dependency_compile_and_install": 19,
+          "generated_compile": 3,
+          "assets": 10,
+          "migrate": 1,
+          "host_ready": 3,
+          "browser": 12
+        }
+      },
+      {
+        "core": "live",
+        "passkeys": "on",
+        "organizations": "on",
+        "run_id": "sigrapublicauthliveonorganizationson36rnnr",
+        "database": "sigra_pa_sigrapublicauthliveonorganizationson36rnnr",
+        "status": "pass_after_retry",
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "scenarios": [
+          "confirmation_code",
+          "registration",
+          "reset_request",
+          "password_change",
+          "invitation_signup",
+          "invitation_existing_account_switch",
+          "invitation_already_accepted",
+          "invitation_invalid",
+          "invitation_expired",
+          "invitation_revoked",
+          "reactivation_keep",
+          "reactivation_signout",
+          "reactivation_active"
+        ],
+        "stage_timings_seconds": {
+          "dependency_fetch": 3,
+          "dependency_compile_and_install": 18,
+          "generated_compile": 2,
+          "assets": 15,
+          "migrate": 2,
+          "reactivation_seed": 1,
+          "host_ready": 2,
+          "browser": 17
+        }
+      },
+      {
+        "core": "controller",
+        "passkeys": "off",
+        "organizations": "off",
+        "run_id": "sigrapublicauthcontrollerofforganizationsoffnodp5h",
+        "database": "sigra_pa_sigrapublicauthcontrollerofforganizationsoffnodp5h",
+        "status": "pass",
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "scenarios": [
+          "organizations_disabled"
+        ],
+        "stage_timings_seconds": {
+          "dependency_fetch": 4,
+          "dependency_compile_and_install": 17,
+          "generated_compile": 2,
+          "assets": 10,
+          "migrate": 1,
+          "host_ready": 1,
+          "browser": 1
+        }
+      }
+    ],
+    "retry_history": [
+      {
+        "run_id": "sigrapublicauthliveonorganizationsonhidroc",
+        "source_revision": "f04eb2cbe9f6d0cea07d8f3c98a69c309d600f13",
+        "status": "fail",
+        "passed": 12,
+        "failed": 1,
+        "skipped": 0,
+        "failure": "confirmation_code post-success axe color-contrast; the result gate failed this run as intended."
+      },
+      {
+        "run_id": "sigrapublicauthliveonorganizationsony5qlk4",
+        "source_revision": "464bc03e03f6b7a099be11933b9e1058108cbad7",
+        "status": "pass",
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "note": "Focused confirmation-only diagnostic passed; not counted as the full matrix."
+      },
+      {
+        "run_id": "sigrapublicauthliveonorganizationson36rnnr",
+        "source_revision": "2941560341e713a53099b49bc73f17ca0df844e3",
+        "status": "pass",
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "note": "Full LiveView/passkeys-on composition rerun retained invitation and reactivation cases and passed; the initial failure remains recorded above."
+      }
+    ],
+    "timing_review": {
+      "five_cell_stage_time_sum_seconds": 264,
+      "dependency_compile_and_install_seconds": 95,
+      "assets_seconds": 56,
+      "browser_seconds": 63,
+      "finding": "Fresh dependency compile/install and asset preparation dominate setup time; no cache or concurrency change was justified because shared generated build outputs can become stale across feature configurations and fresh hosts are part of the proof."
+    }
+  },
+  "controller_probe": {
+    "evidence_type": "generated_controller_request_and_persisted_state",
+    "source_revision": "2941560341e713a53099b49bc73f17ca0df844e3",
+    "temporary_app": "SigraControllerConfirmation27406Probe3",
+    "result": {
+      "status": "pass",
+      "tests": 4,
+      "failures": 0
+    },
+    "observed": [
+      "The emitted generated router served the confirmation GET and explicit redemption POST.",
+      "Anonymous GET and rejected/wrong-account actions left confirmed_at unchanged and the credential recoverable.",
+      "The matching owner\u2019s explicit POST persisted confirmed_at; replay did not change the confirmed state."
+    ],
+    "log_receipts": [
+      "PASS confirmation probe: actual controller routes preserved rejected state and confirmed the matching owner"
+    ],
+    "temporary_app_and_databases_removed": true
+  },
+  "source_contracts_and_regressions": [
+    {
+      "command": "mix test test/sigra/install/features/organizations_test.exs test/sigra/planning/phase_234_playwright_inventory_contract_test.exs",
+      "status": "pass",
+      "tests": 75,
+      "failures": 0
+    },
+    {
+      "command": "mix test generated_token_journeys_ci_contract_test.exs generated_confirmation_ci_contract_test.exs phase_234... core_test.exs",
+      "status": "pass",
+      "tests": 47,
+      "failures": 0
+    },
+    {
+      "command": "mix test .planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs test/sigra/install/features/passkeys_js_test.exs test/sigra/install/generated_passkey_sign_in_ci_contract_test.exs test/sigra/plug/passkey_challenge_test.exs",
+      "status": "pass",
+      "tests": 38,
+      "failures": 0,
+      "note": "The route inventory was refreshed after Phase 274-01 added POST /users/confirm/:token -> :redeem. The inventory test is not in test_load_filters but was explicitly included and executed here."
+    }
+  ],
+  "golden_parity": {
+    "candidate_revision": "2941560341e713a53099b49bc73f17ca0df844e3",
+    "candidate_tree": "43e2b75c438a17981750722a9d2807130eea31b2",
+    "clone": {
+      "mode": "fresh detached clone",
+      "clean_before": true,
+      "clean_after": true,
+      "locked_dependencies": "pass",
+      "temporary_clone_removed": true
+    },
+    "required_mirror_ancestors": [
+      {
+        "commit": "b10c5a23a93c7ee5a31463159ae448607736eec4",
+        "path": "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp/organizations.ex"
+      },
+      {
+        "commit": "fcfd4279f5701ab36fb5acc7615098b9330a823a",
+        "paths": [
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp/accounts.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/confirmation_controller.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/confirmation_html.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/confirmation_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/router.ex"
+        ]
+      },
+      {
+        "commit": "85ff4c57e8ef4690d3c577f95e23ea085c88dfe7",
+        "paths": [
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/reset_password_controller.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/reset_password_html.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/invitation_accept_live.ex",
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/reset_password_live.ex"
+        ]
+      },
+      {
+        "commit": "d5346d89137c88fd264b6fa1536ad2f8e31e7fd9",
+        "path": "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp/accounts/emails.ex"
+      }
+    ],
+    "additional_renderer_mirrors": [
+      {
+        "commit": "c191e1b88f933fe9f2816bed1c306b8f61b46fa8",
+        "paths": [
+          "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/controllers/session_controller.ex",
+          "test/fixtures/install_golden/tree/priv/static/assets/sigra_auth.css"
+        ],
+        "provenance": "Renderer-only outputs matched source commits 1e82058d138e560a5a233be4679ca835b781b979 and 32ac9a646075d28f65b7b58b3d286d1c966cc535; both were required for whole-tree parity."
+      }
+    ],
+    "checks": [
+      {
+        "command": "MIX_ENV=test mix deps.get --check-locked",
+        "status": "pass"
+      },
+      {
+        "command": "MIX_ENV=test mix sigra.fixture.rebless_golden --check",
+        "status": "pass",
+        "result": "fixture is up-to-date (check mode)",
+        "duration_seconds": 70
+      },
+      {
+        "command": "mix test test/sigra/install/golden_diff_test.exs",
+        "status": "pass",
+        "tests": 2,
+        "failures": 0,
+        "duration_seconds": 68
+      }
+    ]
+  },
+  "prohibition_flags": [
+    {
+      "statement": "MUST NOT use invented deadlines, warnings of account loss, or guilt to pressure visitors into redeeming a credential.",
+      "status": "unresolved",
+      "verification": "Subjective tone feedback is advisory; this remains the spec-less, descriptor-less prohibition flag from Plan 274-04."
+    },
+    {
+      "statement": "MUST NOT make visitors disclose unrelated personal information or consent to promotions to recover access or accept an invitation.",
+      "status": "unresolved",
+      "verification": "Browser assertions verified only email/password inputs and no required promotional consent; the spec-less prohibition status remains unresolved as specified by Plan 274-04."
+    }
+  ],
+  "hosted_ci": {
+    "status": "not_run",
+    "reason": "Plan 274-06 did not require hosted CI for acceptance and the parent explicitly directed not to launch it unless required. These records are local evidence only; no hosted status is claimed."
+  },
+  "cleanup": {
+    "task_owned_databases_checked": 23,
+    "task_owned_databases_remaining": [],
+    "generated_host_cleanup": "Each runner's cleanup path removed its temporary app and run-owned database; direct PostgreSQL lookup found none of the 23 receipt/probe database names.",
+    "docker": "No Docker resources were created or removed; the existing shared project database container was left untouched.",
+    "process_inventory": "The macOS process-list service denied pgrep/ps access. No process was stopped; runner traps and exact database absence checks are the cleanup evidence.",
+    "temporary_renderer_and_receipt_dirs": "Removed the isolated renderer, all task-owned run-result folders and probe logs, disposable parity cache, and snapshot patches after saving the durable receipt; the detached parity clone removed itself."
+  },
+  "final_candidate_golden_proof": {
+    "revision": "bf2bfd0169a8741c12a8f2c58c432bdf5b52e29d",
+    "tree": "a20084cf2cfb14c48aade850c4af5e65e27f073a",
+    "clone": "clean detached clone; git status --porcelain empty before and after checks",
+    "checks": [
+      {
+        "command": "MIX_ENV=test mix deps.get --check-locked",
+        "status": "pass"
+      },
+      {
+        "command": "MIX_BUILD_PATH=<task-temp>/build-rebless MIX_ENV=test mix sigra.fixture.rebless_golden --check",
+        "status": "pass",
+        "result": "fixture is up-to-date (check mode)"
+      },
+      {
+        "command": "MIX_BUILD_PATH=<task-temp>/build-golden mix test test/sigra/install/golden_diff_test.exs",
+        "status": "pass",
+        "tests": 2,
+        "failures": 0,
+        "duration_seconds": 56.8
+      }
+    ],
+    "cleanup": "Detached clone, isolated Hex home, and both isolated build paths were removed after checking clean status.",
+    "bottleneck": "The shared Hex cache was not writable, so the retry used task-owned HEX_HOME. Reusing the rebless build path caused the generated app to resolve idna 8.0.0 against the repository lock at 7.1.0; separate fresh build paths for rebless and golden_diff passed."
+  },
+  "diagnostics_disclosure_followup": {
+    "revision": "bf2bfd0169a8741c12a8f2c58c432bdf5b52e29d",
+    "tree": "a20084cf2cfb14c48aade850c4af5e65e27f073a",
+    "changes": [
+      "The emailed-code browser test uses generic mismatch errors and disables screenshot, trace, video, and automatic page snapshots.",
+      "Both --test all and direct --test confirmation use the hardened runner: Playwright stdout/stderr is captured in a task-owned temporary directory outside CI artifact paths, only a generic failure is emitted, the exit code is preserved, and raw output requires local opt-in.",
+      "All focused and full install-smoke ExUnit probe output is captured privately, withheld in CI, available only by local opt-in, and removed on exit.",
+      "The confirmation install-smoke existing-directory refusal now runs before cleanup is armed; a sentinel check confirmed the existing directory is preserved."
+    ],
+    "checks": [
+      {
+        "command": "bash -n scripts/ci/install-smoke.sh scripts/ci/admin-acceptance-smoke.sh",
+        "status": "pass"
+      },
+      {
+        "command": "mix format --check-formatted test/sigra/install/generated_confirmation_ci_contract_test.exs",
+        "status": "pass"
+      },
+      {
+        "command": "npx playwright test --list --project=generated-host-chromium tests/generated-confirmation.spec.ts",
+        "status": "pass",
+        "tests_listed": 1
+      },
+      {
+        "command": "focused phase regression suite",
+        "status": "pass",
+        "tests": 196,
+        "failures": 0
+      },
+      {
+        "command": "existing confirmation app refusal preserves sentinel",
+        "status": "pass"
+      },
+      {
+        "command": "git diff --check on scoped source changes",
+        "status": "pass"
+      }
+    ],
+    "hosted_ci": "not_run"
+  },
+  "security_audit": {
+    "status": "secured",
+    "revision": "bf2bfd0169a8741c12a8f2c58c432bdf5b52e29d",
+    "tree": "a20084cf2cfb14c48aade850c4af5e65e27f073a",
+    "asvs_level": 1,
+    "block_on": "high",
+    "threats_total": 19,
+    "threats_closed": 19,
+    "threats_open": 0,
+    "auditor": "gsd-security-auditor",
+    "verified": "T-274-17 credential diagnostics are isolated and cleaned in all hosted browser and ExUnit lanes; refusal of a pre-existing confirmation app preserves it; exact-candidate golden evidence is clean.",
+    "hosted_ci": "not_run"
+  },
+  "code_review_disposition": {
+    "total": 5,
+    "open": 0,
+    "fixed": [
+      "WR-02",
+      "WR-03",
+      "WR-04",
+      "WR-05"
+    ],
+    "deferred": [
+      {
+        "id": "WR-01",
+        "decision": "D-05",
+        "reason": "Confirmation limiter remains optional; hosts requiring an attempt bound configure it."
+      }
+    ]
+  },
+  "confirmation_passkey_redirect_followup": {
+    "evidence_type": "generated_host_browser",
+    "requirement": "AUTHUI-07",
+    "receipt": "274-CONFIRMATION-PASSKEY-REDIRECT.json",
+    "source_revision": "0c88936216007ac98a079975270f6ca5a16db2fc",
+    "source_working_tree": "dirty",
+    "runner_fingerprint_sha256": "7be0161ed024dbe668f439d9778f8931b36018ffd9884635ec166c789dd19039",
+    "implementation_template": "priv/templates/sigra.install/core/confirmation_live.ex",
+    "implementation_template_sha256": "878b4dba142fb4761f1778d001beb16985c185cc42f456a3c3fc02261a08aef4",
+    "normalized_golden_mirror": "test/fixtures/install_golden/tree/lib/sigra_install_golden_tmp_web/live/confirmation_live.ex",
+    "normalized_golden_mirror_sha256": "7e1c69118b314e7f259555edc1b705354d82385ea99691ef31e155d4b7b7ae17",
+    "playwright_spec": "test/example/priv/playwright/tests/generated-public-auth.spec.ts",
+    "playwright_spec_sha256": "07c6ba17006be7b69a89f6ec28e52c3d38a07314673340ea16fa261d4779c6e1",
+    "selection": "scripts/ci/generated-public-auth-smoke.sh --core live --passkeys on --journey confirmation tests/generated-public-auth.spec.ts",
+    "assertions": [
+      "The registration opt-in is present on the delivered confirmation URL.",
+      "A mismatched signed-in account remains on recovery, does not redirect to sudo, and leaves the token redeemable.",
+      "The matching signed-in account confirms and is redirected to /users/sudo with the expected MFA bootstrap return target."
+    ],
+    "result": {
+      "failed_cases": 0,
+      "gate_reasons": [],
+      "passed_cases": 1,
+      "scenarios": [
+        {
+          "duration_seconds": 3.452,
+          "name": "confirmation_code",
+          "status": "pass"
+        }
+      ],
+      "skipped_cases": 0,
+      "status": "pass",
+      "tests": 1
+    },
+    "timings_seconds": {
+      "assets_seconds": 9.0,
+      "browser_seconds": 4.0,
+      "dependency_compile_and_install_seconds": 17.0,
+      "dependency_fetch_seconds": 3.0,
+      "fixture_setup_seconds": 0.0,
+      "generated_compile_seconds": 2.0,
+      "host_ready_seconds": 1.0,
+      "migrate_seconds": 2.0,
+      "reactivation_seed_seconds": 0.0
+    },
+    "runner_elapsed_seconds": 43.025,
+    "sandbox_note": "The local Chromium run required execution outside the workspace sandbox because macOS blocked its Mach bootstrap service.",
+    "cleanup": {
+      "generated_host_removed": true,
+      "run_owned_database_removed": true,
+      "temporary_clone_and_cache_removed": true,
+      "raw_junit_and_browser_output_retained": false,
+      "sanitized_receipt_retained": true
+    }
+  },
+  "prior_phase_regression_followup": {
+    "evidence_type": "local_exunit_regression",
+    "source_revision": "30da2d8672f8be0f741691cacbc11ebf6feba4b0",
+    "command": "mix test .planning/phases/272-generated-auth-inventory-and-sign-in/validate_auth_inventory_test.exs test/sigra/install/features/passkeys_js_test.exs test/sigra/install/generated_passkey_sign_in_ci_contract_test.exs test/sigra/plug/passkey_challenge_test.exs test/sigra/install/auth_ui_contract_test.exs test/sigra/install/features/core_test.exs",
+    "result": {
+      "status": "pass",
+      "tests": 89,
+      "failures": 0
+    },
+    "elapsed_seconds": 87.4,
+    "hex_cache": "Task-local cache used and removed after the run."
+  }
+}

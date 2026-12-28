@@ -327,10 +327,9 @@ test.describe("demo-showcase", () => {
       page.getByText("Evaluate Sigra inside a distinct customer app."),
     ).toBeVisible();
 
-    // Tasklane mini-brand typography guard: the demo host app must render in its
-    // OWN fonts — Fraunces (serif display/wordmark) + Inter (body) — and NEVER
-    // the Sigra brand font (Space Grotesk). Without this, the word "Sigra" in the
-    // hero copy renders in the Sigra logo typeface and looks confusable.
+    // Tasklane mini-brand typography guard: these surfaces use their own
+    // Fraunces display and Inter body faces, distinct from Tasklane's Space
+    // Grotesk host chrome and Sigra's Instrument Sans admin typography.
     const titleFont = await page
       .locator(".vt-title")
       .evaluate((el) => getComputedStyle(el).fontFamily);
@@ -931,9 +930,10 @@ test.describe("demo-showcase", () => {
     await expect(page).toHaveURL(/\/admin\/users\/[^?]+/);
     await waitForLiveViewReady(page);
 
-    const securityPanel = page.locator(".sg-detail-panel", { hasText: "MFA" });
-    await expect(securityPanel.getByText("Enabled")).toBeVisible();
-    await expect(securityPanel.getByText("1 passkey")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Admin (operator)" })).toBeVisible();
+    const securityPanel = page.getByRole("heading", { name: "Security", exact: true }).locator("..");
+    await expect(securityPanel.getByText("MFA", { exact: true }).locator("+ dd")).toHaveText("Enabled");
+    await expect(securityPanel.getByText("Passkeys", { exact: true }).locator("+ dd")).toHaveText("1 passkey");
 
     await assertDemoScreenshot(page, testInfo, "admin-user-detail");
 

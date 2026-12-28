@@ -25,7 +25,7 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
 
       locked_user =
         user_fixture(%{email: "locked-filter@example.com", display_name: "Locked Filter"})
-        |> update_user(%{locked_at: DateTime.utc_now() |> DateTime.truncate(:second)})
+        |> locked_user_fixture()
 
       deleted_user =
         user_fixture(%{email: "deleted-filter@example.com", display_name: "Deleted Filter"})
@@ -47,10 +47,12 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       platform_admin = platform_admin_fixture()
 
       user_fixture(%{email: "locked-summary@example.com", display_name: "Locked Summary"})
-      |> update_user(%{locked_at: DateTime.utc_now() |> DateTime.truncate(:second)})
+      |> locked_user_fixture()
+
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
 
       user_fixture(%{email: "deletion-summary@example.com", display_name: "Deletion Summary"})
-      |> update_user(%{deleted_at: DateTime.utc_now() |> DateTime.truncate(:second)})
+      |> update_user(%{deleted_at: now, scheduled_deletion_at: DateTime.add(now, 86_400)})
 
       html =
         conn
@@ -62,8 +64,15 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       # Confirmed/MFA/passkeys chips removed — absence of Unconfirmed implies confirmed is
       # the new expression, and MFA coverage moved off this index surface (D-04).
       assert html =~ ~s(id="users-metric-total")
-      assert html =~ "User health"
-      assert html =~ "Find users"
+      assert html =~ ~s(aria-label="User health summary")
+      assert html =~ ~s(role="search")
+      assert html =~ ~s(aria-label="User search")
+      assert html =~ ~s(<h1 class="sg-page-title sg-visually-hidden">Users</h1>)
+      refute html =~ ~s(aria-label="Breadcrumb")
+      refute html =~ ~s(name="confirmed")
+      refute html =~ "Clear all"
+      refute html =~ "Find users"
+      refute html =~ "Global user operations"
       assert html =~ ~s(<dd class="sg-metric__caption">total users</dd>)
       assert html =~ ~s(<dd class="sg-metric__caption">locked out</dd>)
       assert html =~ ~s(<dd class="sg-metric__caption">pending deletion</dd>)
@@ -72,13 +81,15 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       refute html =~ ~s(id="users-metric-total-help")
 
       assert html =~
-               "These users are locked out after failed sign-in attempts. Review the user before unlocking."
+               "These users are locked out after failed sign-in attempts. The lock clears automatically after its configured duration."
 
       assert html =~
                "These users are scheduled for deletion. Access is disabled and active sessions are revoked."
 
       assert html =~ ~s(data-tone="risk")
       assert html =~ ~s(data-tone="warn")
+      assert metric_number(html, "users-metric-locked") == 1
+      assert metric_number(html, "users-metric-deletion") == 1
 
       filtered_html =
         conn
@@ -88,6 +99,9 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
         |> html_response(200)
 
       assert filtered_html =~ "No users match this view"
+      assert filtered_html =~ "Clear filters"
+      refute filtered_html =~ "Search: definitely-no-user"
+      refute filtered_html =~ "Clear all"
 
       assert metric_number(filtered_html, "users-metric-total") ==
                metric_number(html, "users-metric-total")
@@ -110,6 +124,7 @@ defmodule ExampleWeb.AdminUserFiltersLiveTest do
       assert html =~ ~s(name="registered_from")
       assert html =~ ~s(name="registered_to")
       assert html =~ ~s(name="organization")
+      assert html =~ ~s(name="confirmed")
     end
 
     test "organization membership lookup stays structurally scoped to the current admin context",

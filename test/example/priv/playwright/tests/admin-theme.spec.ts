@@ -6,7 +6,12 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { contrastRatio, rgbChannels } from "../helpers/brandContrast";
 import { assertBrandFontsLoaded } from "../helpers/brandFonts";
 import { brandTokensJson, repoRoot, tokenValue } from "../helpers/brandSource";
+import { DEMO_ADMIN_EMAIL, loginDemoAdmin } from "../helpers/adminFlows";
 import { TEST_PASSWORD } from "../helpers/fixtures";
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from "../helpers/registration";
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 900 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -224,7 +229,8 @@ async function registerUser(page: Page, email: string, password: string) {
     .evaluate((form) => {
       (form as HTMLFormElement).requestSubmit();
     });
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 }
 
 async function logInAsPlatformAdmin(page: Page) {
@@ -481,6 +487,530 @@ async function setColorInput(page: Page, fieldName: string, value: string) {
     }, value);
 }
 
+test.describe("admin timestamp preference", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("timestamp preference formats every timestamp and reveals the complementary zone", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+    await page.addInitScript(() => {
+      window.localStorage.setItem("sigra.admin.timestamps", "local");
+    });
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+
+    const timestamps = page.locator("[data-utc]");
+    await expect(timestamps.first()).toBeVisible();
+
+    const first = timestamps.first();
+    const iso = (await first.getAttribute("data-utc"))!;
+    expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/);
+    const utcText = iso.slice(0, 19).replace("T", " ");
+
+    const localText = (await first.locator("time").textContent())!.trim();
+    expect(localText).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    // America/New_York trails UTC, so Local mode must not render the UTC text.
+    expect(localText).not.toBe(utcText);
+
+    await expect(first).toHaveAttribute("title", `UTC: ${utcText}`);
+  });
+
+  test("a fresh context defaults to UTC and leaves the server text unchanged", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "utc",
+    );
+
+    const first = page.locator("[data-utc]").first();
+    await expect(first).toBeVisible();
+    const iso = (await first.getAttribute("data-utc"))!;
+    const utcText = iso.slice(0, 19).replace("T", " ");
+
+    await expect(first.locator("time")).toHaveText(utcText);
+    await expect(first).toHaveAttribute(
+      "title",
+      /^Local: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/,
+    );
+  });
+});
+
+test.describe("admin timestamp formatter completeness", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("every admin surface formats every timestamp and keeps a complementary title", async ({
+    page,
+  }) => {
+    await loginDemoAdmin(page);
+
+    // Open the demo admin's own detail page so every per-user surface has
+    // sessions and audit events to render.
+    await page.goto(`/admin/users?q=${encodeURIComponent(DEMO_ADMIN_EMAIL)}`);
+    await waitForLiveViewReady(page);
+    await page.getByRole("link", { name: "Open user" }).first().click();
+    await waitForLiveViewReady(page);
+    await expect(page).toHaveURL(/\/admin\/users\/[^/?]+/);
+    const userId = new URL(page.url()).pathname.match(/\/admin\/users\/([^/]+)/)?.[1];
+    expect(userId, "user detail URL carries the user id").toBeTruthy();
+
+    const screens = [
+      "/admin/audit",
+      "/admin/users",
+      `/admin/users/${userId}`,
+      `/admin/users/${userId}/audit`,
+      `/admin/users/${userId}/sessions`,
+    ];
+
+    for (const screen of screens) {
+      await page.goto(screen);
+      await waitForLiveViewReady(page);
+
+      // Poll until the one formatter has visited every timestamp on this screen.
+      await expect
+        .poll(() =>
+          page.locator("[data-utc]:not([data-sg-time-formatted])").count(),
+        )
+        .toBe(0);
+
+      const timestamps = page.locator("[data-utc]");
+      expect(
+        await timestamps.count(),
+        `${screen} renders timestamps`,
+      ).toBeGreaterThan(0);
+
+      const rows = await timestamps.evaluateAll((elements) =>
+        elements.map((element) => ({
+          text:
+            (element.querySelector("time") ?? element).textContent?.trim() ?? "",
+          title: element.getAttribute("title") ?? "",
+        })),
+      );
+
+      for (const row of rows) {
+        expect(row.text, `${screen} timestamp text`).toMatch(
+          /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+        );
+        expect(row.title, `${screen} complementary title`).toMatch(
+          /^(Local|UTC): \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/,
+        );
+      }
+    }
+  });
+});
+
+test.describe("admin timestamp switch", () => {
+  test("defaults to UTC, persists Local across reload, and formats every timestamp", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const switcher = page.getByRole("radiogroup", { name: "Timestamps" });
+    await expect(switcher).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: "UTC", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      page.getByRole("radio", { name: "Local", exact: true }),
+    ).toHaveAttribute("aria-checked", "false");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "utc",
+    );
+
+    await page.getByRole("radio", { name: "Local", exact: true }).click();
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+    await expect(
+      page.getByRole("radio", { name: "Local", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(
+      page.getByRole("radio", { name: "UTC", exact: true }),
+    ).toHaveAttribute("aria-checked", "false");
+    expect(
+      await page.evaluate(() =>
+        window.localStorage.getItem("sigra.admin.timestamps"),
+      ),
+    ).toBe("local");
+
+    const counts = await page.evaluate(() => ({
+      all: document.querySelectorAll("[data-utc]").length,
+      formatted: document.querySelectorAll(
+        "[data-utc][data-sg-time-formatted]",
+      ).length,
+    }));
+    expect(counts.all).toBeGreaterThan(0);
+    expect(counts.formatted).toBe(counts.all);
+
+    await page.reload();
+    await waitForLiveViewReady(page);
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+    await expect(
+      page.getByRole("radio", { name: "Local", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("keyboard navigation uses radiogroup semantics", async ({ page }) => {
+    await logInAsPlatformAdmin(page);
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const utc = page.getByRole("radio", { name: "UTC", exact: true });
+    const local = page.getByRole("radio", { name: "Local", exact: true });
+
+    await utc.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(local).toBeFocused();
+    await expect(local).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(utc).toBeFocused();
+    await expect(utc).toHaveAttribute("aria-checked", "true");
+
+    await page.keyboard.press("End");
+    await expect(local).toBeFocused();
+    await expect(local).toHaveAttribute("aria-checked", "true");
+
+    await page.keyboard.press("Home");
+    await expect(utc).toBeFocused();
+    await expect(utc).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "utc",
+    );
+
+    await local.focus();
+    await page.keyboard.press(" ");
+    await expect(local).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+
+    await utc.focus();
+    await page.keyboard.press("Enter");
+    await expect(utc).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "utc",
+    );
+  });
+
+  test("keeps working in memory when storage is unavailable", async ({
+    page,
+  }) => {
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    // Fail the preference write after LiveView has connected. Registration and
+    // session storage must work for this test to reach the timestamp control.
+    const blockedWrites = await page.evaluateHandle(() => {
+      const attempts: string[] = [];
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (this === window.localStorage && key === "sigra.admin.timestamps") {
+          attempts.push(value);
+          throw new Error("storage unavailable");
+        }
+        setItem.call(this, key, value);
+      };
+      return attempts;
+    });
+    await page.getByRole("radio", { name: "Local", exact: true }).click();
+
+    expect(await blockedWrites.jsonValue()).toEqual(["local"]);
+    await expect(page.locator("[data-utc]").first()).toHaveAttribute("title", /^UTC: /);
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+    await expect(
+      page.getByRole("radio", { name: "Local", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator(".sg-toast")).toHaveCount(0);
+  });
+
+  test("a missing hooks bundle reveals UTC text and keeps the theme switch visible", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("sigra.admin.timestamps", "local");
+    });
+    await logInAsPlatformAdmin(page);
+    await page.route("**/assets/js/app.js*", (route) => route.abort());
+
+    await page.goto("/admin/audit");
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-sg-admin-time-preference",
+      "local",
+    );
+
+    // The timestamp-scoped failsafe deadline clears the suppression attribute.
+    await expect
+      .poll(() => page.locator("html").getAttribute("data-sg-admin-time-js"), {
+        timeout: 10_000,
+      })
+      .toBeNull();
+
+    const timestamps = page.locator("[data-utc]");
+    await expect(timestamps.first()).toBeVisible();
+    await expect(timestamps.first().locator("time")).toHaveText(
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/,
+    );
+
+    // data-sg-admin-js is never the failsafe lever: the theme switch survives.
+    await expect(page.getByRole("radiogroup", { name: "Theme" })).toBeVisible();
+  });
+});
+
+test.describe("admin copy contract", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("copies the same fractional instant in UTC and Local", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await logInAsPlatformAdmin(page);
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+    const timestamp = page.locator("[data-utc]").first();
+    const iso = "2026-05-14T07:10:13.123456Z";
+    await timestamp.evaluate((element, value) => {
+      element.setAttribute("data-copy", value);
+      element.setAttribute("data-utc", value);
+      element.querySelector("time")!.setAttribute("datetime", value);
+    }, iso);
+
+    for (const [mode, display] of [
+      ["UTC", "2026-05-14 07:10:13"],
+      ["Local", "2026-05-14 03:10:13"],
+    ]) {
+      await page.getByRole("radio", { name: mode, exact: true }).click();
+      await expect(timestamp.locator("time")).toHaveText(display);
+      await page.evaluate(() => navigator.clipboard.writeText(""));
+      await timestamp.click();
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toBe(iso);
+      await expect(page.locator(".sg-toast")).toHaveText("Copied to clipboard");
+    }
+  });
+
+  test("copies the attribute payload from data-copy and confirms once", async ({
+    page,
+  }) => {
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const timestamp = page.locator("[data-utc]").first();
+    await expect(timestamp).toBeVisible();
+
+    const payload = (await timestamp.getAttribute("data-copy"))!;
+    expect(payload).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/);
+
+    const displayText = (await timestamp.locator("time").textContent())!.trim();
+    expect(displayText).not.toBe(payload);
+
+    await timestamp.click();
+
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(payload);
+
+    const toasts = page.locator(".sg-toast");
+    await expect(toasts).toHaveCount(1);
+    await expect(toasts).toHaveText("Copied to clipboard");
+
+    // The audit table keeps its raw codes inside a disclosure.
+    const chip = page.locator("code.sg-code").first();
+    await chip.evaluate((code) => {
+      const details = code.closest("details");
+      if (details) (details as HTMLDetailsElement).open = true;
+    });
+
+    await expect(chip).toBeVisible();
+    const chipPayload = (await chip.getAttribute("data-copy"))!;
+    expect(chipPayload.length).toBeGreaterThan(0);
+
+    await chip.click();
+
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(chipPayload);
+  });
+
+  test("copies user IDs and session IPs but ignores an unknown IP", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await loginDemoAdmin(page);
+    const readClipboard = () => page.evaluate(() => navigator.clipboard.readText());
+    const copyChip = async (chip: Locator, value: string, action: "click" | "Enter" | "Space") => {
+      await expect(chip).toBeVisible();
+      await expect(chip).toHaveText(value);
+      await expect(chip).toHaveAttribute("data-copy", value);
+      await expect(chip).toHaveAttribute("title", "Click to copy");
+      await page.evaluate(() => navigator.clipboard.writeText(""));
+      if (action === "click") {
+        await chip.click();
+      } else {
+        await chip.focus();
+        await expect(chip).toBeFocused();
+        await page.keyboard.press(action);
+      }
+      await expect.poll(readClipboard).toBe(value);
+      await expect(page.locator(".sg-toast")).toHaveCount(1);
+      await expect(page.locator(".sg-toast")).toHaveText("Copied to clipboard");
+    };
+
+    await page.goto(`/admin/users?q=${encodeURIComponent(DEMO_ADMIN_EMAIL)}`);
+    await waitForLiveViewReady(page);
+    const row = page.getByRole("row").filter({ hasText: DEMO_ADMIN_EMAIL });
+    const link = row.getByRole("link", { name: "Open user" });
+    const href = await link.getAttribute("href");
+    const userId = href!.match(/\/admin\/users\/([^/?]+)/)![1];
+    await copyChip(row.getByRole("button", { name: `Copy user ID ${userId}`, exact: true }), userId, "Enter");
+
+    const userID = () => page.getByRole("button", { name: `Copy user ID ${userId}`, exact: true });
+    await link.click();
+    await waitForLiveViewReady(page);
+    await copyChip(userID(), userId, "Space");
+    // The detail shows only three recent sessions. The latest login's IP
+    // depends on the host, so follow that visible value to the sessions list.
+    const latest = page.locator("table tbody tr").first().getByRole("cell").nth(1);
+    const ip = (await latest.innerText()).trim();
+    expect(ip).not.toBe("Unknown IP");
+    await copyChip(latest.getByRole("button", { name: `Copy session IP ${ip}`, exact: true }), ip, "Enter");
+
+    await page.goto(`/admin/users/${userId}/audit`);
+    await waitForLiveViewReady(page);
+    await copyChip(userID(), userId, "click");
+
+    await page.goto(`/admin/users/${userId}/sessions`);
+    await waitForLiveViewReady(page);
+    // The seed has known IPs only. Exercise the inert cell checked by the LiveView test.
+    const cell = page.getByRole("row").filter({ hasText: ip }).first().getByRole("cell").nth(1);
+    await cell.evaluate((element) => {
+      const absent = document.createElement("code");
+      absent.className = "sg-code";
+      absent.textContent = "Unknown IP";
+      element.appendChild(absent);
+    });
+    await page.evaluate(() => navigator.clipboard.writeText("unchanged"));
+    await cell.getByText("Unknown IP", { exact: true }).click();
+    expect(await readClipboard()).toBe("unchanged");
+    await expect(page.locator(".sg-toast")).toHaveCount(0);
+    await copyChip(cell.getByRole("button", { name: `Copy session IP ${ip}`, exact: true }), ip, "Space");
+  });
+
+  test("a second copy replaces the toast instead of stacking a duplicate", async ({
+    page,
+  }) => {
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const timestamp = page.locator("[data-utc]").first();
+    await expect(timestamp).toBeVisible();
+    await timestamp.click();
+    await expect(page.locator(".sg-toast")).toHaveText("Copied to clipboard");
+
+    const chip = page.locator("code.sg-code").first();
+    await chip.evaluate((code) => {
+      const details = code.closest("details");
+      if (details) (details as HTMLDetailsElement).open = true;
+    });
+    await expect(chip).toBeVisible();
+    await chip.click();
+
+    const toasts = page.locator(".sg-toast");
+    await expect(toasts).toHaveCount(1);
+    await expect(toasts).toHaveText("Copied to clipboard");
+  });
+
+  test("a rejected clipboard write reports the failure instead of silence", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: () => Promise.reject(new Error("clipboard blocked")),
+        },
+      });
+    });
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const timestamp = page.locator("[data-utc]").first();
+    await expect(timestamp).toBeVisible();
+    await timestamp.click();
+
+    await expect(page.locator(".sg-toast")).toHaveText(
+      "Could not copy. Select the text and copy it.",
+    );
+  });
+
+  test("an unavailable clipboard reports the failure instead of silence", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: undefined,
+      });
+    });
+    await logInAsPlatformAdmin(page);
+
+    await page.goto("/admin/audit");
+    await waitForLiveViewReady(page);
+
+    const timestamp = page.locator("[data-utc]").first();
+    await expect(timestamp).toBeVisible();
+    await timestamp.click();
+
+    await expect(page.locator(".sg-toast")).toHaveText(
+      "Could not copy. Select the text and copy it.",
+    );
+  });
+});
+
 test.describe("admin theme switch", () => {
   test("renders stable topbar controls and overview notice before deferred app JS", async ({
     page,
@@ -513,7 +1043,7 @@ test.describe("admin theme switch", () => {
     const notice = page.locator(".sg-notice");
     await expect(notice).toHaveCount(1);
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText(/users need review|No flagged accounts/);
+    await expect(notice).toContainText(/users need review/);
     await expect(notice).not.toHaveAttribute("role", /.+/);
     await expect(notice).not.toHaveAttribute("data-phx-id", /.+/);
   });
@@ -527,7 +1057,7 @@ test.describe("admin theme switch", () => {
 
     const notice = page.locator(".sg-notice");
     await expect(notice).toHaveCount(1);
-    await expect(notice).toContainText(/users need review|No flagged accounts/);
+    await expect(notice).toContainText(/users need review/);
     await expect(notice).not.toHaveAttribute("role", /.+/);
 
     const switcher = page.getByRole("radiogroup", { name: "Theme" });
@@ -728,10 +1258,10 @@ test.describe("admin theme switch", () => {
     const help = page.locator("#users-metric-locked-help");
 
     await expect(
-      page.getByRole("heading", { name: "User health" }),
+      page.getByRole("region", { name: "User health summary" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Find users" }),
+      page.getByRole("search", { name: "User search" }),
     ).toBeVisible();
     await expect(page.locator("#users-metric-total")).toContainText(
       "total users",
@@ -742,7 +1272,7 @@ test.describe("admin theme switch", () => {
     );
     await expect(metric).toContainText("Locked users");
     await expect(metric).toContainText("locked out");
-    await expect(metric).toContainText(/% of total users/);
+    await expect(metric.locator(".sg-metric__subvalue")).toHaveCount(0);
     await expect(
       page.locator("#users-metric-total .sg-metric__subvalue"),
     ).toHaveCount(0);
@@ -777,9 +1307,18 @@ test.describe("admin theme switch", () => {
       metric.evaluate((el) => {
         const value = el.querySelector(".sg-metric__value") as HTMLElement;
         const styles = getComputedStyle(value);
+        let surface: Element | null = el;
+        let background = "rgba(0, 0, 0, 0)";
+        while (surface && background === "rgba(0, 0, 0, 0)") {
+          background = getComputedStyle(surface).backgroundColor;
+          surface = surface.parentElement;
+        }
+        if (!surface || background.startsWith("rgba(") || background.includes(" / ")) {
+          throw new Error(`Expected an opaque metric surface, got ${background}`);
+        }
         return {
           color: styles.color,
-          background: getComputedStyle(el).backgroundColor,
+          background,
         };
       });
 
@@ -798,7 +1337,7 @@ test.describe("admin theme switch", () => {
     // Escape deliberately suppresses the synthetic mouseover produced by a
     // collapsing metric. Move the pointer to a different target first, then
     // exercise a genuine hover-to-reopen path.
-    await page.getByRole("heading", { name: "Find users" }).hover();
+    await page.getByRole("search", { name: "User search" }).hover();
     await metric.hover();
     await expect(help).toBeVisible();
     await page.keyboard.press("Escape");
@@ -872,9 +1411,8 @@ test.describe("admin theme switch", () => {
     await nav.getByRole("link", { name: "Users" }).click();
     await expect(page).toHaveURL(/\/admin\/users$/);
     await waitForLiveViewReady(page);
-    await expect(
-      page.getByRole("heading", { name: "Users", exact: true }),
-    ).toBeVisible();
+    await expect(page.locator(".sg-page-header--users h1")).toHaveText("Users");
+    await expect(page.locator(".sg-page-header--users h1")).toHaveClass(/sg-visually-hidden/);
 
     expect(documentRequests).toEqual([]);
   });
@@ -994,7 +1532,7 @@ test.describe("admin theme switch", () => {
     const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(
       breadcrumb.getByRole("link", { name: "Overview" }),
-    ).toHaveAttribute("href", "/admin");
+    ).toHaveCount(0);
     await expect(
       breadcrumb.getByRole("link", { name: "Users" }),
     ).toHaveAttribute(
@@ -1188,14 +1726,14 @@ test.describe("admin theme switch", () => {
           `.sg-brand-mark__image--${shownTheme}`,
         );
         const lockup = document.querySelector(".sg-brand-mark__lockup");
-        const section = document.querySelector(".sg-brand-mark__section");
+        const scope = document.querySelector(".sg-admin-topbar .sg-scope-pill");
         const topbar = document.querySelector(".sg-admin-topbar");
-        if (!image || !lockup || !section || !topbar) {
-          throw new Error("Expected the admin lockup, label, and topbar");
+        if (!image || !lockup || !scope || !topbar) {
+          throw new Error("Expected the admin lockup, scope label, and topbar");
         }
 
         const imageRect = image.getBoundingClientRect();
-        const sectionRect = section.getBoundingClientRect();
+        const scopeRect = scope.getBoundingClientRect();
         const topbarRect = topbar.getBoundingClientRect();
         const paintedWidth = Math.min(
           imageRect.width,
@@ -1207,7 +1745,7 @@ test.describe("admin theme switch", () => {
         return {
           paintedWidth,
           T: (paintedWidth * 150) / 2305.3,
-          gapAdmin: sectionRect.left - (imageRect.left + paintedWidth),
+          gapScope: scopeRect.left - (imageRect.left + paintedWidth),
           gapTop: paintedTop - topbarRect.top,
           gapBottom: topbarRect.bottom - (paintedTop + paintedHeight),
           gapLeft: imageRect.left,
@@ -1221,7 +1759,7 @@ test.describe("admin theme switch", () => {
       // 0.25px covers 12.53px contract clearance vs 12.49px minimum after 1/64px snapping.
       const minimumGap = 2 * geometry.T - 0.25;
       for (const [name, gap] of [
-        ["Admin label", geometry.gapAdmin],
+        ["scope label", geometry.gapScope],
         ["topbar top", geometry.gapTop],
         ["topbar bottom", geometry.gapBottom],
         ["viewport left", geometry.gapLeft],
@@ -1234,8 +1772,10 @@ test.describe("admin theme switch", () => {
       expect(geometry.topbarHeight, `${theme}: topbar height`).toBeGreaterThanOrEqual(
         63,
       );
+      // The current padded topbar is 69px including its border; retain a
+      // bounded height check alongside the book's explicit 2T clearances.
       expect(geometry.topbarHeight, `${theme}: topbar height`).toBeLessThanOrEqual(
-        65,
+        70,
       );
     }
   });
@@ -1504,7 +2044,7 @@ test.describe("admin theme switch", () => {
     }
   });
 
-  // UI Considerations: the topbar (96px lockup, Admin label, scope switcher,
+  // UI Considerations: the topbar (96px lockup, scope switcher,
   // theme switch) must fit the smallest supported phone widths.
   test("topbar does not overflow at 375 and 390 wide", async ({ page }) => {
     await logInAsPlatformAdmin(page);

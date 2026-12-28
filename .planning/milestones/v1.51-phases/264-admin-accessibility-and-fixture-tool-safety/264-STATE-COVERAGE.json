@@ -1,0 +1,629 @@
+{
+  "phase": 264,
+  "stage": "final_reconciled",
+  "source_base_sha": "d83251f162d2544a927e7c75f0bcc59ad0bf6041",
+  "run": {
+    "started_at": "2026-11-20T04:05:10.789Z",
+    "duration_ms": 34852.703,
+    "expected_tests": 8,
+    "unexpected_tests": 0,
+    "browser_rows_attached": 24,
+    "projects": [
+      "admin-design-chromium",
+      "admin-design-mobile"
+    ],
+    "pixel_parity": false
+  },
+  "rows": [
+    {
+      "id": "UI-01",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: route loading and error stay shell-owned",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "route-loading",
+          "shell_busy": "true",
+          "loading_root": "true",
+          "loading_rail_count": 1,
+          "navigation_control": "Global overview"
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "route-loading",
+          "shell_busy": "true",
+          "loading_root": "true",
+          "loading_rail_count": 1,
+          "navigation_control": "Phase 264 58ec86cc 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀\n"
+        }
+      ]
+    },
+    {
+      "id": "UI-02",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: route loading and error stay shell-owned",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "route-error-reset",
+          "shell_busy": null,
+          "loading_root": null,
+          "navigation_control": "Global overview",
+          "navigation_enabled": true
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "route-error-reset",
+          "shell_busy": null,
+          "loading_root": null,
+          "navigation_control": "Phase 264 58ec86cc 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀\n",
+          "navigation_enabled": true
+        }
+      ]
+    },
+    {
+      "id": "UI-03",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: long organization labels fit navigation and scope",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "long-organization-navigation-geometry",
+          "organization_name_length": 255,
+          "geometry": {
+            "document": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280
+            },
+            "shell": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280,
+              "rectWidth": 1280
+            },
+            "navigation": {
+              "clientWidth": 256,
+              "scrollWidth": 256,
+              "rectWidth": 256
+            },
+            "scopeSwitch": {
+              "clientWidth": 384,
+              "scrollWidth": 384,
+              "rectWidth": 384
+            },
+            "dialog": null,
+            "list": null
+          }
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "long-organization-navigation-geometry",
+          "organization_name_length": 255,
+          "geometry": {
+            "document": {
+              "clientWidth": 390,
+              "scrollWidth": 390
+            },
+            "shell": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "navigation": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "scopeSwitch": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 358
+            },
+            "dialog": null,
+            "list": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "UI-04",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: long organization labels fit navigation and scope",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "long-organization-accessible-context",
+          "accessible_name": "Org · Phase 264 62f7c93e 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+          "complete_name_preserved": true,
+          "geometry": {
+            "document": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280
+            },
+            "shell": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280,
+              "rectWidth": 1280
+            },
+            "navigation": {
+              "clientWidth": 256,
+              "scrollWidth": 256,
+              "rectWidth": 256
+            },
+            "scopeSwitch": {
+              "clientWidth": 384,
+              "scrollWidth": 384,
+              "rectWidth": 384
+            },
+            "dialog": null,
+            "list": null
+          }
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "long-organization-accessible-context",
+          "accessible_name": "Org · Phase 264 08d5f77e 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+          "complete_name_preserved": true,
+          "geometry": {
+            "document": {
+              "clientWidth": 390,
+              "scrollWidth": 390
+            },
+            "shell": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "navigation": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "scopeSwitch": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 358
+            },
+            "dialog": null,
+            "list": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "UI-05",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: route loading and error stay shell-owned",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "route-loading",
+          "shell_busy": "true",
+          "scope_control": "⌂\nOrg · Phase 264 60d19a73 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+          "scope_control_role": "summary"
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "route-loading",
+          "shell_busy": "true",
+          "scope_control": "⌂\nOrg · Phase 264 58ec86cc 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+          "scope_control_role": "summary"
+        }
+      ]
+    },
+    {
+      "id": "UI-06",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: route loading and error stay shell-owned",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "route-error-reset",
+          "shell_busy": null,
+          "scope_control": "⌂\nOrg · Phase 264 60d19a73 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+          "scope_control_role": "summary",
+          "scope_menu_hidden": true
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "route-error-reset",
+          "shell_busy": null,
+          "scope_control": "⌂\nOrg · Phase 264 58ec86cc 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀",
+          "scope_control_role": "summary",
+          "scope_menu_hidden": true
+        }
+      ]
+    },
+    {
+      "id": "UI-07",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: long organization labels fit navigation and scope",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "long-organization-scope-switch",
+          "accessible_name": "Phase 264 62f7c93e 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 overview",
+          "complete_name_preserved": true,
+          "geometry": {
+            "document": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280
+            },
+            "shell": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280,
+              "rectWidth": 1280
+            },
+            "navigation": {
+              "clientWidth": 256,
+              "scrollWidth": 256,
+              "rectWidth": 256
+            },
+            "scopeSwitch": {
+              "clientWidth": 384,
+              "scrollWidth": 384,
+              "rectWidth": 384
+            },
+            "dialog": null,
+            "list": null
+          },
+          "keyboard_outcome": "mouse opened scope menu"
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "long-organization-scope-switch",
+          "accessible_name": "Phase 264 08d5f77e 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 overview",
+          "complete_name_preserved": true,
+          "geometry": {
+            "document": {
+              "clientWidth": 390,
+              "scrollWidth": 390
+            },
+            "shell": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "navigation": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "scopeSwitch": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 358
+            },
+            "dialog": null,
+            "list": null
+          },
+          "keyboard_outcome": "Enter opened scope menu"
+        }
+      ]
+    },
+    {
+      "id": "UI-08",
+      "status": "not_applicable",
+      "invariant_test": "test/sigra/planning/phase_264_state_coverage_contract_test.exs#UI-08 empty branding palette is excluded by fixed nonempty palettes",
+      "invariant": "branding-empty"
+    },
+    {
+      "id": "UI-09",
+      "status": "not_applicable",
+      "invariant_test": "test/sigra/planning/phase_264_state_coverage_contract_test.exs#UI-09 branding loading state is excluded by synchronous local field arrays",
+      "invariant": "branding-loading"
+    },
+    {
+      "id": "UI-10",
+      "status": "covered",
+      "test_ref": "test/example/test/example_web/live/admin_branding_live_test.exs#invalid accent keeps the complete palette and actionable alert",
+      "observations": [
+        {
+          "project": "MIX_ENV=test ExUnit",
+          "state": "invalid-branding-accent",
+          "role_alert": "accent_color must be a 6-digit hex color like #c2410c",
+          "color_control_count": 14,
+          "complete_light_palette": true,
+          "complete_dark_palette": true
+        }
+      ]
+    },
+    {
+      "id": "UI-11",
+      "status": "not_applicable",
+      "invariant_test": "test/sigra/planning/phase_264_state_coverage_contract_test.exs#UI-11 partial branding palettes cannot omit a rendered color field",
+      "invariant": "branding-partial"
+    },
+    {
+      "id": "UI-12",
+      "status": "not_applicable",
+      "invariant_test": "test/sigra/planning/phase_264_state_coverage_contract_test.exs#UI-12 branding labels come from the fixed seven-pair inventories",
+      "invariant": "branding-long-labels"
+    },
+    {
+      "id": "UI-13",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "command-palette-zero-results",
+          "option_count": 0,
+          "empty_row": "Press Enter to find users matching \"no-such-phase264-command\""
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "command-palette-zero-results",
+          "option_count": 0,
+          "empty_row": "Press Enter to find users matching \"no-such-phase264-command\""
+        }
+      ]
+    },
+    {
+      "id": "UI-14",
+      "status": "not_applicable",
+      "invariant_test": "test/sigra/planning/phase_264_state_coverage_contract_test.exs#UI-14 command palette loading state is excluded by its local synchronous source",
+      "invariant": "command-loading"
+    },
+    {
+      "id": "UI-15",
+      "status": "not_applicable",
+      "invariant_test": "test/sigra/planning/phase_264_state_coverage_contract_test.exs#UI-15 command palette remote-error state is excluded by its local source",
+      "invariant": "command-remote-error"
+    },
+    {
+      "id": "UI-16",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "command-palette-populated",
+          "option_count": 3,
+          "selected_count": 1
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "command-palette-populated",
+          "option_count": 3,
+          "selected_count": 1
+        }
+      ]
+    },
+    {
+      "id": "UI-17",
+      "status": "not_applicable",
+      "invariant_test": "test/sigra/planning/phase_264_state_coverage_contract_test.exs#UI-17 command palette partial results come from the full in-memory filter",
+      "invariant": "command-partial"
+    },
+    {
+      "id": "UI-18",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "long-command-label-geometry",
+          "accessible_name": "Review Phase 264 94b5194c 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 overview",
+          "geometry": {
+            "document": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280
+            },
+            "shell": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280,
+              "rectWidth": 1280
+            },
+            "navigation": {
+              "clientWidth": 256,
+              "scrollWidth": 256,
+              "rectWidth": 256
+            },
+            "scopeSwitch": {
+              "clientWidth": 384,
+              "scrollWidth": 384,
+              "rectWidth": 384
+            },
+            "dialog": {
+              "clientWidth": 576,
+              "scrollWidth": 576,
+              "rectWidth": 565
+            },
+            "list": {
+              "clientWidth": 576,
+              "scrollWidth": 576,
+              "rectWidth": 565
+            }
+          }
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "long-command-label-geometry",
+          "accessible_name": "Review Phase 264 c77ee77f 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 overview",
+          "geometry": {
+            "document": {
+              "clientWidth": 390,
+              "scrollWidth": 390
+            },
+            "shell": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "navigation": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "scopeSwitch": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 358
+            },
+            "dialog": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 357
+            },
+            "list": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 357
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "UI-19",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "command-palette-zero-one-three",
+          "counts": {
+            "zero": 0,
+            "one": 1,
+            "three": 3
+          },
+          "one_match": "Investigate audit",
+          "three_result_labels": [
+            "Find users",
+            "Investigate audit",
+            "Review Phase 264 94b5194c 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 overview"
+          ]
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "command-palette-zero-one-three",
+          "counts": {
+            "zero": 0,
+            "one": 1,
+            "three": 3
+          },
+          "one_match": "Investigate audit",
+          "three_result_labels": [
+            "Find users",
+            "Investigate audit",
+            "Review Phase 264 c77ee77f 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 overview"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "UI-20",
+      "status": "covered",
+      "test_ref": "test/example/priv/playwright/tests/admin-design.spec.ts#Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection",
+      "observations": [
+        {
+          "project": "admin-design-chromium",
+          "viewport": "desktop",
+          "state": "long-command-keyboard-selection",
+          "accessible_name": "Review Phase 264 94b5194c 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 overview",
+          "complete_name_preserved": true,
+          "keyboard_outcome": "Enter navigated to organization overview",
+          "geometry": {
+            "document": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280
+            },
+            "shell": {
+              "clientWidth": 1280,
+              "scrollWidth": 1280,
+              "rectWidth": 1280
+            },
+            "navigation": {
+              "clientWidth": 256,
+              "scrollWidth": 256,
+              "rectWidth": 256
+            },
+            "scopeSwitch": {
+              "clientWidth": 384,
+              "scrollWidth": 384,
+              "rectWidth": 384
+            },
+            "dialog": {
+              "clientWidth": 576,
+              "scrollWidth": 576,
+              "rectWidth": 565
+            },
+            "list": {
+              "clientWidth": 576,
+              "scrollWidth": 576,
+              "rectWidth": 565
+            }
+          }
+        },
+        {
+          "project": "admin-design-mobile",
+          "viewport": "mobile",
+          "state": "long-command-keyboard-selection",
+          "accessible_name": "Review Phase 264 c77ee77f 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 overview",
+          "complete_name_preserved": true,
+          "keyboard_outcome": "Enter navigated to organization overview",
+          "geometry": {
+            "document": {
+              "clientWidth": 390,
+              "scrollWidth": 390
+            },
+            "shell": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "navigation": {
+              "clientWidth": 390,
+              "scrollWidth": 390,
+              "rectWidth": 390
+            },
+            "scopeSwitch": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 358
+            },
+            "dialog": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 357
+            },
+            "list": {
+              "clientWidth": 358,
+              "scrollWidth": 358,
+              "rectWidth": 357
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "final_source_sha": "5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252",
+  "claims": {
+    "pixel_parity": false,
+    "geometry_only": true,
+    "covered_behaviors": 13,
+    "not_applicable_invariants": 7
+  }
+}

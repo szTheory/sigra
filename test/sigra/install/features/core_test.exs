@@ -191,6 +191,7 @@ defmodule Sigra.Install.Features.CoreTest do
 
       # Default: excludes --no-live controller-mode templates
       refute "core/registration_html.ex" in sources
+      refute "core/registration_controller.ex" in sources
       refute "core/mfa_settings_html.ex" in sources
 
       # Phase 11 Wave 4: migration templates are inlined into files/1 at
@@ -227,13 +228,25 @@ defmodule Sigra.Install.Features.CoreTest do
 
       # Controller-mode UI templates present
       assert "core/login_html.ex" in sources
+      assert "core/registration_controller.ex" in sources
       assert "core/registration_html.ex" in sources
       assert "core/mfa_settings_html.ex" in sources
+
+      registration_artifacts =
+        binding
+        |> Core.files()
+        |> Map.new(fn {:eex, source, target} -> {source, target} end)
+
+      assert registration_artifacts["core/registration_controller.ex"] ==
+               "lib/my_app_web/controllers/registration_controller.ex"
+
+      assert registration_artifacts["core/registration_html.ex"] ==
+               "lib/my_app_web/controllers/registration_html.ex"
     end
 
-    test "--no-live returns exactly 35 files" do
+    test "--no-live returns exactly 36 files" do
       binding = Keyword.put(@binding, :opts, live: false, api: false, jwt: false)
-      assert length(Core.files(binding)) == 35
+      assert length(Core.files(binding)) == 36
     end
 
     test "falls back to the plaintext stub when encryption-requiring features are disabled" do
@@ -522,11 +535,16 @@ defmodule Sigra.Install.Features.CoreTest do
 
       assert router_inj.content =~ "pipeline :require_authenticated"
       assert router_inj.content =~ "plug :require_authenticated_user"
+      assert router_inj.content =~ "plug :check_account_active"
       assert router_inj.content =~ "plug :require_mfa"
       assert router_inj.content =~ "get \"/log_in\", SessionController, :new"
       assert router_inj.content =~ "post \"/log_in\", SessionController, :create"
       # Default binding is --live: LiveView route is present
       assert router_inj.content =~ "live \"/register\", RegistrationLive"
+      assert router_inj.content =~ "live_session :sigra_account_lifecycle"
+      assert router_inj.content =~ "on_mount: [{MyAppWeb.UserAuth, :ensure_authenticated}]"
+      assert router_inj.content =~ "live \"/settings\", SettingsLive, :edit"
+      assert router_inj.content =~ "live \"/reactivation\", ReactivationLive"
     end
 
     test "confirmation LiveViews use an optional scope with current scope mounting" do
@@ -565,9 +583,12 @@ defmodule Sigra.Install.Features.CoreTest do
       refute router_inj.content =~ "live \"/register\", RegistrationLive"
       assert router_inj.content =~ "get \"/register\", RegistrationController, :new"
       assert router_inj.content =~ "post \"/register\", RegistrationController, :create"
+      refute router_inj.content =~ "plug :check_account_active"
+      refute router_inj.content =~ "live_session :sigra_account_lifecycle"
+      refute router_inj.content =~ "ReactivationLive"
     end
 
-    test "--no-live confirmation routes remain controller routes without a LiveView scope" do
+    test "--no-live confirmation routes use the browser scope outside the auth redirect" do
       binding = Keyword.put(@binding, :opts, live: false, api: false, jwt: false)
 
       [router_inj] =
@@ -577,8 +598,47 @@ defmodule Sigra.Install.Features.CoreTest do
 
       assert router_inj.content =~ "get \"/confirm\", ConfirmationController, :new"
       assert router_inj.content =~ "get \"/confirm/:token\", ConfirmationController, :confirm"
+      assert router_inj.content =~ "post \"/confirm/:token\", ConfirmationController, :redeem"
+      assert router_inj.content =~ "pipe_through [:browser, :sigra_token_page]"
       refute router_inj.content =~ "live_session :sigra_confirmation"
       refute router_inj.content =~ "ConfirmationLive"
+
+      redirect_scope =
+        router_inj.content
+        |> String.split("pipe_through [:browser, :redirect_if_user_is_authenticated]", parts: 2)
+        |> List.last()
+
+      refute redirect_scope =~ "ConfirmationController"
+    end
+
+    test "reset request and token routes keep their header pipeline in both modes" do
+      for {live?, request_route, token_route} <- [
+            {true, ~s(live "/reset-password", ResetPasswordLive, :new),
+             ~s(live "/reset-password/:token", ResetPasswordLive, :edit)},
+            {false, ~s(get "/reset-password", ResetPasswordController, :new),
+             ~s(get "/reset-password/:token", ResetPasswordController, :edit)}
+          ] do
+        binding = Keyword.put(@binding, :opts, live: live?, api: false, jwt: false)
+
+        [router_inj] =
+          binding
+          |> Core.injections()
+          |> Enum.filter(&(&1.marker == "# Sigra authentication" and &1.target =~ "router.ex"))
+
+        token_pipeline =
+          source_index(
+            router_inj.content,
+            "pipe_through [:browser, :sigra_token_page, :redirect_if_user_is_authenticated]"
+          )
+
+        request_position = source_index(router_inj.content, request_route)
+        token_position = source_index(router_inj.content, token_route)
+
+        assert token_pipeline
+        assert request_position
+        assert token_position > token_pipeline
+        assert router_inj.content =~ "pipe_through [:browser, :redirect_if_user_is_authenticated]"
+      end
     end
 
     test "config injection contains Sigra config block with host otp_app" do
@@ -592,6 +652,13 @@ defmodule Sigra.Install.Features.CoreTest do
       assert config_inj.content =~ "user_schema: MyApp.Accounts.User"
       assert config_inj.content =~ "email_module: MyApp.Accounts.Emails"
       assert config_inj.content =~ "mailer: MyApp.Accounts.Mailer"
+    end
+  end
+
+  defp source_index(source, needle) do
+    case :binary.match(source, needle) do
+      {index, _length} -> index
+      :nomatch -> nil
     end
   end
 

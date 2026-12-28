@@ -47,6 +47,7 @@ defmodule Sigra.Admin.UsersQueryTest do
       field :support_name, :string
       field :confirmed_at, :utc_datetime
       field :locked_at, :utc_datetime
+      field :failed_login_attempts, :integer, default: 0
       field :deleted_at, :utc_datetime
 
       timestamps(type: :utc_datetime)
@@ -63,6 +64,7 @@ defmodule Sigra.Admin.UsersQueryTest do
       field :support_name, :string
       field :confirmed_at, :utc_datetime
       field :locked_at, :utc_datetime
+      field :failed_login_attempts, :integer, default: 0
       field :deleted_at, :utc_datetime
       field :scheduled_deletion_at, :utc_datetime
 
@@ -154,6 +156,7 @@ defmodule Sigra.Admin.UsersQueryTest do
           support_name text,
           confirmed_at timestamp,
           locked_at timestamp,
+          failed_login_attempts integer NOT NULL DEFAULT 0,
           deleted_at timestamp,
           scheduled_deletion_at timestamp,
           inserted_at timestamp NOT NULL,
@@ -161,6 +164,7 @@ defmodule Sigra.Admin.UsersQueryTest do
         )
         """,
         "ALTER TABLE admin_query_users ADD COLUMN IF NOT EXISTS scheduled_deletion_at timestamp",
+        "ALTER TABLE admin_query_users ADD COLUMN IF NOT EXISTS failed_login_attempts integer NOT NULL DEFAULT 0",
         """
         CREATE TABLE IF NOT EXISTS admin_query_organizations (
           id uuid PRIMARY KEY,
@@ -242,7 +246,8 @@ defmodule Sigra.Admin.UsersQueryTest do
         email: "bob@example.com",
         display_name: "Bobby Tables",
         support_name: "Support Bob",
-        locked_at: ~U[2026-02-01 12:00:00Z],
+        failed_login_attempts: 5,
+        locked_at: ~U[2026-04-16 11:55:00Z],
         inserted_at: ~U[2026-02-01 00:00:00Z]
       })
 
@@ -271,6 +276,7 @@ defmodule Sigra.Admin.UsersQueryTest do
     config = %{
       repo: @repo,
       user_schema: User,
+      lockout: [threshold: 5, duration: 900],
       accounts_module: Accounts,
       membership_schema: OrganizationMembership,
       organization_schema: Organization,
@@ -364,6 +370,41 @@ defmodule Sigra.Admin.UsersQueryTest do
 
       assert {:ok, {[], _meta, _params}} =
                Query.list_users(local_only_config, ctx.global_scope, %{"provider" => "github"})
+    end
+
+    test "expired lockouts are excluded from active counts and filters without escaping scope",
+         ctx do
+      expired =
+        insert_user(%{
+          email: "expired@example.com",
+          confirmed_at: @now,
+          failed_login_attempts: 5,
+          locked_at: DateTime.add(@now, -901, :second),
+          inserted_at: ~U[2026-03-15 00:00:00Z]
+        })
+
+      insert_membership(expired, ctx.org1)
+
+      assert_ids(ctx, %{"locked" => "true"}, [ctx.bob.id])
+      assert_ids(ctx, %{"locked" => "false"}, [ctx.alice.id, ctx.carol.id, expired.id])
+      assert_ids(ctx, %{"needs_review" => "true"}, [ctx.bob.id, ctx.carol.id])
+
+      stats = Query.summary_stats(ctx.config, ctx.global_scope, now: @now)
+      assert stats.posture.locked_out == 1
+
+      org_stats = Query.summary_stats(ctx.config, ctx.org_scope, now: @now)
+      assert org_stats.posture.locked_out == 0
+
+      assert {:ok, {org_review_rows, _meta, _params}} =
+               Query.list_users(ctx.config, ctx.org_scope, %{"needs_review" => "true"}, now: @now)
+
+      assert Enum.map(org_review_rows, & &1.user.id) == [ctx.carol.id]
+
+      assert {:ok, {org_unlocked_rows, _meta, _params}} =
+               Query.list_users(ctx.config, ctx.org_scope, %{"locked" => "false"}, now: @now)
+
+      assert Enum.map(org_unlocked_rows, & &1.user.id) |> Enum.sort() ==
+               Enum.sort([ctx.alice.id, ctx.carol.id, expired.id])
     end
 
     test "summary_stats reports scoped posture, growth, and session activity from fixed UTC windows",
@@ -481,7 +522,9 @@ defmodule Sigra.Admin.UsersQueryTest do
   end
 
   defp assert_ids(ctx, params, expected_ids) do
-    assert {:ok, {rows, _meta, _params}} = Query.list_users(ctx.config, ctx.global_scope, params)
+    assert {:ok, {rows, _meta, _params}} =
+             Query.list_users(ctx.config, ctx.global_scope, params, now: @now)
+
     assert Enum.map(rows, & &1.user.id) |> Enum.sort() == Enum.sort(expected_ids)
   end
 
@@ -495,6 +538,7 @@ defmodule Sigra.Admin.UsersQueryTest do
       support_name: Map.get(attrs, :support_name),
       confirmed_at: Map.get(attrs, :confirmed_at),
       locked_at: Map.get(attrs, :locked_at),
+      failed_login_attempts: Map.get(attrs, :failed_login_attempts, 0),
       deleted_at: Map.get(attrs, :deleted_at),
       inserted_at: attrs.inserted_at,
       updated_at: attrs.inserted_at

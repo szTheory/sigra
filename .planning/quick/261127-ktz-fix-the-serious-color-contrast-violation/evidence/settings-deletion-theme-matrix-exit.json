@@ -1,0 +1,12 @@
+{
+  "runner_exit_code": 0,
+  "receipt": "settings-deletion-theme-matrix-pass.json",
+  "invocation": "scripts/ci/generated-public-auth-smoke.sh --core live --passkeys off --journey settings-deletion tests/generated-public-auth.spec.ts",
+  "theme_checks": [
+    "default immediate state",
+    "light",
+    "dark",
+    "system-light",
+    "system-dark"
+  ]
+}

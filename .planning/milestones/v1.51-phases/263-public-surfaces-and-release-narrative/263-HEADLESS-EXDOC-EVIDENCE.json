@@ -1,0 +1,107 @@
+{
+  "schema": "sigra-exdoc-headless-evidence/1",
+  "checked_on": "2026-11-18",
+  "page": "doc/readme.html",
+  "mode": "headless Chromium; no visible browser or desktop interaction",
+  "external_requests": "Blocked except the theme-aware README lockup, served from the checked-in brand assets.",
+  "checks": {
+    "light_shell_stylesheet_loaded": true,
+    "dark_shell_stylesheet_loaded": true,
+    "light_sidebar_uses_brand_palette": true,
+    "dark_sidebar_uses_brand_palette": true,
+    "local_fonts_loaded_in_both_themes": true,
+    "readme_logo_is_single_visible_title": true,
+    "logo_width_is_260px": true,
+    "favicon_resolves": true,
+    "375px_page_has_no_horizontal_overflow": true,
+    "no_local_asset_request_failures": true
+  },
+  "measurements": {
+    "light": {
+      "bodyBg": "rgb(247, 243, 238)",
+      "bodyColor": "rgb(31, 26, 23)",
+      "sidebarBg": "rgb(247, 243, 238)",
+      "sidebarColor": "rgb(154, 52, 18)",
+      "bodyFont": "\"Instrument Sans\", system-ui, sans-serif",
+      "sansLoaded": true,
+      "monoLoaded": true,
+      "titleH1": [
+        {
+          "text": "Sigra",
+          "display": "none",
+          "visible": false
+        }
+      ],
+      "logoCount": 1,
+      "logoWidths": [
+        260
+      ],
+      "pageWidths": {
+        "inner": 1440,
+        "document": 1440,
+        "body": 1440
+      },
+      "maxPreOverflow": 0,
+      "faviconHref": "assets/favicon.svg",
+      "shellStylesheet": true
+    },
+    "dark": {
+      "bodyBg": "rgb(23, 18, 15)",
+      "bodyColor": "rgb(243, 238, 232)",
+      "sidebarBg": "rgb(23, 18, 15)",
+      "sidebarColor": "rgb(240, 138, 85)",
+      "bodyFont": "\"Instrument Sans\", system-ui, sans-serif",
+      "sansLoaded": true,
+      "monoLoaded": true,
+      "titleH1": [
+        {
+          "text": "Sigra",
+          "display": "none",
+          "visible": false
+        }
+      ],
+      "logoCount": 1,
+      "logoWidths": [
+        260
+      ],
+      "pageWidths": {
+        "inner": 1440,
+        "document": 1440,
+        "body": 1440
+      },
+      "maxPreOverflow": 0,
+      "faviconHref": "assets/favicon.svg",
+      "shellStylesheet": true
+    },
+    "mobile_375px": {
+      "bodyBg": "rgb(247, 243, 238)",
+      "bodyColor": "rgb(31, 26, 23)",
+      "sidebarBg": "rgb(247, 243, 238)",
+      "sidebarColor": "rgb(154, 52, 18)",
+      "bodyFont": "\"Instrument Sans\", system-ui, sans-serif",
+      "sansLoaded": true,
+      "monoLoaded": true,
+      "titleH1": [
+        {
+          "text": "Sigra",
+          "display": "none",
+          "visible": false
+        }
+      ],
+      "logoCount": 1,
+      "logoWidths": [
+        260
+      ],
+      "pageWidths": {
+        "inner": 375,
+        "document": 375,
+        "body": 375
+      },
+      "maxPreOverflow": 0,
+      "faviconHref": "assets/favicon.svg",
+      "shellStylesheet": true
+    },
+    "favicon_http_status": 200
+  },
+  "result": "passed"
+}

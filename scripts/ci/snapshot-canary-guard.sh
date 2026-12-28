@@ -15,7 +15,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SNAP_DIR="${SNAP_DIR:-test/example/priv/playwright/tests/admin-checkpoints.spec.ts-snapshots}"
-ALLOWLIST="${ROOT}/test/example/priv/playwright/snapshot-allowlist"
+ALLOWLIST=""
 BASE="HEAD"
 CANARY="impersonation-banner"
 REQUIRE_ALL=0
@@ -23,6 +23,7 @@ declare -a EXTRA_ALLOW=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --root) ROOT="$2"; shift 2;;
     --base) BASE="$2"; shift 2;;
     --allowlist) ALLOWLIST="$2"; shift 2;;
     --allow) EXTRA_ALLOW+=("$2"); shift 2;;
@@ -31,6 +32,8 @@ while [[ $# -gt 0 ]]; do
     *) echo "snapshot-canary-guard: FAIL: unknown arg: $1" >&2; exit 2;;
   esac
 done
+
+ALLOWLIST="${ALLOWLIST:-${ROOT}/test/example/priv/playwright/snapshot-allowlist}"
 
 fail() {
   echo "snapshot-canary-guard: FAIL: $*" >&2

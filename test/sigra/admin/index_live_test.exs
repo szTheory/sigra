@@ -62,7 +62,7 @@ defmodule Sigra.Admin.IndexLiveTest do
     %{
       __changed__: %{},
       loading: false,
-      page_title: "Global overview",
+      page_title: "Overview",
       summary_stats: summary_stats
     }
     |> IndexLive.render()

@@ -3,7 +3,11 @@
 Canonical maintainer procedure for cutting and verifying the public Hex `1.0.0` release.
 This document is the single source of truth for release gates, evidence, recovery, and first-14-day hotfix policy.
 
+Before dispatching a hosted release gate, follow the [CI efficiency and release preflight](../MAINTAINING.md#ci-efficiency-and-release-preflight) guidance: run the closest local checks first, use `act` only when the job is reproducible locally, record hosted-only gaps, and review measured runtime and Docker cleanup.
+
 ## Release Gate Matrix
+
+For the closest local command for each CI lane, see the [contributor CI overview](../CONTRIBUTING.md#ci-overview). Hosted release checks still provide evidence for GitHub event wiring, protected environments, artifact retention, and publishing actions.
 
 | Gate | Workflow/job or command | Ref rule | Required evidence | Waiver rule (only if not runnable on release ref) |
 |------|--------------------------|----------|-------------------|----------------------------------------------------|

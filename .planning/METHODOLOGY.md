@@ -12,6 +12,24 @@ Treat human verification as the last resort: use it only for outcomes that canno
 
 When a requirement depends on hosted event delivery or artifact retention for success, failure, and cancellation, plan a safe non-publishing canary before implementation and verify all terminal outcomes there. Hermetic fixtures prove local contracts, not hosted trigger expressions, artifact upload, retention, or retrieval. Do not leave failure/cancellation proof until milestone closeout and wait for a natural production incident, and never manufacture it by interrupting a real release. Give the canary no publish credentials, bind each artifact to the source run, and have CI retrieve and validate the retained receipt.
 
+## Milestone-end product review
+
+For changed UI, use the [v1.52 review lessons](notes/2026-11-22-ui-review-lessons.md) during planning and before opening the review. Rehearse the changed job in the actual browser as a first-time user, check what happens before typing or focusing, and fix likely repeat feedback before asking for product judgment.
+
+At every milestone end, start the project-owned dev Storybook in the background on loopback from the source being reviewed. Check that its assets, seeded content, and relevant story load. Open that story in the user's browser, leave the review tab available, and provide the stable URL and a short description of the cases to inspect. Select a representative existing journey when a milestone changes no UI. Before Storybook exists or when its launch is blocked, state the reason and open the closest verified local review surface if available.
+
+Keep the local fixture catalog at `/storybook` so the owner can open it without a session or role. Verify the story, iframe and assets in a fresh browser context. Links from the preview into the mounted app use the app’s normal sign-in and permissions. The v1.52 review originally sat under `/admin/storybook` and redirected the owner to sign-in when opened in their regular browser. The owner asked to move the catalog and remove its sign-in requirement. [Example review route](../test/example/lib/example_web/storybook/review.ex) · [Browser access check](../test/example/priv/playwright/storybook/review.spec.ts)
+
+The owner’s v1.52 browser review surfaced a flat sidebar, a two-click theme menu, and confused visual boundaries between the walkthrough and product UI. Organize stories in native `User Flows`, `Screens`, `Areas`, `Patterns`, and `Primitives` folders. Nest cases with the screen or area they exercise and use the production components in isolated stories. Keep walkthroughs in the Phoenix Storybook presentation and load Sigra’s brand assets inside product previews. Verify that Light, Dark, and System are visible and selectable in one click, with keyboard operation and real preview color changes. [Story folders](../test/example/lib/example_web/storybook) · [Browser review checks](../test/example/priv/playwright/storybook/review.spec.ts)
+
+The follow-up review set a concrete boundary for Areas. An Area is one region of a screen, such as User Health, Users Filter Panel, or Users Results. Put a composition of those regions under Screens. Use separate story entries for preview variants such as Global and Acme Corp. Put fixture explanations and review navigation in the catalog so the canvas reads as the product. [Users screen stories](../test/example/lib/example_web/storybook/screens/users) · [Admin Top Bar stories](../test/example/lib/example_web/storybook/areas/admin_top_bar)
+
+For each Area, identify ordinary, failure, and boundary cases supported by the production renderer. Use realistic fixtures and keep failure symptoms visible even when they resemble a healthy state. The catalog breadcrumb and direct peer links should use the story tree so cases stay easy to compare when their sidebar folder is collapsed. [User Health cases](../test/example/lib/example_web/storybook/areas/user_health) · [Storybook browser checks](../test/example/priv/playwright/storybook/review.spec.ts) · [Area review findings](notes/2026-11-22-storybook-area-scenario-review.md)
+
+Keep primitive interactions inside the preview. A field can accept input and a removable filter can disappear, using fixture state that resets when the story reloads. When planning the next catalog expansion, review Patterns and Areas for links, submissions, and other actions that need a fixture-backed equivalent. Label links that deliberately open the mounted app, and verify routing, permissions, and writes in mounted tests. [Owner feedback and Applied Filter example](notes/2026-11-22-storybook-area-scenario-review.md)
+
+For autonomous work, arrange the preview in the terminal deliverable so it happens at the milestone boundary, including when the stock workflow proceeds through audit, archive, and cleanup. Keep the preview available for feedback and leave any retained server or database identifiable. Treat human feedback as product judgment and record it against the story, case, theme, viewport, and originating source. Deterministic acceptance and existing approval boundaries still govern implementation, verification, merge, and release.
+
 ## Validation Source Identity
 
 Bind every build, generated-artifact comparison, and CI claim to the exact source identity it tested. Before interpreting a result, record the checkout's commit SHA, branch or trusted ref, product version, dirty/clean state, and language/runtime toolchain. Refresh the trusted target ref before using it as a baseline; a stale local tracking ref is not authoritative.
@@ -25,6 +43,20 @@ A phase verification is a snapshot of its named source and evidence boundary, no
 Before a merge, publish, deploy, tag, or other external state change, preflight the local durable evidence path that must record its result. Confirm object creation and expected-old ref updates work in the repository that will hold the evidence; a writable checkout does not imply a writable Git object database. If evidence persistence is unavailable, stop before the external mutation. If a tool reports failure after the external action may have completed, re-read the external state first, preserve any captured dirty evidence by exact-byte read-back, and resume from observed state rather than replaying the mutation.
 
 For high-fan-out CI service containers, avoid making many concurrent anonymous pulls from a rate-limited registry. Prefer an official public mirror of the same upstream image when available, and pin the image source in a workflow contract test. Diagnose correlated infrastructure failures before changing application code; retry a transient failure once, then retain the causal log and make the stable fix part of CI.
+
+## Docker Resource Lifecycle
+
+Before Docker-backed work, identify the relevant existing resources and scope new containers,
+images, and volumes to the project or task with Compose project names, labels, or explicit
+tags. Record which resources the work owns. After the work's final Docker use—including a
+failed check—remove only its temporary containers, images built exclusively for that work,
+and disposable volumes that are no longer in use. Verify those resources are gone at phase
+verification and milestone closeout; record any resource intentionally retained and why.
+
+Preserve active services, persistent data, shared base images and BuildKit caches, and
+anything with unclear ownership or use. Use project-scoped teardown or exact resource IDs;
+global Docker, image, volume, or builder prune is not a cleanup method. If ownership cannot
+be established, leave the resource in place and report its identity and reason.
 
 ## Terminal Evidence Closeout
 

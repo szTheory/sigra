@@ -1,0 +1,192 @@
+{
+  "phase": "270-tasklane-support-investigation",
+  "plan": "02",
+  "status": "complete",
+  "branch": "milestone/v1.52-operator-storybook",
+  "plan_head_before": "e7368f93116cd00c3a23a8c8526ec627d3ecdaaf",
+  "plan_head_after_tasks": "2e1b45ffaea42ba3dfd7f47b1f55cf39ebdf679e",
+  "measured_task_commits": 5,
+  "measured_plan_ledger_commits_before_evidence_handoff": 7,
+  "ledger_note": "The seven-commit range includes five implementation commits, the initial Plan 270 evidence commit, and concurrent parent-owned commit 4c63c0a3c for Phase 271 planning.",
+  "requirements": ["TASK-01", "TASK-02"],
+  "task_commits": [
+    {
+      "hash": "121f17c74",
+      "message": "test(270-02): add failing Tasklane fixture contract"
+    },
+    {
+      "hash": "491c442bd",
+      "message": "feat(270-02): open the Alice Tasklane review journey"
+    },
+    {
+      "hash": "469a8754a",
+      "message": "feat(270-02): connect Tasklane detail and audit previews"
+    },
+    {
+      "hash": "b4366e7f2",
+      "message": "feat(270-02): link named Tasklane outcomes"
+    },
+    {
+      "hash": "2e1b45ffa",
+      "message": "fix(270-02): isolate Tasklane fixture projections"
+    }
+  ],
+  "verification": {
+    "cheap_checks": [
+      {
+        "command": "git diff --check HEAD -- test/example",
+        "result": "passed"
+      },
+      {
+        "command": "MIX_ENV=dev mix format --check-formatted lib/example_web/storybook/tasklane.ex lib/example_web/storybook/dave_locked.story.exs lib/example_web/storybook/frank_scheduled.story.exs lib/example_web/storybook/zoe_empty.story.exs lib/example_web/storybook/no_matches.story.exs",
+        "result": "passed"
+      },
+      {
+        "command": "MIX_ENV=dev SIGRA_STORYBOOK=1 mix run --no-start test/storybook_tasklane_contract.exs",
+        "result": "6 TAP assertions passed; exact UUID/email pairs and fixed preview data exclude an ambient account"
+      },
+      {
+        "command": "MIX_ENV=dev SIGRA_STORYBOOK=1 mix run --no-start test/storybook_route_contract.exs",
+        "result": "passed; Tasklane module is loaded when the compile flag is enabled"
+      },
+      {
+        "command": "MIX_ENV=test SIGRA_STORYBOOK=0 SIGRA_STORYBOOK_EXPECT_ENABLED=0 mix run --no-start test/storybook_route_contract.exs",
+        "result": "passed; Tasklane module is absent in the default-off build"
+      },
+      {
+        "command": "npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --list --grep 'review tasklane named cases'",
+        "result": "1 targeted test discovered; final focused discovery selected all four tracer, fidelity, journey, and named-case tests"
+      }
+    ],
+    "task_1": {
+      "red_evidence_file": ".planning/phases/270-tasklane-support-investigation/270-02-task-1-red-evidence.json",
+      "red_verdict": "The planned fixture contract failed because the Tasklane module did not yet exist; no compile or fixture failure occurred.",
+      "fixture_contract": "4 TAP assertions passed after implementation",
+      "storybook_browser": {
+        "cases": ["review tracer", "review fidelity"],
+        "result": "2 passed",
+        "assets": {
+          "css_bytes": 69649,
+          "js_bytes": 615266
+        }
+      }
+    },
+    "task_2": {
+      "focused_browser": "review tasklane journey levels",
+      "discovery": "1 targeted test discovered",
+      "result": "1 passed",
+      "coverage": [
+        "Production-rendered Alice and Acme detail",
+        "Preview and mounted audit both display stop, start, login by ingestion time",
+        "Mounted detail and audit return to the encoded Alice search",
+        "Dense 9-row preview keeps the long display name contained at 390px"
+      ]
+    },
+    "task_3": {
+      "command": "SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review tasklane named cases'",
+      "browser_mode": "headless Chromium",
+      "result": "1 passed",
+      "coverage": [
+        "Dave preview shows the fixed-time lock and unconfirmed state; the mounted route resolves the same UUID and email, shows Unconfirmed, and has no active Locked pill under the live 15-minute expiry.",
+        "Frank's scheduled-deletion preview links to the same seeded mounted account and retains its deletion status.",
+        "Zoe's real mounted detail retains empty sessions, identities, organizations, and audit panels.",
+        "The iframe uses the production Users filtered-empty renderer and its top-context link opens /admin/users?q=no-such-user%40demo.tasklane.test with the actual empty-search state.",
+        "Dave and Zoe production excerpts pass the focused axe scan."
+      ]
+    },
+    "audit_repair": {
+      "adapter": "Tasklane previews now use fixed allowlisted projections; only mounted-link UUID resolution performs exact seeded email lookups.",
+      "fixed_case_facts": [
+        "Alice Users preview contains her exact seeded UUID/email pair and no ambient matching users.",
+        "No-match preview is a deterministic empty result, while mounted search checks the real exact query.",
+        "Dense preview returns the nine fixed expected UUID/email pairs; fixed summary counts derive only from the 10-person fixture set.",
+        "Alice detail includes only the expected Acme membership and fixed event rows/actors. Named Dave, Frank, and Zoe details do not load mutable organizations or audit actors; empty panels stay explicitly empty.",
+        "Tasklane adapter has the same Application.compile_env(:example, :storybook_review, false) boundary as the Storybook backend. Enabled and disabled route contracts prove loaded versus absent module states."
+      ],
+      "focused_browser": {
+        "command": "SIGRA_EXAMPLE_URL=http://127.0.0.1:4389 npm --prefix test/example/priv/playwright test -- --config=storybook/playwright.config.ts --grep 'review tracer|review fidelity|review tasklane journey levels|review tasklane named cases'",
+        "browser_mode": "headless Chromium",
+        "result": "4 passed",
+        "identity_and_state": "Alice preview and mounted result matched the exact seeded UUID/email. Dave's fixed May 14, 2026 09:10 UTC preview showed Locked and Unconfirmed; the mounted current account showed Unconfirmed with no active lock under the existing live 15-minute expiry policy.",
+        "other_cases": "Frank's scheduled deletion, Zoe's actual empty detail, and the exact mounted no-match search passed. Preview and mounted audit rows retained the expected ingestion order."
+      }
+    },
+    "catalog_link_addendum": {
+      "case": "review tasklane named cases: Dave, Frank, Zoe and no matches stay distinct",
+      "discovery": "1 targeted browser test selected",
+      "result": "1 passed (26.4s), headless Chromium",
+      "sandbox_retry": "The initial default-sandbox launch was blocked at Chromium startup by macOS Mach port permission. The same single case passed with scoped browser-process permission.",
+      "links": [
+        {
+          "accessible_name": "Long identity",
+          "source": "/admin/storybook/support_controls",
+          "href": "#tasklane-long-identity",
+          "verified_destination": "/admin/storybook/support_controls#tasklane-long-identity",
+          "asserted_content": "Visible Long identity heading beside Dense results"
+        },
+        {
+          "accessible_name": "Sparse activity",
+          "source": "/admin/storybook/support_controls",
+          "href": "/admin/storybook/zoe_empty",
+          "verified_destination": "/admin/storybook/zoe_empty",
+          "asserted_content": "Zoe: empty detail production story"
+        }
+      ],
+      "runtime": {
+        "journey_url": "http://127.0.0.1:4389/admin/storybook/support_investigation",
+        "dev_server_pid": 4483,
+        "dev_database": "storybook_tasklane_27001",
+        "build_path": "/private/tmp/sigra-storybook-270-01/build",
+        "support_controls_source_mtime_local": "2026-11-21 23:19:17 -0500",
+        "support_controls_beam_mtime_local": "2026-11-21 23:20:08 -0500"
+      }
+    },
+    "runtime_readiness": {
+      "command": "curl --silent --show-error --output /dev/null --write-out 'http_status=%{http_code}\\n' http://127.0.0.1:4389/admin/storybook",
+      "result": "HTTP 302; the guarded route is responding and redirects an unauthenticated request. The browser tracer logged in as the seeded platform admin."
+    }
+  },
+  "runtime_handoff": {
+    "journey_url": "http://127.0.0.1:4389/admin/storybook/support_investigation",
+    "dev_server_pid": 4483,
+    "persistent_launcher_session": 25705,
+    "process_identity": "beam.smp, working directory $HOME/projects/sigra/test/example",
+    "dev_database": "storybook_tasklane_27001",
+    "test_database": "example_test_27001",
+    "working_directory": "$HOME/projects/sigra/test/example",
+    "launch_command": "MIX_ENV=dev PGDATABASE=storybook_tasklane_27001 PORT=4389 SIGRA_STORYBOOK=1 SIGRA_EXAMPLE_BIND=127.0.0.1 MIX_DEPS_PATH=$HOME/projects/sigra/test/example/deps MIX_BUILD_PATH=/private/tmp/sigra-storybook-270-01/build mix phx.server",
+    "owned_build_path": "/private/tmp/sigra-storybook-270-01/build",
+    "locked_dependencies_path": "$HOME/projects/sigra/test/example/deps",
+    "source_recompiled_after_edits": {
+      "source": "test/example/lib/example_web/storybook/tasklane.ex",
+      "source_mtime_local": "2026-11-21 22:50:19 -0500",
+      "beam": "/private/tmp/sigra-storybook-270-01/build/lib/example/ebin/Elixir.ExampleWeb.Storybook.Tasklane.beam",
+      "beam_mtime_local": "2026-11-21 22:50:19 -0500"
+    },
+    "stdio": "The persistent launcher is writing to /private/tmp/sigra-storybook-270-01/server.log. Existing compile and RED evidence logs in /private/tmp were left intact.",
+    "cleanup_owner": "Parent executor retains the server and both task-scoped databases for Phase 271, then owns their cleanup."
+  },
+  "deviations": [
+    {
+      "description": "Keep Morgan scope contrast lazy to Alice's ordinary case; other named-user allowlists do not include Morgan.",
+      "verification": "Named cases and the Alice journey pass with the shared allowlisted projection."
+    },
+    {
+      "description": "Document the fixed preview clock separately from the mounted live 15-minute lock expiry for Dave.",
+      "verification": "Browser checks the fixed Locked preview and the same mounted Dave UUID as Unconfirmed without an active Locked pill."
+    },
+    {
+      "description": "Treat the no-match Storybook iframe as its own readiness boundary and assert the mounted empty state outside the results table container.",
+      "verification": "The final named-case browser test passed through the iframe, encoded search URL, connected mounted page, and filtered-empty copy."
+    }
+  ],
+  "dependency_boundary": {
+    "lock_changed": false,
+    "package_manifest_changed": false,
+    "css_changed": false,
+    "native_shell_changed": false,
+    "auth_or_product_route_changed": false
+  },
+  "security_surface": "No new network route, authentication path, file access pattern, or schema boundary was added. Story cases resolve only fixed allowlisted seeded identities behind the existing Storybook guard.",
+  "stubs": []
+}

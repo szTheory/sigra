@@ -59,9 +59,9 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordLive do
 
       <div :if={@token_invalid?} class="sigra-auth-stack sigra-auth-stack--6">
         <.header>
-          {dgettext("sigra", "Reset link expired")}
+          {dgettext("sigra", "Reset link unavailable")}
           <:subtitle>
-            {dgettext("sigra", "This password reset link has expired or was already used.")}
+            {dgettext("sigra", "This password reset link is no longer available. Request a new reset email to continue.")}
           </:subtitle>
         </.header>
 
@@ -77,13 +77,14 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordLive do
         :let={f}
         for={@form}
         id="reset_password_form"
-        phx-submit="reset"
-        phx-change="validate"
-        phx-trigger-action={@trigger_submit}
         action={~p"/users/log_in?_action=password_reset"}
         method="post"
+        phx-submit="reset"
+        phx-change="validate"
         class="sigra-auth-stack sigra-auth-stack--4"
       >
+        <input type="hidden" name="user[token]" value={@token} />
+
         <p :if={@check_errors} class="sigra-auth-notice sigra-auth-notice--danger">
           {dgettext("sigra", "We couldn't reset your password. Check the highlighted fields and try again.")}
         </p>
@@ -124,7 +125,7 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordLive do
   def mount(params, _session, socket) do
     socket =
       socket
-      |> assign(trigger_submit: false, check_errors: false)
+      |> assign(check_errors: false)
       |> assign(password_strength: nil, password_suggestions: [])
       |> assign(token_invalid?: false)
       |> assign(email_form: to_form(%{"email" => ""}, as: "user"))
@@ -152,49 +153,82 @@ defmodule SigraInstallGoldenTmpWeb.ResetPasswordLive do
   end
 
   def handle_event("send_instructions", %{"user" => %{"email" => email}}, socket) do
-    if user = SigraInstallGoldenTmp.Accounts.get_user_by_email(email) do
-      SigraInstallGoldenTmp.Accounts.deliver_user_reset_password_instructions(
-        user,
-        &url(socket, ~p"/users/reset-password/#{&1}")
-      )
-    end
+    case SigraInstallGoldenTmp.Accounts.queue_recovery_request(:reset, email) do
+      {:ok, _} ->
+        {:noreply, recovery_request_ack(socket)}
 
-    {:noreply,
-     socket
-     |> put_flash(:info, dgettext("sigra", "If your email is in our system, you will receive reset instructions shortly."))
-     |> redirect(to: ~p"/users/log_in")}
-  end
+      {:error, reason} when reason in [:rate_limited, :invalid_request] ->
+        {:noreply, recovery_request_ack(socket)}
 
-  def handle_event("validate", %{"user" => user_params}, socket) do
-    changeset =
-      socket.assigns.user
-      |> SigraInstallGoldenTmp.Accounts.change_user_password(user_params)
-      |> Map.put(:action, :validate)
-
-    # Real-time password strength feedback
-    {strength, suggestions} =
-      case Map.get(user_params, "password", "") do
-        "" -> {nil, []}
-        password -> Sigra.PasswordPolicy.check_strength(password)
-      end
-
-    {:noreply,
-     socket
-     |> assign(password_strength: strength, password_suggestions: suggestions)
-     |> assign_form(changeset)}
-  end
-
-  def handle_event("reset", %{"user" => password_params}, socket) do
-    case SigraInstallGoldenTmp.Accounts.reset_user_password(socket.assigns.user, password_params) do
-      {:ok, _user} ->
+      {:error, _reason} ->
         {:noreply,
          socket
-         |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
-         |> assign(trigger_submit: true)}
-
-      {:error, changeset} ->
-        {:noreply, socket |> assign(check_errors: true) |> assign_form(changeset)}
+         |> put_flash(:error, dgettext("sigra", "We couldn't send your request right now. Please try again later."))
+         |> redirect(to: ~p"/users/log_in")}
     end
+  end
+
+  def handle_event("validate", %{"user" => user_params}, socket) when is_map(user_params) do
+    if reset_form_available?(socket) do
+      changeset =
+        socket.assigns.user
+        |> SigraInstallGoldenTmp.Accounts.change_user_password(user_params)
+        |> Map.put(:action, :validate)
+
+      # Real-time password strength feedback
+      {strength, suggestions} =
+        case Map.get(user_params, "password", "") do
+          "" -> {nil, []}
+          password -> Sigra.PasswordPolicy.check_strength(password)
+        end
+
+      {:noreply,
+       socket
+       |> assign(password_strength: strength, password_suggestions: suggestions)
+       |> assign_form(changeset)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("validate", _params, socket), do: {:noreply, socket}
+
+  def handle_event("reset", %{"user" => password_params}, socket) when is_map(password_params) do
+    if reset_form_available?(socket) do
+      case SigraInstallGoldenTmp.Accounts.reset_user_password(
+             socket.assigns.token,
+             Map.delete(password_params, "token")
+           ) do
+        {:ok, _user} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, dgettext("sigra", "Your password has been reset."))
+           |> redirect(to: ~p"/users/log_in")}
+
+        {:error, %Ecto.Changeset{} = changeset} ->
+          {:noreply, socket |> assign(check_errors: true) |> assign_form(changeset)}
+
+        {:error, _reason} ->
+          {:noreply,
+           assign(socket, token_invalid?: true, form: nil, token: nil, user: nil)}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("reset", _params, socket), do: {:noreply, socket}
+
+  defp reset_form_available?(socket) do
+    socket.assigns[:live_action] == :edit and
+      match?(%SigraInstallGoldenTmp.Accounts.User{}, socket.assigns[:user]) and
+      is_binary(socket.assigns[:token]) and byte_size(socket.assigns[:token]) > 0
+  end
+
+  defp recovery_request_ack(socket) do
+    socket
+    |> put_flash(:info, dgettext("sigra", "If your email is in our system, you will receive reset instructions shortly."))
+    |> redirect(to: ~p"/users/log_in")
   end
 
   defp assign_form(socket, %Ecto.Changeset{} = changeset) do

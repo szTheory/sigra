@@ -19,6 +19,10 @@ released package that still carries the "Unreleased" heading — and CHANGELOG.m
 packaged into the Hex tarball, so the mistake is permanent for that release.
 -->
 
+### Bug Fixes
+
+* **installer:** Fresh installs now generate `assets/js/admin_hooks.js` and add an `import "./admin_hooks"` side-effect import plus a `...(window.SigraAdminHooks || {})` spread to `assets/js/app.js`, so the admin Light/Dark/System theme switch actually registers in a generated host. Already-installed hosts must re-run `mix sigra.install` (or add the two lines manually) because `mix sigra.upgrade` does not replay feature files or injections.
+
 ## [1.7.2](https://github.com/szTheory/sigra/compare/v1.7.1...v1.7.2) (2026-10-11)
 
 

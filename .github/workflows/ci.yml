@@ -16,10 +16,23 @@ on:
         type: boolean
         default: false
       recapture_branch:
-        description: 'Branch to run branch-scoped baseline recapture against (D-04). When set, the two amd64 recapture jobs (admin_design_recapture, admin_checkpoint_recapture) run on this ref and their PRs target it instead of main. Leave empty for ordinary release-evidence dispatches.'
+        description: 'Branch to run branch-scoped baseline recapture against (D-04). When set, the two amd64 recapture jobs (admin_design_recapture, admin_checkpoint_recapture) run on this ref and their PRs target it instead of main. Leave empty for ordinary release-evidence dispatches. For a branch dispatch that must not recapture, use verify_only instead.'
         required: false
         type: string
         default: ''
+      verify_only:
+        description: 'Verify the dispatched branch without running the two amd64 baseline recapture jobs. Authorizes a refs/heads/* ref for a manual verification dispatch; mutually exclusive with recapture_branch, the Phase 244/246 evidence flags and both failure probes.'
+        required: false
+        type: boolean
+        default: false
+      review_canaries:
+        description: 'Capture independent review samples. With scoped_recapture, review the timestamp boards and verify the design canary.'
+        type: boolean
+        default: false
+      scoped_recapture:
+        description: 'Restrict published changes to the admin timestamp snapshots and preserve both canaries.'
+        type: boolean
+        default: false
       phase_244_final_main:
         description: 'Run required Phase 244 final-main consumers without baseline recapture jobs.'
         required: false
@@ -91,6 +104,7 @@ jobs:
           PHASE_244_FINAL_MAIN: ${{ inputs.phase_244_final_main }}
           PHASE_246_CI_EVIDENCE: ${{ inputs.phase_246_ci_evidence }}
           RECAPTURE_BRANCH: ${{ inputs.recapture_branch }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
           FORCE_FAIL_PROBE: ${{ inputs.force_fail_probe }}
           FORCE_ROT_PROBE: ${{ inputs.force_rot_probe }}
           REF: ${{ github.ref }}
@@ -98,6 +112,25 @@ jobs:
           set -euo pipefail
           if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
             echo "Non-manual CI run; release-ref guard not applicable."
+            exit 0
+          fi
+          if [ "$VERIFY_ONLY" = "true" ]; then
+            case "$REF" in
+              refs/heads/*) ;;
+              *)
+                echo "verify_only requires a branch ref (refs/heads/*); got ${REF}"
+                exit 1
+                ;;
+            esac
+            if [ -n "$RECAPTURE_BRANCH" ] \
+              || [ "$PHASE_244_FINAL_MAIN" = "true" ] \
+              || [ "$PHASE_246_CI_EVIDENCE" = "true" ] \
+              || [ "$FORCE_FAIL_PROBE" = "true" ] \
+              || [ "$FORCE_ROT_PROBE" = "true" ]; then
+              echo "verify_only is mutually exclusive with recapture_branch, the Phase 244/246 evidence flags and both failure probes."
+              exit 1
+            fi
+            echo "Authorized verify-only branch dispatch (${REF}); recapture jobs remain excluded."
             exit 0
           fi
           if [ "$PHASE_246_CI_EVIDENCE" = "true" ]; then
@@ -200,6 +233,14 @@ jobs:
     name: Fast checks (milestone/installer/contracts/snapshot/ledger guards)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Every guard below is a distinct named step so a per-guard failure stays legible in
+    # the Actions UI, and every step after `Resolve base ref` carries `!cancelled()` so one
+    # failing guard cannot hide the other fifty-seven: GitHub applies a default `success()`
+    # condition to each step, which would skip the rest after the first red. `!cancelled()`
+    # runs them after an ordinary failure but not after a workflow cancellation (PR runs
+    # supersede each other under `concurrency`). The failing step still stays red and the job
+    # still concludes failure; nothing uses `continue-on-error`, which would mask it.
+    # `scripts/ci/prohibitions/p21-fast-checks-all-guards-run.test.mjs` enforces the condition.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -216,9 +257,26 @@ jobs:
           else
             echo "ref=HEAD~1" >> "$GITHUB_OUTPUT"
           fi
+      - name: Tracked privacy guard syntax
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          perl -c scripts/ci/tracked-privacy-guard.pl
+          bash -n scripts/ci/tracked-privacy-guard.test.sh
+      - name: Tracked privacy guard self-test
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/tracked-privacy-guard.test.sh
+      - name: Tracked privacy tree scan
+        if: ${{ !cancelled() }}
+        run: >-
+          perl scripts/ci/tracked-privacy-guard.pl --root .
+          --base "${{ steps.base.outputs.ref }}"
+          --baseline test/fixtures/ci/tracked-privacy-exceptions.tsv
       - name: Milestone verification gate
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/milestone-verification-gate.sh
       - name: Detect installer-related changes (PRs only)
+        if: ${{ !cancelled() }}
         id: detect
         shell: bash
         # Phase 51: include GA-adjacent lib surfaces (MFA/OAuth/account/passkeys) — see MAINTAINING.md §Installer golden CI contract.
@@ -234,77 +292,109 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Installer milestone audit (INT-01..03)
-        if: steps.detect.outputs.run == 'true'
+        if: ${{ !cancelled() && steps.detect.outputs.run == 'true' }}
         run: bash scripts/ci/installer-milestone-audit.sh
       - name: Getting started doc contract
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/getting-started-contract.sh
       - name: Phase 34 UAT contracts
+        if: ${{ !cancelled() }}
         run: scripts/ci/phase34-uat-contracts.sh
+      # Guard scripts already run in mix ci; these hermetic tests verify the
+      # guards themselves early in the fast job, without affecting test-job order.
+      - name: Admin CSS conformance self-test
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/admin-css-conformance.test.sh
+      - name: Admin token completeness self-test
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/admin-token-completeness.test.sh
       - name: Snapshot drift guard (canary allowlist)
-        run: bash scripts/ci/snapshot-canary-guard.sh --base "${{ steps.base.outputs.ref }}"
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/snapshot-canary-guard.sh --base "${{ steps.base.outputs.ref }}" --require-all
       - name: Snapshot drift guard — design lane
+        if: ${{ !cancelled() }}
         run: |
           SNAP_DIR="test/example/priv/playwright/tests/admin-design.spec.ts-snapshots" \
           bash scripts/ci/snapshot-canary-guard.sh \
             --base "${{ steps.base.outputs.ref }}" \
             --allowlist test/example/priv/playwright/snapshot-allowlist-design \
-            --canary board-notice
+            --canary board-notice \
+            --require-all
+      - name: Snapshot canary guard self-test
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/snapshot-canary-guard.test.sh
       - name: Quality ledger monotonic guard
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/quality-ledger-monotonic.sh --base "${{ steps.base.outputs.ref }}"
       - name: Quality ledger monotonic guard self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/quality-ledger-monotonic.test.sh
       # Phase 216 (HARNESS-FOUNDATION): admin eval guards — read committed ledgers + merge-base.
       # These are the merge-blocking forward-only ratchets for the admin eval harness.
       # The expensive render+probe Playwright run is in the separate admin_eval_render job (JUDGE-CI-01).
       - name: Quality findings monotonic guard
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07: open finding counts in admin-render-sha.json may not increase vs merge-base.
         run: bash scripts/ci/quality-findings-monotonic.sh --base "${{ steps.base.outputs.ref }}"
       - name: Quality findings monotonic guard self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/quality-findings-monotonic.test.sh
       - name: Award ledger verify-then-climb guard
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07 (D-20): axis up only with fresh verified_at_sha + resolving evidence; band==min(axes).
         run: node scripts/ci/award-guard.mjs --base "${{ steps.base.outputs.ref }}"
       - name: Award ledger verify-then-climb guard self-test
+        if: ${{ !cancelled() }}
         run: node scripts/ci/award-guard.test.mjs
       - name: Settled findings lint
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07: settled-findings.tsv must be sorted + no duplicate finding_id.
         run: bash scripts/ci/settled-findings-lint.sh
       - name: Settled findings lint self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/settled-findings-lint.test.sh
       - name: Evidence anchor integrity check
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07 (D-09): every finding anchor must resolve in captured DOM.
         # Soft-skips (exit 0) when no bundles present in a clean checkout — the full
         # check runs in admin_eval_render where bundles are produced.
         run: node scripts/ci/evidence-anchor-check.mjs
       - name: Stale-render guard self-test
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07: unit self-test only — stale-render-guard.sh itself runs in
         # admin_eval_render (it hard-fails on absent bundles, so it cannot run here).
         run: bash scripts/ci/stale-render-guard.test.sh
       - name: Check app.css for orphaned corruption
+        if: ${{ !cancelled() }}
         # Phase 214 (DEBT-05 / D-17): guard against sg-* split orphaned value
         # fragments re-entering the :root block of test/example's app.css.
         run: bash scripts/ci/app-css-corruption-check.sh
       - name: app.css corruption guard self-test
+        if: ${{ !cancelled() }}
         # Phase 221 Plan 02 (SHIP-03 / D-10): regression proof that the guard
         # catches an orphan bare value immediately after a ;-terminated decl.
         run: bash scripts/ci/app-css-corruption-check.test.sh
       - name: Upgrade-smoke resolver self-test
+        if: ${{ !cancelled() }}
         # Phase 222 Plan 01 (HARD-01): offline proof that resolve-sigra-source.sh
         # durably excludes the immutable Hex stray 1.20.0 without a hand-maintained
         # per-release floor. No network call — stubs `mix hex.info sigra`.
         run: bash scripts/ci/upgrade-smoke.test.sh
       - name: Notify-failure-issue self-test
+        if: ${{ !cancelled() }}
         # Phase 222 Plan 02 (HARD-01/HARD-02/D-07): hermetic proof that the shared
         # tracking-issue notifier is idempotent (create-once / comment-once) and
         # fail-closed on missing LABEL/TITLE/BODY. No real `gh` CLI or network call.
         run: bash scripts/ci/notify-failure-issue.test.sh
       - name: Pages legacy-branch script self-test
+        if: ${{ !cancelled() }}
         # Phase 240 Plan 01 (GREEN-05/SC-3): hermetic proof that
         # ensure-github-pages-legacy-branch.sh exits 1 on every non-2xx Pages API
         # status except the one named, documented PUT-403, and never POST-creates
         # a Pages site on a 403/500. PATH-shadowed fake `gh`; no network call.
         run: bash scripts/ci/ensure-github-pages-legacy-branch.test.sh
       - name: GREEN-04 evidence collector self-test
+        if: ${{ !cancelled() }}
         # Quick task 260918-lfq (CR-01/CR-02/SELFTEST-CI): hermetic proof that
         # capture-green-04-evidence.sh fails CLOSED rather than emitting a clean
         # receipt when an SC-2 job selector matches zero jobs, when a matched job
@@ -314,29 +404,35 @@ jobs:
         # throwaway git repo: no token, no network, no Postgres.
         run: bash scripts/ci/capture-green-04-evidence.test.sh
       - name: Panel forced-floor check self-test
+        if: ${{ !cancelled() }}
         # Phase 217 Plan 03 (SC-1/D-06): 12-cell grid completeness + NONE token + anchor validation.
         # Self-test only — does NOT run panel-forced-floor-check.mjs over live panel output
         # (no committed panel-findings.json at this phase's scope).
         run: node scripts/ci/panel-forced-floor-check.test.mjs
       - name: Panel CI-isolation self-test
+        if: ${{ !cancelled() }}
         # Phase 217 Plan 03 (SC-5/JUDGE-CI-01): negative-assertion proof that no workflow
         # run: step invokes the panel or auto-fix loop orchestrators.
         run: bash scripts/ci/panel-ci-isolation.test.sh
       - name: Fix-apply self-test
+        if: ${{ !cancelled() }}
         # Phase 217 Plan 06 (SC-4): hermetic proof that fix-apply.mjs enforces +/-1.0px band,
         # refuses ties/>1.0px/CSS/component/judgment; copy-swap is text-node-only; !important preserved.
         run: node scripts/panel/fix-apply.test.mjs
       - name: Auto-fix loop self-test
+        if: ${{ !cancelled() }}
         # Phase 217 Plan 06 (SC-4): hermetic proof that admin-autofix-loop.sh fires git revert on
         # rail 1 (count-monotonic), the finding lands in settled-findings.tsv (waived), and the
         # poison-set prevents re-apply. The loop binary itself is NOT wired into CI (JUDGE-CI-01).
         run: bash scripts/ci/admin-autofix-loop.test.sh
       - name: Fix-queue lint
+        if: ${{ !cancelled() }}
         # Phase 217 (WR-01): validates guides/reference/fix-queue.json on the merge path
         # (auto_eligible derivation, finding_id keyspace, sort/dedup). Reads committed
         # state only — no DB, browser, or API key.
         run: bash scripts/ci/fix-queue-lint.sh
       - name: Panel verdicts lint
+        if: ${{ !cancelled() }}
         # Phase 217 (WR-01): validates guides/reference/admin-panel-verdicts.json on the
         # merge path (T-217-05-EOP: never stores open_findings; finding_id integrity).
         run: bash scripts/ci/panel-verdicts-lint.sh
@@ -345,16 +441,22 @@ jobs:
       # bash only — no cheerio, DB, browser, or API key) and run on the ubuntu-latest
       # default node with zero added setup cost.
       - name: Anchor lib self-test
+        if: ${{ !cancelled() }}
         run: node scripts/ci/lib/anchor.test.mjs
       - name: Panel schema self-test
+        if: ${{ !cancelled() }}
         run: node scripts/panel/panel-schema.test.mjs
       - name: Fix-queue build self-test
+        if: ${{ !cancelled() }}
         run: node scripts/ci/fix-queue-build.test.mjs
       - name: Fix-queue lint self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/fix-queue-lint.test.sh
       - name: Panel verdicts lint self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/panel-verdicts-lint.test.sh
       - name: CI run metrics self-test
+        if: ${{ !cancelled() }}
         # Phase 230 (D-21 / SC-5): hermetic proof that ci-run-metrics.sh clamps negative
         # durations to 0, never filters per-job durations by conclusion (a
         # continue-on-error "failure" job still counts), and fails closed on a missing
@@ -363,8 +465,10 @@ jobs:
         # PATH-shadowed self-test, which makes no network call and needs no GH_TOKEN.
         run: bash scripts/ci/ci-run-metrics.test.sh
       - name: Offline attestation runtime self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/verify-terminal-ratification-attestation-offline.test.sh
       - name: Verify retained terminal attestation offline
+        if: ${{ !cancelled() }}
         # This is intentionally in required fast_checks: every PR and main push
         # revalidates the retained signature, policy, receipt digest, and
         # adversarial failure cases with networking disabled.
@@ -376,6 +480,7 @@ jobs:
           verify-terminal-ratification-attestation-offline.sh
           235-terminal-ratification-measured-not-read
       - name: Docs-only classifier self-test
+        if: ${{ !cancelled() }}
         # Phase 230 (FAST-05 / D-07): hermetic proof that the docs-only
         # classification rule is correct in both directions, plus the
         # empty-input and crafted-path cases (docs.md/evil.ex,
@@ -393,6 +498,7 @@ jobs:
         # then.
         run: bash scripts/ci/docs-only-classify.test.sh
       - name: Playwright cache key guard
+        if: ${{ !cancelled() }}
         # Phase 230 (FAST-06 / D-18): proves the version embedded in
         # example_playwright_smoke's Playwright browser cache key tracks
         # the resolved @playwright/test version in
@@ -403,12 +509,15 @@ jobs:
         # artifacts -- both this guard and its self-test run unconditionally.
         run: bash scripts/ci/playwright-cache-key-guard.sh
       - name: Browser environment helper self-tests
+        if: ${{ !cancelled() }}
         run: |
           python3 -B scripts/ci/ci-playwright-os-deps.test.py
           node --test scripts/ci/ci-runner-image.test.mjs
       - name: Playwright cache key guard self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/playwright-cache-key-guard.test.sh
       - name: Demotion observer self-test
+        if: ${{ !cancelled() }}
         # Phase 230 closeout: the observer behind .github/workflows/ci-observe.yml's
         # demotion receipt -- the standing, permanent form of the AFTER-PUSH evidence
         # item. Its load-bearing case is the fail-OPEN hole: an unfinished construct
@@ -418,6 +527,7 @@ jobs:
         # recording `gh`, no network, no GH_TOKEN.
         run: bash scripts/ci/ci-demotion-observer.test.sh
       - name: Wait-for-ci-gate self-test
+        if: ${{ !cancelled() }}
         # Phase 231 (DX-05 / D-20, D-21): hermetic proof that the extracted
         # release-lane poll loop (scripts/ci/wait-for-ci-gate.sh, invoked by
         # release-please.yml's gate-ci-green job) is fail-closed and its 120-attempt
@@ -427,6 +537,7 @@ jobs:
         # recorded for this phase's own tracer slice against run 30466318240).
         run: bash scripts/ci/wait-for-ci-gate.test.sh
       - name: Honest-skip verdict self-test
+        if: ${{ !cancelled() }}
         # Phase 231 (GATE-03 / D-01, D-03, D-04): hermetic proof that the
         # manifest-driven legitimacy verdict (scripts/ci/honest-skip-verdict.sh)
         # is correct in both directions -- an allowed skip passes, the same
@@ -439,6 +550,7 @@ jobs:
         # plan 231-09's wiring step plus SC-3's two dispatched runs.
         run: bash scripts/ci/honest-skip-verdict.test.sh
       - name: Phase 230 prohibition guards
+        if: ${{ !cancelled() }}
         # Phase 230 closeout: the 13 `verification: test` prohibitions recorded across
         # 230-01..09-PLAN.md, mechanized. Each file is the `check_target` in its
         # prohibition's frontmatter, and GSD's `check prohibition-enforcement` proves each
@@ -450,6 +562,7 @@ jobs:
         # shell glob is load-bearing.
         run: node --test --test-reporter=tap scripts/ci/prohibitions/*.test.mjs
       - name: Docs-only receipt self-test
+        if: ${{ !cancelled() }}
         # Phase 230 closeout: the observer behind ci-observe.yml's docs-only receipt --
         # the standing form of AFTER-DOCSONLY. Asserts the five ruleset-required contexts
         # stay merge-eligible on a docs_only=true run while fast_checks and the library
@@ -457,9 +570,11 @@ jobs:
         # never silently read as `false`.
         run: bash scripts/ci/docs-only-receipt.test.sh
       - name: Release start timestamp normalizer self-test
+        if: ${{ !cancelled() }}
         # Covers the current output format and compatibility with historical runs.
         run: bash scripts/ci/normalize-release-timestamp.test.sh
       - name: Terminal release receipt self-test
+        if: ${{ !cancelled() }}
         # Exercises receipt validation, idempotence, credential rejection, and
         # compatibility with the historical wrapped start timestamp.
         run: bash scripts/ci/release-receipt.test.sh
@@ -468,18 +583,23 @@ jobs:
       # node_modules), so they need the playwright deps installed first. Pin node and
       # do a scoped `npm ci` so these two self-tests still run on the merge path.
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        if: ${{ !cancelled() }}
         with:
           node-version: '20'
           cache: 'npm'
           cache-dependency-path: 'test/example/priv/playwright/package-lock.json'
       - name: Install Playwright subproject deps (for cheerio-backed self-tests)
+        if: ${{ !cancelled() }}
         working-directory: test/example/priv/playwright
         run: npm ci --ignore-scripts
       - name: Excerpt self-test
+        if: ${{ !cancelled() }}
         run: node scripts/panel/excerpt.test.mjs
       - name: Judge self-test
+        if: ${{ !cancelled() }}
         run: node scripts/panel/judge.test.mjs
       - name: Judge CLI bundle-wiring self-test
+        if: ${{ !cancelled() }}
         run: node scripts/panel/judge-cli.test.mjs
 
   install_golden_contract:
@@ -605,6 +725,9 @@ jobs:
         run: |
           mix local.hex --force
           mix local.rebar --force
+      - name: Verify documented Sigra pin resolves to a non-retired release
+        if: github.event_name == 'pull_request'
+        run: bash scripts/ci/verify-sigra-pin-resolution.sh
       # phx_new archive is required by test/sigra/install/golden_diff_test.exs
       # and idempotency_test.exs — both use InstallFixture.setup_tmp_app/1
       # which shells out to `mix phx.new` to scaffold a fresh Phoenix app.
@@ -614,10 +737,22 @@ jobs:
         run: mix deps.get
       - name: Run contributor CI gate
         env:
+          SIGRA_CI_REQUIRED: "1"
           PGUSER: postgres
           PGPASSWORD: postgres
           PGHOST: localhost
         run: MIX_ENV=test mix ci
+      # Phase 260 SC-1: publish the complete normalized before catalog for review.
+      # The catalog tests above verify its manifest and privacy contract; the committed
+      # fixture remains the durable baseline because this artifact expires after 7 days.
+      - name: Upload full HTML brand catalog
+        if: success()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: brand-before-html-catalog
+          path: test/fixtures/brand/before/
+          retention-days: 7
+          if-no-files-found: error
 
   # TEST-01 (D-02/D-03): Thin name-preserving aggregator. Reuses job id `library_tests`
   # and name `Library tests` — byte-identical to ruleset 14941512 required check string
@@ -745,7 +880,7 @@ jobs:
           path: |
             test/example/deps
             test/example/_build
-          key: ${{ runner.os }}-example-otp${{ steps.setup.outputs.otp-version }}-elixir${{ steps.setup.outputs.elixir-version }}-test-${{ hashFiles('test/example/mix.lock', 'test/example/config/**', 'test/example/lib/**/*.ex', 'lib/**/*.ex', 'mix.exs') }}-v1
+          key: ${{ runner.os }}-example-otp${{ steps.setup.outputs.otp-version }}-elixir${{ steps.setup.outputs.elixir-version }}-test-${{ hashFiles('test/example/mix.lock', 'test/example/config/**', 'test/example/lib/**/*.ex', 'lib/**/*.ex', 'mix.exs', 'guides/reference/admin-persona-jtbd-rubric.md') }}-v1
           restore-keys: ${{ runner.os }}-example-otp${{ steps.setup.outputs.otp-version }}-elixir${{ steps.setup.outputs.elixir-version }}-test-
       - name: Fetch example deps
         if: needs.changes.outputs.docs_only != 'true'
@@ -848,6 +983,18 @@ jobs:
           PGHOST: localhost
           GITHUB_WORKSPACE: ${{ github.workspace }}
           # Fresh tmp_app includes Cloak.Vault; compile/boot needs a dummy key (same as admin-acceptance-smoke.sh).
+          CLOAK_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+        run: scripts/ci/install-smoke.sh
+      - name: Run focused generated controller confirmation probe
+        if: needs.changes.outputs.docs_only != 'true'
+        env:
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+          TMP_APP_DIR: /tmp/sigra_controller_confirmation_${{ github.run_id }}
+          SIGRA_INSTALL_SMOKE_CORE: controller
+          SIGRA_INSTALL_SMOKE_FOCUS: confirmation
           CLOAK_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
         run: scripts/ci/install-smoke.sh
       - name: Cache hit summary
@@ -1183,7 +1330,7 @@ jobs:
           path: |
             test/example/deps
             test/example/_build
-          key: ${{ runner.os }}-example-dev-otp${{ steps.setup.outputs.otp-version }}-elixir${{ steps.setup.outputs.elixir-version }}-dev-${{ hashFiles('test/example/mix.lock', 'test/example/config/**', 'test/example/lib/**/*.ex', 'lib/**/*.ex', 'mix.exs') }}-v1
+          key: ${{ runner.os }}-example-dev-otp${{ steps.setup.outputs.otp-version }}-elixir${{ steps.setup.outputs.elixir-version }}-dev-${{ hashFiles('test/example/mix.lock', 'test/example/config/**', 'test/example/lib/**/*.ex', 'lib/**/*.ex', 'mix.exs', 'guides/reference/admin-persona-jtbd-rubric.md') }}-v1
           restore-keys: ${{ runner.os }}-example-dev-otp${{ steps.setup.outputs.otp-version }}-elixir${{ steps.setup.outputs.elixir-version }}-dev-
       - name: Fetch example deps
         if: needs.changes.outputs.docs_only != 'true'
@@ -1525,11 +1672,14 @@ jobs:
         working-directory: test/example/priv/playwright
         run: npm ci
       - name: Install Playwright browsers
+        id: playwright_browser_setup
         working-directory: test/example/priv/playwright
         run: |
           python3 -B "$GITHUB_WORKSPACE/scripts/ci/ci-playwright-os-deps.py"             --playwright-dir "$PWD"             --report "$GITHUB_WORKSPACE/test/example/priv/playwright/artifacts/admin-checkpoints/ci-setup/os-deps.json" chromium webkit
           npx playwright install chromium webkit
       - name: Run generated admin acceptance smoke
+        id: generated_admin_acceptance
+        continue-on-error: true
         env:
           PGUSER: postgres
           PGPASSWORD: postgres
@@ -1541,6 +1691,52 @@ jobs:
         # generated-host admin parity stays explicit and narrow rather
         # than collapsing into a single monolithic verification job.
         run: scripts/ci/admin-acceptance-smoke.sh --test all
+      - name: Report generated admin acceptance failure
+        if: always() && steps.playwright_browser_setup.outcome == 'success'
+        env:
+          ADMIN_RESULT: ${{ steps.generated_admin_acceptance.outcome }}
+        run: |
+          if [ "$ADMIN_RESULT" != "success" ]; then
+            echo "::error::Generated admin acceptance result: $ADMIN_RESULT"
+          fi
+      - name: Run generated public auth smoke
+        id: generated_public_auth
+        if: always() && steps.playwright_browser_setup.outcome == 'success'
+        continue-on-error: true
+        env:
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+          SIGRA_GENERATED_AUTH_RESULTS_DIR: ${{ runner.temp }}/sigra-generated-public-auth-results
+        run: scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts
+      - name: Preserve generated-host smoke failures
+        if: always()
+        env:
+          BROWSER_SETUP_RESULT: ${{ steps.playwright_browser_setup.outcome }}
+          ADMIN_RESULT: ${{ steps.generated_admin_acceptance.outcome }}
+          PUBLIC_AUTH_RESULT: ${{ steps.generated_public_auth.outcome }}
+        run: |
+          failed=false
+          if [ "$BROWSER_SETUP_RESULT" = "success" ]; then
+            if [ "$ADMIN_RESULT" != "success" ]; then
+              echo "generated admin acceptance result: $ADMIN_RESULT" >&2
+              failed=true
+            fi
+            if [ "$PUBLIC_AUTH_RESULT" != "success" ]; then
+              echo "generated public auth result: $PUBLIC_AUTH_RESULT" >&2
+              failed=true
+            fi
+          fi
+          [ "$failed" = "false" ]
+      - name: Upload sanitized generated public-auth results
+        if: always() && steps.playwright_browser_setup.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: generated-public-auth-results-${{ github.run_id }}
+          path: ${{ runner.temp }}/sigra-generated-public-auth-results/
+          retention-days: 7
+          if-no-files-found: warn
       - name: Collect curated generated-host admin screenshots
         if: always()
         working-directory: test/example/priv/playwright
@@ -1754,6 +1950,92 @@ jobs:
           export BODY
           bash scripts/ci/notify-failure-issue.sh
 
+  review_admin_canaries:
+    name: Review admin canaries
+    if: github.event_name == 'workflow_dispatch' && inputs.review_canaries && inputs.recapture_branch == github.ref_name && github.ref_type == 'branch' && !inputs.phase_244_final_main && !inputs.phase_246_ci_evidence
+    needs: release_ref_guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [1, 2]
+    services:
+      postgres:
+        image: docker.io/library/postgres:15@sha256:baa22e6286bf832cb147b8bb5aa9d8bc999846d69c21d11bf63f58fbeed1fa48
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Boot isolated example and seed a fresh database
+        uses: ./.github/actions/example-playwright-boot
+        with:
+          database-name: sigra_canary_review
+          app-port: "4000"
+          base-url: http://localhost:4000
+          server-log: /tmp/example-canary-review.log
+          browsers: chromium webkit
+      - name: Review scoped timestamp boards against the established canary
+        if: inputs.scoped_recapture
+        working-directory: test/example/priv/playwright
+        env:
+          SIGRA_EXAMPLE_URL: "http://localhost:4000"
+        run: |
+          set -euo pipefail
+          npx playwright test tests/admin-design.spec.ts \
+            --grep 'board: (board-audit_row|board-cfg-audit|board-cfg-user-detail|board-mg-6|board-mg-10|board-notice)\b' \
+            --project=admin-design-chromium --project=admin-design-mobile \
+            --project=admin-design-dark --update-snapshots=all
+          snapshots=tests/admin-design.spec.ts-snapshots
+          git diff --exit-code HEAD -- "$snapshots"/board-notice-admin-design-*.png
+          mkdir -p "$RUNNER_TEMP/boards"
+          for slug in board-audit-row board-cfg-audit board-cfg-user-detail board-mg-6 board-mg-10; do
+            for project in chromium mobile dark; do
+              cp "$snapshots/$slug-admin-design-$project.png" "$RUNNER_TEMP/boards/"
+            done
+          done
+      - name: Upload scoped review images
+        if: inputs.scoped_recapture
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: timestamp-boards-${{ matrix.sample }}
+          path: ${{ runner.temp }}/boards/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Render canary candidates
+        if: ${{ !inputs.scoped_recapture }}
+        working-directory: test/example/priv/playwright
+        env:
+          SIGRA_EXAMPLE_URL: "http://localhost:4000"
+          SIGRA_FRESH_CHECKPOINT_DB: "1"
+        run: |
+          set -euo pipefail
+          npx playwright test tests/admin-checkpoints.spec.ts \
+            --project=admin-checkpoints-chromium --project=admin-checkpoints-mobile \
+            --project=admin-checkpoints-dark --update-snapshots=all
+          npx playwright test tests/admin-design.spec.ts --grep 'board: board-notice( |$)' \
+            --project=admin-design-chromium --project=admin-design-mobile \
+            --project=admin-design-dark --update-snapshots=all
+          mkdir -p "$RUNNER_TEMP/canaries"
+          for project in chromium mobile dark; do
+            cp "tests/admin-checkpoints.spec.ts-snapshots/impersonation-banner-admin-checkpoints-$project.png" "$RUNNER_TEMP/canaries/"
+            cp "tests/admin-design.spec.ts-snapshots/board-notice-admin-design-$project.png" "$RUNNER_TEMP/canaries/"
+          done
+      - name: Upload canary candidates for comparison
+        if: ${{ !inputs.scoped_recapture }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: canary-review-${{ matrix.sample }}
+          path: ${{ runner.temp }}/canaries/*.png
+          if-no-files-found: error
+          retention-days: 7
+
   # D-09 (197-04): dedicated non-PR-gated job that recaptures the 84 admin-design
   # baselines (28 boards × chromium/mobile/dark) in-CI so the committed PNGs match
   # what ubuntu CI renders. This job
@@ -1766,7 +2048,7 @@ jobs:
     name: Recapture admin-design baselines (in-CI)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true
+    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true && !inputs.review_canaries && inputs.verify_only != true
     needs: release_ref_guard
     permissions:
       contents: write   # REQUIRED — workflow default is `contents: read` (ci.yml:26)
@@ -1794,6 +2076,7 @@ jobs:
           warmup-paths: /users/register /users/log_in /admin/_design
 
       - name: Re-establish board-notice canary (OQ1 deliberate re-baseline)
+        if: ${{ !inputs.scoped_recapture }}
         # OQ1: The global --font-sans override modifies board-notice (the design-lane
         # canary). snapshot-canary-guard.sh forbids a canary *modify* (line 104) but
         # tolerates a canary *added* (line 100). To re-establish the canary with the
@@ -1816,12 +2099,18 @@ jobs:
           CI: "true"
           SIGRA_EXAMPLE_URL: "http://localhost:4000"
         run: |
+          # Refresh even sub-tolerance pixel changes so the guard can compare
+          # the rendered canary to the original checkout byte for byte.
+          update_mode=changed
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            update_mode=all
+          fi
           npx playwright test \
             tests/admin-design.spec.ts \
             --project=admin-design-chromium \
             --project=admin-design-mobile \
             --project=admin-design-dark \
-            --update-snapshots
+            --update-snapshots="$update_mode"
       - name: Gate recaptured baselines via snapshot-canary-guard and commit to PR branch (OQ1, OQ2)
         # Recapture PRs open on-demand only (workflow_dispatch) — see the checkpoint
         # job for rationale. Prevents scheduled/push runs from opening baseline PRs.
@@ -1847,7 +2136,7 @@ jobs:
           # Compute changed slugs (tracked diff vs HEAD + untracked new files).
           # slug_of: strip -admin-design-{chromium,mobile,dark}.png suffix.
           declare -A seen_slugs=()
-          while IFS=$'\t' read -r status path; do
+          while IFS=$'\t' read -r _status path; do
             [[ -z "${path:-}" ]] && continue
             case "$path" in "${SNAP_DIR}"/*.png) ;; *) continue;; esac
             sl=$(basename "$path" | sed -E 's/-admin-design-(chromium|mobile|dark)\.png$//')
@@ -1863,17 +2152,25 @@ jobs:
 
           echo "Changed slugs: ${!seen_slugs[*]}"
 
-          # Build --allow args for all non-canary changed slugs.
+          allowlist=test/example/priv/playwright/snapshot-allowlist-design
           allow_args=()
           for sl in "${!seen_slugs[@]}"; do
             if [[ "$sl" != "board-notice" ]]; then
               allow_args+=(--allow "$sl")
             fi
           done
-
-          # Run canary guard. board-notice should appear as 'added' (deleted before
-          # recapture) which the guard tolerates (line 100 of snapshot-canary-guard.sh).
-          bash scripts/ci/snapshot-canary-guard.sh \
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            # Compare against the original checkout, including the established canary.
+            allow_args=()
+            for sl in board-audit-row board-cfg-audit board-cfg-user-detail board-mg-6 board-mg-10; do
+              allow_args+=(--allow "$sl")
+            done
+            if grep -Eq '^[[:space:]]*[^#[:space:]]' "$allowlist"; then
+              echo "Scoped recapture requires an empty allowlist"
+              exit 1
+            fi
+          fi
+          SNAP_DIR="$SNAP_DIR" bash scripts/ci/snapshot-canary-guard.sh \
             --base HEAD \
             --allowlist test/example/priv/playwright/snapshot-allowlist-design \
             --canary board-notice \
@@ -1885,6 +2182,25 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add "$SNAP_DIR/"
+          # Declare the intended delta in the SAME commit as the PNGs: the drift guard
+          # compares HEAD~1..HEAD on the next push, so an undeclared recapture would red
+          # the run that merges it. The canary is never written (D-06 refuses to run).
+          declare -A declared=()
+          while IFS= read -r line; do
+            line="${line%%#*}"
+            line="$(echo "$line" | xargs || true)"
+            [[ -n "$line" ]] && declared["$line"]=1
+          done < "$allowlist"
+          new_slugs=()
+          for sl in "${!seen_slugs[@]}"; do
+            [[ "$sl" == "board-notice" ]] && continue
+            [[ -n "${declared[$sl]:-}" ]] && continue
+            new_slugs+=("$sl")
+          done
+          if [[ ${#new_slugs[@]} -gt 0 ]]; then
+            printf '%s\n' "${new_slugs[@]}" | LC_ALL=C sort >> "$allowlist"
+          fi
+          git add "$allowlist"
           if git diff --cached --quiet; then
             echo "No snapshot changes to commit -- baselines already match CI render."
           else
@@ -1892,7 +2208,7 @@ jobs:
             git push origin "$BRANCH"
             gh pr create \
               --title "ci: recapture admin-design baselines in ubuntu CI (${{ github.run_id }})" \
-              --body "Admin-design baseline recapture (automated). Triggered by the global --font-sans Space Grotesk override (Phase 197-03). OQ1: board-notice canary re-established as added (not modified). OQ2: reviewable PR instead of push to main. Merge after visual review." \
+              --body "CI recapture. This commit also declares its intended-delta slugs in the lane allowlist; clear them in a follow-up commit after merging, because fast_checks runs the drift guard in require-all mode and a stale declaration fails. A changed canary is never allowlisted, so a moved canary PNG fails the drift guard by design. Review the changed PNGs against the base branch before merging." \
               --base "${RECAPTURE_BASE:-main}" \
               --head "$BRANCH"
           fi
@@ -1993,6 +2309,14 @@ jobs:
             echo "OQ3 CLOSED: admin-checkpoints and demo-showcase pass within existing tolerance."
             echo "The global --font-sans change does not move sibling lanes -- scope stays admin-design only."
           fi
+      - name: Preserve scoped canary render for failure diagnosis
+        if: failure() && inputs.scoped_recapture
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: board-notice-diagnostic-${{ github.run_id }}
+          path: test/example/priv/playwright/tests/admin-design.spec.ts-snapshots/board-notice-admin-design-*.png
+          retention-days: 3
+          if-no-files-found: warn
       - name: Dump example app log (on failure)
         if: failure()
         # WR-04: surface the backgrounded server log directly in the failure step.
@@ -2004,7 +2328,7 @@ jobs:
     name: Recapture admin-checkpoint baselines (in-CI)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true
+    if: github.event_name != 'pull_request' && inputs.phase_244_final_main != true && inputs.phase_246_ci_evidence != true && !inputs.review_canaries && inputs.verify_only != true
     needs: release_ref_guard
     permissions:
       contents: write   # REQUIRED — workflow default is `contents: read` (ci.yml:26)
@@ -2031,6 +2355,7 @@ jobs:
           browsers: chromium webkit
 
       - name: Re-establish impersonation-banner canary (D-03.2 delete-rebirth)
+        if: ${{ !inputs.scoped_recapture }}
         # snapshot-canary-guard.sh forbids a canary *modify* but tolerates a canary
         # *added*. A working-tree-only delete + recreate still reads as `modified`
         # vs HEAD (HEAD retains the old bytes), so the deletion must be COMMITTED
@@ -2058,14 +2383,21 @@ jobs:
         env:
           CI: "true"
           SIGRA_EXAMPLE_URL: "http://localhost:4000"
+          SIGRA_FRESH_CHECKPOINT_DB: "1"
         run: |
+          # Scoped recapture must exercise the byte guard even within Playwright's visual tolerance.
+          update_mode=changed
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            update_mode=all
+          fi
           npx playwright test \
             tests/admin-checkpoints.spec.ts \
             --project=admin-checkpoints-chromium \
             --project=admin-checkpoints-mobile \
             --project=admin-checkpoints-dark \
-            --update-snapshots
+            --update-snapshots="$update_mode"
       - name: Recapture demo-showcase baselines (D-03.1)
+        if: ${{ !inputs.scoped_recapture }}
         # demo-showcase (4 PNGs, chromium-only) has no dedicated recapture job; fold it
         # into this job since it already boots the example on :4000. No canary/allowlist
         # choreography — the lane has neither.
@@ -2102,7 +2434,7 @@ jobs:
           # Compute changed slugs (tracked diff vs HEAD + untracked new files).
           # slug_of: strip -admin-checkpoints-{chromium,mobile,dark}.png suffix.
           declare -A seen_slugs=()
-          while IFS=$'\t' read -r status path; do
+          while IFS=$'\t' read -r _status path; do
             [[ -z "${path:-}" ]] && continue
             case "$path" in "${SNAP_DIR}"/*.png) ;; *) continue;; esac
             sl=$(basename "$path" | sed -E 's/-admin-checkpoints-(chromium|mobile|dark)\.png$//')
@@ -2119,17 +2451,25 @@ jobs:
           if [[ ${#seen_slugs[@]} -eq 0 ]]; then CHANGED="(none)"; else CHANGED="${!seen_slugs[*]}"; fi
           echo "Recaptured/changed slugs: ${CHANGED}"
 
-          # Build --allow args for all non-canary changed slugs.
+          allowlist=test/example/priv/playwright/snapshot-allowlist
           allow_args=()
           for sl in "${!seen_slugs[@]}"; do
             if [[ "$sl" != "impersonation-banner" ]]; then
               allow_args+=(--allow "$sl")
             fi
           done
-
-          # Run canary guard. impersonation-banner should appear as 'added' (deleted
-          # before recapture) which the guard tolerates.
-          bash scripts/ci/snapshot-canary-guard.sh \
+          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
+            # Compare against the original checkout, including the established canary.
+            allow_args=()
+            for sl in audit-explorer global-overview global-user-index org-overview org-scoped-admin user-audit user-detail user-sessions; do
+              allow_args+=(--allow "$sl")
+            done
+            if grep -Eq '^[[:space:]]*[^#[:space:]]' "$allowlist"; then
+              echo "Scoped recapture requires an empty allowlist"
+              exit 1
+            fi
+          fi
+          SNAP_DIR="$SNAP_DIR" bash scripts/ci/snapshot-canary-guard.sh \
             --base HEAD \
             --allowlist test/example/priv/playwright/snapshot-allowlist \
             --canary impersonation-banner \
@@ -2141,6 +2481,25 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add "$SNAP_DIR/" "$DEMO_SNAP_DIR/"
+          # Declare the intended delta in the SAME commit as the PNGs: the drift guard
+          # compares HEAD~1..HEAD on the next push, so an undeclared recapture would red
+          # the run that merges it. The canary is never written (D-06 refuses to run).
+          declare -A declared=()
+          while IFS= read -r line; do
+            line="${line%%#*}"
+            line="$(echo "$line" | xargs || true)"
+            [[ -n "$line" ]] && declared["$line"]=1
+          done < "$allowlist"
+          new_slugs=()
+          for sl in "${!seen_slugs[@]}"; do
+            [[ "$sl" == "impersonation-banner" ]] && continue
+            [[ -n "${declared[$sl]:-}" ]] && continue
+            new_slugs+=("$sl")
+          done
+          if [[ ${#new_slugs[@]} -gt 0 ]]; then
+            printf '%s\n' "${new_slugs[@]}" | LC_ALL=C sort >> "$allowlist"
+          fi
+          git add "$allowlist"
           if git diff --cached --quiet; then
             echo "No snapshot changes to commit -- baselines already match CI render."
           else
@@ -2148,10 +2507,18 @@ jobs:
             git push origin "$BRANCH"
             gh pr create \
               --title "ci: recapture admin-checkpoint + demo-showcase baselines in ubuntu CI (${{ github.run_id }})" \
-              --body "Admin-checkpoint + demo-showcase baseline recapture (automated, Phase 219 D-03). Changed admin-checkpoint slugs: ${CHANGED}. Includes the impersonation-banner canary re-baseline preserving the Phase 204-03 WCAG contrast fix (vt-status-pill color-mix corrected for WCAG AA), re-established as 'added' via delete-rebirth and guard-verified (not allowlisted). demo-showcase (4 PNGs) has no canary. Merge after reviewing the named slugs above." \
+              --body "CI recapture. This commit also declares its intended-delta slugs in the lane allowlist; clear them in a follow-up commit after merging, because fast_checks runs the drift guard in require-all mode and a stale declaration fails. A changed canary is never allowlisted, so a moved canary PNG fails the drift guard by design. Review the changed PNGs against the base branch before merging." \
               --base "${RECAPTURE_BASE:-main}" \
               --head "$BRANCH"
           fi
+      - name: Preserve scoped canary render for failure diagnosis
+        if: failure() && inputs.scoped_recapture
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: impersonation-banner-diagnostic-${{ github.run_id }}
+          path: test/example/priv/playwright/tests/admin-checkpoints.spec.ts-snapshots/impersonation-banner-admin-checkpoints-*.png
+          retention-days: 3
+          if-no-files-found: warn
       - name: Dump example app log (on failure)
         if: failure()
         run: |

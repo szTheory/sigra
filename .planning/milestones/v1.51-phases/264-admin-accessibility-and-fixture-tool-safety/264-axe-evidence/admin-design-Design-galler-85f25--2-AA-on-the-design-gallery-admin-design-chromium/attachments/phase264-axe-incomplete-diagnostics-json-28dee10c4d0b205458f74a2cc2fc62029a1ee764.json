@@ -1,0 +1,1464 @@
+{
+  "evidence": "axe-incomplete-current-state-diagnostics; not a pass",
+  "project": "admin-design-chromium",
+  "theme": "Light",
+  "surface": "design-gallery",
+  "state": "rendered",
+  "diagnostics": [
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "div[data-phx-loc=\"401\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "aria-prohibited-attr",
+        "target": "div[data-phx-loc=\"401\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "none",
+              "id": "aria-prohibited-attr",
+              "message": "aria-label attribute is not well supported on a div with no valid role attribute.",
+              "data": {
+                "role": null,
+                "nodeName": "div",
+                "messageKey": "noRoleSingular",
+                "prohibited": [
+                  "aria-label"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-loc=\"804\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "aria-prohibited-attr",
+        "target": "a[data-phx-loc=\"804\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "none",
+              "id": "aria-prohibited-attr",
+              "message": "aria-label attribute is not well supported on a a with no valid role attribute.",
+              "data": {
+                "role": null,
+                "nodeName": "a",
+                "messageKey": "noRoleSingular",
+                "prohibited": [
+                  "aria-label"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-loc=\"895\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "aria-prohibited-attr",
+        "target": "a[data-phx-loc=\"895\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "none",
+              "id": "aria-prohibited-attr",
+              "message": "aria-label attribute is not well supported on a a with no valid role attribute.",
+              "data": {
+                "role": null,
+                "nodeName": "a",
+                "messageKey": "noRoleSingular",
+                "prohibited": [
+                  "aria-label"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": ".sg-brand-mark__section",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": ".sg-brand-mark__section",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-loc=\"127\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-loc=\"127\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.0pt (12px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": ".sg-cmdk__trigger-kbd",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": ".sg-cmdk__trigger-kbd",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.0pt (12px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-id=\"m2-phx-GOl3iDW0AxGShwOJ\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "a[data-phx-id=\"m2-phx-GOl3iDW0AxGShwOJ\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-loc=\"163\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-loc=\"163\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"29\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"29\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h1[data-phx-loc=\"30\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h1[data-phx-loc=\"30\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "22.1pt (29.44px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"31\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"31\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "12.0pt (16px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-loc=\"35\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-loc=\"35\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "12.0pt (16px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"39\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"39\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": ".sg-text-xs.sg-muted[data-phx-loc=\"211\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": ".sg-text-xs.sg-muted[data-phx-loc=\"211\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined because it is overlapped by another element",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.0pt (12px)",
+                "fontWeight": "normal",
+                "messageKey": "bgOverlap",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-id=\"m29-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "a[data-phx-id=\"m29-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element content contains only non-text characters",
+              "data": {
+                "messageKey": "nonBmp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-id=\"m30-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "a[data-phx-id=\"m30-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element content contains only non-text characters",
+              "data": {
+                "messageKey": "nonBmp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-id=\"m31-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "a[data-phx-id=\"m31-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element content contains only non-text characters",
+              "data": {
+                "messageKey": "nonBmp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-id=\"m32-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "a[data-phx-id=\"m32-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element content contains only non-text characters",
+              "data": {
+                "messageKey": "nonBmp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"484\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"484\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"589\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"589\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-testid=\"mg-3-zero-note\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-testid=\"mg-3-zero-note\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"608\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"608\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"645\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"645\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": ".sg-tabular",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": ".sg-tabular",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-loc=\"814\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-loc=\"814\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element content contains only non-text characters",
+              "data": {
+                "messageKey": "nonBmp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-loc=\"905\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-loc=\"905\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element content contains only non-text characters",
+              "data": {
+                "messageKey": "nonBmp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h3[data-phx-loc=\"1136\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h3[data-phx-loc=\"1136\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"1137\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"1137\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "button[data-phx-loc=\"1140\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "button[data-phx-loc=\"1140\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.0pt (12px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"1224\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"1224\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"1230\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"1230\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h1[data-phx-loc=\"1231\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h1[data-phx-loc=\"1231\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "22.1pt (29.44px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"1232\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"1232\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "12.0pt (16px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"1265\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"1265\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h1[data-phx-loc=\"1266\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h1[data-phx-loc=\"1266\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "22.1pt (29.44px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-id=\"m125-phx-GOl3iDW0AxGShwOJ\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-id=\"m125-phx-GOl3iDW0AxGShwOJ\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"1270\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"1270\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"1278\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"1278\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"1299\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"1299\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h1[data-phx-loc=\"1300\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h1[data-phx-loc=\"1300\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "22.1pt (29.44px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-id=\"m130-phx-GOl3iDW0AxGShwOJ\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-id=\"m130-phx-GOl3iDW0AxGShwOJ\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-id=\"m131-phx-GOl3iDW0AxGShwOJ\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "a[data-phx-id=\"m131-phx-GOl3iDW0AxGShwOJ\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.0pt (12px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "a[data-phx-id=\"m131-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "a[data-phx-id=\"m131-phx-GOl3iDW0AxGShwOJ\"] > span[data-phx-loc=\"441\"][aria-hidden=\"true\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element content contains only non-text characters",
+              "data": {
+                "messageKey": "nonBmp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"1305\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"1305\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-loc=\"1307\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-loc=\"1307\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "12.0pt (16px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "code[data-phx-loc=\"1308\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "code[data-phx-loc=\"1308\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.0pt (12px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"1315\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"1315\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"1327\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"1327\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "p[data-phx-loc=\"1337\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "p[data-phx-loc=\"1337\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.5pt (14px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h1[data-phx-loc=\"1338\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h1[data-phx-loc=\"1338\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "22.1pt (29.44px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"1459\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"1459\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "span[data-phx-loc=\"1498\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "span[data-phx-loc=\"1498\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element content contains only non-text characters",
+              "data": {
+                "messageKey": "nonBmp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "admin-design-chromium",
+      "theme": "Light",
+      "surface": "design-gallery",
+      "control": "h2[data-phx-loc=\"1677\"]",
+      "state": "rendered",
+      "axe": {
+        "rule": "color-contrast",
+        "target": "h2[data-phx-loc=\"1677\"]",
+        "reason": {
+          "category": "axe_could_not_determine",
+          "checks": [
+            {
+              "group": "any",
+              "id": "color-contrast",
+              "message": "Element's background color could not be determined due to a background gradient",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "13.5pt (18px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

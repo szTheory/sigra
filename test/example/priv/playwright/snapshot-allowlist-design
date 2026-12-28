@@ -13,6 +13,9 @@
 # STEADY STATE: this file is empty (comments only). scripts/ci/snapshot-canary-guard.sh
 # fails CI if any baseline PNG changes whose slug is not listed here, so a PR that
 # deliberately re-records baselines MUST add the slug(s) in the same diff.
-# Reset to empty once the re-recording PR merges.
+# Reset to empty once the re-recording PR merges. The recapture jobs write the changed
+# non-canary slug(s) here automatically in the same commit as the PNGs, so clear the
+# entries in a follow-up commit once the recapture merges (fast_checks runs the guard with
+# --require-all, so a stale entry fails the next push).
 #
 # The `board-notice` canary must NEVER appear here.

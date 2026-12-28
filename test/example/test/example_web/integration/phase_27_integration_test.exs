@@ -11,7 +11,7 @@ defmodule ExampleWeb.Phase27IntegrationTest do
       platform_admin = platform_admin_fixture()
 
       # /admin renders the needs-led landing launcher (200), not a redirect — it is
-      # the entry point the whole admin IA (nav "Global overview", Cmd-K jump,
+      # the entry point the whole admin IA (nav "Overview", Cmd-K jump,
       # breadcrumbs) is built around.
       html =
         conn

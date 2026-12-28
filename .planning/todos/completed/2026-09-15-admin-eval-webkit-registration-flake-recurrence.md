@@ -112,3 +112,7 @@ the job.
 ## Phase253 completion —2026-10-23
 
 The linked phase is implemented and verified6/6; CIREL-01/02 are satisfied. See `.planning/phases/253-fix-flaky-ci-and-preserve-required-checks/253-VERIFICATION.md`. The older diagnosis and suggestions above remain historical; current proof uses the real-component loader/reloader reproduction,CI-only configuration fix,and bounded passing tests. This closure does not assert an observed trace of the historical scheduler or add a retry allowance.
+
+## Phase267 completion — 2026-11-20
+
+The eval projects now authenticate once per viewport/theme project and reuse distinct storage states. The full suite remained at 192 eval cases plus three setup cases (195 total), with 64 eval cases in each desktop, mobile, and dark project. The server log/database counts showed one new admin registration per project (`1/0/0` before and `2/1/1` after). The complete local harness passed in 5.1 minutes with zero retries, and its derived render/evidence/fix-queue guards passed. Required PR CI passed at `fd809fffe464ad21831e6b100b4ccaad74335a36`; admin eval is intentionally outside the PR gating graph. This closes the registration-flake recurrence without adding retries or changing the gate.

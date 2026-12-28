@@ -95,7 +95,7 @@ function stepList(jobBlockText) {
  */
 function normalize(stepText) {
   return stepText
-    .replace(/(^\s*name:\s*\S+?)-\$\{\{\s*matrix\.repeat\s*\}\}[ \t]*$/gm, '$1')
+    .replace(/(^[ \t]*name:[ \t]*[^\n]+?)-\$\{\{\s*matrix\.repeat\s*\}\}[ \t]*$/gm, '$1')
     .split('\n')
     .map((line) => line.replace(/[ \t]+$/, ''))
     .filter((line) => line !== '')
@@ -165,6 +165,12 @@ function parityIssue(refSteps, evSteps) {
 
 const referenceBlock = jobBlock(stripYamlComments(readRepoFile(REFERENCE)), REF_JOB);
 const evidenceBlock = jobBlock(stripYamlComments(readSubject(SUBJECT)), EVIDENCE_JOB);
+
+test('artifact suffix normalization preserves expressions and detects other edits', () => {
+  const original = '          name: generated-public-auth-results-${{ github.run_id }}';
+  assert.equal(normalize(original + '-${{ matrix.repeat }}'), original);
+  assert.notEqual(normalize(original + '-changed-${{ matrix.repeat }}'), original);
+});
 
 test('the evidence job step list matches ci.yml generated_admin_playwright_smoke', () => {
   assert.ok(

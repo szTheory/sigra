@@ -27,7 +27,7 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   @baseline_path Path.join(@root, "test/fixtures/brand/frozen-surface.json")
   @msgid_rename_table Path.join(
                         @root,
-                        ".planning/phases/262-words-and-layout/262-MSGID-RENAME-TABLE.md"
+                        ".planning/milestones/v1.51-phases/262-words-and-layout/262-MSGID-RENAME-TABLE.md"
                       )
   @schema_version "sigra.brand-frozen-surface/v1"
   @extend_env "SIGRA_BRAND_BASELINE"
@@ -37,6 +37,7 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   @auth_css "priv/templates/sigra.install/core/sigra_auth.css"
   @config_source "lib/sigra/config.ex"
   @router_glob "test/fixtures/install_golden/tree/lib/*_web/router.ex"
+  @recovery_url_builder_pattern ~r/defp recovery_email_url\(:(?:reset|magic_link), token\),\s*do:\s*\{:(?:reset_password_email|magic_link_email),\s*<%=\s*web_module\s*%>\.Endpoint\.url\(\)\s*<>\s*"([^"]+)"\}/
 
   # Roots scanned for markup, helpers and test ids. Directories are walked with
   # a wildcard; binaries (svg, png) and non-UTF-8 files are skipped.
@@ -59,7 +60,7 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
     installer_targets
     profile_defaults
     routes
-    verified_route_helpers
+  verified_route_helpers
   )
 
   # Written once through the opt-in path, before any test reads the baseline.
@@ -208,6 +209,29 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   end
 
   describe "ratchet" do
+    test "durable recovery URL builders match routes in the generated host" do
+      auth = read_repo!("priv/templates/sigra.install/core/auth.ex")
+      core = read_repo!("lib/sigra/install/features/core.ex")
+      [router_path] = Path.wildcard(Path.join(@root, @router_glob))
+      router_lines = router_path |> File.read!() |> route_lines()
+
+      builder_paths =
+        auth
+        |> capture_all(@recovery_url_builder_pattern)
+        |> Enum.map(&normalize_route_token/1)
+        |> Enum.sort()
+
+      assert builder_paths == [
+               ~S|/users/log_in/#{:token}|,
+               ~S|/users/reset-password/#{:token}|
+             ]
+
+      assert ~s(scope "/users", HostWeb do) in router_lines
+      assert ~s(get "/log_in/:token", SessionController, :magic_link) in router_lines
+      assert ~s(live "/reset-password/:token", ResetPasswordLive, :edit) in router_lines
+      assert core =~ ~s(get "/reset-password/:token", ResetPasswordController, :edit)
+    end
+
     test "the baseline file exists, carries the schema version and the known categories" do
       baseline = read_baseline!()
 
@@ -244,12 +268,45 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
       current = extract("gettext_msgids_by_surface")
       removed = missing(baseline, current)
 
+      # Phase 274 moved confirmation rendering to owner-scoped pages and gave
+      # reset links a neutral unavailable state. Keep exact old/new surfaces.
+      later_renames = [
+        {"core/confirmation_controller.ex", "This confirmation link is invalid or has expired.",
+         "core/confirmation_html.ex",
+         "This confirmation link is invalid or has expired, or was already used. Sign in as the account that received it and request a new email."},
+        {"core/confirmation_html.ex", "This confirmation link has expired or was already used.",
+         "core/confirmation_html.ex",
+         "This confirmation link is invalid or has expired, or was already used. Sign in as the account that received it and request a new email."},
+        {"core/confirmation_live.ex", "Please sign in to confirm your email.",
+         "core/confirmation_live.ex",
+         "Please sign in to confirm your email. Then reopen the link from your confirmation email."},
+        {"core/reset_password_html.ex", "Reset link expired", "core/reset_password_html.ex",
+         "Reset link unavailable"},
+        {"core/reset_password_html.ex",
+         "This password reset link has expired or was already used.",
+         "core/reset_password_html.ex",
+         "This password reset link is no longer available. Request a new reset email to continue."},
+        {"core/reset_password_live.ex", "Reset link expired", "core/reset_password_live.ex",
+         "Reset link unavailable"},
+        {"core/reset_password_live.ex",
+         "This password reset link has expired or was already used.",
+         "core/reset_password_live.ex",
+         "This password reset link is no longer available. Request a new reset email to continue."}
+      ]
+
+      for {old_file, old_msgid, new_file, new_msgid} <- later_renames do
+        assert "#{old_file} :: #{old_msgid}" in baseline
+        refute "#{old_file} :: #{old_msgid}" in current
+        assert "#{new_file} :: #{new_msgid}" in current
+      end
+
       allowed_removed =
         @msgid_rename_table
         |> File.read!()
         |> msgid_rename_rows()
         |> Enum.map(fn {file, _surface, old_msgid, _new_msgid} -> "#{file} :: #{old_msgid}" end)
         |> Enum.filter(&(&1 in baseline and &1 not in current))
+        |> Kernel.++(Enum.map(later_renames, fn {file, old, _, _} -> "#{file} :: #{old}" end))
         |> Enum.uniq()
         |> Enum.sort()
 
@@ -377,9 +434,15 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   end
 
   defp extract("verified_route_helpers") do
-    @template_roots
-    |> repo_texts()
-    |> Enum.flat_map(&capture_all(&1, ~r/~p"([^"]*)"/))
+    texts = repo_texts(@template_roots)
+
+    verified_routes = Enum.flat_map(texts, &capture_all(&1, ~r/~p"([^"]*)"/))
+
+    recovery_url_builders =
+      Enum.flat_map(texts, &capture_all(&1, @recovery_url_builder_pattern))
+
+    (verified_routes ++ recovery_url_builders)
+    |> Enum.map(&normalize_route_token/1)
     |> Enum.uniq()
     |> Enum.sort()
   end
@@ -454,6 +517,10 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
   defp encode_default(key, value), do: "#{key}=" <> inspect(value)
 
   # -- extraction helpers ----------------------------------------------------
+
+  defp normalize_route_token(path) do
+    Regex.replace(~r/#\{[^}]+\}/, path, fn _ -> ~S|#{:token}| end)
+  end
 
   defp scan(text, regex) do
     regex
@@ -541,6 +608,16 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
     |> Enum.map(&String.trim/1)
     |> Enum.filter(&route_line?/1)
     |> Enum.map(&String.replace(&1, web_module, "HostWeb"))
+    # The reset request route gained an explicit LiveView action to fix its
+    # broken mount. The frozen route surface tracks the stable path/handler;
+    # generator_wiring_test.exs separately pins the required :new action.
+    |> Enum.map(fn
+      ~s(live "/reset-password", ResetPasswordLive, :new) ->
+        ~s(live "/reset-password", ResetPasswordLive)
+
+      line ->
+        line
+    end)
     |> Enum.uniq()
     |> Enum.sort()
   end
@@ -640,8 +717,14 @@ defmodule Sigra.Brand.FrozenSurfaceTest do
     baseline = read_baseline!()
 
     case get_in(baseline, ["categories", category]) do
-      names when is_list(names) -> names
-      _ -> flunk("baseline has no category #{category}; extend it with: #{@extend_command}")
+      names when is_list(names) and category == "verified_route_helpers" ->
+        Enum.map(names, &normalize_route_token/1)
+
+      names when is_list(names) ->
+        names
+
+      _ ->
+        flunk("baseline has no category #{category}; extend it with: #{@extend_command}")
     end
   end
 

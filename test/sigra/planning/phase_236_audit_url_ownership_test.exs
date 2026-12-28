@@ -85,13 +85,14 @@ defmodule Sigra.Planning.Phase236AuditUrlOwnershipTest do
              "components.ex, out of this plan's scope"
   end
 
-  test "the submit button renders verbatim" do
+  test "filter submission uses the shared primary submit button" do
     source = File.read!(@live_view_path)
+    components = File.read!("lib/sigra/admin/components.ex")
 
-    assert source =~
-             ~s(<button type="submit" class="sg-btn sg-btn--primary">Apply filters</button>),
-           "the submit button is clicked by role in admin-audit.spec.ts and is in the PNG " <>
-             "baselines — it must not change"
+    assert source =~ "<.filter_submit>Apply filters</.filter_submit>"
+
+    assert components =~
+             ~s|<button type="submit" class="sg-btn sg-btn--primary" disabled={@disabled}>{render_slot(@inner_block)}</button>|
   end
 
   test "phx-change does not appear in the file" do

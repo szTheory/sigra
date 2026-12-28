@@ -6,6 +6,7 @@ defmodule Sigra.CI.LibraryTestPartitions do
   @scaffold_paths MapSet.new([
                     "test/upgrade_test.exs",
                     "test/sigra/install/generator_passkeys_opt_out_test.exs",
+                    "test/sigra/install/features/admin_js_test.exs",
                     "test/sigra/install/features/passkeys_js_test.exs",
                     "test/sigra/install/double_install_test.exs",
                     "test/sigra/install/golden_diff_test.exs",

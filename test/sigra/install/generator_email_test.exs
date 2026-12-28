@@ -151,12 +151,13 @@ defmodule Sigra.Install.GeneratorEmailTest do
 
     test "defines create action for code submission" do
       content = render_template("confirmation_controller.ex")
-      assert content =~ ~s|def create(conn, %{"code" => code})|
+      assert content =~ "def create(conn, params) when is_map(params)"
+      assert content =~ ~s|Map.get(params, "code")|
     end
 
     test "defines confirm action for link click" do
       content = render_template("confirmation_controller.ex")
-      assert content =~ ~s|def confirm(conn, %{"token" => token})|
+      assert content =~ ~s|def confirm(conn, %{"token" => token} = params)|
     end
 
     test "defines resend action" do
@@ -186,9 +187,11 @@ defmodule Sigra.Install.GeneratorEmailTest do
       assert content =~ ~s(autocomplete="one-time-code")
     end
 
-    test "limits input to 6 characters" do
+    test "accepts the complete emailed code value" do
       content = render_template("confirmation_html.ex")
-      assert content =~ ~s(maxlength="6")
+      assert content =~ "value={@code}"
+      refute content =~ ~s(maxlength="6")
+      refute content =~ ~s(pattern="[0-9]{6}")
     end
 
     test "uses .header component" do

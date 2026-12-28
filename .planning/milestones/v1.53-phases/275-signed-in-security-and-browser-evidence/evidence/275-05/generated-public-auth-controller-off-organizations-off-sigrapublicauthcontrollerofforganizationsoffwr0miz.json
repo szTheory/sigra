@@ -1,0 +1,94 @@
+{
+  "configuration": {
+    "core": "controller",
+    "journey": "no-organizations",
+    "organizations": "off",
+    "passkeys": "off"
+  },
+  "evidence_type": "generated_host_browser",
+  "fixture": {
+    "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+    "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+    "kind": "fresh_generated_host",
+    "run_id": "sigrapublicauthcontrollerofforganizationsoffwr0miz"
+  },
+  "gate_duration_seconds": 0.066,
+  "report": {
+    "duration_seconds": 0.199,
+    "format": "junit",
+    "stage_timings_seconds": {
+      "assets_seconds": 2.0,
+      "browser_seconds": 1.0,
+      "dependency_compile_and_install_seconds": 19.0,
+      "dependency_fetch_seconds": 3.0,
+      "fixture_setup_seconds": 0.0,
+      "generated_compile_seconds": 3.0,
+      "host_ready_seconds": 2.0,
+      "migrate_seconds": 2.0,
+      "passwordless_seed_seconds": 0.0,
+      "reactivation_seed_seconds": 0.0
+    }
+  },
+  "result": {
+    "failed_cases": 0,
+    "gate_reasons": [],
+    "passed_cases": 1,
+    "scenarios": [
+      {
+        "duration_seconds": 0.199,
+        "name": "organizations_disabled",
+        "status": "pass"
+      }
+    ],
+    "skipped_cases": 0,
+    "status": "pass",
+    "tests": 1
+  },
+  "runner_invocation": {
+    "core": "controller",
+    "journey": "no-organizations",
+    "mode": "scoped",
+    "organizations": "off",
+    "passkeys": "off",
+    "runner": "scripts/ci/generated-public-auth-smoke.sh",
+    "spec": "tests/generated-public-auth.spec.ts"
+  },
+  "schema_version": 1,
+  "source": {
+    "fingerprint_scope": [
+      "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+      "priv/templates/sigra.install/organizations/organizations.ex",
+      "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+      "priv/templates/sigra.install/core/settings_live.ex",
+      "priv/templates/sigra.install/core/mfa_settings_live.ex",
+      "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+      "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+      "priv/templates/sigra.install/core/session_live.ex",
+      "priv/templates/sigra.install/core/session_controller.ex",
+      "priv/templates/sigra.install/passkeys/router_injection.ex",
+      "priv/templates/sigra.install/core/sudo_controller.ex",
+      "priv/templates/sigra.install/core/sudo_html.ex",
+      "priv/templates/sigra.install/core/emails.ex",
+      "lib/sigra/workers/email_delivery.ex",
+      "priv/templates/sigra.install/core/auth.ex",
+      "lib/sigra/install/features/core.ex",
+      "lib/sigra/install/features/passkeys.ex",
+      "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+      "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+      "priv/templates/sigra.install/passkeys/user_passkey.ex",
+      "scripts/ci/generated-public-auth-results.py",
+      "scripts/ci/test-generated-public-auth-results.py",
+      "test/example/priv/playwright/spec-ownership.json",
+      ".github/workflows/ci.yml",
+      "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+      "priv/templates/sigra.install/core/user_auth.ex",
+      "scripts/ci/generated-public-auth-invitations.exs",
+      "scripts/ci/generated-public-auth-recovery.exs",
+      "scripts/ci/generated-public-auth-smoke.sh",
+      "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+    ],
+    "fingerprint_sha256": "2d22e9734ac2443e74aed5309a49b78d708524e26b4beaafc1b0c2517018c619",
+    "revision": "a4bb73dcbb3c2073574ef21f75f595be11982e1b",
+    "working_tree": "dirty"
+  }
+}

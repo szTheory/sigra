@@ -5,6 +5,7 @@
       mode: :global
   end
 
+<%= if organizations? do %>
   pipeline :admin_organization do
     plug Sigra.Plug.RequireAdminAccess,
       error_handler: <%= web_module %>.AuthErrorHandler,
@@ -12,6 +13,7 @@
       mode: :organization,
       organizations: <%= app_module %>.Organizations
   end
+<% end %>
 
   # Sigra admin
   scope "/", alias: false do
@@ -30,7 +32,12 @@
       on_mount: [
         {<%= web_module %>.UserAuth, :ensure_authenticated},
         {Sigra.LiveView.AdminScope,
-         [mode: :global, policy: <%= app_module %>.SigraAdminPolicy, login_path: "/users/log_in"]}
+         [
+           mode: :global,
+           organizations: <%= if organizations?, do: "#{app_module}.Organizations", else: "nil" %>,
+           policy: <%= app_module %>.SigraAdminPolicy,
+           login_path: "/users/log_in"
+         ]}
       ] do
       live "/admin", Elixir.Sigra.Admin.Live.IndexLive, :index
       live "/admin/audit", Elixir.Sigra.Admin.Live.AuditIndexLive, :index
@@ -42,6 +49,7 @@
     end
   end
 
+<%= if organizations? do %>
   scope "/admin/organizations/:org", alias: false do
     pipe_through [:browser, :require_authenticated, :admin_organization]
 
@@ -73,6 +81,7 @@
       live "/users/:id/sessions", Elixir.Sigra.Admin.Live.UserSessionsLive, :show
     end
   end
+<% end %>
 
   scope "/", <%= web_module %> do
     pipe_through [:browser, :require_authenticated]

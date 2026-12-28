@@ -1,0 +1,189 @@
+{
+  "configuration": {
+    "core": "live",
+    "journey": "all-applicable",
+    "organizations": "on",
+    "passkeys": "off"
+  },
+  "evidence_type": "generated_host_browser",
+  "fixture": {
+    "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+    "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+    "kind": "fresh_generated_host",
+    "run_id": "sigrapublicauthliveofforganizationsonjpjl0c"
+  },
+  "gate_duration_seconds": 0.052,
+  "report": {
+    "duration_seconds": 45.359,
+    "format": "junit",
+    "stage_timings_seconds": {
+      "assets_seconds": 2.0,
+      "browser_seconds": 46.0,
+      "dependency_compile_and_install_seconds": 17.0,
+      "dependency_fetch_seconds": 3.0,
+      "fixture_setup_seconds": 0.0,
+      "generated_compile_seconds": 2.0,
+      "host_ready_seconds": 2.0,
+      "migrate_seconds": 2.0,
+      "passwordless_seed_seconds": 1.0,
+      "reactivation_seed_seconds": 1.0
+    }
+  },
+  "result": {
+    "failed_cases": 1,
+    "gate_reasons": [
+      "failed_reactivation_active",
+      "unexpected_case",
+      "unexpected_failed_case"
+    ],
+    "passed_cases": 19,
+    "scenarios": [
+      {
+        "duration_seconds": 3.249,
+        "name": "confirmation_code",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 1.145,
+        "name": "registration",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 1.147,
+        "name": "reset_request",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 2.008,
+        "name": "password_change",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 1.589,
+        "name": "invitation_signup",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 1.162,
+        "name": "invitation_existing_account_switch",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 0.321,
+        "name": "invitation_already_accepted",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 0.263,
+        "name": "invitation_invalid",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 0.306,
+        "name": "invitation_expired",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 0.313,
+        "name": "invitation_revoked",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 0.738,
+        "name": "reactivation_keep",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 0.882,
+        "name": "reactivation_signout",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 15.709,
+        "failure_location": {
+          "column": 22,
+          "file": "tests/generated-public-auth.spec.ts",
+          "line": 3831
+        },
+        "failure_summary": "expect(page).toHaveURL(expected) failed",
+        "name": "reactivation_active",
+        "status": "fail"
+      },
+      {
+        "duration_seconds": 1.404,
+        "name": "settings_email",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 2.227,
+        "name": "settings_password",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 1.399,
+        "name": "settings_sessions",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 3.844,
+        "name": "settings_deletion",
+        "status": "pass"
+      },
+      {
+        "duration_seconds": 2.583,
+        "name": "settings_mfa",
+        "status": "pass"
+      }
+    ],
+    "skipped_cases": 0,
+    "status": "fail",
+    "tests": 20
+  },
+  "runner_invocation": {
+    "core": "live",
+    "journey": "all-applicable",
+    "mode": "matrix",
+    "organizations": "on",
+    "passkeys": "off",
+    "runner": "scripts/ci/generated-public-auth-smoke.sh",
+    "spec": "tests/generated-public-auth.spec.ts"
+  },
+  "schema_version": 1,
+  "source": {
+    "fingerprint_scope": [
+      "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+      "priv/templates/sigra.install/organizations/organizations.ex",
+      "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+      "priv/templates/sigra.install/core/settings_live.ex",
+      "priv/templates/sigra.install/core/mfa_settings_live.ex",
+      "priv/templates/sigra.install/core/mfa_challenge_live.ex",
+      "priv/templates/sigra.install/core/mfa_challenge_html.ex",
+      "priv/templates/sigra.install/core/session_live.ex",
+      "priv/templates/sigra.install/core/session_controller.ex",
+      "priv/templates/sigra.install/passkeys/router_injection.ex",
+      "priv/templates/sigra.install/core/sudo_controller.ex",
+      "priv/templates/sigra.install/core/sudo_html.ex",
+      "priv/templates/sigra.install/core/emails.ex",
+      "lib/sigra/workers/email_delivery.ex",
+      "priv/templates/sigra.install/core/auth.ex",
+      "lib/sigra/install/features/core.ex",
+      "lib/sigra/install/features/passkeys.ex",
+      "priv/templates/sigra.install/passkeys/create_user_passkeys.exs",
+      "priv/templates/sigra.install/passkeys/passkey_hooks.js",
+      "priv/templates/sigra.install/passkeys/user_passkey.ex",
+      "scripts/ci/generated-public-auth-results.py",
+      "scripts/ci/test-generated-public-auth-results.py",
+      "test/example/priv/playwright/spec-ownership.json",
+      ".github/workflows/ci.yml",
+      "priv/templates/sigra.install/core/mfa_challenge_controller.ex",
+      "priv/templates/sigra.install/core/user_auth.ex",
+      "scripts/ci/generated-public-auth-invitations.exs",
+      "scripts/ci/generated-public-auth-recovery.exs",
+      "scripts/ci/generated-public-auth-smoke.sh",
+      "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+    ],
+    "fingerprint_sha256": "f95fc4750b53c3c94b417226a5a54451134ce87f6639364c21eae9f66346d54c",
+    "revision": "a4bb73dcbb3c2073574ef21f75f595be11982e1b",
+    "working_tree": "dirty"
+  }
+}

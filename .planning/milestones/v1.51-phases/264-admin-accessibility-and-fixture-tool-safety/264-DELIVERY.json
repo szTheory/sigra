@@ -1,0 +1,180 @@
+{
+  "tested_source_sha": "51da2a5a8c960f43ce407dfebaace89a98839777",
+  "previous_remote_evidence": {
+    "head_sha": "8b18a0a9a6b6fc09ec9bac78ce11cf2013679a5e",
+    "ci": {
+      "run_id": "44567427763",
+      "head_sha": "8b18a0a9a6b6fc09ec9bac78ce11cf2013679a5e",
+      "event": "pull_request",
+      "conclusion": "success"
+    },
+    "pr": {
+      "state": "OPEN",
+      "head_sha": "8b18a0a9a6b6fc09ec9bac78ce11cf2013679a5e"
+    }
+  },
+  "local_gate": {
+    "source_sha": "51da2a5a8c960f43ce407dfebaace89a98839777",
+    "command": "HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=test mix ci",
+    "exit_code": 0,
+    "conclusion": "success",
+    "execution": "approved process permission",
+    "elapsed_seconds": 17,
+    "tests": "33 doctests, 3 properties, 3554 tests, 0 failures, 12 skipped (28 excluded); follow-up 69 tests, 0 failures",
+    "log": "/private/tmp/sigra-phase262/.planning/phases/264-admin-accessibility-and-fixture-tool-safety/264-mix-ci-final.log"
+  },
+  "delivery_status": "verified",
+  "remote_update_attempted": true,
+  "blocked_reason": null,
+  "local_gate_attempts": [
+    {
+      "source_sha": "06d536a6f011adf5c252619612fc5ed65a199755",
+      "command": "HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=test mix ci",
+      "execution": "default sandbox",
+      "exit_code": 2,
+      "conclusion": "failure",
+      "failed_stage": "test --exclude scaffold",
+      "failures": 2,
+      "child_command_exit_code": 71,
+      "diagnosis": "default sandbox denied nested sandbox-exec network isolation; wrapper exit status was 1 after zsh read-only status variable collision",
+      "log": "/private/tmp/sigra-phase262/.planning/phases/264-admin-accessibility-and-fixture-tool-safety/264-mix-ci.log"
+    },
+    {
+      "source_sha": "06d536a6f011adf5c252619612fc5ed65a199755",
+      "command": "HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=test mix ci",
+      "execution": "require_escalated after successful same-profile sandbox-exec probe",
+      "exit_code": 0,
+      "conclusion": "success",
+      "log": "/private/tmp/sigra-phase262/.planning/phases/264-admin-accessibility-and-fixture-tool-safety/264-mix-ci-retry.log"
+    },
+    {
+      "source_sha": "5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252",
+      "command": "HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=test mix ci",
+      "execution": "default sandbox",
+      "exit_code": 2,
+      "conclusion": "environment failure",
+      "failed_stage": "test --exclude scaffold",
+      "failures": 2,
+      "child_command_exit_code": 71,
+      "diagnosis": "The restricted runner denied nested sandbox-exec in two Phase 235 tests that launch bash; the same focused test file passed with process permission.",
+      "log": "/private/tmp/sigra-phase262/.planning/phases/264-admin-accessibility-and-fixture-tool-safety/264-mix-ci-final-sandbox.log"
+    },
+    {
+      "source_sha": "5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252",
+      "command": "HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=test mix ci",
+      "execution": "approved process permission after focused test passed",
+      "exit_code": 0,
+      "conclusion": "success",
+      "elapsed_seconds": 17,
+      "tests": "33 doctests, 3 properties, 3554 tests, 0 failures; follow-up 69 tests, 0 failures",
+      "log": "/private/tmp/sigra-phase262/.planning/phases/264-admin-accessibility-and-fixture-tool-safety/264-mix-ci-final.log"
+    }
+  ],
+  "pr_before_update": {
+    "state": "OPEN",
+    "base_ref": "main",
+    "head_ref": "codex/phase-263-autonomous-pr",
+    "head_sha": "8b18a0a9a6b6fc09ec9bac78ce11cf2013679a5e",
+    "url": "https://github.com/szTheory/sigra/pull/384"
+  },
+  "pr_update": {
+    "pr_number": 384,
+    "state_before_update": "OPEN",
+    "base_ref": "main",
+    "head_ref": "codex/phase-263-autonomous-pr",
+    "old_head_sha": "5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252",
+    "new_head_sha": "51da2a5a8c960f43ce407dfebaace89a98839777",
+    "push_exit_code": 0,
+    "force": false,
+    "url": "https://github.com/szTheory/sigra/pull/384",
+    "push_command": "git push origin HEAD:refs/heads/codex/phase-263-autonomous-pr"
+  },
+  "pr": {
+    "state": "OPEN",
+    "head_sha": "51da2a5a8c960f43ce407dfebaace89a98839777",
+    "head_ref": "codex/phase-263-autonomous-pr",
+    "base_ref": "main",
+    "url": "https://github.com/szTheory/sigra/pull/384"
+  },
+  "ci": {
+    "run_id": "44678933251",
+    "head_sha": "51da2a5a8c960f43ce407dfebaace89a98839777",
+    "event": "pull_request",
+    "workflow_name": "CI",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/szTheory/sigra/actions/runs/44678933251"
+  },
+  "pr_update_attempts": [
+    {
+      "pr_number": 384,
+      "state_before_update": "OPEN",
+      "base_ref": "main",
+      "head_ref": "codex/phase-263-autonomous-pr",
+      "old_head_sha": "8b18a0a9a6b6fc09ec9bac78ce11cf2013679a5e",
+      "new_head_sha": "06d536a6f011adf5c252619612fc5ed65a199755",
+      "push_exit_code": 0,
+      "force": false,
+      "url": "https://github.com/szTheory/sigra/pull/384",
+      "push_command": "git push origin \"${FINAL_SHA}:refs/heads/${PR_BRANCH}\"",
+      "first_push_command_failure": {
+        "error": "zsh interpreted the unbraced variable colon as a parameter modifier; refspec rejected before remote update",
+        "remote_head_after_failure": "8b18a0a9a6b6fc09ec9bac78ce11cf2013679a5e",
+        "retry": "corrected with quoted braced refspec; non-force fast-forward succeeded"
+      }
+    },
+    {
+      "pr_number": 384,
+      "state_before_update": "OPEN",
+      "base_ref": "main",
+      "head_ref": "codex/phase-263-autonomous-pr",
+      "old_head_sha": "06d536a6f011adf5c252619612fc5ed65a199755",
+      "new_head_sha": "5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252",
+      "push_exit_code": 0,
+      "force": false,
+      "url": "https://github.com/szTheory/sigra/pull/384",
+      "push_command": "git push origin 5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252:refs/heads/codex/phase-263-autonomous-pr"
+    },
+    {
+      "pr_number": 384,
+      "state_before_update": "OPEN",
+      "base_ref": "main",
+      "head_ref": "codex/phase-263-autonomous-pr",
+      "old_head_sha": "5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252",
+      "new_head_sha": "51da2a5a8c960f43ce407dfebaace89a98839777",
+      "push_exit_code": 0,
+      "force": false,
+      "url": "https://github.com/szTheory/sigra/pull/384",
+      "push_command": "git push origin HEAD:refs/heads/codex/phase-263-autonomous-pr"
+    }
+  ],
+  "prior_exact_head_ci": {
+    "run_id": "44651276960",
+    "head_sha": "06d536a6f011adf5c252619612fc5ed65a199755",
+    "event": "pull_request",
+    "workflow_name": "CI",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/szTheory/sigra/actions/runs/44651276960"
+  },
+  "ci_attempts": [
+    {
+      "run_id": "44673285938",
+      "head_sha": "5d5b40c6ca3bcbfa5a6a5793e6e7f81ddae64252",
+      "event": "pull_request",
+      "workflow_name": "CI",
+      "status": "completed",
+      "conclusion": "failure",
+      "cause": "The audited-control test assumed the zero-membership organization route; seeded CI users render the membership picker."
+    },
+    {
+      "run_id": "44678933251",
+      "head_sha": "51da2a5a8c960f43ce407dfebaace89a98839777",
+      "event": "pull_request",
+      "workflow_name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/szTheory/sigra/actions/runs/44678933251"
+    }
+  ]
+}

@@ -134,13 +134,10 @@ defmodule <%= web_module %>.InvitationAcceptLive do
          |> redirect(to: ~p"/organizations/#{org.slug}/members")}
 
       {:error, :already_accepted} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, "You're already a member of #{org.name}.")
-         |> redirect(to: ~p"/organizations/#{org.slug}/members")}
+        {:noreply, refresh_invitation_branch(socket, token, user, :already_accepted)}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, accept_error_copy(reason))}
+        {:noreply, refresh_invitation_branch(socket, token, user, reason)}
     end
   end
 
@@ -151,9 +148,9 @@ defmodule <%= web_module %>.InvitationAcceptLive do
       ) do
     %{token: token, organization: org, invitation: invitation} = socket.assigns
 
-    # The signup form locks `email` via `disabled + readonly`, which
-    # means browsers do NOT submit the field. Fill in the locked email
-    # here for the happy path so the library's
+    # The signup form keeps `email` readonly so visitors can focus and
+    # copy the invited address. Fill in the bound email here when a
+    # browser omits it; the library's
     # `assert_signup_email_matches/2` sees it. If an attacker bypassed
     # the disabled attribute and submitted a different email, it stays
     # in user_params and the server-side guard will reject it as
@@ -189,7 +186,7 @@ defmodule <%= web_module %>.InvitationAcceptLive do
         {:noreply, assign(socket, :signup_form, to_form(cs, as: :user))}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, accept_error_copy(reason))}
+        {:noreply, refresh_invitation_branch(socket, token, nil, reason)}
     end
   end
 
@@ -218,10 +215,26 @@ defmodule <%= web_module %>.InvitationAcceptLive do
             "originate from a legitimate client."
   end
 
+  defp refresh_invitation_branch(socket, token, current_user, reason) do
+    config = Organizations.__sigra_org_config__()
+    branch = Sigra.Organizations.Invitations.load_for_view(config, token, current_user)
+    socket = assign_branch(socket, token, branch)
+
+    # Once the invitation resolves to a terminal or mismatch branch, that
+    # branch already gives the visitor the accurate next step. Avoid adding
+    # a generic flash that duplicates the message and can obscure recovery.
+    if socket.assigns.branch in [:signup, :accept] do
+      put_flash(socket, :error, accept_error_copy(reason))
+    else
+      socket
+    end
+  end
+
   defp accept_error_copy(:invalid), do: "This invitation link is not valid."
   defp accept_error_copy(:expired), do: "This invitation has expired."
   defp accept_error_copy(:revoked), do: "This invitation is no longer valid."
   defp accept_error_copy(:mismatch), do: "This invitation is not for you."
+  defp accept_error_copy(:already_accepted), do: "This invitation has already been accepted."
   defp accept_error_copy(_), do: "Unable to accept invitation."
 
   # ─────────────────────────────────────────────────────────────────────
@@ -249,7 +262,7 @@ defmodule <%= web_module %>.InvitationAcceptLive do
 
   defp render_signup(assigns) do
     ~H"""
-    <section id="invitation-accept-signup" class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--6">
+    <section id="invitation-accept-signup" class="sigra-auth-flow sigra-auth-flow--invitation sigra-auth-stack sigra-auth-stack--6">
       <div class="sigra-auth-stack sigra-auth-stack--2">
         <h1>Join {@organization.name}</h1>
         <p>
@@ -272,11 +285,11 @@ defmodule <%= web_module %>.InvitationAcceptLive do
           type="email"
           label="Email"
           value={@invitation.email}
-          disabled
           readonly
         />
         <p>
-          This invitation is locked to {@invitation.email}.
+          This invited address is read-only. You can select and copy it. After signing in as
+          {@invitation.email}, reopen the original invitation email to continue.
         </p>
 
         <.input field={f[:password]} type="password" label="Password" required />
@@ -287,6 +300,12 @@ defmodule <%= web_module %>.InvitationAcceptLive do
           </.sigra_auth_button>
         </div>
       </.form>
+
+      <p>
+        Already have an account for this address?
+        <.link href={~p"/users/log_in"}>Sign in as {@invitation.email}</.link>,
+        then reopen the original invitation email.
+      </p>
     </section>
     """
   end
@@ -343,9 +362,8 @@ defmodule <%= web_module %>.InvitationAcceptLive do
 
       <div class="sigra-auth-stack sigra-auth-stack--4">
         <p>
-          To accept this invitation, sign out and sign in as
-          <strong>{@invitation.email}</strong>, or ask the person who
-          invited you to resend it.
+          Sign out, sign in as <strong>{@invitation.email}</strong>, then reopen the original
+          invitation email.
         </p>
         <p>
           <.link
@@ -366,9 +384,9 @@ defmodule <%= web_module %>.InvitationAcceptLive do
     <section id="invitation-accept-invalid" class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--4">
       <h1>Invalid invitation</h1>
       <p>
-        This invitation link is not valid.
+        This invitation link is not valid. Ask the person who invited you to send a new invitation.
       </p>
-      <.link navigate={~p"/"} class="sigra-auth-action sigra-auth-action--primary">Return home</.link>
+      <p><.link href={~p"/users/log_in"}>Sign in</.link></p>
     </section>
     """
   end
@@ -380,7 +398,6 @@ defmodule <%= web_module %>.InvitationAcceptLive do
       <p>
         This invitation has expired. Ask the person who invited you to send a new one.
       </p>
-      <.link navigate={~p"/"} class="sigra-auth-action sigra-auth-action--primary">Return home</.link>
     </section>
     """
   end
@@ -390,9 +407,9 @@ defmodule <%= web_module %>.InvitationAcceptLive do
     <section id="invitation-accept-revoked" class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--4">
       <h1>Invitation no longer valid</h1>
       <p>
-        This invitation is no longer valid.
+        This invitation is no longer available. Ask the person who invited you whether you should
+        receive a new invitation.
       </p>
-      <.link navigate={~p"/"} class="sigra-auth-action sigra-auth-action--primary">Return home</.link>
     </section>
     """
   end
@@ -402,9 +419,9 @@ defmodule <%= web_module %>.InvitationAcceptLive do
     <section id="invitation-accept-already" class="sigra-auth-flow sigra-auth-stack sigra-auth-stack--4">
       <h1>Invitation already accepted</h1>
       <p>
-        This invitation has already been accepted.
+        This invitation has already been accepted. Sign in to continue.
       </p>
-      <.link navigate={~p"/"} class="sigra-auth-action sigra-auth-action--primary">Return home</.link>
+      <.link href={~p"/users/log_in"} class="sigra-auth-action sigra-auth-action--primary">Sign in</.link>
     </section>
     """
   end

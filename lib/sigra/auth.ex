@@ -11,9 +11,14 @@ defmodule Sigra.Auth do
       Sigra.Auth.register(MyApp.Repo, attrs, changeset_fn: &MyApp.User.registration_changeset/1)
       Sigra.Auth.authenticate(MyApp.Repo, params, user_schema: MyApp.User)
 
-  ## Security Properties
+  ## Account-discovery scope
 
-  - User enumeration prevention: generic error messages, constant-time operations
+  The example application compares the status, redirect, flash and response
+  body for one sign-in, magic-link and password-reset request using an existing
+  address and an unknown address. That comparison does not cover timing,
+  repeated attempts, registration outcomes, passkey options or other account
+  states.
+
   - Hash upgrade: transparent bcrypt-to-Argon2id migration on successful login
   - Failed attempt tracking: incremented on wrong password, reset on success
   - Magic link: single-use, 10-minute TTL, rate limited
@@ -129,11 +134,13 @@ defmodule Sigra.Auth do
 
   Returns `{:ok, user}` on success, `{:error, changeset}` for validation
   errors, or `{:error, :email_taken}` when the email is already registered
-  (enumeration-safe -- callers should show a generic message). A duplicate is
+  (callers receive a distinct duplicate-email result). A duplicate is
   recognised whether the host changeset rejected it via `unsafe_validate_unique/3`
   or the database unique constraint rejected it on insert. When a duplicate
   coincides with other field errors, `{:error, changeset}` is returned with the
-  email uniqueness error removed, so the response never reveals the email exists.
+  email uniqueness error removed, so the changeset does not carry the duplicate
+  email validation error alongside unrelated field errors. The returned
+  `:email_taken` result still differs from successful registration.
 
   ## Options
 
@@ -327,6 +334,8 @@ defmodule Sigra.Auth do
   Returns `{:ok, user}` on success with failed attempts reset to 0,
   `{:error, :invalid_credentials}` on failure, or `{:error, :unconfirmed}`
   when confirmation is required and the user has not confirmed their email.
+  Locked-account denials also return `:invalid_credentials`; lockout details
+  remain available through the audit and telemetry events.
 
   ## Options
 
@@ -342,7 +351,7 @@ defmodule Sigra.Auth do
   @spec authenticate(module() | Sigra.Config.t(), map(), keyword()) ::
           {:ok, struct()}
           | {:ok, struct(), map()}
-          | {:error, :invalid_credentials | :unconfirmed | :account_locked}
+          | {:error, :invalid_credentials | :unconfirmed}
   def authenticate(repo_or_config, params, opts \\ [])
 
   def authenticate(%Sigra.Config{} = config, params, _opts) do
@@ -508,12 +517,18 @@ defmodule Sigra.Auth do
 
     login_ip = params["ip"] || params[:ip]
     user_agent = params["user_agent"] || params[:user_agent]
+    password = params["password"] || params[:password] || ""
+    password_opts = [hasher: Keyword.get(config.password || [], :hasher, Sigra.Hashers.Argon2)]
     user = repo.get_by(user_schema, email: email)
     audit_opts = audit_opts_from_config(config, ip_address: login_ip, user_agent: user_agent)
 
-    # Step 1: Check lockout BEFORE password verification (D-29)
+    # Check lockout before using the stored hash. Keep the password work equal
+    # to the unknown-user path without checking whether the submitted password
+    # matches a locked account's stored hash.
     case Sigra.Lockout.check(user, lockout_opts) do
       {:error, :account_locked, _remaining} ->
+        {:error, :invalid} = Crypto.verify_with_upgrade(password, nil, password_opts)
+
         # D-26: security audit row (standalone, D-28).
         # D-28 Category 2: known-user pre-org-selection — build a user-only
         # scope (org intentionally nil) and set target_id: user.id.
@@ -530,13 +545,14 @@ defmodule Sigra.Auth do
           )
         )
 
-        {:error, :account_locked}
+        # Keep lockout state in audit/telemetry, but do not let the login
+        # result reveal that this email belongs to a locked account.
+        {:error, :invalid_credentials}
 
       :ok ->
-        password = params["password"] || params[:password] || ""
         hashed_password = user && Map.get(user, :hashed_password)
 
-        case Crypto.verify_with_upgrade(password, hashed_password) do
+        case Crypto.verify_with_upgrade(password, hashed_password, password_opts) do
           {:ok, :valid} ->
             handle_enterprise_password_login(
               config,
@@ -609,8 +625,13 @@ defmodule Sigra.Auth do
   Requests a magic link for the given email.
 
   If the user exists and is not rate-limited, generates a token and returns
-  `{:ok, {raw_token, url}}`. If the user does not exist, returns `{:ok, :sent}`
-  to prevent email enumeration. If rate-limited, returns `{:error, :rate_limited}`.
+  `{:ok, {raw_token, url}}`. If the user does not exist, returns `{:ok, :sent}`.
+  These library return values differ. The example application's single-request
+  comparison covers status, redirect, flash and response body; it does not
+  compare this function's return values, timing or repeated requests. When a
+  rate limiter is configured, it is checked against the normalized email
+  before user lookup, so the throttle applies equally to existing and unknown
+  addresses.
 
   ## Options
 
@@ -625,53 +646,103 @@ defmodule Sigra.Auth do
   @spec request_magic_link(module(), String.t(), keyword()) ::
           {:ok, {String.t(), String.t()}} | {:ok, :sent} | {:error, :rate_limited}
   def request_magic_link(repo, email, opts \\ []) do
-    user_schema = Keyword.fetch!(opts, :user_schema)
-    user_token_schema = Keyword.fetch!(opts, :user_token_schema)
     url_fun = Keyword.fetch!(opts, :url_fun)
     rate_limiter = Keyword.get(opts, :rate_limiter)
     max_requests = Keyword.get(opts, :max_requests, 3)
     window_ms = Keyword.get(opts, :window_ms, 900_000)
 
     normalized_email = Email.normalize(email)
+
+    if rate_limiter &&
+         rate_limited?(rate_limiter, "magic_link:#{normalized_email}", max_requests, window_ms) do
+      {:error, :rate_limited}
+    else
+      case run_prepared_recovery(repo, :magic_link, normalized_email, opts) do
+        {:ok, :no_delivery} ->
+          {:ok, :sent}
+
+        {:ok, %{token: raw_token, changes: changes}} ->
+          Audit.emit_telemetry_from_changes(changes)
+          {:ok, {raw_token, url_fun.(raw_token)}}
+
+        {:error, failed, reason} ->
+          raise "unexpected Ecto.Multi failure from Sigra.Auth.request_magic_link/3: " <>
+                  "#{inspect(failed)} => #{inspect(reason)}"
+      end
+    end
+  end
+
+  @doc false
+  @spec prepare_recovery(module(), :reset | :magic_link, String.t(), keyword()) ::
+          {:ok,
+           :no_delivery
+           | {:policy_denied, struct()}
+           | %{user: struct(), token: String.t(), changes: map()}}
+          | {:error, term()}
+  def prepare_recovery(repo, operation, email, opts \\ [])
+      when operation in [:reset, :magic_link] and is_binary(email) do
+    user_schema = Keyword.fetch!(opts, :user_schema)
+    user_token_schema = Keyword.fetch!(opts, :user_token_schema)
+    normalized_email = Sigra.Email.normalize(email)
     user = repo.get_by(user_schema, email: normalized_email)
 
     cond do
-      is_nil(user) ->
-        # Enumeration-safe: return generic response without DB write
-        {:ok, :sent}
+      is_nil(user) and operation == :reset ->
+        Crypto.hash_password("dummy_password_for_timing")
+        {:ok, :no_delivery}
 
-      rate_limiter &&
-          rate_limited?(rate_limiter, "magic_link:#{normalized_email}", max_requests, window_ms) ->
-        {:error, :rate_limited}
+      is_nil(user) ->
+        {:ok, :no_delivery}
+
+      operation == :reset and
+          match?({:deny, _, _}, EnterpriseAuthPolicy.password_reset_allowed?(opts, user, opts)) ->
+        {:ok, {:policy_denied, user}}
+
+      operation == :magic_link and
+          match?({:deny, _, _}, EnterpriseAuthPolicy.password_login_allowed?(opts, user, opts)) ->
+        {:ok, :no_delivery}
 
       true ->
-        {raw_token, hashed_token} = Token.generate_hashed_token()
+        prepare_recovery_token(repo, operation, user, user_token_schema, opts)
+    end
+  end
 
-        token_struct =
-          struct!(user_token_schema, %{
-            token: hashed_token,
-            context: "magic_link",
-            sent_to: user.email,
-            user_id: user.id
-          })
+  defp run_prepared_recovery(repo, operation, email, opts) do
+    user_schema = Keyword.fetch!(opts, :user_schema)
+    user_token_schema = Keyword.fetch!(opts, :user_token_schema)
+    normalized_email = Sigra.Email.normalize(email)
+    user = repo.get_by(user_schema, email: normalized_email)
 
-        audit_opts =
-          audit_opts_from_keyword(opts)
-          |> Keyword.put(:repo, repo)
-          |> Keyword.merge(audit_scope_column_opts(Sigra.Scope.from_opts(opts, user)))
+    cond do
+      is_nil(user) and operation == :reset ->
+        Crypto.hash_password("dummy_password_for_timing")
+        {:ok, :no_delivery}
+
+      is_nil(user) ->
+        {:ok, :no_delivery}
+
+      operation == :reset and
+          match?({:deny, _, _}, EnterpriseAuthPolicy.password_reset_allowed?(opts, user, opts)) ->
+        {:ok, :no_delivery}
+
+      operation == :magic_link and
+          match?({:deny, _, _}, EnterpriseAuthPolicy.password_login_allowed?(opts, user, opts)) ->
+        {:ok, :no_delivery}
+
+      true ->
+        issuance = build_recovery_issuance(repo, operation, user, user_token_schema, opts)
+        multi = Multi.new() |> Multi.insert(issuance.token_step, issuance.token_struct)
 
         multi =
-          Multi.new()
-          |> Multi.insert(:magic_link_token, token_struct)
-
-        multi =
-          if Keyword.get(audit_opts, :audit_schema) do
+          if Keyword.get(issuance.audit_opts, :audit_schema) do
             Audit.log_multi_safe(
               multi,
-              "auth.magic_link_request",
-              Keyword.merge(audit_opts,
-                actor_resolver: fn %{magic_link_token: t} -> t.user_id end,
-                target_resolver: fn %{magic_link_token: t} -> t.user_id end,
+              issuance.audit_action,
+              Keyword.merge(issuance.audit_opts,
+                actor_resolver: fn changes -> Map.fetch!(changes, issuance.token_step).user_id end,
+                target_resolver: fn changes ->
+                  Map.fetch!(changes, issuance.token_step).user_id
+                end,
                 metadata: %{}
               )
             )
@@ -681,14 +752,120 @@ defmodule Sigra.Auth do
 
         case repo.transact(multi) do
           {:ok, changes} ->
-            Audit.emit_telemetry_from_changes(changes)
-            url = url_fun.(raw_token)
-            {:ok, {raw_token, url}}
+            {:ok,
+             %{
+               user: user,
+               token: issuance.encoded_token,
+               token_hash: issuance.token_hash,
+               changes: changes
+             }}
 
           {:error, failed, reason, _changes} ->
-            raise "unexpected Ecto.Multi failure from Sigra.Auth.request_magic_link/3: " <>
-                    "#{inspect(failed)} => #{inspect(reason)}"
+            {:error, failed, reason}
         end
+    end
+  end
+
+  defp prepare_recovery_token(repo, operation, user, user_token_schema, opts) do
+    issuance = build_recovery_issuance(repo, operation, user, user_token_schema, opts)
+
+    with {:ok, inserted_token} <- repo.insert(issuance.token_struct),
+         {:ok, audit_event} <-
+           insert_recovery_audit(repo, issuance.audit_action, user, issuance.audit_opts) do
+      changes =
+        %{issuance.token_step => inserted_token}
+        |> then(fn values ->
+          if audit_event, do: Map.put(values, :audit, audit_event), else: values
+        end)
+
+      {:ok,
+       %{
+         user: user,
+         token: issuance.encoded_token,
+         token_hash: issuance.token_hash,
+         changes: changes
+       }}
+    else
+      {:error, reason} -> {:error, {issuance.token_step, reason}}
+    end
+  end
+
+  defp build_recovery_issuance(repo, operation, user, user_token_schema, opts) do
+    {_raw_token, encoded_token, hashed_token} =
+      case operation do
+        :magic_link ->
+          {raw, hashed} = Token.generate_hashed_token()
+          {raw, raw, hashed}
+
+        :reset ->
+          {raw, _raw_bytes_hash} = Token.generate_hashed_token()
+
+          signed =
+            Plug.Crypto.sign(Keyword.fetch!(opts, :secret_key_base), "sigra-reset-token", raw)
+
+          # Reset verification extracts this URL-safe representation before
+          # hashing it; store the matching digest so generated links redeem.
+          {raw, Base.url_encode64(signed, padding: false), Token.hash_token(raw)}
+      end
+
+    context = if operation == :magic_link, do: "magic_link", else: "reset_password"
+
+    %{
+      encoded_token: encoded_token,
+      token_hash: hashed_token,
+      token_struct:
+        struct!(user_token_schema, %{
+          token: hashed_token,
+          context: context,
+          sent_to: user.email,
+          user_id: user.id
+        }),
+      audit_opts:
+        audit_opts_from_keyword(opts)
+        |> Keyword.put(:repo, repo)
+        |> Keyword.merge(audit_scope_column_opts(Sigra.Scope.from_opts(opts, user))),
+      token_step:
+        if(operation == :magic_link, do: :magic_link_token, else: :password_reset_token),
+      audit_action:
+        if(operation == :magic_link,
+          do: "auth.magic_link_request",
+          else: "auth.password_reset_request"
+        )
+    }
+  end
+
+  defp insert_recovery_audit(_repo, _action, _user, audit_opts)
+       when not is_list(audit_opts), do: {:ok, nil}
+
+  defp insert_recovery_audit(repo, action, user, audit_opts) do
+    case Keyword.get(audit_opts, :audit_schema) do
+      nil ->
+        {:ok, nil}
+
+      audit_schema ->
+        runtime_audit_opts = Application.get_env(:sigra, :audit, [])
+
+        attrs = %{
+          action: action,
+          outcome: "success",
+          actor_id: user.id,
+          actor_type: "user",
+          target_id: user.id,
+          ip_address: Keyword.get(audit_opts, :ip_address),
+          user_agent: Keyword.get(audit_opts, :user_agent),
+          metadata: %{},
+          occurred_at: DateTime.utc_now(),
+          organization_id: Keyword.get(audit_opts, :organization_id),
+          effective_user_id: Keyword.get(audit_opts, :effective_user_id)
+        }
+
+        changeset_opts =
+          runtime_audit_opts
+          |> Keyword.take([:max_metadata_bytes, :reserved_prefixes])
+          |> Keyword.put(:allow_reserved, true)
+
+        changeset = Sigra.Audit.Changeset.changeset(struct(audit_schema), attrs, changeset_opts)
+        repo.insert(changeset)
     end
   end
 
@@ -723,66 +900,109 @@ defmodule Sigra.Auth do
     if is_nil(hashed_token) do
       {:error, :invalid}
     else
-      case repo.get_by(user_token_schema, token: hashed_token, context: "magic_link") do
-        nil ->
+      import Ecto.Query
+
+      multi =
+        Multi.new()
+        |> Multi.run(:magic_link_user, fn r, _changes ->
+          token_query =
+            from token in user_token_schema,
+              where: token.token == ^hashed_token,
+              where: token.context == "magic_link",
+              lock: "FOR UPDATE"
+
+          case r.one(token_query) do
+            nil ->
+              {:error, :invalid}
+
+            token_record ->
+              inserted_at =
+                case token_record.inserted_at do
+                  %DateTime{} = dt -> dt
+                  %NaiveDateTime{} = ndt -> DateTime.from_naive!(ndt, "Etc/UTC")
+                end
+
+              if DateTime.diff(DateTime.utc_now(), inserted_at, :second) > magic_link_ttl do
+                {:error, :expired}
+              else
+                user = r.get!(user_schema, token_record.user_id)
+
+                with true <- user.email == token_record.sent_to,
+                     :ok <- authorize_magic_link(opts, user, token_record),
+                     {:ok, _deleted} <- r.delete(token_record) do
+                  {:ok, maybe_confirm_user(r, user)}
+                else
+                  _ -> {:error, :invalid}
+                end
+              end
+          end
+        end)
+
+      audit_opts = audit_opts_from_keyword(opts) |> Keyword.put(:repo, repo)
+
+      multi =
+        if Keyword.get(audit_opts, :audit_schema) do
+          scope_for_changes = fn changes ->
+            Sigra.Scope.from_opts(opts, Map.fetch!(changes, :magic_link_user))
+          end
+
+          Audit.log_multi_safe(
+            multi,
+            "auth.magic_link_verify.success",
+            Keyword.merge(audit_opts,
+              actor_resolver: fn changes -> Map.fetch!(changes, :magic_link_user).id end,
+              target_resolver: fn changes -> Map.fetch!(changes, :magic_link_user).id end,
+              organization_id_resolver: fn changes ->
+                scope = scope_for_changes.(changes)
+                organization = scope && Map.get(scope, :active_organization)
+                organization && organization.id
+              end,
+              effective_user_id_resolver: fn changes ->
+                scope = scope_for_changes.(changes)
+                user = scope && Map.get(scope, :user)
+                user && user.id
+              end,
+              metadata: %{}
+            )
+          )
+        else
+          multi
+        end
+
+      case repo.transact(multi) do
+        {:ok, %{magic_link_user: user} = changes} ->
+          Audit.emit_telemetry_from_changes(changes)
+          {:ok, user}
+
+        {:error, :magic_link_user, :expired, _changes} ->
+          {:error, :expired}
+
+        {:error, :magic_link_user, _reason, _changes} ->
           {:error, :invalid}
 
-        token_record ->
-          # Check TTL (DB adapters may return :utc_datetime or :naive_datetime)
-          inserted_at =
-            case token_record.inserted_at do
-              %DateTime{} = dt -> dt
-              %NaiveDateTime{} = ndt -> DateTime.from_naive!(ndt, "Etc/UTC")
-            end
-
-          age_seconds = DateTime.diff(DateTime.utc_now(), inserted_at, :second)
-
-          if age_seconds > magic_link_ttl do
-            {:error, :expired}
-          else
-            scope_user = repo.get!(user_schema, token_record.user_id)
-
-            audit_opts =
-              audit_opts_from_keyword(opts)
-              |> Keyword.put(:repo, repo)
-              |> Keyword.merge(audit_scope_column_opts(Sigra.Scope.from_opts(opts, scope_user)))
-
-            multi =
-              Multi.new()
-              |> Multi.run(:magic_link_user, fn r, _changes ->
-                u = r.get!(user_schema, token_record.user_id)
-                _ = r.delete!(token_record)
-                u = maybe_confirm_user(r, u)
-                {:ok, u}
-              end)
-
-            multi =
-              if Keyword.get(audit_opts, :audit_schema) do
-                Audit.log_multi_safe(
-                  multi,
-                  "auth.magic_link_verify.success",
-                  Keyword.merge(audit_opts,
-                    actor_resolver: fn %{magic_link_user: u} -> u.id end,
-                    target_resolver: fn %{magic_link_user: u} -> u.id end,
-                    metadata: %{}
-                  )
-                )
-              else
-                multi
-              end
-
-            case repo.transact(multi) do
-              {:ok, %{magic_link_user: user} = changes} ->
-                Audit.emit_telemetry_from_changes(changes)
-                {:ok, user}
-
-              {:error, failed, reason, _changes} ->
-                raise "unexpected Ecto.Multi failure from Sigra.Auth.verify_magic_link/3: " <>
-                        "#{inspect(failed)} => #{inspect(reason)}"
-            end
-          end
+        {:error, failed, reason, _changes} ->
+          raise "unexpected Ecto.Multi failure from Sigra.Auth.verify_magic_link/3: " <>
+                  "#{inspect(failed)} => #{inspect(reason)}"
       end
     end
+  end
+
+  defp authorize_magic_link(opts, user, token_record) do
+    case Keyword.get(opts, :authorize_fun) do
+      nil ->
+        :ok
+
+      authorize_fun when is_function(authorize_fun, 2) ->
+        case authorize_fun.(user, token_record) do
+          :ok -> :ok
+          _ -> {:error, :invalid}
+        end
+
+      _ ->
+        {:error, :invalid}
+    end
+  rescue
+    _ -> {:error, :invalid}
   end
 
   @doc """
@@ -858,10 +1078,12 @@ defmodule Sigra.Auth do
   - `:user_token_schema` - Required. The Ecto schema module for user tokens.
   - `:user_schema` - Required. The Ecto schema module for users.
   - `:confirmation_ttl` - Token TTL in seconds. Default: `172800` (48 hours).
+  - `:expected_user_id` - Optional signed-in account that must own the token.
   """
   @doc since: "0.3.0"
   @spec confirm_user(module(), String.t(), keyword()) ::
-          {:ok, struct()} | {:error, :token_expired | :token_invalid | :already_confirmed}
+          {:ok, struct()}
+          | {:error, :token_expired | :token_invalid | :already_confirmed | :account_mismatch}
   def confirm_user(repo, encoded_token, opts \\ []) do
     secret_key_base = Keyword.fetch!(opts, :secret_key_base)
     user_token_schema = Keyword.fetch!(opts, :user_token_schema)
@@ -873,8 +1095,11 @@ defmodule Sigra.Auth do
          {:ok, raw_token} <-
            Plug.Crypto.verify(secret_key_base, "sigra-confirm-token", signed, max_age: ttl) do
       hashed_token = Token.hash_token(raw_token)
+      expected_user_id = Keyword.get(opts, :expected_user_id)
+      import Ecto.Query
 
-      # Look up token in DB
+      # Resolve the user row to lock it before the exact token is rechecked
+      # and claimed inside the transaction.
       case repo.get_by(user_token_schema, token: hashed_token, context: "confirm") do
         nil ->
           {:error, :token_invalid}
@@ -885,19 +1110,45 @@ defmodule Sigra.Auth do
 
           multi =
             Multi.new()
-            |> Multi.run(:confirm_user, fn _repo, _changes ->
-              user = repo.get!(user_schema, token_record.user_id)
+            |> Multi.run(:confirm_user, fn transaction_repo, _changes ->
+              user_query =
+                from(u in user_schema,
+                  where: u.id == ^token_record.user_id,
+                  lock: "FOR UPDATE"
+                )
 
-              if user.confirmed_at do
-                {:error, :already_confirmed}
-              else
-                now = DateTime.utc_now() |> DateTime.truncate(:second)
-                changeset = Ecto.Changeset.change(user, confirmed_at: now)
+              case transaction_repo.one(user_query) do
+                nil ->
+                  {:error, :token_invalid}
 
-                case repo.update(changeset) do
-                  {:ok, updated} -> {:ok, updated}
-                  {:error, changeset} -> {:error, changeset}
-                end
+                user when not is_nil(expected_user_id) and user.id != expected_user_id ->
+                  {:error, :account_mismatch}
+
+                user ->
+                  confirmation_query =
+                    from(t in user_token_schema,
+                      where: t.token == ^hashed_token,
+                      where: t.context == "confirm",
+                      where: t.user_id == ^user.id,
+                      lock: "FOR UPDATE"
+                    )
+
+                  case transaction_repo.one(confirmation_query) do
+                    nil ->
+                      {:error, :token_invalid}
+
+                    _confirmation_token when not is_nil(user.confirmed_at) ->
+                      {:error, :already_confirmed}
+
+                    _confirmation_token ->
+                      now = DateTime.utc_now() |> DateTime.truncate(:second)
+                      changeset = Ecto.Changeset.change(user, confirmed_at: now)
+
+                      case transaction_repo.update(changeset) do
+                        {:ok, updated} -> {:ok, updated}
+                        {:error, changeset} -> {:error, changeset}
+                      end
+                  end
               end
             end)
             |> Multi.run(:delete_tokens, fn _repo, _changes ->
@@ -938,6 +1189,12 @@ defmodule Sigra.Auth do
 
             {:error, :confirm_user, :already_confirmed, _changes} ->
               {:error, :already_confirmed}
+
+            {:error, :confirm_user, :account_mismatch, _changes} ->
+              {:error, :account_mismatch}
+
+            {:error, :confirm_user, :token_invalid, _changes} ->
+              {:error, :token_invalid}
 
             {:error, _step, reason, _changes} ->
               {:error, reason}
@@ -1094,8 +1351,12 @@ defmodule Sigra.Auth do
   @doc """
   Requests a password reset for the given email.
 
-  Enumeration-safe: always returns `{:ok, :sent}` for non-existent emails
-  with a dummy hash operation to match timing (per D-38).
+  For a non-existent email this function returns `{:ok, :sent}` after a dummy
+  hash operation. Timing equivalence is not established by that operation. When
+  a rate limiter is configured, it is checked against the normalized email
+  before user lookup, so the throttle applies equally to existing and unknown
+  addresses. The example application's single-request comparison covers
+  status, redirect, flash and response body, not timing or repeated requests.
 
   ## Options
 
@@ -1111,87 +1372,39 @@ defmodule Sigra.Auth do
   @spec request_password_reset(module(), String.t(), keyword()) ::
           {:ok, {String.t(), String.t()}} | {:ok, :sent} | {:error, :rate_limited}
   def request_password_reset(repo, email, opts \\ []) do
-    user_schema = Keyword.fetch!(opts, :user_schema)
-    user_token_schema = Keyword.fetch!(opts, :user_token_schema)
-    secret_key_base = Keyword.fetch!(opts, :secret_key_base)
     url_fun = Keyword.fetch!(opts, :url_fun)
     rate_limiter = Keyword.get(opts, :rate_limiter)
     max_requests = Keyword.get(opts, :max_requests, 3)
     window_ms = Keyword.get(opts, :window_ms, 900_000)
 
     normalized_email = Email.normalize(email)
-    user = repo.get_by(user_schema, email: normalized_email)
 
-    cond do
-      is_nil(user) ->
-        # Enumeration-safe: dummy hash to match timing
-        Crypto.hash_password("dummy_password_for_timing")
-        {:ok, :sent}
+    if rate_limiter &&
+         rate_limited?(rate_limiter, "sigra:reset:#{normalized_email}", max_requests, window_ms) do
+      {:error, :rate_limited}
+    else
+      case run_prepared_recovery(repo, :reset, normalized_email, opts) do
+        {:ok, :no_delivery} ->
+          {:ok, :sent}
 
-      rate_limiter &&
-          rate_limited?(rate_limiter, "sigra:reset:#{normalized_email}", max_requests, window_ms) ->
-        {:error, :rate_limited}
+        {:ok, %{user: user, token: encoded_token, changes: changes}} ->
+          Audit.emit_telemetry_from_changes(changes)
+          Telemetry.event([:sigra, :reset, :requested], %{}, %{user_id: user.id})
+          {:ok, {encoded_token, url_fun.(encoded_token)}}
 
-      match?({:deny, _, _}, EnterpriseAuthPolicy.password_reset_allowed?(opts, user, opts)) ->
-        {:ok, :sent}
-
-      true ->
-        {raw_token, hashed_token} = Token.generate_hashed_token()
-        signed = Plug.Crypto.sign(secret_key_base, "sigra-reset-token", raw_token)
-        encoded_token = Base.url_encode64(signed, padding: false)
-
-        token_struct =
-          struct!(user_token_schema, %{
-            token: hashed_token,
-            context: "reset_password",
-            sent_to: user.email,
-            user_id: user.id
-          })
-
-        audit_opts =
-          audit_opts_from_keyword(opts)
-          |> Keyword.put(:repo, repo)
-          |> Keyword.merge(audit_scope_column_opts(Sigra.Scope.from_opts(opts, user)))
-
-        multi =
-          Multi.new()
-          |> Multi.insert(:password_reset_token, token_struct)
-
-        multi =
-          if Keyword.get(audit_opts, :audit_schema) do
-            Audit.log_multi_safe(
-              multi,
-              "auth.password_reset_request",
-              Keyword.merge(audit_opts,
-                actor_resolver: fn %{password_reset_token: t} -> t.user_id end,
-                target_resolver: fn %{password_reset_token: t} -> t.user_id end,
-                metadata: %{}
-              )
-            )
-          else
-            multi
-          end
-
-        case repo.transact(multi) do
-          {:ok, changes} ->
-            Audit.emit_telemetry_from_changes(changes)
-            Telemetry.event([:sigra, :reset, :requested], %{}, %{user_id: user.id})
-            url = url_fun.(encoded_token)
-            {:ok, {encoded_token, url}}
-
-          {:error, failed, reason, _changes} ->
-            raise "unexpected Ecto.Multi failure from Sigra.Auth.request_password_reset/3: " <>
-                    "#{inspect(failed)} => #{inspect(reason)}"
-        end
+        {:error, failed, reason} ->
+          raise "unexpected Ecto.Multi failure from Sigra.Auth.request_password_reset/3: " <>
+                  "#{inspect(failed)} => #{inspect(reason)}"
+      end
     end
   end
 
   @doc """
   Resets a user's password using a valid reset token.
 
-  Verifies HMAC signature, looks up token in DB, changes password,
-  and invalidates ALL tokens (including sessions) in a single transaction.
-  Per D-29: auto-login after reset (caller creates new session).
+  Verifies the signed token and atomically consumes its exact database row
+  with the password change. Outstanding credentials are revoked on success;
+  the user must sign in normally with the new password.
 
   ## Options
 
@@ -1200,6 +1413,9 @@ defmodule Sigra.Auth do
   - `:user_schema` - Required. The Ecto schema module for users.
   - `:changeset_fn` - Required. Function `(user, attrs -> Ecto.Changeset.t())`.
   - `:reset_ttl` - Token TTL in seconds. Default: `3600` (1 hour).
+  - `:session_config` - Optional generated session configuration. When it uses
+    the Ecto store on this Repo, session rows are revoked in the same transaction.
+  - `:pubsub` - Optional host PubSub module for post-commit LiveView disconnects.
   """
   @doc since: "0.3.0"
   @spec reset_password(module(), String.t(), map(), keyword()) ::
@@ -1211,12 +1427,8 @@ defmodule Sigra.Auth do
     changeset_fn = Keyword.fetch!(opts, :changeset_fn)
     ttl = Keyword.get(opts, :reset_ttl, 60 * 60)
 
-    # Decode base64, then verify HMAC
-    with {:ok, signed} <- Base.url_decode64(encoded_token, padding: false),
-         {:ok, raw_token} <-
-           Plug.Crypto.verify(secret_key_base, "sigra-reset-token", signed, max_age: ttl) do
-      hashed_token = Token.hash_token(raw_token)
-
+    with true <- is_binary(encoded_token) and encoded_token != "",
+         {:ok, hashed_token} <- verify_reset_token(encoded_token, secret_key_base, ttl) do
       case repo.get_by(user_token_schema, token: hashed_token, context: "reset_password") do
         nil ->
           {:error, :token_invalid}
@@ -1231,15 +1443,58 @@ defmodule Sigra.Auth do
             :allow ->
               multi =
                 Multi.new()
-                |> Multi.run(:reset_password, fn _repo, _changes ->
-                  changeset = changeset_fn.(user, password_attrs)
+                |> Multi.run(:locked_user, fn transaction_repo, _changes ->
+                  import Ecto.Query
 
-                  case repo.update(changeset) do
+                  query =
+                    from(u in user_schema,
+                      where: u.id == ^token_record.user_id,
+                      lock: "FOR UPDATE"
+                    )
+
+                  case transaction_repo.one(query) do
+                    nil ->
+                      {:error, :token_invalid}
+
+                    locked_user ->
+                      case EnterpriseAuthPolicy.password_reset_allowed?(opts, locked_user, opts) do
+                        {:deny, reason, _metadata} -> {:error, reason}
+                        :allow -> {:ok, locked_user}
+                      end
+                  end
+                end)
+                |> Multi.run(:claim_reset_token, fn transaction_repo, %{locked_user: _user} ->
+                  import Ecto.Query
+
+                  with {:ok, ^hashed_token} <-
+                         verify_reset_token(encoded_token, secret_key_base, ttl),
+                       query =
+                         from(t in user_token_schema,
+                           where:
+                             t.id == ^token_record.id and t.user_id == ^token_record.user_id and
+                               t.token == ^hashed_token and t.context == "reset_password",
+                           lock: "FOR UPDATE"
+                         ),
+                       %{} = exact_token <- transaction_repo.one(query),
+                       {:ok, _deleted} <- transaction_repo.delete(exact_token) do
+                    {:ok, :claimed}
+                  else
+                    nil -> {:error, :token_invalid}
+                    {:error, :expired} -> {:error, :token_expired}
+                    {:error, :token_expired} -> {:error, :token_expired}
+                    {:error, _reason} -> {:error, :token_invalid}
+                    _ -> {:error, :token_invalid}
+                  end
+                end)
+                |> Multi.run(:reset_password, fn transaction_repo, %{locked_user: locked_user} ->
+                  changeset = changeset_fn.(locked_user, password_attrs)
+
+                  case transaction_repo.update(changeset) do
                     {:ok, updated} -> {:ok, updated}
                     {:error, changeset} -> {:error, changeset}
                   end
                 end)
-                |> Multi.run(:delete_all_tokens, fn _repo, _changes ->
+                |> Multi.run(:delete_all_tokens, fn transaction_repo, _changes ->
                   import Ecto.Query
 
                   query =
@@ -1247,8 +1502,12 @@ defmodule Sigra.Auth do
                       where: t.user_id == ^token_record.user_id
                     )
 
-                  repo.delete_all(query)
+                  transaction_repo.delete_all(query)
                   {:ok, :deleted}
+                end)
+                |> Multi.run(:revoke_sessions, fn transaction_repo,
+                                                  %{reset_password: reset_user} ->
+                  revoke_reset_sessions(transaction_repo, reset_user.id, opts)
                 end)
 
               # D-26: atomic audit row for password_reset_complete
@@ -1272,6 +1531,13 @@ defmodule Sigra.Auth do
                 {:ok, %{reset_password: user} = changes} ->
                   Audit.emit_telemetry_from_changes(changes)
                   Telemetry.event([:sigra, :reset, :completed], %{}, %{user_id: user.id})
+
+                  finish_reset_session_revocation(
+                    user.id,
+                    Map.get(changes, :revoke_sessions),
+                    opts
+                  )
+
                   {:ok, user}
 
                 {:error, :reset_password, %Ecto.Changeset{} = changeset, _changes} ->
@@ -1283,10 +1549,75 @@ defmodule Sigra.Auth do
           end
       end
     else
+      false -> {:error, :token_invalid}
+      {:error, :token_expired} -> {:error, :token_expired}
       {:error, :expired} -> {:error, :token_expired}
       {:error, _} -> {:error, :token_invalid}
       :error -> {:error, :token_invalid}
     end
+  end
+
+  defp verify_reset_token(encoded_token, secret_key_base, ttl) do
+    with {:ok, signed} <- Base.url_decode64(encoded_token, padding: false),
+         {:ok, raw_token} <-
+           Plug.Crypto.verify(secret_key_base, "sigra-reset-token", signed, max_age: ttl) do
+      {:ok, Token.hash_token(raw_token)}
+    else
+      {:error, :expired} -> {:error, :token_expired}
+      {:error, _reason} -> {:error, :token_invalid}
+      :error -> {:error, :token_invalid}
+    end
+  end
+
+  defp revoke_reset_sessions(repo, user_id, opts) do
+    case Keyword.get(opts, :session_config) do
+      %Sigra.Config{repo: ^repo} = config ->
+        {session_store, store_opts} = session_store_and_opts(config, opts)
+
+        if session_store == Sigra.SessionStores.Ecto and
+             not is_nil(Keyword.get(store_opts, :session_schema)) do
+          store_opts = Keyword.put(store_opts, :repo, repo)
+          sessions = session_store.list_by_user(user_id, store_opts)
+          {count, _} = session_store.delete_all_for_user(user_id, store_opts)
+          {:ok, %{kind: :transactional, count: count, sessions: sessions}}
+        else
+          {:ok, %{kind: :deferred, config: config}}
+        end
+
+      %Sigra.Config{} = config ->
+        {:ok, %{kind: :deferred, config: config}}
+
+      _ ->
+        {:ok, nil}
+    end
+  end
+
+  defp finish_reset_session_revocation(_user_id, nil, _opts), do: :ok
+
+  defp finish_reset_session_revocation(
+         user_id,
+         %{kind: :transactional, count: count, sessions: sessions},
+         opts
+       ) do
+    sessions
+    |> Enum.each(fn session ->
+      broadcast_reset_disconnect(session, Keyword.get(opts, :pubsub))
+    end)
+
+    Telemetry.event([:sigra, :session, :revoke_all, :stop], %{count: count}, %{user_id: user_id})
+    :ok
+  end
+
+  defp finish_reset_session_revocation(user_id, %{kind: :deferred, config: config}, opts) do
+    delete_all_sessions(config, user_id, opts)
+    :ok
+  end
+
+  defp broadcast_reset_disconnect(_session, nil), do: :ok
+
+  defp broadcast_reset_disconnect(session, pubsub) do
+    live_socket_id = "users_sessions:#{Base.url_encode64(session.hashed_token)}"
+    Phoenix.PubSub.broadcast(pubsub, live_socket_id, :disconnect)
   end
 
   # -- Session Management (Phase 4 Plan 02) --
@@ -2119,7 +2450,7 @@ defmodule Sigra.Auth do
               })
 
               maybe_deliver_lockout_email(config, updated_user, %{ip: login_ip})
-              {:error, :account_locked}
+              {:error, :invalid_credentials}
 
             true ->
               {:error, :invalid_credentials}
@@ -2163,7 +2494,7 @@ defmodule Sigra.Auth do
         )
 
         maybe_deliver_lockout_email(config, user, %{ip: login_ip})
-        {:error, :account_locked}
+        {:error, :invalid_credentials}
       else
         {:error, :invalid_credentials}
       end
@@ -2525,7 +2856,7 @@ defmodule Sigra.Auth do
           repo: config.repo,
           user_schema: config.user_schema,
           scope_module: Map.get(config, :scope_module),
-          audit_schema: get_in(config, [:audit, :audit_schema])
+          audit_schema: get_in(config.audit, [:audit_schema])
         ],
         opts
       )

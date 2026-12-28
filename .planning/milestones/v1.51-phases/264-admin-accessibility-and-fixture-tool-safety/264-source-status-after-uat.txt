@@ -1,0 +1,7 @@
+ M priv/templates/sigra.install/admin/sigra_admin.css
+ M test/example/priv/playwright/tests/admin-design.spec.ts
+ M test/example/priv/static/assets/sigra_admin.css
+ M test/fixtures/install_golden/tree/priv/static/assets/sigra_admin.css
+?? deps
+?? test/example/deps
+?? test/example/priv/playwright/node_modules

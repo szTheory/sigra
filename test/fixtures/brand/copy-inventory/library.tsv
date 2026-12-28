@@ -26,6 +26,7 @@ lib/sigra/admin/audit/presenter.ex	literal	Impersonation denied
 lib/sigra/admin/audit/presenter.ex	literal	Impersonation ended
 lib/sigra/admin/audit/presenter.ex	literal	Impersonation started
 lib/sigra/admin/audit/presenter.ex	literal	Impersonation timed out
+lib/sigra/admin/audit/presenter.ex	literal	Suspicious sign-in detected
 lib/sigra/admin/audit/presenter.ex	literal	Unknown user
 lib/sigra/admin/components.ex	heex_text	Actor:
 lib/sigra/admin/components.ex	heex_text	Confirm email
@@ -48,16 +49,14 @@ lib/sigra/admin/components.ex	literal	#{div(diff, 60)}m ago
 lib/sigra/admin/components.ex	literal	#{div(diff, 86400)}d ago
 lib/sigra/admin/components.ex	literal	1 #{label}
 lib/sigra/admin/components.ex	literal	Active
+lib/sigra/admin/components.ex	literal	Deleted
 lib/sigra/admin/components.ex	literal	Deletion scheduled
 lib/sigra/admin/components.ex	literal	Locked
-lib/sigra/admin/components.ex	literal	Not available
 lib/sigra/admin/components.ex	literal	Suspended
 lib/sigra/admin/components.ex	literal	Unconfirmed
 lib/sigra/admin/components.ex	literal	just now
-lib/sigra/admin/live/audit_index_live.ex	heex_text	Action prefix
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Active filters
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Actor
-lib/sigra/admin/live/audit_index_live.ex	heex_text	Any
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Apply filters
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Audit
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Audit events appear here as activity is recorded. Adjust the filters above to focus on a specific actor, outcome, or time range.
@@ -65,65 +64,55 @@ lib/sigra/admin/live/audit_index_live.ex	heex_text	Audit evidence
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Clear
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Clear all
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Clear all filters
-lib/sigra/admin/live/audit_index_live.ex	heex_text	Effective user
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Event
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Export CSV
-lib/sigra/admin/live/audit_index_live.ex	heex_text	Failure
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Failures
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Impersonation
+lib/sigra/admin/live/audit_index_live.ex	heex_text	More filters
 lib/sigra/admin/live/audit_index_live.ex	heex_text	No audit events match the active filters. Clear one or more to widen the timeline.
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Occurred
-lib/sigra/admin/live/audit_index_live.ex	heex_text	Occurred from
-lib/sigra/admin/live/audit_index_live.ex	heex_text	Occurred to
 lib/sigra/admin/live/audit_index_live.ex	heex_text	Outcome
-lib/sigra/admin/live/audit_index_live.ex	heex_text	Success
 lib/sigra/admin/live/audit_index_live.ex	heex_text	We couldn't load audit events. Refresh this page, then try again.
 lib/sigra/admin/live/audit_index_live.ex	literal	#{name} Audit
-lib/sigra/admin/live/audit_index_live.ex	literal	Action: 
-lib/sigra/admin/live/audit_index_live.ex	literal	Actor: 
+lib/sigra/admin/live/audit_index_live.ex	literal	Action:\s
+lib/sigra/admin/live/audit_index_live.ex	literal	Actor:\s
 lib/sigra/admin/live/audit_index_live.ex	literal	Audit
-lib/sigra/admin/live/audit_index_live.ex	literal	Effective user: 
+lib/sigra/admin/live/audit_index_live.ex	literal	Effective user:\s
 lib/sigra/admin/live/audit_index_live.ex	literal	Failure
-lib/sigra/admin/live/audit_index_live.ex	literal	From: 
+lib/sigra/admin/live/audit_index_live.ex	literal	From:\s
 lib/sigra/admin/live/audit_index_live.ex	literal	Global audit explorer
 lib/sigra/admin/live/audit_index_live.ex	literal	No audit events match this view
 lib/sigra/admin/live/audit_index_live.ex	literal	No audit events yet.
 lib/sigra/admin/live/audit_index_live.ex	literal	Organization-scoped audit explorer for #{name}
-lib/sigra/admin/live/audit_index_live.ex	literal	Outcome: 
+lib/sigra/admin/live/audit_index_live.ex	literal	Outcome:\s
 lib/sigra/admin/live/audit_index_live.ex	literal	Success
-lib/sigra/admin/live/audit_index_live.ex	literal	To: 
-lib/sigra/admin/live/audit_user_live.ex	heex_text	Action prefix
+lib/sigra/admin/live/audit_index_live.ex	literal	To:\s
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Active filters
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Actor
-lib/sigra/admin/live/audit_user_live.ex	heex_text	Any
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Apply filters
+lib/sigra/admin/live/audit_user_live.ex	heex_text	Audit for
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Clear
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Clear all
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Clear all filters
+lib/sigra/admin/live/audit_user_live.ex	heex_text	Email
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Event
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Export CSV
-lib/sigra/admin/live/audit_user_live.ex	heex_text	Failure
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Failures
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Impersonation
+lib/sigra/admin/live/audit_user_live.ex	heex_text	More filters
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Occurred
-lib/sigra/admin/live/audit_user_live.ex	heex_text	Occurred from
-lib/sigra/admin/live/audit_user_live.ex	heex_text	Occurred to
 lib/sigra/admin/live/audit_user_live.ex	heex_text	Outcome
-lib/sigra/admin/live/audit_user_live.ex	heex_text	Review recorded activity for this user. Event rows show the actor and effective user when those details are available.
-lib/sigra/admin/live/audit_user_live.ex	heex_text	Success
-lib/sigra/admin/live/audit_user_live.ex	heex_text	User audit
+lib/sigra/admin/live/audit_user_live.ex	heex_text	User ID
 lib/sigra/admin/live/audit_user_live.ex	literal	#{detail.display_name || detail.user.email} audit
-lib/sigra/admin/live/audit_user_live.ex	literal	Action: 
-lib/sigra/admin/live/audit_user_live.ex	literal	Actor: 
+lib/sigra/admin/live/audit_user_live.ex	literal	Action:\s
+lib/sigra/admin/live/audit_user_live.ex	literal	Actor:\s
 lib/sigra/admin/live/audit_user_live.ex	literal	Audit
 lib/sigra/admin/live/audit_user_live.ex	literal	Failure
-lib/sigra/admin/live/audit_user_live.ex	literal	From: 
-lib/sigra/admin/live/audit_user_live.ex	literal	Global audit explorer
+lib/sigra/admin/live/audit_user_live.ex	literal	From:\s
 lib/sigra/admin/live/audit_user_live.ex	literal	Organization-scoped audit explorer for #{name}
-lib/sigra/admin/live/audit_user_live.ex	literal	Outcome: 
-lib/sigra/admin/live/audit_user_live.ex	literal	Overview
+lib/sigra/admin/live/audit_user_live.ex	literal	Outcome:\s
 lib/sigra/admin/live/audit_user_live.ex	literal	Success
-lib/sigra/admin/live/audit_user_live.ex	literal	To: 
+lib/sigra/admin/live/audit_user_live.ex	literal	To:\s
 lib/sigra/admin/live/audit_user_live.ex	literal	User audit
 lib/sigra/admin/live/audit_user_live.ex	literal	Users
 lib/sigra/admin/live/audit_user_live.ex	literal	We couldn't load this user's audit history. Refresh the page, then try again.
@@ -147,7 +136,7 @@ lib/sigra/admin/live/branding_live.ex	heex_text	Shown on generated auth screens 
 lib/sigra/admin/live/branding_live.ex	heex_text	Shown when Dark is selected, or when System resolves dark.
 lib/sigra/admin/live/branding_live.ex	heex_text	Source:
 lib/sigra/admin/live/branding_live.ex	heex_text	This removes the saved admin branding changes and uses the app's configured defaults for generated auth screens and emails. Unsaved preview changes will also be discarded.
-lib/sigra/admin/live/branding_live.ex	heex_text	Tune the generated sign-in, account, invitation, and transactional email defaults without replacing the host-owned templates.
+lib/sigra/admin/live/branding_live.ex	heex_text	Tune the generated sign-in, email confirmation, invitation, and transactional email defaults without replacing your app's templates.
 lib/sigra/admin/live/branding_live.ex	heex_text	Unsaved preview
 lib/sigra/admin/live/branding_live.ex	literal	#{field}: #{Enum.join(errors, ", ")}
 lib/sigra/admin/live/branding_live.ex	literal	Accent
@@ -177,7 +166,7 @@ lib/sigra/admin/live/index_live.ex	heex_text	User snapshot
 lib/sigra/admin/live/index_live.ex	heex_text	What do you need to do?
 lib/sigra/admin/live/index_live.ex	heex_text	users need review —
 lib/sigra/admin/live/index_live.ex	literal	#{month_count} this month
-lib/sigra/admin/live/index_live.ex	literal	Global overview
+lib/sigra/admin/live/index_live.ex	literal	Overview
 lib/sigra/admin/live/index_live.ex	literal	Sigra admin overview
 lib/sigra/admin/live/organization_live.ex	heex_text	Deletion scheduled
 lib/sigra/admin/live/organization_live.ex	heex_text	Expired
@@ -187,7 +176,7 @@ lib/sigra/admin/live/organization_live.ex	heex_text	Locked
 lib/sigra/admin/live/organization_live.ex	heex_text	Members
 lib/sigra/admin/live/organization_live.ex	heex_text	Members appear here as people join this organization.
 lib/sigra/admin/live/organization_live.ex	heex_text	Members, audit events, and invitations stay within this organization.
-lib/sigra/admin/live/organization_live.ex	heex_text	No flagged accounts
+lib/sigra/admin/live/organization_live.ex	heex_text	No members need review
 lib/sigra/admin/live/organization_live.ex	heex_text	Organization overview
 lib/sigra/admin/live/organization_live.ex	heex_text	Pending invitations
 lib/sigra/admin/live/organization_live.ex	heex_text	Unconfirmed
@@ -212,9 +201,7 @@ lib/sigra/admin/live/user_sessions_live.ex	literal	All active sessions for #{nam
 lib/sigra/admin/live/user_sessions_live.ex	literal	All active sessions revoked.
 lib/sigra/admin/live/user_sessions_live.ex	literal	Cancel
 lib/sigra/admin/live/user_sessions_live.ex	literal	Could not open session confirmation. Refresh the page and try again.
-lib/sigra/admin/live/user_sessions_live.ex	literal	Global user operations
 lib/sigra/admin/live/user_sessions_live.ex	literal	Organization-scoped user operations for #{name}
-lib/sigra/admin/live/user_sessions_live.ex	literal	Overview
 lib/sigra/admin/live/user_sessions_live.ex	literal	Revoke all sessions
 lib/sigra/admin/live/user_sessions_live.ex	literal	Revoke all sessions?
 lib/sigra/admin/live/user_sessions_live.ex	literal	Revoke session
@@ -223,6 +210,7 @@ lib/sigra/admin/live/user_sessions_live.ex	literal	Session revoked.
 lib/sigra/admin/live/user_sessions_live.ex	literal	Sessions
 lib/sigra/admin/live/user_sessions_live.ex	literal	Users
 lib/sigra/admin/live/user_show_live.ex	heex_text	Danger zone
+lib/sigra/admin/live/user_show_live.ex	heex_text	Email
 lib/sigra/admin/live/user_show_live.ex	heex_text	End impersonation before starting another session.
 lib/sigra/admin/live/user_show_live.ex	heex_text	IP address
 lib/sigra/admin/live/user_show_live.ex	heex_text	Identities
@@ -231,95 +219,88 @@ lib/sigra/admin/live/user_show_live.ex	heex_text	Last seen
 lib/sigra/admin/live/user_show_live.ex	heex_text	Linked identities are not available for this app.
 lib/sigra/admin/live/user_show_live.ex	heex_text	MFA
 lib/sigra/admin/live/user_show_live.ex	heex_text	Manage sessions
-lib/sigra/admin/live/user_show_live.ex	heex_text	No audit events are associated with this user in the current scope.
-lib/sigra/admin/live/user_show_live.ex	heex_text	No external identities are associated with this user.
-lib/sigra/admin/live/user_show_live.ex	heex_text	No organizations are associated with this user.
-lib/sigra/admin/live/user_show_live.ex	heex_text	Open organization-scoped view for
+lib/sigra/admin/live/user_show_live.ex	heex_text	No active sessions
+lib/sigra/admin/live/user_show_live.ex	heex_text	No linked identities
+lib/sigra/admin/live/user_show_live.ex	heex_text	No organizations
+lib/sigra/admin/live/user_show_live.ex	heex_text	No recent audit activity
+lib/sigra/admin/live/user_show_live.ex	heex_text	Open scoped view
 lib/sigra/admin/live/user_show_live.ex	heex_text	Organization
 lib/sigra/admin/live/user_show_live.ex	heex_text	Organizations
 lib/sigra/admin/live/user_show_live.ex	heex_text	Passkeys
 lib/sigra/admin/live/user_show_live.ex	heex_text	Recent audit
 lib/sigra/admin/live/user_show_live.ex	heex_text	Security
 lib/sigra/admin/live/user_show_live.ex	heex_text	Sessions
-lib/sigra/admin/live/user_show_live.ex	heex_text	Shows the most recent events. Open the full audit to filter and export.
 lib/sigra/admin/live/user_show_live.ex	heex_text	Start impersonation
-lib/sigra/admin/live/user_show_live.ex	heex_text	Support actions affect in .
-lib/sigra/admin/live/user_show_live.ex	heex_text	This user has no active sessions in the current scope.
+lib/sigra/admin/live/user_show_live.ex	heex_text	Support actions affect .
 lib/sigra/admin/live/user_show_live.ex	heex_text	Type
-lib/sigra/admin/live/user_show_live.ex	heex_text	User detail
+lib/sigra/admin/live/user_show_live.ex	heex_text	User ID
 lib/sigra/admin/live/user_show_live.ex	heex_text	View all organizations
 lib/sigra/admin/live/user_show_live.ex	heex_text	View full audit
-lib/sigra/admin/live/user_show_live.ex	literal	Confirmed
-lib/sigra/admin/live/user_show_live.ex	literal	Deletion scheduled
 lib/sigra/admin/live/user_show_live.ex	literal	Email unconfirmed — the user cannot complete sign-in.
 lib/sigra/admin/live/user_show_live.ex	literal	Enabled
-lib/sigra/admin/live/user_show_live.ex	literal	Global user operations
-lib/sigra/admin/live/user_show_live.ex	literal	Locked
 lib/sigra/admin/live/user_show_live.ex	literal	Locked — review active sessions with Manage sessions.
-lib/sigra/admin/live/user_show_live.ex	literal	MFA + passkeys
-lib/sigra/admin/live/user_show_live.ex	literal	No MFA
 lib/sigra/admin/live/user_show_live.ex	literal	No MFA configured — ask the user to set up a second factor.
 lib/sigra/admin/live/user_show_live.ex	literal	Not configured
 lib/sigra/admin/live/user_show_live.ex	literal	Organization-scoped user operations for #{name}
-lib/sigra/admin/live/user_show_live.ex	literal	Overview
-lib/sigra/admin/live/user_show_live.ex	literal	Passkeys
-lib/sigra/admin/live/user_show_live.ex	literal	Unconfirmed
 lib/sigra/admin/live/user_show_live.ex	literal	User
 lib/sigra/admin/live/user_show_live.ex	literal	Users
 lib/sigra/admin/live/users_index_live.ex	heex_text	&middot; Page of
 lib/sigra/admin/live/users_index_live.ex	heex_text	Action
 lib/sigra/admin/live/users_index_live.ex	heex_text	Activity
-lib/sigra/admin/live/users_index_live.ex	heex_text	Any
+lib/sigra/admin/live/users_index_live.ex	heex_text	Adjust or clear the filters above.
 lib/sigra/admin/live/users_index_live.ex	heex_text	Clear
-lib/sigra/admin/live/users_index_live.ex	heex_text	Clear all
-lib/sigra/admin/live/users_index_live.ex	heex_text	Clear all filters
-lib/sigra/admin/live/users_index_live.ex	heex_text	Find users
-lib/sigra/admin/live/users_index_live.ex	heex_text	GitHub
-lib/sigra/admin/live/users_index_live.ex	heex_text	Google
-lib/sigra/admin/live/users_index_live.ex	heex_text	Local
+lib/sigra/admin/live/users_index_live.ex	heex_text	Clear filters
+lib/sigra/admin/live/users_index_live.ex	heex_text	Last activity: None recorded
 lib/sigra/admin/live/users_index_live.ex	heex_text	More filters
 lib/sigra/admin/live/users_index_live.ex	heex_text	Next page
-lib/sigra/admin/live/users_index_live.ex	heex_text	No users match the active filters. Clear them to widen the result set.
 lib/sigra/admin/live/users_index_live.ex	heex_text	Open user
-lib/sigra/admin/live/users_index_live.ex	heex_text	Organization
 lib/sigra/admin/live/users_index_live.ex	heex_text	Organizations
 lib/sigra/admin/live/users_index_live.ex	heex_text	Previous page
-lib/sigra/admin/live/users_index_live.ex	heex_text	Provider
 lib/sigra/admin/live/users_index_live.ex	heex_text	Registered
-lib/sigra/admin/live/users_index_live.ex	heex_text	Registered from
-lib/sigra/admin/live/users_index_live.ex	heex_text	Registered to
+lib/sigra/admin/live/users_index_live.ex	heex_text	Registered:
 lib/sigra/admin/live/users_index_live.ex	heex_text	Search
 lib/sigra/admin/live/users_index_live.ex	heex_text	Showing &ndash; of users
 lib/sigra/admin/live/users_index_live.ex	heex_text	Status
+lib/sigra/admin/live/users_index_live.ex	heex_text	This link uses unsupported search settings. Start a new search.
 lib/sigra/admin/live/users_index_live.ex	heex_text	User
 lib/sigra/admin/live/users_index_live.ex	heex_text	User health
-lib/sigra/admin/live/users_index_live.ex	heex_text	User operations
+lib/sigra/admin/live/users_index_live.ex	heex_text	User health, lockouts, and scheduled deletions will appear here once there are users in this directory.
+lib/sigra/admin/live/users_index_live.ex	heex_text	Users appear here after they join this organization.
 lib/sigra/admin/live/users_index_live.ex	heex_text	Users appear here as people register and sign in. Once users exist, you can search, filter, and open any user.
+lib/sigra/admin/live/users_index_live.ex	heex_text	We couldn’t open this search.
 lib/sigra/admin/live/users_index_live.ex	literal	#{label}: #{Map.get(user, field)}
 lib/sigra/admin/live/users_index_live.ex	literal	#{label}: #{value}
 lib/sigra/admin/live/users_index_live.ex	literal	#{name} Users
-lib/sigra/admin/live/users_index_live.ex	literal	#{name} users
-lib/sigra/admin/live/users_index_live.ex	literal	#{percent_of(count, total)}% of total users
+lib/sigra/admin/live/users_index_live.ex	literal	#{percent}% of total users
+lib/sigra/admin/live/users_index_live.ex	literal	<0.1% of total users
 lib/sigra/admin/live/users_index_live.ex	literal	Deletion scheduled
-lib/sigra/admin/live/users_index_live.ex	literal	Global user operations
-lib/sigra/admin/live/users_index_live.ex	literal	Last activity: 
-lib/sigra/admin/live/users_index_live.ex	literal	Last activity: None recorded
 lib/sigra/admin/live/users_index_live.ex	literal	Locked
 lib/sigra/admin/live/users_index_live.ex	literal	Needs review
 lib/sigra/admin/live/users_index_live.ex	literal	No MFA
 lib/sigra/admin/live/users_index_live.ex	literal	Organization-scoped user operations for #{name}
-lib/sigra/admin/live/users_index_live.ex	literal	Organization: 
+lib/sigra/admin/live/users_index_live.ex	literal	Organization:\s
 lib/sigra/admin/live/users_index_live.ex	literal	Passkeys
-lib/sigra/admin/live/users_index_live.ex	literal	Provider: 
-lib/sigra/admin/live/users_index_live.ex	literal	Registered from: 
-lib/sigra/admin/live/users_index_live.ex	literal	Registered to: 
-lib/sigra/admin/live/users_index_live.ex	literal	Registered: 
-lib/sigra/admin/live/users_index_live.ex	literal	Search: 
-lib/sigra/admin/live/users_index_live.ex	literal	Showing all #{total} #{if total == 1 do "user" else "users" end}
+lib/sigra/admin/live/users_index_live.ex	literal	Provider:\s
+lib/sigra/admin/live/users_index_live.ex	literal	Registered from:\s
+lib/sigra/admin/live/users_index_live.ex	literal	Registered to:\s
 lib/sigra/admin/live/users_index_live.ex	literal	Unconfirmed
-lib/sigra/admin/live/users_index_live.ex	literal	User operations
 lib/sigra/admin/live/users_index_live.ex	literal	Users
-lib/sigra/admin/live/users_index_live.ex	literal	We couldn't load this user data. Refresh the page, then try again.
+lib/sigra/admin/organization_directory.ex	literal	strpos(lower(?), lower(?)) > 0
+lib/sigra/admin/organization_filter.ex	heex_text	Organization
+lib/sigra/admin/organization_filter.ex	heex_text	Suggestions are unavailable. You can still search by name or slug.
+lib/sigra/admin/organization_filter.ex	heex_text	Type to narrow the list.
+lib/sigra/admin/scope_switcher.ex	heex_text	Couldn’t load organizations.
+lib/sigra/admin/scope_switcher.ex	heex_text	Find an organization
+lib/sigra/admin/scope_switcher.ex	heex_text	Global
+lib/sigra/admin/scope_switcher.ex	heex_text	Keep typing to narrow the results.
+lib/sigra/admin/scope_switcher.ex	heex_text	Loading organizations…
+lib/sigra/admin/scope_switcher.ex	heex_text	Recent organizations
+lib/sigra/admin/scope_switcher.ex	heex_text	Try again
+lib/sigra/admin/scope_switcher.ex	heex_text	overview
+lib/sigra/admin/scope_switcher.ex	literal	/admin/organizations/#{URI.encode(slug, &URI.char_unreserved?/1)}
+lib/sigra/admin/scope_switcher.ex	literal	Global
+lib/sigra/admin/scope_switcher.ex	literal	Org ·\s
+lib/sigra/admin/scope_switcher.ex	literal	Unknown scope
 lib/sigra/admin/users/detail.ex	literal	Global scope
 lib/sigra/admin/users/query.ex	literal	No organizations
 lib/sigra/error.ex	literal	All backup codes have been used.

@@ -1,0 +1,71 @@
+{
+  "configuration": {
+    "core": "live",
+    "journey": "settings-deletion",
+    "organizations": "on",
+    "passkeys": "off"
+  },
+  "evidence_type": "generated_host_browser",
+  "fixture": {
+    "cleanup": "The runner removes the host, run-owned database, raw JUnit, browser attachments, and temporary workdir; only the sanitized receipt is written to the caller-selected results directory.",
+    "identity": "Disposable generated Phoenix host with run-unique synthetic accounts; credentials and token payloads excluded.",
+    "kind": "fresh_generated_host",
+    "run_id": "sigrapublicauthliveofforganizationsongad2zk"
+  },
+  "gate_duration_seconds": 0.103,
+  "report": {
+    "duration_seconds": 6.751,
+    "format": "junit",
+    "stage_timings_seconds": {
+      "assets_seconds": 90.0,
+      "browser_seconds": 9.0,
+      "dependency_compile_and_install_seconds": 50.0,
+      "dependency_fetch_seconds": 16.0,
+      "fixture_setup_seconds": 0.0,
+      "generated_compile_seconds": 7.0,
+      "host_ready_seconds": 2.0,
+      "migrate_seconds": 4.0,
+      "passwordless_seed_seconds": 2.0,
+      "reactivation_seed_seconds": 2.0
+    }
+  },
+  "result": {
+    "failed_cases": 0,
+    "gate_reasons": [],
+    "passed_cases": 1,
+    "scenarios": [
+      {
+        "duration_seconds": 6.751,
+        "name": "settings_deletion",
+        "status": "pass"
+      }
+    ],
+    "skipped_cases": 0,
+    "status": "pass",
+    "tests": 1
+  },
+  "schema_version": 1,
+  "source": {
+    "fingerprint_scope": [
+      "priv/templates/sigra.install/organizations/live/invitation_accept_live.ex",
+      "priv/templates/sigra.install/organizations/organizations.ex",
+      "priv/templates/sigra.install/organizations/organization_invitation_email.ex",
+      "priv/templates/sigra.install/core/settings_live.ex",
+      "priv/templates/sigra.install/core/session_live.ex",
+      "priv/templates/sigra.install/core/session_controller.ex",
+      "priv/templates/sigra.install/core/sudo_controller.ex",
+      "priv/templates/sigra.install/core/sudo_html.ex",
+      "priv/templates/sigra.install/core/emails.ex",
+      "lib/sigra/workers/email_delivery.ex",
+      "priv/templates/sigra.install/core/auth.ex",
+      "lib/sigra/install/features/core.ex",
+      "scripts/ci/generated-public-auth-invitations.exs",
+      "scripts/ci/generated-public-auth-recovery.exs",
+      "scripts/ci/generated-public-auth-smoke.sh",
+      "test/example/priv/playwright/tests/generated-public-auth.spec.ts"
+    ],
+    "fingerprint_sha256": "d24fbb92e94d26d2eaf91d51e17581ea25e0301ee2dca855f54fa09ff2506fad",
+    "revision": "d519195e76c84c4d83b3a3e530841d93cefa235e",
+    "working_tree": "dirty"
+  }
+}

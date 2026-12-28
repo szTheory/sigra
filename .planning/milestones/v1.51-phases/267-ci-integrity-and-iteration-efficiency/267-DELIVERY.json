@@ -1,0 +1,122 @@
+{
+  "tested_source_sha": "fd809fffe464ad21831e6b100b4ccaad74335a36",
+  "source_branch": "codex/phase-264-pr-reconcile",
+  "source_commits": [
+    "1fddd61c8",
+    "dd1733968",
+    "39833fbb371cbb9ca08c4a716c92a901a1361808",
+    "3a33177b3",
+    "36c6273f6",
+    "503e19426",
+    "03c5d46f1",
+    "fd809fffe"
+  ],
+  "local_gate": {
+    "source_sha": "fd809fffe464ad21831e6b100b4ccaad74335a36",
+    "command": "MIX_ENV=test mix ci",
+    "environment": [
+      "SIGRA_CI_REQUIRED=1",
+      "HEX_HOME=/private/tmp/sigra-phase267-hex-home",
+      "isolated test Postgres, Compose project sigra-db-jon-codex-phase-264-pr-reconcile-e5cf8893"
+    ],
+    "exit_code": 0,
+    "conclusion": "success",
+    "tests": "33 doctests, 3 properties, 3584 tests, 0 failures, 12 skipped (28 excluded); follow-up threadline guard 69 tests, 0 failures",
+    "measured_steps": {
+      "main_exunit_seconds": 8.4,
+      "threadline_guard_seconds": 3.8,
+      "whole_alias_wall_seconds": null,
+      "whole_alias_wall_note": "Not instrumented separately; all alias legs completed successfully."
+    },
+    "completed_attempts": [
+      {
+        "conclusion": "failure",
+        "failure": "One stale Phase 232 storageState-count assertion and two Phase 235 child sandbox calls blocked by sandbox-exec policy.",
+        "repair": "Scoped the Phase 232 uniqueness assertion to admin-design storage state; reran the exact Phase 235 failures with the necessary host permission."
+      },
+      {
+        "conclusion": "success",
+        "note": "After updated cheap preflight passed 19 focused tests with 0 failures."
+      }
+    ],
+    "interrupted_launches": 1,
+    "interrupted_launch_note": "The full alias was stopped immediately to run the corrected-tree preflight in the requested order; it is not counted as a completed test attempt."
+  },
+  "focused_verification": [
+    {
+      "check": "Updated privacy, archive, Phase 232, and Phase 267 preflight",
+      "result": "diff and formatter checks passed; Perl/shell syntax, privacy self-test, and tracked-tree scan passed; 19 tests, 0 failures"
+    },
+    {
+      "check": "Playwright discovery",
+      "result": "195 cases: three setup cases and 192 unchanged eval cases"
+    },
+    {
+      "check": "Representative booted browser smoke",
+      "result": "2 tests, 0 failures, 5.2 seconds"
+    },
+    {
+      "check": "Full admin-eval harness",
+      "result": "195 tests, 0 failures, 5.1 minutes, no retries; 64 cases per project and one registration per desktop/mobile/dark project"
+    }
+  ],
+  "pr_update": {
+    "pr_number": 384,
+    "state_before_update": "OPEN",
+    "state_after_update": "OPEN",
+    "base_ref": "main",
+    "head_ref": "codex/phase-263-autonomous-pr",
+    "old_head_sha": "eea2832344510d398023a6fb8c1104ae68746143",
+    "new_head_sha": "fd809fffe464ad21831e6b100b4ccaad74335a36",
+    "push_exit_code": 0,
+    "force": false,
+    "url": "https://github.com/szTheory/sigra/pull/384",
+    "push_command": "git push origin HEAD:refs/heads/codex/phase-263-autonomous-pr"
+  },
+  "pr": {
+    "state": "OPEN",
+    "head_sha": "fd809fffe464ad21831e6b100b4ccaad74335a36",
+    "head_ref": "codex/phase-263-autonomous-pr",
+    "base_ref": "main",
+    "url": "https://github.com/szTheory/sigra/pull/384"
+  },
+  "ci": {
+    "run_id": "44829535493",
+    "run_number": 1392,
+    "head_sha": "fd809fffe464ad21831e6b100b4ccaad74335a36",
+    "event": "pull_request",
+    "workflow_name": "CI",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/szTheory/sigra/actions/runs/44829535493",
+    "started_at": "2026-11-20T22:30:41Z",
+    "completed_at": "2026-11-20T22:38:11Z",
+    "wall_seconds": 450,
+    "runner_seconds": 2423,
+    "retries": 0,
+    "upgrade_smoke": "Skipped for pull_request event; upgrade-test discovery and required archive policy were exercised in the Library tests mix ci shard.",
+    "admin_eval_render": "Skipped for pull_request event by its existing non-gating condition; full 195-case harness passed locally."
+  },
+  "efficiency": {
+    "baseline_run_id": "44747019875",
+    "baseline_conclusion": "success",
+    "baseline_wall_seconds": 459,
+    "baseline_runner_seconds": 2420,
+    "delivery_wall_seconds": 450,
+    "delivery_runner_seconds": 2423,
+    "wall_delta_seconds": -9,
+    "runner_delta_seconds": 3,
+    "no_hosted_savings_claimed": true,
+    "act_run": false,
+    "act_reason": "Local mix ci and the full browser harness cover project behavior; the actual hosted run is stronger evidence for exact workflow expressions and runner/service routing, so act would duplicate checks without adding coverage.",
+    "assessment": "Hosted CI wall time was 9 seconds lower while summed runner use was 3 seconds higher than baseline, within measurement noise. The eval matrix retained 192 cases while reducing account registrations from 192 to 3 (189 fewer); that lane is not part of PR-required gating, so no hosted CI savings are claimed."
+  },
+  "delivery_status": "verified",
+  "merged": false,
+  "auto_merge": false,
+  "released": false,
+  "tagged": false,
+  "published": false,
+  "repository_settings_changed": false
+}

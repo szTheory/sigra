@@ -1,7 +1,7 @@
 {
   "entries": [
-    {"file": "priv/templates/sigra.install/admin/components/admin_shell.ex", "kind": "banned_term", "line": "Org ·", "scope": "admin"},
-    {"file": "priv/templates/sigra.install/admin/components/admin_shell.ex", "kind": "banned_term", "line": "Workspace", "scope": "admin"},
+    {"file": "lib/sigra/admin/scope_switcher.ex", "kind": "banned_term", "line": "Org ·", "scope": "admin"},
+    {"file": "lib/sigra/admin/scope_switcher.ex", "kind": "banned_term", "line": "Org ·", "scope": "admin"},
     {"file": "priv/templates/sigra.install/core/emails.ex", "kind": "banned_term", "line": "Click the link below to log in to your account. This link expires in 10 minutes.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/emails.ex", "kind": "banned_term", "line": "Hi, click the button below to log in to your account. This link expires in 10 minutes.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/emails.ex", "kind": "banned_term", "line": "Hi, it looks like you signed up using %{provider}. You can log in with %{provider} instead, or set a password from your account settings.", "scope": "generated"},
@@ -19,7 +19,6 @@
     {"file": "priv/templates/sigra.install/core/emails.ex", "kind": "banned_term", "line": "Your %{app_name} account deletion has been cancelled. Your account is active again. You can log in as usual.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/error_handler.ex", "kind": "banned_term", "line": "You must log in to access this page.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/session_live.ex", "kind": "banned_term", "line": "Log out of all devices", "scope": "generated"},
-    {"file": "priv/templates/sigra.install/core/settings_live.ex", "kind": "banned_term", "line": "You signed in with a social provider. Set a password to enable email login.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/user_auth.ex", "kind": "banned_term", "line": "You must log in to access this page.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/core/user_auth.ex", "kind": "banned_term", "line": "You must log in to access this page.", "scope": "generated"},
     {"file": "priv/templates/sigra.install/organizations/controllers/enterprise_sso_controller.ex", "kind": "banned_term", "line": "Need a different organization? Return to the login page and try a different work email or explicit organization path.", "scope": "generated"},
@@ -28,7 +27,6 @@
     {"file": "README.md", "kind": "lexicon", "line": "- **[Sigra alternatives comparison](docs/launch/v1.0/alternatives.md)** — boundary-first comparison against `phx.gen.auth`, Pow/Guardian/Ueberauth-style composition, hosted auth, and Sigra's hybrid model.", "scope": "lexicon"},
     {"file": "guides/flows/oauth.md", "kind": "lexicon", "line": "- hosted control plane behavior,", "scope": "lexicon"},
     {"file": "guides/introduction/contract.md", "kind": "lexicon", "line": "- A hosted control plane or managed identity service.", "scope": "lexicon"},
-    {"file": "guides/introduction/installation.md", "kind": "lexicon", "line": "- `priv/repo/migrations/*_create_sigra_brand_profiles.exs` — optional global auth/email brand tokens managed from the generated admin UI.", "scope": "lexicon"},
     {"file": "guides/introduction/migrating-from-pow-guardian-ueberauth.md", "kind": "lexicon", "line": "| Pow | Plug/Phoenix session and host-managed auth flow ownership | Sigra keeps core auth in library + generated-host integration responsibilities |", "scope": "lexicon"}
   ],
   "initialized_scopes": [

@@ -1,7 +1,7 @@
 ---
 created: 2026-07-28T00:00:00.000Z
 status: pending
-title: No axe accessibility run touches any sigra-auth-* surface
+title: Generated-auth axe coverage does not yet span the remaining emitted surfaces and branches
 area: auth-ui
 severity: medium
 audit_finding: W-4
@@ -16,7 +16,12 @@ source: 2026-07-28 v1.46 milestone audit (cross-phase integration check)
 audit_acknowledged:
   milestone: v1.47
   at: 2026-09-15
+resolves_phase: 275
 ---
+
+## Current status — 2026-11-22
+
+The original claim that no generated-auth axe scan exists is stale: the current login-shell and confirmation browser specs both run axe. Phase 275 extends post-interaction scans to the new generated-host surfaces and branches; retain the existing scans and keep coverage claims tied to the actual specs.
 
 ## What
 

@@ -42,6 +42,7 @@ defmodule Sigra.Install.TemplatesLayoutTest do
     mfa_settings_live.ex
     migration.exs
     reactivation_live.ex
+    registration_controller.ex
     registration_html.ex
     registration_live.ex
     reset_password_controller.ex
@@ -71,7 +72,7 @@ defmodule Sigra.Install.TemplatesLayoutTest do
 
   test "templates have been relocated under core/ subdirectory" do
     core_files = @core_dir |> File.ls!() |> Enum.sort()
-    assert length(core_files) == 52
+    assert length(core_files) == 53
     assert core_files == Enum.sort(@manifest_post_move)
   end
 

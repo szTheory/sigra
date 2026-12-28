@@ -1,0 +1,4 @@
+url=http://127.0.0.1:4011
+pid=6818
+start=2026-11-20T04:01:30Z
+command=cd /private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example && env PGHOST=127.0.0.1 PGPORT=52784 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=example_dev PORT=4011 SIGRA_EXAMPLE_BIND=127.0.0.1 SIGRA_EXAMPLE_URL=http://127.0.0.1:4011 HEX_HOME=/private/tmp/sigra-phase264-hex MIX_ENV=dev mix phx.server

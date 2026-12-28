@@ -16,39 +16,142 @@ defmodule SigraInstallGoldenTmpWeb.Auth.SudoController do
 
   use SigraInstallGoldenTmpWeb, :controller
 
-  def new(conn, _params) do
-    form = Phoenix.Component.to_form(%{"password" => ""}, as: "sudo")
-    render(conn, :new, return_to: conn.params["return_to"] || ~p"/", form: form)
+  def new(conn, params) do
+    user = conn.assigns.current_scope.user
+
+    render(conn, :new,
+      return_to: safe_return_to(params["return_to"]),
+      form: Phoenix.Component.to_form(%{"password" => ""}, as: "sudo"),
+      passwordless?: is_nil(user.hashed_password),
+      email_step_up_sent?: false
+    )
   end
 
   def create(conn, %{"sudo" => %{"password" => password, "return_to" => return_to}}) do
     user = conn.assigns.current_scope.user
 
-    case Sigra.Crypto.verify_password(password, user.hashed_password) do
-      true ->
-        session = conn.private[:sigra_session]
-        SigraInstallGoldenTmp.Accounts.confirm_sudo(session.hashed_token)
+    if is_binary(user.hashed_password) and Sigra.Crypto.verify_password(password, user.hashed_password) do
+      session = conn.private[:sigra_session]
+      SigraInstallGoldenTmp.Accounts.confirm_sudo(session.hashed_token)
 
-        # Validate return_to is a local path (not an external URL)
-        safe_return_to =
-          if return_to && String.starts_with?(return_to, "/") && !String.starts_with?(return_to, "//") do
-            return_to
-          else
-            ~p"/"
-          end
-
-        conn
-        |> put_flash(:info, "Password confirmed.")
-        |> redirect(to: safe_return_to)
-
-      false ->
-        conn
-        |> put_flash(:error, "Incorrect password. Please try again.")
-        |> render(:new, return_to: return_to)
+      conn
+      |> put_flash(:info, dgettext("sigra", "Password confirmed."))
+      |> redirect(to: safe_return_to(return_to))
+    else
+      conn
+      |> put_flash(:error, dgettext("sigra", "Incorrect password. Please try again."))
+      |> render(:new,
+        return_to: safe_return_to(return_to),
+        form: Phoenix.Component.to_form(%{"password" => ""}, as: "sudo"),
+        passwordless?: is_nil(user.hashed_password),
+        email_step_up_sent?: false
+      )
     end
   end
 
   def create(conn, %{"sudo" => %{"password" => password}}) do
     create(conn, %{"sudo" => %{"password" => password, "return_to" => ~p"/"}})
   end
+
+  def email_link(conn, %{"sudo" => %{"return_to" => return_to}}) do
+    user = conn.assigns.current_scope.user
+    return_to = safe_return_to(return_to)
+
+    case SigraInstallGoldenTmp.Accounts.request_sudo_email_link(
+           user,
+           conn.private[:sigra_session],
+           return_to,
+           scope: conn.assigns.current_scope
+         ) do
+      :ok ->
+        conn
+        |> put_flash(
+          :info,
+          dgettext("sigra", "We sent a verification link to your email. Open it in this browser within 10 minutes.")
+        )
+        |> render(:new,
+          return_to: return_to,
+          form: Phoenix.Component.to_form(%{}, as: "sudo"),
+          passwordless?: true,
+          email_step_up_sent?: true
+        )
+
+      {:error, _reason} ->
+        conn
+        |> put_flash(:error, dgettext("sigra", "We couldn't send a verification link right now. Please try again."))
+        |> render(:new,
+          return_to: return_to,
+          form: Phoenix.Component.to_form(%{}, as: "sudo"),
+          passwordless?: is_nil(user.hashed_password),
+          email_step_up_sent?: false
+        )
+    end
+  end
+
+  def email_link(conn, _params) do
+    conn
+    |> put_flash(:error, dgettext("sigra", "We couldn't send a verification link right now. Please try again."))
+    |> redirect(to: ~p"/users/sudo")
+  end
+
+  # GET remains read-only so mailbox scanners cannot confirm sudo by fetching
+  # the link. The signed-in user must submit the confirmation form explicitly.
+  def confirm(conn, %{"token" => token} = params) when is_binary(token) do
+    conn
+    |> put_resp_header("cache-control", "no-store")
+    |> render(:confirm,
+      token: token,
+      return_to: safe_return_to(params["return_to"]),
+      form: Phoenix.Component.to_form(%{}, as: "sudo")
+    )
+  end
+
+  def confirm(conn, _params) do
+    conn
+    |> put_flash(:error, dgettext("sigra", "This verification link is invalid or has expired. Request another link from your settings."))
+    |> redirect(to: ~p"/users/sudo")
+  end
+
+  def confirm_email(conn, %{"sudo" => %{"token" => token, "return_to" => return_to}}) do
+    user = conn.assigns.current_scope.user
+    return_to = safe_return_to(return_to)
+
+    case SigraInstallGoldenTmp.Accounts.confirm_sudo_email_link(
+           token,
+           user,
+           conn.private[:sigra_session],
+           scope: conn.assigns.current_scope
+         ) do
+      {:ok, _user} ->
+        conn
+        |> put_flash(:info, dgettext("sigra", "Email verified. Continue with your account settings."))
+        |> redirect(to: return_to)
+
+      {:error, :impersonation_forbidden} ->
+        conn
+        |> put_flash(:error, dgettext("sigra", "You can't change account security settings while impersonating."))
+        |> redirect(to: return_to)
+
+      {:error, _reason} ->
+        conn
+        |> put_flash(:error, dgettext("sigra", "This verification link is invalid, expired, or no longer matches this session. Request another link."))
+        |> redirect(to: ~p"/users/sudo?#{%{return_to: return_to}}")
+    end
+  end
+
+  def confirm_email(conn, _params) do
+    conn
+    |> put_flash(:error, dgettext("sigra", "This verification link is invalid or has expired. Request another link from your settings."))
+    |> redirect(to: ~p"/users/sudo")
+  end
+
+  defp safe_return_to(return_to) when is_binary(return_to) do
+    if String.starts_with?(return_to, "/") and not String.starts_with?(return_to, "//") do
+      return_to
+    else
+      ~p"/"
+    end
+  end
+
+  defp safe_return_to(_return_to), do: ~p"/"
 end

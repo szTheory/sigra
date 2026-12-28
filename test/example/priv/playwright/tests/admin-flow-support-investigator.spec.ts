@@ -24,7 +24,7 @@
  * after page.goto (Firefox drops it after navigation per playwright#31328).
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import {
   loginDemoAdmin,
   waitForLiveViewReady,
@@ -40,6 +40,26 @@ import { adminUsersEmailLocator } from '../helpers/adminUsersIndex';
 const DEMO_ALICE_EMAIL = 'alice@demo.tasklane.test';
 const DEMO_DAVE_EMAIL = 'dave@demo.tasklane.test';
 const DEMO_FRANK_EMAIL = 'frank@demo.tasklane.test';
+const DEMO_ACME_NAME = 'Acme Corp';
+const DEMO_ADMIN_LABEL = 'Admin (operator)';
+
+const ALICE_SUPPORT_FEED_ORDER = [
+  'admin.impersonation.stop',
+  'admin.impersonation.start',
+  'auth.login.success',
+] as const;
+
+function normalizedPathAndQuery(value: string): string {
+  const url = new URL(value, 'http://sigra.test');
+  // The return breadcrumb materializes the default page=1, which is equivalent
+  // to the unpaged Users search captured before opening Alice.
+  if (url.searchParams.get('page') === '1') url.searchParams.delete('page');
+  const sortedParams = [...url.searchParams.entries()].sort(([leftKey, leftValue], [rightKey, rightValue]) =>
+    leftKey.localeCompare(rightKey) || leftValue.localeCompare(rightValue),
+  );
+  const query = new URLSearchParams(sortedParams).toString();
+  return query ? `${url.pathname}?${query}` : url.pathname;
+}
 
 /**
  * Searches for a user by email on the /admin/users list and opens their
@@ -147,6 +167,84 @@ test.describe('Phase 190 support investigator flow (FLOW-01..03, DATA-01)', () =
       // 11. Scope chrome shows 'Global' after returning from impersonation.
       await assertScopeChrome(page, 'Global');
     });
+
+    test('read-only Alice audit returns to the same Users search through the breadcrumb', async ({
+      page,
+    }) => {
+      await page.goto('/admin/users');
+      await waitForLiveViewReady(page);
+      await assertScopeChrome(page, 'Global');
+
+      const searchField = page.locator('input[name="q"]');
+      await searchField.fill(DEMO_ALICE_EMAIL);
+      await page.getByRole('button', { name: 'Search', exact: true }).click();
+      await waitForLiveViewReady(page);
+      await expect(searchField).toHaveValue(DEMO_ALICE_EMAIL);
+
+      const originalUsersSearch = normalizedPathAndQuery(page.url());
+      const originalUrl = new URL(page.url());
+      expect(originalUrl.pathname).toBe('/admin/users');
+      expect(originalUrl.searchParams.get('q')).toBe(DEMO_ALICE_EMAIL);
+
+      const aliceRow = adminUsersEmailLocator(page, DEMO_ALICE_EMAIL);
+      await expect(aliceRow).toBeVisible();
+      await expect(aliceRow).toContainText(DEMO_ACME_NAME);
+      await aliceRow.getByRole('link', { name: 'Open user' }).click();
+      await expect(page).toHaveURL(/\/admin\/users\/[a-f0-9-]+/, { timeout: 10000 });
+      await waitForLiveViewReady(page);
+      await assertScopeChrome(page, 'Global');
+      await expect(page.locator('main')).toContainText(DEMO_ALICE_EMAIL);
+      await expect(page.locator('main')).toContainText(DEMO_ACME_NAME);
+
+      await page.getByRole('link', { name: 'View full audit' }).click();
+      await expect(page).toHaveURL(/\/admin\/users\/[a-f0-9-]+\/audit/, { timeout: 10000 });
+      await waitForLiveViewReady(page);
+      await assertScopeChrome(page, 'Global');
+      await expect(page.locator('main')).not.toContainText('No audit events for this user');
+
+      const desktopResults = page.getByTestId('admin-audit-user-desktop-results');
+      const mobileResults = page.getByTestId('admin-audit-user-mobile-results');
+      const visibleResults = (await desktopResults.isVisible()) ? desktopResults : mobileResults;
+      await expect(visibleResults).toBeVisible();
+      const feedRows = visibleResults.locator('tbody tr, article');
+      const renderedSupportRows = new Map<string, Locator>();
+
+      for (const row of await feedRows.all()) {
+        const codes = (await row.locator('code.sg-code').allTextContents()).map((code) => code.trim());
+        const action = ALICE_SUPPORT_FEED_ORDER.find((seededAction) => codes.includes(seededAction));
+        if (action) renderedSupportRows.set(action, row);
+      }
+
+      expect([...renderedSupportRows.keys()]).toEqual(ALICE_SUPPORT_FEED_ORDER);
+      // The compact audit table combines actor and effective user in one summary.
+      await expect(renderedSupportRows.get('admin.impersonation.stop')!).toContainText('Impersonation ended');
+      await expect(renderedSupportRows.get('admin.impersonation.stop')!).toContainText(
+        `${DEMO_ADMIN_LABEL} acting as Alice`,
+      );
+      await expect(renderedSupportRows.get('admin.impersonation.start')!).toContainText('Impersonation started');
+      await expect(renderedSupportRows.get('admin.impersonation.start')!).toContainText(
+        `${DEMO_ADMIN_LABEL} acting as Alice`,
+      );
+      await expect(renderedSupportRows.get('auth.login.success')!).toContainText('Auth Login Success');
+      await expect(renderedSupportRows.get('auth.login.success')!).toContainText('Alice');
+
+      const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+      const usersBreadcrumb = breadcrumb.getByRole('link', { name: 'Users', exact: true });
+      expect(normalizedPathAndQuery((await usersBreadcrumb.getAttribute('href'))!)).toBe(
+        originalUsersSearch,
+      );
+      await usersBreadcrumb.click();
+      await expect(page).toHaveURL(
+        (url) => normalizedPathAndQuery(url.toString()) === originalUsersSearch,
+      );
+      await waitForLiveViewReady(page);
+
+      expect(normalizedPathAndQuery(page.url())).toBe(originalUsersSearch);
+      await expect(page.locator('input[name="q"]')).toHaveValue(DEMO_ALICE_EMAIL);
+      await expect(adminUsersEmailLocator(page, DEMO_ALICE_EMAIL)).toBeVisible();
+      await expect(adminUsersEmailLocator(page, DEMO_ALICE_EMAIL)).toContainText(DEMO_ACME_NAME);
+      await assertScopeChrome(page, 'Global');
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -160,12 +258,8 @@ test.describe('Phase 190 support investigator flow (FLOW-01..03, DATA-01)', () =
       // Search for dave (locked account — D-04).
       await openUserDetail(page, DEMO_DAVE_EMAIL);
 
-      // Dave shows locked state indicators in the user detail view.
-      // The user_show_live.ex status_pills/1 function appends {"Locked", "risk"} pill.
-      // Use .filter({ hasText: 'Locked' }) to avoid strict mode violation (multiple risk pills).
-      await expect(
-        page.locator('.sg-status-pill[data-tone="risk"]').filter({ hasText: 'Locked' }),
-      ).toBeVisible();
+      await expect(page.locator('.sg-status-mark[data-status="locked"]')).toBeVisible();
+      await expect(page.locator('.sg-status-mark[data-status="locked"]')).toHaveText('Locked');
 
       // D-02: Boundary of this spec — does NOT attempt to impersonate dave.
       // Impersonation mechanics (blocked paths, etc.) are owned by impersonation.spec.ts.
@@ -183,11 +277,8 @@ test.describe('Phase 190 support investigator flow (FLOW-01..03, DATA-01)', () =
       // Search for frank (scheduled deletion — D-04 boundary case).
       await openUserDetail(page, DEMO_FRANK_EMAIL);
 
-      // Frank shows a deletion-scheduled indicator (status pill with "warn" tone).
-      // The user_show_live.ex status_pills/1 appends {"Deletion scheduled", "warn"}.
-      await expect(
-        page.locator('.sg-status-pill[data-tone="warn"]').filter({ hasText: 'Deletion scheduled' }),
-      ).toBeVisible();
+      await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toBeVisible();
+      await expect(page.locator('.sg-status-mark[data-status="deleting"]')).toHaveText('Deletion scheduled');
     });
   });
 

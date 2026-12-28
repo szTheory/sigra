@@ -25,7 +25,7 @@ defmodule Sigra.Templates.GeneratorEmissionAuditTest do
   ## Host-only allowlist
 
   References to Phoenix / host scaffolding that Sigra does **not** emit as installer
-  templates (`Layouts`, `Endpoint`, `PubSub`, `ErrorHTML`, `Gettext`) are skipped —
+  templates (`Layouts`, `Endpoint`, `PubSub`, `ErrorHTML`, `Gettext`, `Router`) are skipped —
   they are still validated indirectly by the host app and other tests.
   """
 
@@ -44,7 +44,8 @@ defmodule Sigra.Templates.GeneratorEmissionAuditTest do
                         "Endpoint",
                         "PubSub",
                         "ErrorHTML",
-                        "Gettext"
+                        "Gettext",
+                        "Router"
                       ])
 
   defp canonical_binding do
@@ -162,6 +163,8 @@ defmodule Sigra.Templates.GeneratorEmissionAuditTest do
 
   test "self-check: known emitted suffix resolves" do
     paths = all_feature_template_paths()
+    assert covered_by_emission?("Router", paths)
+    refute covered_by_emission?("RouterMissing", paths)
     assert covered_by_emission?("UserAuth", paths)
     assert covered_by_emission?("Admin.ImpersonationController", paths)
     refute covered_by_emission?("TotallyFakeSigraSurface", paths)

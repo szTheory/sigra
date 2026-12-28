@@ -30,13 +30,29 @@ defmodule Sigra.Install.OldAdminCssCompatibilityTest do
     assert status_html =~ ~s(class="sg-status-mark__glyph")
     assert status_html =~ "Deletion scheduled"
 
+    ip_html = render_component(&Components.copy_code/1, value: "203.0.113.4", label: "session IP")
+    assert ip_html =~ ~s(class="sg-code")
+    assert ip_html =~ ~s(data-copy="203.0.113.4")
+    assert ip_html =~ ~s(aria-label="Copy session IP 203.0.113.4")
+
+    timestamp_html =
+      render_component(&Components.timestamp/1,
+        value: ~U[2026-06-04 12:30:00Z],
+        class: "sg-summary-facts__num sg-nowrap"
+      )
+
+    assert timestamp_html =~ ~s(class="sg-timestamp sg-summary-facts__num sg-nowrap")
+    assert timestamp_html =~ ~s(data-copy="2026-06-04T12:30:00Z")
+    assert timestamp_html =~ "2026-06-04 12:30:00"
+
     session_source = File.read!(@session_live)
 
     for current_markup <- [
           ~s(<table class="sg-table">),
           ~s(<span class="sg-strong">),
-          ~s(<code class="sg-code">),
-          ~s(class="sg-summary-facts__num"),
+          ~s(<.copy_code),
+          ~s(value={session.ip} label="session IP"),
+          ~s(<.timestamp value={session.last_active_at} class="sg-summary-facts__num sg-nowrap"),
           ~s(class="sg-btn sg-btn--danger sg-btn--sm"),
           "Revoke session"
         ] do

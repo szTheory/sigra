@@ -56,6 +56,57 @@ defmodule Sigra.Planning.Phase234PlaywrightInventoryContractTest do
     assert terminal =~ "exit 1"
   end
 
+  test "generated admin failure is reported before independent public auth and preserved by the final gate" do
+    job = job_body(File.read!(@workflow_path), "generated_admin_playwright_smoke")
+    report = run_block(job, "Report generated admin acceptance failure")
+    public_auth = run_block(job, "Run generated public auth smoke")
+    gate = run_block(job, "Preserve generated-host smoke failures")
+
+    assert :binary.match(job, "- name: Report generated admin acceptance failure") <
+             :binary.match(job, "- name: Run generated public auth smoke")
+
+    assert report =~ "if: always() && steps.playwright_browser_setup.outcome == 'success'"
+    assert report =~ "steps.generated_admin_acceptance.outcome"
+    assert public_auth =~ "if: always() && steps.playwright_browser_setup.outcome == 'success'"
+
+    assert public_auth =~
+             "scripts/ci/generated-public-auth-smoke.sh --matrix tests/generated-public-auth.spec.ts"
+
+    assert public_auth =~ "continue-on-error: true"
+    assert gate =~ "steps.generated_admin_acceptance.outcome"
+    assert gate =~ "steps.generated_public_auth.outcome"
+
+    for {admin, public, expected_status} <- [
+          {"success", "success", 0},
+          {"failure", "success", 1},
+          {"success", "failure", 1}
+        ] do
+      env = [
+        {"BROWSER_SETUP_RESULT", "success"},
+        {"ADMIN_RESULT", admin},
+        {"PUBLIC_AUTH_RESULT", public}
+      ]
+
+      {annotation, 0} =
+        System.cmd("bash", ["-c", workflow_script!(report)], env: env, stderr_to_stdout: true)
+
+      assert String.contains?(annotation, "::error::") == (admin == "failure")
+
+      {_output, status} =
+        System.cmd("bash", ["-c", workflow_script!(gate)], env: env, stderr_to_stdout: true)
+
+      assert status == expected_status
+    end
+  end
+
+  test "public auth seed processes do not bind the generated web endpoint" do
+    runner = File.read!("scripts/ci/generated-public-auth-smoke.sh")
+
+    assert runner =~ "export SIGRA_PUBLIC_AUTH_SERVE=false"
+    assert runner =~ ~s|server: System.get_env(\\\"SIGRA_PUBLIC_AUTH_SERVE\\\") == \\\"true\\\"|
+    assert length(String.split(runner, "SIGRA_PUBLIC_AUTH_SERVE=true PORT=")) == 3
+  end
+
   test "the Phase 235 inventory exactly reconciles live specs and executable lane seams" do
     inventory = inventory!()
 
@@ -432,4 +483,9 @@ defmodule Sigra.Planning.Phase234PlaywrightInventoryContractTest do
   end
 
   defp occurrences(source, marker), do: source |> String.split(marker) |> length() |> Kernel.-(1)
+
+  defp workflow_script!(step) do
+    [_, script] = String.split(step, "        run: |\n", parts: 2)
+    script
+  end
 end

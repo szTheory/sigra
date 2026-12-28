@@ -81,7 +81,7 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
       assert html =~ "/admin/users/#{user.id}?return_to="
     end
 
-    test "single-page result sets show a quiet count instead of disabled pagination", %{
+    test "single-page result sets omit redundant count copy and disabled pagination", %{
       conn: conn
     } do
       platform_admin = platform_admin_fixture()
@@ -92,10 +92,20 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
       html = html_response(conn, 200)
 
       assert html =~ "Single Result"
-      assert html =~ "Showing all 1 user"
+      refute html =~ "Showing all 1 user"
+      refute html =~ "Showing 1–1 of 1 users"
       refute html =~ ~s(aria-label="Previous page")
       refute html =~ ~s(aria-label="Next page")
       refute html =~ "Page 1 of 1"
+    end
+
+    test "compact user health summary omits percentage detail", %{conn: conn} do
+      platform_admin = platform_admin_fixture()
+      conn = conn |> log_in_user(platform_admin) |> get("/admin/users")
+      html = html_response(conn, 200)
+
+      assert html =~ ~s(class="sg-metric-grid sg-metric-grid--compact")
+      refute html =~ "of total users"
     end
 
     test "multi-page result sets keep previous and next navigation", %{conn: conn} do
@@ -149,19 +159,82 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
         |> Enum.sort()
 
       for section <- [desktop_section, mobile_section] do
-        marks =
-          Regex.scan(
-            ~r/<span class="sg-status-mark" data-status="([^"]+)">.*?<svg\b.*?<\/svg>\s*([^<]+)<\/span>/s,
-            section,
-            capture: :all_but_first
-          )
-          |> Enum.map(fn [status, label] -> {status, String.trim(label)} end)
-          |> Enum.sort()
-
-        assert marks == expected_marks
+        assert status_marks(section) == expected_marks
       end
 
       refute html =~ "Suspended"
+    end
+
+    test "status pills only show confirmed account warnings in desktop and mobile rows", %{
+      conn: conn
+    } do
+      platform_admin = platform_admin_fixture()
+      confirmed_at = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      secured_active =
+        user_fixture(%{email: "status-pill-secured@example.com"})
+        |> update_user(%{confirmed_at: confirmed_at})
+
+      passkey_fixture(secured_active)
+
+      _confirmed_unsecured =
+        user_fixture(%{email: "status-pill-unsecured@example.com"})
+        |> update_user(%{confirmed_at: confirmed_at})
+
+      _unconfirmed_locked =
+        user_fixture(%{email: "status-pill-locked@example.com"})
+        |> locked_user_fixture()
+
+      scheduled_deletion =
+        scheduled_deletion_fixture(%{email: "status-pill-deleting@example.com"})
+        |> update_user(%{confirmed_at: confirmed_at})
+
+      passkey_fixture(scheduled_deletion)
+
+      conn = conn |> log_in_user(platform_admin) |> get("/admin/users?q=status-pill")
+      html = html_response(conn, 200)
+      desktop_marker = ~s(data-testid="admin-users-desktop-results")
+      mobile_marker = ~s(data-testid="admin-users-mobile-results")
+      [_, desktop_after_marker] = String.split(html, desktop_marker, parts: 2)
+      [desktop_section, _] = String.split(desktop_after_marker, mobile_marker, parts: 2)
+      [_, mobile_section] = String.split(html, mobile_marker, parts: 2)
+
+      expected_pills = [
+        {"status-pill-secured@example.com", []},
+        {"status-pill-unsecured@example.com", ["No MFA"]},
+        {"status-pill-locked@example.com", ["Unconfirmed", "No MFA", "Locked"]},
+        {"status-pill-deleting@example.com", ["Deletion scheduled"]}
+      ]
+
+      for {tag, section} <- [{"tr", desktop_section}, {"article", mobile_section}],
+          {email, expected} <- expected_pills do
+        actual = status_pills_for_row(section, tag, email)
+
+        assert actual == expected,
+               "#{tag} for #{email} should show only #{inspect(expected)}, rendered #{inspect(actual)}"
+      end
+    end
+
+    test "activity and registration dates stay on one line without changing their text", %{
+      conn: conn
+    } do
+      platform_admin = platform_admin_fixture()
+      user = user_fixture(%{email: "nowrap-dates@example.com"})
+      registered = Calendar.strftime(user.inserted_at, "%Y-%m-%d")
+
+      conn = conn |> log_in_user(platform_admin) |> get("/admin/users?q=nowrap-dates")
+      html = html_response(conn, 200)
+
+      assert html =~ "<span class=\"sg-nowrap\">#{registered}</span>"
+
+      text =
+        html
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.text()
+        |> String.replace(~r/\s+/, " ")
+
+      assert text =~ "Registered: #{registered}"
+      assert text =~ "Last activity: None recorded"
     end
   end
 
@@ -176,5 +249,30 @@ defmodule ExampleWeb.AdminUserIndexLiveTest do
     user
     |> Ecto.Changeset.change(attrs)
     |> Repo.update!()
+  end
+
+  defp status_pills_for_row(section, tag, email) do
+    [row] =
+      section
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query(tag)
+      |> Enum.to_list()
+      |> Enum.filter(fn row -> String.contains?(LazyHTML.text(row), email) end)
+
+    row
+    |> LazyHTML.query(".sg-status-pill")
+    |> Enum.map(fn pill -> LazyHTML.text(pill) |> String.trim() end)
+  end
+
+  defp status_marks(section) do
+    section
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(".sg-status-mark")
+    |> Enum.map(fn mark ->
+      status = mark |> LazyHTML.attribute("data-status") |> List.first()
+      label = mark |> LazyHTML.text() |> String.replace(~r/\s+/, " ") |> String.trim()
+      {status, label}
+    end)
+    |> Enum.sort()
   end
 end

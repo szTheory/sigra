@@ -1,0 +1,760 @@
+{
+  "config": {
+    "configFile": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/playwright.config.ts",
+    "rootDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [
+          "/admin-checkpoints\\.spec\\.ts/",
+          "/admin-design\\.spec\\.ts/",
+          "/admin-generated\\.spec\\.ts/",
+          "/generated-confirmation\\.spec\\.ts/",
+          "/demo-showcase\\.spec\\.ts/",
+          "/admin-eval\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [
+          "/(admin-user-operations|admin-audit|admin-theme|admin-coherence-sweep|previous-release-css-compat|impersonation|admin-flow-).*\\.spec\\.ts/",
+          "/admin-checkpoints\\.spec\\.ts/",
+          "/admin-design\\.spec\\.ts/",
+          "/admin-generated\\.spec\\.ts/",
+          "/generated-confirmation\\.spec\\.ts/",
+          "/passkeys-hooks\\.spec\\.ts|passkey-options\\.spec\\.ts|passkey-login\\.spec\\.ts/",
+          "/demo-showcase\\.spec\\.ts/",
+          "/admin-modal-interaction\\.spec\\.ts/",
+          "/admin-eval\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-checkpoints-chromium",
+        "name": "admin-checkpoints-chromium",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-checkpoints\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-checkpoints-mobile",
+        "name": "admin-checkpoints-mobile",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-checkpoints\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-checkpoints-dark",
+        "name": "admin-checkpoints-dark",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-checkpoints\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-generated",
+        "name": "admin-generated",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-generated\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "generated-host-chromium",
+        "name": "generated-host-chromium",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/generated-confirmation\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "demo-showcase-chromium",
+        "name": "demo-showcase-chromium",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/demo-showcase\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-design-setup-chromium",
+        "name": "admin-design-setup-chromium",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-design\\.setup\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-design-chromium",
+        "name": "admin-design-chromium",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-design\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-design-setup-mobile",
+        "name": "admin-design-setup-mobile",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-design\\.setup\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-design-mobile",
+        "name": "admin-design-mobile",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-design\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-design-setup-dark",
+        "name": "admin-design-setup-dark",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-design\\.setup\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-design-dark",
+        "name": "admin-design-dark",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-design\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-eval",
+        "name": "admin-eval",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-eval\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-eval-mobile",
+        "name": "admin-eval-mobile",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-eval\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-eval-dark",
+        "name": "admin-eval-dark",
+        "testDir": "/private/tmp/sigra-phase264-state-uat-d83251f162d2/test/example/priv/playwright/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin-eval\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.59.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "admin-design.setup.ts",
+      "file": "admin-design.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "authenticate admin design mobile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "admin-design-setup-mobile",
+              "projectName": "admin-design-setup-mobile",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2173,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-20T04:05:11.015Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3569865440d575505ab3-0c0725ccbc3b4e04ac72",
+          "file": "admin-design.setup.ts",
+          "line": 50,
+          "column": 6
+        },
+        {
+          "title": "authenticate admin design chromium",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "admin-design-setup-chromium",
+              "projectName": "admin-design-setup-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2555,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-20T04:05:13.568Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3569865440d575505ab3-9ba631bbebe9a29c3134",
+          "file": "admin-design.setup.ts",
+          "line": 42,
+          "column": 6
+        }
+      ]
+    },
+    {
+      "title": "admin-design.spec.ts",
+      "file": "admin-design.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Design gallery board snapshots",
+          "file": "admin-design.spec.ts",
+          "line": 495,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Phase 264 UI state coverage: route loading and error stay shell-owned",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "admin-design-chromium",
+                  "projectName": "admin-design-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4833,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T04:05:16.461Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "phase264-coverage-UI-01.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wMSIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiByb3V0ZSBsb2FkaW5nIGFuZCBlcnJvciBzdGF5IHNoZWxsLW93bmVkIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAicm91dGUtbG9hZGluZyIsCiAgInNoZWxsX2J1c3kiOiAidHJ1ZSIsCiAgImxvYWRpbmdfcm9vdCI6ICJ0cnVlIiwKICAibG9hZGluZ19yYWlsX2NvdW50IjogMSwKICAibmF2aWdhdGlvbl9jb250cm9sIjogIkdsb2JhbCBvdmVydmlldyIKfQ=="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-05.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wNSIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiByb3V0ZSBsb2FkaW5nIGFuZCBlcnJvciBzdGF5IHNoZWxsLW93bmVkIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAicm91dGUtbG9hZGluZyIsCiAgInNoZWxsX2J1c3kiOiAidHJ1ZSIsCiAgInNjb3BlX2NvbnRyb2wiOiAi4oyCXG5PcmcgwrcgUGhhc2UgMjY0IDYwZDE5YTczIPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qAIiwKICAic2NvcGVfY29udHJvbF9yb2xlIjogInN1bW1hcnkiCn0="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-02.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wMiIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiByb3V0ZSBsb2FkaW5nIGFuZCBlcnJvciBzdGF5IHNoZWxsLW93bmVkIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAicm91dGUtZXJyb3ItcmVzZXQiLAogICJzaGVsbF9idXN5IjogbnVsbCwKICAibG9hZGluZ19yb290IjogbnVsbCwKICAibmF2aWdhdGlvbl9jb250cm9sIjogIkdsb2JhbCBvdmVydmlldyIsCiAgIm5hdmlnYXRpb25fZW5hYmxlZCI6IHRydWUKfQ=="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-06.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wNiIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiByb3V0ZSBsb2FkaW5nIGFuZCBlcnJvciBzdGF5IHNoZWxsLW93bmVkIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAicm91dGUtZXJyb3ItcmVzZXQiLAogICJzaGVsbF9idXN5IjogbnVsbCwKICAic2NvcGVfY29udHJvbCI6ICLijIJcbk9yZyDCtyBQaGFzZSAyNjQgNjBkMTlhNzMg8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoAiLAogICJzY29wZV9jb250cm9sX3JvbGUiOiAic3VtbWFyeSIsCiAgInNjb3BlX21lbnVfaGlkZGVuIjogdHJ1ZQp9"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "7b53dfe0db72c7eca967-80eeb639ab666a09f227",
+              "file": "admin-design.spec.ts",
+              "line": 504,
+              "column": 7
+            },
+            {
+              "title": "Phase 264 UI state coverage: long organization labels fit navigation and scope",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "admin-design-chromium",
+                  "projectName": "admin-design-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3961,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T04:05:21.378Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "phase264-coverage-UI-03.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wMyIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBsb25nIG9yZ2FuaXphdGlvbiBsYWJlbHMgZml0IG5hdmlnYXRpb24gYW5kIHNjb3BlIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAibG9uZy1vcmdhbml6YXRpb24tbmF2aWdhdGlvbi1nZW9tZXRyeSIsCiAgIm9yZ2FuaXphdGlvbl9uYW1lX2xlbmd0aCI6IDI1NSwKICAiZ2VvbWV0cnkiOiB7CiAgICAiZG9jdW1lbnQiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDEyODAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDEyODAKICAgIH0sCiAgICAic2hlbGwiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDEyODAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDEyODAsCiAgICAgICJyZWN0V2lkdGgiOiAxMjgwCiAgICB9LAogICAgIm5hdmlnYXRpb24iOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDI1NiwKICAgICAgInNjcm9sbFdpZHRoIjogMjU2LAogICAgICAicmVjdFdpZHRoIjogMjU2CiAgICB9LAogICAgInNjb3BlU3dpdGNoIjogewogICAgICAiY2xpZW50V2lkdGgiOiAzODQsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM4NCwKICAgICAgInJlY3RXaWR0aCI6IDM4NAogICAgfSwKICAgICJkaWFsb2ciOiBudWxsLAogICAgImxpc3QiOiBudWxsCiAgfQp9"
+                        },
+                        {
+                          "name": "phase264-coverage-UI-04.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wNCIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBsb25nIG9yZ2FuaXphdGlvbiBsYWJlbHMgZml0IG5hdmlnYXRpb24gYW5kIHNjb3BlIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAibG9uZy1vcmdhbml6YXRpb24tYWNjZXNzaWJsZS1jb250ZXh0IiwKICAiYWNjZXNzaWJsZV9uYW1lIjogIk9yZyDCtyBQaGFzZSAyNjQgNjJmN2M5M2Ug8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoAiLAogICJjb21wbGV0ZV9uYW1lX3ByZXNlcnZlZCI6IHRydWUsCiAgImdlb21ldHJ5IjogewogICAgImRvY3VtZW50IjogewogICAgICAiY2xpZW50V2lkdGgiOiAxMjgwLAogICAgICAic2Nyb2xsV2lkdGgiOiAxMjgwCiAgICB9LAogICAgInNoZWxsIjogewogICAgICAiY2xpZW50V2lkdGgiOiAxMjgwLAogICAgICAic2Nyb2xsV2lkdGgiOiAxMjgwLAogICAgICAicmVjdFdpZHRoIjogMTI4MAogICAgfSwKICAgICJuYXZpZ2F0aW9uIjogewogICAgICAiY2xpZW50V2lkdGgiOiAyNTYsCiAgICAgICJzY3JvbGxXaWR0aCI6IDI1NiwKICAgICAgInJlY3RXaWR0aCI6IDI1NgogICAgfSwKICAgICJzY29wZVN3aXRjaCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMzg0LAogICAgICAic2Nyb2xsV2lkdGgiOiAzODQsCiAgICAgICJyZWN0V2lkdGgiOiAzODQKICAgIH0sCiAgICAiZGlhbG9nIjogbnVsbCwKICAgICJsaXN0IjogbnVsbAogIH0KfQ=="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-07.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wNyIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBsb25nIG9yZ2FuaXphdGlvbiBsYWJlbHMgZml0IG5hdmlnYXRpb24gYW5kIHNjb3BlIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAibG9uZy1vcmdhbml6YXRpb24tc2NvcGUtc3dpdGNoIiwKICAiYWNjZXNzaWJsZV9uYW1lIjogIlBoYXNlIDI2NCA2MmY3YzkzZSDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agCBvdmVydmlldyIsCiAgImNvbXBsZXRlX25hbWVfcHJlc2VydmVkIjogdHJ1ZSwKICAiZ2VvbWV0cnkiOiB7CiAgICAiZG9jdW1lbnQiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDEyODAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDEyODAKICAgIH0sCiAgICAic2hlbGwiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDEyODAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDEyODAsCiAgICAgICJyZWN0V2lkdGgiOiAxMjgwCiAgICB9LAogICAgIm5hdmlnYXRpb24iOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDI1NiwKICAgICAgInNjcm9sbFdpZHRoIjogMjU2LAogICAgICAicmVjdFdpZHRoIjogMjU2CiAgICB9LAogICAgInNjb3BlU3dpdGNoIjogewogICAgICAiY2xpZW50V2lkdGgiOiAzODQsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM4NCwKICAgICAgInJlY3RXaWR0aCI6IDM4NAogICAgfSwKICAgICJkaWFsb2ciOiBudWxsLAogICAgImxpc3QiOiBudWxsCiAgfSwKICAia2V5Ym9hcmRfb3V0Y29tZSI6ICJtb3VzZSBvcGVuZWQgc2NvcGUgbWVudSIKfQ=="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "7b53dfe0db72c7eca967-3ff872cdce169d39f300",
+              "file": "admin-design.spec.ts",
+              "line": 574,
+              "column": 7
+            },
+            {
+              "title": "Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "admin-design-chromium",
+                  "projectName": "admin-design-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5411,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T04:05:25.344Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "phase264-coverage-UI-16.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0xNiIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAiY29tbWFuZC1wYWxldHRlLXBvcHVsYXRlZCIsCiAgIm9wdGlvbl9jb3VudCI6IDMsCiAgInNlbGVjdGVkX2NvdW50IjogMQp9"
+                        },
+                        {
+                          "name": "phase264-coverage-UI-13.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0xMyIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAiY29tbWFuZC1wYWxldHRlLXplcm8tcmVzdWx0cyIsCiAgIm9wdGlvbl9jb3VudCI6IDAsCiAgImVtcHR5X3JvdyI6ICJQcmVzcyBFbnRlciB0byBmaW5kIHVzZXJzIG1hdGNoaW5nIFwibm8tc3VjaC1waGFzZTI2NC1jb21tYW5kXCIiCn0="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-19.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0xOSIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAiY29tbWFuZC1wYWxldHRlLXplcm8tb25lLXRocmVlIiwKICAiY291bnRzIjogewogICAgInplcm8iOiAwLAogICAgIm9uZSI6IDEsCiAgICAidGhyZWUiOiAzCiAgfSwKICAib25lX21hdGNoIjogIkludmVzdGlnYXRlIGF1ZGl0IiwKICAidGhyZWVfcmVzdWx0X2xhYmVscyI6IFsKICAgICJGaW5kIHVzZXJzIiwKICAgICJJbnZlc3RpZ2F0ZSBhdWRpdCIsCiAgICAiUmV2aWV3IFBoYXNlIDI2NCA5NGI1MTk0YyDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agCBvdmVydmlldyIKICBdCn0="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-18.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0xOCIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAibG9uZy1jb21tYW5kLWxhYmVsLWdlb21ldHJ5IiwKICAiYWNjZXNzaWJsZV9uYW1lIjogIlJldmlldyBQaGFzZSAyNjQgOTRiNTE5NGMg8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoAgb3ZlcnZpZXciLAogICJnZW9tZXRyeSI6IHsKICAgICJkb2N1bWVudCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMTI4MCwKICAgICAgInNjcm9sbFdpZHRoIjogMTI4MAogICAgfSwKICAgICJzaGVsbCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMTI4MCwKICAgICAgInNjcm9sbFdpZHRoIjogMTI4MCwKICAgICAgInJlY3RXaWR0aCI6IDEyODAKICAgIH0sCiAgICAibmF2aWdhdGlvbiI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMjU2LAogICAgICAic2Nyb2xsV2lkdGgiOiAyNTYsCiAgICAgICJyZWN0V2lkdGgiOiAyNTYKICAgIH0sCiAgICAic2NvcGVTd2l0Y2giOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM4NCwKICAgICAgInNjcm9sbFdpZHRoIjogMzg0LAogICAgICAicmVjdFdpZHRoIjogMzg0CiAgICB9LAogICAgImRpYWxvZyI6IHsKICAgICAgImNsaWVudFdpZHRoIjogNTc2LAogICAgICAic2Nyb2xsV2lkdGgiOiA1NzYsCiAgICAgICJyZWN0V2lkdGgiOiA1NjUKICAgIH0sCiAgICAibGlzdCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogNTc2LAogICAgICAic2Nyb2xsV2lkdGgiOiA1NzYsCiAgICAgICJyZWN0V2lkdGgiOiA1NjUKICAgIH0KICB9Cn0="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-20.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0yMCIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tY2hyb21pdW0iLAogICJ2aWV3cG9ydCI6ICJkZXNrdG9wIiwKICAic3RhdGUiOiAibG9uZy1jb21tYW5kLWtleWJvYXJkLXNlbGVjdGlvbiIsCiAgImFjY2Vzc2libGVfbmFtZSI6ICJSZXZpZXcgUGhhc2UgMjY0IDk0YjUxOTRjIPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qAIG92ZXJ2aWV3IiwKICAiY29tcGxldGVfbmFtZV9wcmVzZXJ2ZWQiOiB0cnVlLAogICJrZXlib2FyZF9vdXRjb21lIjogIkVudGVyIG5hdmlnYXRlZCB0byBvcmdhbml6YXRpb24gb3ZlcnZpZXciLAogICJnZW9tZXRyeSI6IHsKICAgICJkb2N1bWVudCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMTI4MCwKICAgICAgInNjcm9sbFdpZHRoIjogMTI4MAogICAgfSwKICAgICJzaGVsbCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMTI4MCwKICAgICAgInNjcm9sbFdpZHRoIjogMTI4MCwKICAgICAgInJlY3RXaWR0aCI6IDEyODAKICAgIH0sCiAgICAibmF2aWdhdGlvbiI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMjU2LAogICAgICAic2Nyb2xsV2lkdGgiOiAyNTYsCiAgICAgICJyZWN0V2lkdGgiOiAyNTYKICAgIH0sCiAgICAic2NvcGVTd2l0Y2giOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM4NCwKICAgICAgInNjcm9sbFdpZHRoIjogMzg0LAogICAgICAicmVjdFdpZHRoIjogMzg0CiAgICB9LAogICAgImRpYWxvZyI6IHsKICAgICAgImNsaWVudFdpZHRoIjogNTc2LAogICAgICAic2Nyb2xsV2lkdGgiOiA1NzYsCiAgICAgICJyZWN0V2lkdGgiOiA1NjUKICAgIH0sCiAgICAibGlzdCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogNTc2LAogICAgICAic2Nyb2xsV2lkdGgiOiA1NzYsCiAgICAgICJyZWN0V2lkdGgiOiA1NjUKICAgIH0KICB9Cn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "7b53dfe0db72c7eca967-37c040dd4c38b0640397",
+              "file": "admin-design.spec.ts",
+              "line": 617,
+              "column": 7
+            },
+            {
+              "title": "Phase 264 UI state coverage: route loading and error stay shell-owned",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "admin-design-mobile",
+                  "projectName": "admin-design-mobile",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4733,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T04:05:31.000Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "phase264-coverage-UI-01.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wMSIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiByb3V0ZSBsb2FkaW5nIGFuZCBlcnJvciBzdGF5IHNoZWxsLW93bmVkIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAicm91dGUtbG9hZGluZyIsCiAgInNoZWxsX2J1c3kiOiAidHJ1ZSIsCiAgImxvYWRpbmdfcm9vdCI6ICJ0cnVlIiwKICAibG9hZGluZ19yYWlsX2NvdW50IjogMSwKICAibmF2aWdhdGlvbl9jb250cm9sIjogIlBoYXNlIDI2NCA1OGVjODZjYyDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agFxuIgp9"
+                        },
+                        {
+                          "name": "phase264-coverage-UI-05.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wNSIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiByb3V0ZSBsb2FkaW5nIGFuZCBlcnJvciBzdGF5IHNoZWxsLW93bmVkIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAicm91dGUtbG9hZGluZyIsCiAgInNoZWxsX2J1c3kiOiAidHJ1ZSIsCiAgInNjb3BlX2NvbnRyb2wiOiAi4oyCXG5PcmcgwrcgUGhhc2UgMjY0IDU4ZWM4NmNjIPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qAIiwKICAic2NvcGVfY29udHJvbF9yb2xlIjogInN1bW1hcnkiCn0="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-02.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wMiIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiByb3V0ZSBsb2FkaW5nIGFuZCBlcnJvciBzdGF5IHNoZWxsLW93bmVkIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAicm91dGUtZXJyb3ItcmVzZXQiLAogICJzaGVsbF9idXN5IjogbnVsbCwKICAibG9hZGluZ19yb290IjogbnVsbCwKICAibmF2aWdhdGlvbl9jb250cm9sIjogIlBoYXNlIDI2NCA1OGVjODZjYyDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agFxuIiwKICAibmF2aWdhdGlvbl9lbmFibGVkIjogdHJ1ZQp9"
+                        },
+                        {
+                          "name": "phase264-coverage-UI-06.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wNiIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiByb3V0ZSBsb2FkaW5nIGFuZCBlcnJvciBzdGF5IHNoZWxsLW93bmVkIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAicm91dGUtZXJyb3ItcmVzZXQiLAogICJzaGVsbF9idXN5IjogbnVsbCwKICAic2NvcGVfY29udHJvbCI6ICLijIJcbk9yZyDCtyBQaGFzZSAyNjQgNThlYzg2Y2Mg8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoAiLAogICJzY29wZV9jb250cm9sX3JvbGUiOiAic3VtbWFyeSIsCiAgInNjb3BlX21lbnVfaGlkZGVuIjogdHJ1ZQp9"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "7b53dfe0db72c7eca967-44ffdf026e02f130e149",
+              "file": "admin-design.spec.ts",
+              "line": 504,
+              "column": 7
+            },
+            {
+              "title": "Phase 264 UI state coverage: long organization labels fit navigation and scope",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "admin-design-mobile",
+                  "projectName": "admin-design-mobile",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4709,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T04:05:35.894Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "phase264-coverage-UI-03.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wMyIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBsb25nIG9yZ2FuaXphdGlvbiBsYWJlbHMgZml0IG5hdmlnYXRpb24gYW5kIHNjb3BlIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAibG9uZy1vcmdhbml6YXRpb24tbmF2aWdhdGlvbi1nZW9tZXRyeSIsCiAgIm9yZ2FuaXphdGlvbl9uYW1lX2xlbmd0aCI6IDI1NSwKICAiZ2VvbWV0cnkiOiB7CiAgICAiZG9jdW1lbnQiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM5MCwKICAgICAgInNjcm9sbFdpZHRoIjogMzkwCiAgICB9LAogICAgInNoZWxsIjogewogICAgICAiY2xpZW50V2lkdGgiOiAzOTAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM5MCwKICAgICAgInJlY3RXaWR0aCI6IDM5MAogICAgfSwKICAgICJuYXZpZ2F0aW9uIjogewogICAgICAiY2xpZW50V2lkdGgiOiAzOTAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM5MCwKICAgICAgInJlY3RXaWR0aCI6IDM5MAogICAgfSwKICAgICJzY29wZVN3aXRjaCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMzU4LAogICAgICAic2Nyb2xsV2lkdGgiOiAzNTgsCiAgICAgICJyZWN0V2lkdGgiOiAzNTgKICAgIH0sCiAgICAiZGlhbG9nIjogbnVsbCwKICAgICJsaXN0IjogbnVsbAogIH0KfQ=="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-04.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wNCIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBsb25nIG9yZ2FuaXphdGlvbiBsYWJlbHMgZml0IG5hdmlnYXRpb24gYW5kIHNjb3BlIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAibG9uZy1vcmdhbml6YXRpb24tYWNjZXNzaWJsZS1jb250ZXh0IiwKICAiYWNjZXNzaWJsZV9uYW1lIjogIk9yZyDCtyBQaGFzZSAyNjQgMDhkNWY3N2Ug8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoAiLAogICJjb21wbGV0ZV9uYW1lX3ByZXNlcnZlZCI6IHRydWUsCiAgImdlb21ldHJ5IjogewogICAgImRvY3VtZW50IjogewogICAgICAiY2xpZW50V2lkdGgiOiAzOTAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM5MAogICAgfSwKICAgICJzaGVsbCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMzkwLAogICAgICAic2Nyb2xsV2lkdGgiOiAzOTAsCiAgICAgICJyZWN0V2lkdGgiOiAzOTAKICAgIH0sCiAgICAibmF2aWdhdGlvbiI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMzkwLAogICAgICAic2Nyb2xsV2lkdGgiOiAzOTAsCiAgICAgICJyZWN0V2lkdGgiOiAzOTAKICAgIH0sCiAgICAic2NvcGVTd2l0Y2giOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM1OCwKICAgICAgInNjcm9sbFdpZHRoIjogMzU4LAogICAgICAicmVjdFdpZHRoIjogMzU4CiAgICB9LAogICAgImRpYWxvZyI6IG51bGwsCiAgICAibGlzdCI6IG51bGwKICB9Cn0="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-07.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0wNyIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBsb25nIG9yZ2FuaXphdGlvbiBsYWJlbHMgZml0IG5hdmlnYXRpb24gYW5kIHNjb3BlIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAibG9uZy1vcmdhbml6YXRpb24tc2NvcGUtc3dpdGNoIiwKICAiYWNjZXNzaWJsZV9uYW1lIjogIlBoYXNlIDI2NCAwOGQ1Zjc3ZSDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agCBvdmVydmlldyIsCiAgImNvbXBsZXRlX25hbWVfcHJlc2VydmVkIjogdHJ1ZSwKICAiZ2VvbWV0cnkiOiB7CiAgICAiZG9jdW1lbnQiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM5MCwKICAgICAgInNjcm9sbFdpZHRoIjogMzkwCiAgICB9LAogICAgInNoZWxsIjogewogICAgICAiY2xpZW50V2lkdGgiOiAzOTAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM5MCwKICAgICAgInJlY3RXaWR0aCI6IDM5MAogICAgfSwKICAgICJuYXZpZ2F0aW9uIjogewogICAgICAiY2xpZW50V2lkdGgiOiAzOTAsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM5MCwKICAgICAgInJlY3RXaWR0aCI6IDM5MAogICAgfSwKICAgICJzY29wZVN3aXRjaCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMzU4LAogICAgICAic2Nyb2xsV2lkdGgiOiAzNTgsCiAgICAgICJyZWN0V2lkdGgiOiAzNTgKICAgIH0sCiAgICAiZGlhbG9nIjogbnVsbCwKICAgICJsaXN0IjogbnVsbAogIH0sCiAgImtleWJvYXJkX291dGNvbWUiOiAiRW50ZXIgb3BlbmVkIHNjb3BlIG1lbnUiCn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "7b53dfe0db72c7eca967-c9a02bcaee09e87d5e16",
+              "file": "admin-design.spec.ts",
+              "line": 574,
+              "column": 7
+            },
+            {
+              "title": "Phase 264 UI state coverage: command palette cardinality and long-label keyboard selection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "admin-design-mobile",
+                  "projectName": "admin-design-mobile",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5003,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-20T04:05:40.608Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "phase264-coverage-UI-16.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0xNiIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAiY29tbWFuZC1wYWxldHRlLXBvcHVsYXRlZCIsCiAgIm9wdGlvbl9jb3VudCI6IDMsCiAgInNlbGVjdGVkX2NvdW50IjogMQp9"
+                        },
+                        {
+                          "name": "phase264-coverage-UI-13.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0xMyIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAiY29tbWFuZC1wYWxldHRlLXplcm8tcmVzdWx0cyIsCiAgIm9wdGlvbl9jb3VudCI6IDAsCiAgImVtcHR5X3JvdyI6ICJQcmVzcyBFbnRlciB0byBmaW5kIHVzZXJzIG1hdGNoaW5nIFwibm8tc3VjaC1waGFzZTI2NC1jb21tYW5kXCIiCn0="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-19.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0xOSIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAiY29tbWFuZC1wYWxldHRlLXplcm8tb25lLXRocmVlIiwKICAiY291bnRzIjogewogICAgInplcm8iOiAwLAogICAgIm9uZSI6IDEsCiAgICAidGhyZWUiOiAzCiAgfSwKICAib25lX21hdGNoIjogIkludmVzdGlnYXRlIGF1ZGl0IiwKICAidGhyZWVfcmVzdWx0X2xhYmVscyI6IFsKICAgICJGaW5kIHVzZXJzIiwKICAgICJJbnZlc3RpZ2F0ZSBhdWRpdCIsCiAgICAiUmV2aWV3IFBoYXNlIDI2NCBjNzdlZTc3ZiDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agCBvdmVydmlldyIKICBdCn0="
+                        },
+                        {
+                          "name": "phase264-coverage-UI-18.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0xOCIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAibG9uZy1jb21tYW5kLWxhYmVsLWdlb21ldHJ5IiwKICAiYWNjZXNzaWJsZV9uYW1lIjogIlJldmlldyBQaGFzZSAyNjQgYzc3ZWU3N2Yg8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoAgb3ZlcnZpZXciLAogICJnZW9tZXRyeSI6IHsKICAgICJkb2N1bWVudCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMzkwLAogICAgICAic2Nyb2xsV2lkdGgiOiAzOTAKICAgIH0sCiAgICAic2hlbGwiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM5MCwKICAgICAgInNjcm9sbFdpZHRoIjogMzkwLAogICAgICAicmVjdFdpZHRoIjogMzkwCiAgICB9LAogICAgIm5hdmlnYXRpb24iOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM5MCwKICAgICAgInNjcm9sbFdpZHRoIjogMzkwLAogICAgICAicmVjdFdpZHRoIjogMzkwCiAgICB9LAogICAgInNjb3BlU3dpdGNoIjogewogICAgICAiY2xpZW50V2lkdGgiOiAzNTgsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM1OCwKICAgICAgInJlY3RXaWR0aCI6IDM1OAogICAgfSwKICAgICJkaWFsb2ciOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM1OCwKICAgICAgInNjcm9sbFdpZHRoIjogMzU4LAogICAgICAicmVjdFdpZHRoIjogMzU3CiAgICB9LAogICAgImxpc3QiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM1OCwKICAgICAgInNjcm9sbFdpZHRoIjogMzU4LAogICAgICAicmVjdFdpZHRoIjogMzU3CiAgICB9CiAgfQp9"
+                        },
+                        {
+                          "name": "phase264-coverage-UI-20.json",
+                          "contentType": "application/json",
+                          "body": "ewogICJpZCI6ICJVSS0yMCIsCiAgInRlc3RfcmVmIjogInRlc3QvZXhhbXBsZS9wcml2L3BsYXl3cmlnaHQvdGVzdHMvYWRtaW4tZGVzaWduLnNwZWMudHMjUGhhc2UgMjY0IFVJIHN0YXRlIGNvdmVyYWdlOiBjb21tYW5kIHBhbGV0dGUgY2FyZGluYWxpdHkgYW5kIGxvbmctbGFiZWwga2V5Ym9hcmQgc2VsZWN0aW9uIiwKICAicHJvamVjdCI6ICJhZG1pbi1kZXNpZ24tbW9iaWxlIiwKICAidmlld3BvcnQiOiAibW9iaWxlIiwKICAic3RhdGUiOiAibG9uZy1jb21tYW5kLWtleWJvYXJkLXNlbGVjdGlvbiIsCiAgImFjY2Vzc2libGVfbmFtZSI6ICJSZXZpZXcgUGhhc2UgMjY0IGM3N2VlNzdmIPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qA8J+agPCfmoDwn5qAIG92ZXJ2aWV3IiwKICAiY29tcGxldGVfbmFtZV9wcmVzZXJ2ZWQiOiB0cnVlLAogICJrZXlib2FyZF9vdXRjb21lIjogIkVudGVyIG5hdmlnYXRlZCB0byBvcmdhbml6YXRpb24gb3ZlcnZpZXciLAogICJnZW9tZXRyeSI6IHsKICAgICJkb2N1bWVudCI6IHsKICAgICAgImNsaWVudFdpZHRoIjogMzkwLAogICAgICAic2Nyb2xsV2lkdGgiOiAzOTAKICAgIH0sCiAgICAic2hlbGwiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM5MCwKICAgICAgInNjcm9sbFdpZHRoIjogMzkwLAogICAgICAicmVjdFdpZHRoIjogMzkwCiAgICB9LAogICAgIm5hdmlnYXRpb24iOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM5MCwKICAgICAgInNjcm9sbFdpZHRoIjogMzkwLAogICAgICAicmVjdFdpZHRoIjogMzkwCiAgICB9LAogICAgInNjb3BlU3dpdGNoIjogewogICAgICAiY2xpZW50V2lkdGgiOiAzNTgsCiAgICAgICJzY3JvbGxXaWR0aCI6IDM1OCwKICAgICAgInJlY3RXaWR0aCI6IDM1OAogICAgfSwKICAgICJkaWFsb2ciOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM1OCwKICAgICAgInNjcm9sbFdpZHRoIjogMzU4LAogICAgICAicmVjdFdpZHRoIjogMzU3CiAgICB9LAogICAgImxpc3QiOiB7CiAgICAgICJjbGllbnRXaWR0aCI6IDM1OCwKICAgICAgInNjcm9sbFdpZHRoIjogMzU4LAogICAgICAicmVjdFdpZHRoIjogMzU3CiAgICB9CiAgfQp9"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "7b53dfe0db72c7eca967-029bbccd5ea44bd0e556",
+              "file": "admin-design.spec.ts",
+              "line": 617,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-20T04:05:10.789Z",
+    "duration": 34852.703,
+    "expected": 8,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

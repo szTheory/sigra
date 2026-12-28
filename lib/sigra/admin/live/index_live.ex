@@ -19,7 +19,7 @@ defmodule Sigra.Admin.Live.IndexLive do
      |> assign(:sigra_config, config)
      |> assign(:summary_stats, Query.summary_stats(config, admin_scope))
      |> assign(:loading, false)
-     |> assign(:page_title, "Global overview")}
+     |> assign(:page_title, "Overview")}
   end
 
   @impl true

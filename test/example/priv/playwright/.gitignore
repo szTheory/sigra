@@ -1,5 +1,6 @@
 node_modules/
 playwright-report/
 test-results/
+test-results-storybook/
 .playwright/
 artifacts/

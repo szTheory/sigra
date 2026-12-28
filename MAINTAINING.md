@@ -212,7 +212,7 @@ destructive operation, not repetition; a recurring job running it would be a sta
 hazard. It also runs no garbage collection, no reflog expiry and no prune, and neither should you
 while the recorded SHAs are still the only handle on the deleted objects.
 
-### CI cadence — PR-fast vs nightly/main-broad (Phase 196)
+### CI efficiency and release preflight
 
 The `main` CI file (`.github/workflows/ci.yml`) follows a **two-tier cadence** introduced in Phase 196:
 
@@ -233,6 +233,19 @@ The nightly schedule runs at `cron: '30 4 * * *'` (04:30 UTC daily).
 cost wins (iteration time, GitHub Actions minutes) that do not reduce coverage, and do not leave
 pointless bottlenecks in place. The standing preference is recorded in the
 `GSD Workflow Preferences` section of the repository-root `CLAUDE.md`.
+
+Before dispatching or waiting on a hosted CI or release gate, run its cheapest relevant preflight
+and the closest local mirror available. Use `act` when the job's services, runtime, and permissions
+can be reproduced locally; otherwise run the exact repository scripts or Mix commands. Record
+hosted-only gaps plainly: local success does not replace a required GitHub status. After the run,
+inspect measured durations, the critical path, duplicate setup, and cache results. Make only
+evidence-backed changes that preserve the same coverage and security checks.
+
+For Docker work, use descriptive project/purpose names or labels and track every resource created
+by the task. Run the matching project cleanup command when finished (for this repo's test database,
+`scripts/db/down.sh`). Remove task-owned containers, networks, and volumes; remove images only when
+they are uniquely owned by the task. Do not use global prune commands or remove resources that
+predate the task or are shared with other projects.
 
 ### Honest-skip set after Phase 230 (v1.47 FAST-02/FAST-03/FAST-05)
 
@@ -289,16 +302,29 @@ and Playwright `skipped` for the 28 `@snapshot` board tests. No `if:` predicate 
 compare-on, `admin_design_recapture`, `admin_checkpoint_recapture`,
 `scripts/ci/run-playwright-drift.sh` and `scripts/ci/snapshot-recapture-gate.sh` compare with no
 change. "Compare on dispatch" is narrower than it reads: `release_ref_guard` lets a manual `ci.yml`
-dispatch through in four shapes only. (1) From a `v*` tag. (2) With `recapture_branch` set. (3) With
+dispatch through in five shapes only. (1) From a `v*` tag. (2) With `recapture_branch` set. (3) With
 `phase_244_final_main=true` from `refs/heads/main`, no recapture branch and both probes false; this
 is the dispatch that runs the required consumers against `main`, so PNGs are compared there. (4) The
 dedicated Phase 246 evidence branch (`phase_246_ci_evidence=true`, no recapture branch, both probes
-false). In practice PNG comparison happens in release-tag evidence runs, final-main evidence runs
-and recapture runs. `playwright-github-pages.yml` does not set the switch, keeps comparing
+false). (5) With `verify_only=true` from a `refs/heads/*` ref, with no recapture branch and every
+Phase 244/246 flag and probe false; this is the branch-verification dispatch, which runs the
+required lanes and excludes both recapture jobs, so PNGs are compared there too. In practice PNG
+comparison happens in release-tag evidence runs, final-main evidence runs, branch-verification
+(`verify_only`) runs and recapture runs. `playwright-github-pages.yml` does not set the switch, keeps comparing
 `admin-checkpoints.spec.ts`, and will report drift after Phase 261 changes rendered output until the
 baselines are recaptured; it is not a required context and not part of `ci-gate`. The
 impersonation-banner canary guard (`scripts/ci/snapshot-canary-guard.sh`, run from `fast_checks`) is
 never allowlisted. `test/sigra/planning/phase_260_png_park_contract_test.exs` pins all of this.
+
+**Baseline recapture declares its own delta (quick-261228-l8j).** Both recapture jobs now
+write the changed non-canary slugs into their lane allowlist (`snapshot-allowlist`,
+`snapshot-allowlist-design`) in the same commit as the PNGs. This is what lets the merge push
+pass the drift guard instead of reddening the next run: the guard compares `HEAD~1..HEAD`, so an
+undeclared recapture reads as unintended drift. After the recapture PR merges, clear the declared
+slugs in a follow-up commit — `fast_checks` runs both drift guards with `--require-all`, so a
+declaration whose slug did not change fails the next push. The canary is never written (D-06
+refuses to run with it), so a moved canary PNG still fails the drift guard by design;
+`scripts/ci/snapshot-canary-guard.test.sh` proves all of this against a throwaway repo.
 
 **Tier C — diff-gated (docs-only), added by Phase 230.** These skip on the *content of the diff*
 (a new `changes` job's `docs_only` output) rather than on the event, which is a different audit

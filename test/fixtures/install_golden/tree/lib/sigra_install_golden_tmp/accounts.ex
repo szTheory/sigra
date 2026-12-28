@@ -1,4 +1,6 @@
 defmodule SigraInstallGoldenTmp.Accounts do
+  @sudo_email_link_ttl_seconds 600
+
   @moduledoc """
   The authentication context.
 
@@ -128,19 +130,188 @@ defmodule SigraInstallGoldenTmp.Accounts do
 
   ## Magic link
 
-  @doc """
-  Requests a magic link for the given email.
-
-  Returns `{:ok, {raw_token, url}}` for existing users, `{:ok, :sent}`
-  for non-existent emails (enumeration-safe), or `{:error, :rate_limited}`.
-  """
+  @doc "Requests a magic link. Normalize the result before displaying it because library outcomes differ for existing and unknown addresses."
   def request_magic_link(email, url_fun) when is_binary(email) and is_function(url_fun, 1) do
+    config = sigra_config()
+
     SigraAuth.request_magic_link(Repo, email,
       user_schema: User,
       user_token_schema: UserToken,
-      url_fun: url_fun
+      url_fun: url_fun,
+      rate_limiter: Keyword.get(config.rate_limiting, :limiter),
+      max_requests: Keyword.get(config.magic_link, :max_requests, 3),
+      window_ms: Keyword.get(config.magic_link, :window_seconds, 900) * 1_000,
+      enterprise_auth_policy: SigraInstallGoldenTmp.Organizations
     )
   end
+
+  @doc "Enqueues a lookup-free reset or magic-link request through the configured durable dispatcher."
+  def queue_recovery_request(operation, email)
+      when operation in [:reset, :magic_link] and is_binary(email) do
+    config = sigra_config()
+    recovery_config = Application.get_env(:sigra_install_golden_tmp, :sigra_recovery, [])
+    limits = if operation == :magic_link, do: config.magic_link, else: config.reset
+    dispatcher = Keyword.get(recovery_config, :dispatcher, Sigra.Workers.RecoveryRequest)
+    host_id = Keyword.get(recovery_config, :host_id, "sigra_install_golden_tmp")
+    dispatch_opts = Keyword.get(recovery_config, :dispatch_opts, [queue: :sigra_recovery])
+
+    Sigra.Recovery.enqueue(operation, email,
+      host_id: host_id,
+      secret_key_base: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base),
+      dispatcher: dispatcher,
+      rate_limiter: Keyword.get(config.rate_limiting, :limiter),
+      max_requests: Keyword.get(limits, :max_requests, 3),
+      window_ms: Keyword.get(limits, :window_seconds, 900) * 1_000,
+      dispatch_opts: dispatch_opts
+    )
+  end
+
+  def queue_recovery_request(operation, _email) when operation in [:reset, :magic_link],
+    do: {:error, :invalid_request}
+
+  @doc false
+  def recovery_secret_key_base, do: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base)
+
+  @doc false
+  def recovery_repo, do: Repo
+
+  @doc false
+  def recovery_oban_prefix, do: "public"
+
+  @doc false
+  def prepare_recovery_request(operation, address) when operation in [:reset, :magic_link] do
+    auth_opts = [
+      user_schema: User,
+      user_token_schema: UserToken,
+      secret_key_base: recovery_secret_key_base(),
+      audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent,
+      enterprise_auth_policy: SigraInstallGoldenTmp.Organizations
+    ]
+
+    case Sigra.Auth.prepare_recovery(Repo, operation, address, auth_opts) do
+      {:ok, :no_delivery} ->
+        {:ok, %{descriptor: %{delivery: nil}, audit_changes: %{}}}
+
+
+      {:ok, {:policy_denied, user}} when operation == :reset ->
+        policy = SigraInstallGoldenTmp.Organizations.local_auth_policy_for(user)
+        descriptor = enterprise_reset_guidance_descriptor(user, policy)
+        {:ok, %{descriptor: %{delivery: descriptor}, audit_changes: %{}}}
+
+
+      {:ok, %{user: user, token: token, token_hash: token_hash, changes: changes}} ->
+        {email_type, url} = recovery_email_url(operation, token)
+        email = apply(SigraInstallGoldenTmp.Accounts.Emails, email_type, [user, url])
+
+        descriptor = %{
+          email_type: email_type,
+          to: user.email,
+          user_id: user.id,
+          token_hash: token_hash,
+          context: if(operation == :magic_link, do: "magic_link", else: "reset_password"),
+          subject: email.subject,
+          body: %{html: email.html_body, text: email.text_body}
+        }
+
+        {:ok, %{descriptor: %{delivery: descriptor}, audit_changes: changes}}
+
+      {:error, _reason} ->
+        {:error, :recovery_failed}
+    end
+  end
+
+  @doc false
+  def deliver_recovery_request(%{email_type: email_type} = descriptor) do
+    if recovery_delivery_current?(descriptor) do
+      Sigra.Delivery.deliver_sync(email_type, descriptor, mailer: SigraInstallGoldenTmp.Accounts.Mailer)
+    else
+      {:ok, :suppressed}
+    end
+  end
+
+  defp recovery_email_url(:reset, token),
+    do: {:reset_password_email, SigraInstallGoldenTmpWeb.Endpoint.url() <> "/users/reset-password/#{token}"}
+
+  defp recovery_email_url(:magic_link, token),
+    do: {:magic_link_email, SigraInstallGoldenTmpWeb.Endpoint.url() <> "/users/log_in/#{token}"}
+
+
+  defp recovery_delivery_current?(%{
+         email_type: :reset_password_guidance,
+         user_id: user_id,
+         to: to,
+         organization_slug: organization_slug
+       }) do
+    case Repo.get(User, user_id) do
+      %User{} = user ->
+        policy = SigraInstallGoldenTmp.Organizations.local_auth_policy_for(user)
+
+        user.email == to and is_nil(Map.get(user, :deleted_at)) and
+          local_password_reset_denied?(policy) and policy[:organization_slug] == organization_slug
+
+      _ ->
+        false
+    end
+  end
+
+
+  defp recovery_delivery_current?(%{
+         user_id: user_id,
+         to: to,
+         token_hash: token_hash,
+         context: context
+       }) do
+    token = Repo.get_by(UserToken, token: token_hash, context: context, user_id: user_id, sent_to: to)
+    user = Repo.get(User, user_id)
+    ttl = recovery_token_ttl(context)
+
+    not is_nil(token) and not is_nil(user) and user.email == to and
+      recovery_account_eligible?(user, context) and
+      DateTime.diff(DateTime.utc_now(), token.inserted_at, :second) <= ttl
+  end
+
+  defp recovery_delivery_current?(_), do: false
+
+  defp recovery_account_eligible?(user, "magic_link") do
+    case {Map.get(user, :deleted_at), Map.get(user, :scheduled_deletion_at)} do
+      {nil, _scheduled_at} ->
+        true
+
+      {deleted_at, %DateTime{} = scheduled_at} when not is_nil(deleted_at) ->
+        DateTime.compare(scheduled_at, DateTime.utc_now()) == :gt
+
+      _ ->
+        false
+    end
+  end
+
+  defp recovery_account_eligible?(user, _context),
+    do: is_nil(Map.get(user, :deleted_at))
+
+  defp recovery_token_ttl("magic_link"),
+    do: Keyword.get(sigra_config().magic_link, :ttl, 600)
+
+  defp recovery_token_ttl("reset_password"),
+    do: Keyword.get(sigra_config().token_ttl, :reset_password, 3_600)
+
+
+  defp enterprise_reset_guidance_descriptor(user, auth_policy) do
+    if slug = auth_policy[:organization_slug] do
+      url = SigraInstallGoldenTmpWeb.Endpoint.url() <> "/organizations/#{slug}/sso"
+      email = SigraInstallGoldenTmp.Accounts.Emails.enterprise_sso_reset_email(user, auth_policy[:organization_name] || slug, url)
+
+      %{
+        email_type: :reset_password_guidance,
+        user_id: user.id,
+        to: user.email,
+        organization_slug: slug,
+        subject: email.subject,
+        body: %{html: email.html_body, text: email.text_body},
+        url: url
+      }
+    end
+  end
+
 
   @doc """
   Verifies a magic link token.
@@ -149,11 +320,39 @@ defmodule SigraInstallGoldenTmp.Accounts do
   Also confirms unconfirmed users.
   """
   def verify_magic_link(token) when is_binary(token) do
-    SigraAuth.verify_magic_link(Repo, token,
-      user_schema: User,
-      user_token_schema: UserToken,
-      magic_link_ttl: 600
-    )
+    if magic_link_recovery_available?() do
+      config = sigra_config()
+
+      authorize_fun = fn user, _token_record ->
+        authorize_magic_link(user)
+      end
+
+      SigraAuth.verify_magic_link(Repo, token,
+        user_schema: User,
+        user_token_schema: UserToken,
+        magic_link_ttl: Keyword.get(config.magic_link, :ttl, 600),
+        authorize_fun: authorize_fun,
+        audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent
+      )
+    else
+      {:error, :invalid}
+    end
+  end
+
+  defp authorize_magic_link(user) do
+    if recovery_account_eligible?(user, "magic_link") do
+
+      case Sigra.EnterpriseAuthPolicy.password_login_allowed?(
+             [enterprise_auth_policy: SigraInstallGoldenTmp.Organizations],
+             user
+           ) do
+        :allow -> :ok
+        _ -> {:error, :invalid}
+      end
+
+    else
+      {:error, :invalid}
+    end
   end
 
   ## Settings
@@ -324,6 +523,25 @@ defmodule SigraInstallGoldenTmp.Accounts do
 
   def get_user_and_session_by_token(_), do: nil
 
+  @doc "Check whether a hashed session is still active for the given user."
+  def active_session?(user_id, hashed_token) when is_binary(hashed_token) do
+    config = sigra_config()
+    session_config = config.session
+    store = Keyword.fetch!(session_config, :store)
+
+    store_opts = [
+      repo: config.repo,
+      session_schema: Keyword.fetch!(session_config, :session_schema)
+    ]
+
+    case store.fetch(hashed_token, store_opts) do
+      {:ok, %{user_id: ^user_id}} -> true
+      _ -> false
+    end
+  end
+
+  def active_session?(_user_id, _hashed_token), do: false
+
   @doc """
   Deletes the session identified by the given raw token from
   Sigra's canonical `user_sessions` store. Idempotent — missing
@@ -396,45 +614,82 @@ defmodule SigraInstallGoldenTmp.Accounts do
       user_schema: User,
       user_token_schema: UserToken,
       secret_key_base: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base),
-      confirmation_ttl: 48 * 60 * 60
+      confirmation_ttl: 48 * 60 * 60,
+      audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent
+    )
+  end
+
+  @doc "Confirms a signed link only when it belongs to the current user."
+  def confirm_user(signed_token, expected_user_id) when is_binary(signed_token) do
+    Sigra.Auth.confirm_user(Repo, signed_token,
+      user_schema: User,
+      user_token_schema: UserToken,
+      secret_key_base: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base),
+      confirmation_ttl: 48 * 60 * 60,
+      expected_user_id: expected_user_id,
+      audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent
     )
   end
 
   @doc """
   Confirms a user by 6-digit code entry.
 
-  Rate-limited to 5 attempts per user per 15 minutes.
+  Uses the configured limiter and confirmation attempt window when present.
+  Without a configured limiter, code verification remains available without an attempt limit.
   """
-  def confirm_user_by_code(%User{} = user, code) when is_binary(code) do
-    # verify_confirmation_code/3 does NOT read :secret_key_base
-    # (codes are hashed and looked up directly, no signed token round-trip).
-    # Do not add it back unless the library signature changes.
-    Sigra.Auth.verify_confirmation_code(Repo, code,
-      user_id: user.id,
-      user_schema: User,
-      user_token_schema: UserToken
-    )
+  def confirm_user_by_code(%User{} = user, code) do
+    case normalize_confirmation_code(code) do
+      {:ok, normalized_code} ->
+        config = sigra_config()
+
+        # Code verification hashes and looks up the code directly; it does not
+        # need the host secret key. Account scope always comes from the user.
+        Sigra.Auth.verify_confirmation_code(Repo, normalized_code,
+          user_id: user.id,
+          user_schema: User,
+          user_token_schema: UserToken,
+          audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent,
+          rate_limiter: Keyword.get(config.rate_limiting, :limiter),
+          max_code_attempts: Keyword.get(config.confirmation, :code_max_attempts, 5),
+          code_window_ms: Keyword.get(config.confirmation, :code_window_seconds, 900) * 1_000
+        )
+
+      :error ->
+        {:error, :invalid_code}
+    end
   end
+
+  defp normalize_confirmation_code(code) when is_binary(code) do
+    if String.valid?(code) do
+      normalized_code = String.replace(code, " ", "")
+
+      if Regex.match?(~r/\A[0-9]{6}\z/, normalized_code) do
+        {:ok, normalized_code}
+      else
+        :error
+      end
+    else
+      :error
+    end
+  end
+
+  defp normalize_confirmation_code(_code), do: :error
 
   ## Reset password
 
-  @doc """
-  Delivers the reset password email to the given email address.
-
-  Enumeration-safe: always returns `{:ok, :sent}` regardless of whether
-  the email exists. A dummy hash operation matches timing for non-existent
-  emails.
-  """
+  @doc "Requests reset instructions. The generated page normalizes the result; unknown-address requests perform a dummy hash without guaranteeing timing equivalence."
   def deliver_user_reset_password_instructions(email, reset_password_url_fun)
       when is_binary(email) and is_function(reset_password_url_fun, 1) do
-    user = get_user_by_email(email)
-    auth_policy = user && SigraInstallGoldenTmp.Organizations.local_auth_policy_for(user)
+    config = sigra_config()
 
     case Sigra.Auth.request_password_reset(Repo, email,
            user_schema: User,
            user_token_schema: UserToken,
            secret_key_base: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base),
            url_fun: reset_password_url_fun,
+           rate_limiter: Keyword.get(config.rate_limiting, :limiter),
+           max_requests: Keyword.get(config.reset, :max_requests, 3),
+           window_ms: Keyword.get(config.reset, :window_seconds, 900) * 1_000,
            enterprise_auth_policy: SigraInstallGoldenTmp.Organizations
          ) do
       {:ok, {signed_token, url}} ->
@@ -456,11 +711,15 @@ defmodule SigraInstallGoldenTmp.Accounts do
         {:ok, :sent}
 
       {:ok, :sent} ->
-        if user && local_password_reset_denied?(auth_policy) do
-          maybe_deliver_enterprise_reset_guidance(user, auth_policy)
+        if user = get_user_by_email(email) do
+          auth_policy = SigraInstallGoldenTmp.Organizations.local_auth_policy_for(user)
+
+          if local_password_reset_denied?(auth_policy) do
+            maybe_deliver_enterprise_reset_guidance(user, auth_policy)
+          end
         end
 
-        # Non-existent email -- enumeration safe
+        # Normalize the result returned to the generated request page.
         {:ok, :sent}
 
       {:error, :rate_limited} ->
@@ -482,11 +741,13 @@ defmodule SigraInstallGoldenTmp.Accounts do
       nil
 
   """
-  def get_user_by_reset_password_token(signed_token) do
+  def get_user_by_reset_password_token(signed_token)
+      when is_binary(signed_token) and signed_token != "" do
     secret_key_base = SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base)
+    reset_ttl = Keyword.get(sigra_config().token_ttl, :reset_password, 3_600)
 
     with {:ok, signed} <- Base.url_decode64(signed_token, padding: false),
-         {:ok, raw_token} <- Plug.Crypto.verify(secret_key_base, "sigra-reset-token", signed, max_age: 3600) do
+         {:ok, raw_token} <- Plug.Crypto.verify(secret_key_base, "sigra-reset-token", signed, max_age: reset_ttl) do
       hashed_token = Sigra.Token.hash_token(raw_token)
 
       Repo.one(
@@ -501,12 +762,14 @@ defmodule SigraInstallGoldenTmp.Accounts do
     end
   end
 
+  def get_user_by_reset_password_token(_), do: nil
+
   @doc """
   Resets the user password.
 
   Uses `Sigra.Auth.reset_password/4` which verifies the HMAC-signed token,
-  updates the password, and invalidates all tokens (including sessions)
-  in a single transaction. The caller creates a new session after reset.
+  atomically consumes it with the password update, and revokes outstanding
+  tokens and generated sessions. The user must sign in normally afterward.
 
   ## Examples
 
@@ -515,12 +778,17 @@ defmodule SigraInstallGoldenTmp.Accounts do
 
   """
   def reset_user_password(signed_token, attrs) when is_binary(signed_token) do
+    reset_ttl = Keyword.get(sigra_config().token_ttl, :reset_password, 3_600)
+
     Sigra.Auth.reset_password(Repo, signed_token, attrs,
       secret_key_base: SigraInstallGoldenTmpWeb.Endpoint.config(:secret_key_base),
       user_token_schema: UserToken,
       user_schema: User,
       changeset_fn: &User.password_changeset/2,
-      reset_ttl: 3600,
+      reset_ttl: reset_ttl,
+      session_config: sigra_config(),
+      audit_schema: SigraInstallGoldenTmp.Accounts.AuditEvent,
+      pubsub: SigraInstallGoldenTmp.PubSub,
       enterprise_auth_policy: SigraInstallGoldenTmp.Organizations
     )
   end
@@ -531,7 +799,7 @@ defmodule SigraInstallGoldenTmp.Accounts do
   # NOT call this from controllers; production flows must use the signed
   # token clause so security signals are preserved. Tokens
   # are invalidated in a single transaction so the caller can create a
-  # fresh session after reset.
+  # normal sign-in after reset.
   @doc false
   def reset_user_password(%User{} = user, attrs) do
     Ecto.Multi.new()
@@ -574,6 +842,11 @@ defmodule SigraInstallGoldenTmp.Accounts do
         threshold: 5,
         duration: 900
       ],
+      token_ttl: Keyword.get(runtime_config, :token_ttl, Keyword.get(legacy_config, :token_ttl, [])),
+      magic_link: Keyword.get(runtime_config, :magic_link, Keyword.get(legacy_config, :magic_link, [])),
+      reset: Keyword.get(runtime_config, :reset, Keyword.get(legacy_config, :reset, [])),
+      rate_limiting: Keyword.get(runtime_config, :rate_limiting, Keyword.get(legacy_config, :rate_limiting, [])),
+      confirmation: Keyword.get(runtime_config, :confirmation, Keyword.get(legacy_config, :confirmation, [])),
       mfa: Keyword.get(runtime_config, :mfa, Keyword.get(legacy_config, :mfa, [])),
       passkeys:
         Keyword.get(runtime_config, :passkeys, Keyword.get(legacy_config, :passkeys, [])),
@@ -599,19 +872,153 @@ defmodule SigraInstallGoldenTmp.Accounts do
   end
 
   @doc "Revoke a specific session by its hashed token."
-  def revoke_session(hashed_token) do
-    Sigra.Auth.revoke_session(sigra_config(), hashed_token)
+  def revoke_session(hashed_token, opts \\ []) do
+    Sigra.Auth.revoke_session(sigra_config(), hashed_token, opts)
   end
 
   @doc "Revoke all sessions for a user. Broadcasts PubSub disconnect."
   def revoke_all_sessions(user, opts \\ []) do
-    Sigra.Auth.delete_all_sessions(sigra_config(), user.id, Keyword.put(opts, :pubsub, SigraInstallGoldenTmpWeb.PubSub))
+    Sigra.Auth.delete_all_sessions(sigra_config(), user.id, Keyword.put(opts, :pubsub, SigraInstallGoldenTmp.PubSub))
   end
 
   @doc "Confirm sudo mode for a session."
   def confirm_sudo(hashed_token) do
     Sigra.Auth.confirm_sudo(sigra_config(), hashed_token)
   end
+
+  @doc "Send a short-lived email link that confirms the current passwordless session."
+  def request_sudo_email_link(user, session, return_to, opts \\ [])
+
+  def request_sudo_email_link(user, %Sigra.Session{} = session, return_to, opts)
+      when is_binary(return_to) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.password_set_reauthentication"),
+         true <- current_owner_scope?(user, opts),
+         true <- valid_step_up_session?(user, session),
+         %User{hashed_password: nil} = current_user <- Repo.get(User, user.id) do
+      context = sudo_email_link_context(session.hashed_token)
+      Repo.delete_all(from(token in UserToken, where: token.user_id == ^current_user.id and token.context == ^context))
+
+      {encoded_token, token_record} = UserToken.build_email_token(current_user, context)
+
+      case Repo.insert(token_record) do
+        {:ok, _token_record} ->
+          url =
+            SigraInstallGoldenTmpWeb.Endpoint.url() <>
+              "/users/sudo/confirm/#{encoded_token}?return_to=#{URI.encode_www_form(return_to)}"
+
+          email = SigraInstallGoldenTmp.Accounts.Emails.sudo_email_link_email(current_user, url)
+
+          case Sigra.Delivery.deliver(
+                 :sudo_email_link,
+                 %{
+                   user_id: current_user.id,
+                   to: current_user.email,
+                   subject: email.subject,
+                   body: %{html: email.html_body, text: email.text_body},
+                   url: url
+                 },
+                 delivery_opts()
+               ) do
+            {:ok, _delivery} -> :ok
+            {:error, _reason} ->
+              Repo.delete(token_record)
+              {:error, :delivery_failed}
+          end
+
+        {:error, _changeset} ->
+          {:error, :delivery_failed}
+      end
+    else
+      {:error, _reason} = error -> error
+      _ -> {:error, :invalid_session}
+    end
+  end
+
+  def request_sudo_email_link(_user, _session, _return_to, _opts),
+    do: {:error, :invalid_session}
+
+  @doc "Confirm an email link for the current passwordless account and session."
+  def confirm_sudo_email_link(encoded_token, user, session, opts \\ [])
+
+  def confirm_sudo_email_link(encoded_token, user, %Sigra.Session{} = session, opts)
+      when is_binary(encoded_token) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.password_set_reauthentication"),
+         true <- current_owner_scope?(user, opts),
+         true <- valid_step_up_session?(user, session),
+         {:ok, raw_token} <- Base.url_decode64(encoded_token, padding: false) do
+      token_hash = Sigra.Token.hash_token(raw_token)
+      context = sudo_email_link_context(session.hashed_token)
+
+      Repo.transaction(fn ->
+        token_record =
+          Repo.one(
+            from(token in UserToken,
+              where: token.token == ^token_hash,
+              where: token.context == ^context,
+              where: token.user_id == ^user.id,
+              where: token.sent_to == ^user.email,
+              where: token.inserted_at > ago(@sudo_email_link_ttl_seconds, "second"),
+              lock: "FOR UPDATE"
+            )
+          )
+
+        current_user = Repo.get(User, user.id)
+
+        if token_record && current_user && is_nil(current_user.hashed_password) &&
+             token_record.sent_to == current_user.email && valid_step_up_session?(current_user, session) do
+          case SigraAuth.confirm_sudo(sigra_config(), session.hashed_token, user_id: current_user.id) do
+            :ok ->
+              Repo.delete!(token_record)
+              current_user
+
+            {:ok, _session} ->
+              Repo.delete!(token_record)
+              current_user
+
+            _ ->
+              Repo.rollback(:invalid)
+          end
+        else
+          Repo.rollback(:invalid)
+        end
+      end)
+      |> case do
+        {:ok, current_user} -> {:ok, current_user}
+        {:error, _reason} -> {:error, :invalid}
+      end
+    else
+      {:error, :impersonation_forbidden} -> {:error, :impersonation_forbidden}
+      _ -> {:error, :invalid}
+    end
+  end
+
+  def confirm_sudo_email_link(_encoded_token, _user, _session, _opts),
+    do: {:error, :invalid}
+
+  @doc "Checks current-session sudo freshness against the configured window."
+  def sudo_session_fresh?(user_id, hashed_token) when is_binary(hashed_token) do
+    config = sigra_config()
+    session_config = config.session
+    store = Keyword.fetch!(session_config, :store)
+    window = min(Keyword.get(session_config, :sudo_timeout, 300), 300)
+
+    store_opts = [
+      repo: config.repo,
+      session_schema: Keyword.fetch!(session_config, :session_schema)
+    ]
+
+    case store.fetch(hashed_token, store_opts) do
+      {:ok, %{user_id: ^user_id, type: type, sudo_at: %DateTime{} = sudo_at}}
+      when type in [:standard, :remember_me] ->
+        age = DateTime.diff(DateTime.utc_now(), sudo_at, :second)
+        age >= 0 and age <= window
+
+      _ ->
+        false
+    end
+  end
+
+  def sudo_session_fresh?(_user_id, _hashed_token), do: false
 
   @doc "Check if user is locked out."
   def locked?(user) do
@@ -752,7 +1159,8 @@ defmodule SigraInstallGoldenTmp.Accounts do
 
   @doc "Check if a user has MFA enabled."
   def mfa_enabled?(user) do
-    mfa_capability_enabled?() and Sigra.MFA.enabled?(sigra_config(), user)
+    mfa_capability_enabled?() and
+      Sigra.MFA.enabled?(sigra_config(), user, mfa_credential_schema: UserMFACredential)
   end
 
   @doc "Upgrade an MFA-pending Sigra session after second-factor verification."
@@ -993,8 +1401,7 @@ defmodule SigraInstallGoldenTmp.Accounts do
   defp decode_optional_base64url(""), do: {:ok, nil}
   defp decode_optional_base64url(value), do: decode_base64url(value)
 
-  defp normalize_challenge(%Wax.Challenge{bytes: bytes}) when is_binary(bytes), do: {:ok, bytes}
-  defp normalize_challenge(bytes) when is_binary(bytes), do: {:ok, bytes}
+  defp normalize_challenge(%Wax.Challenge{} = challenge), do: {:ok, challenge}
   defp normalize_challenge(_challenge), do: {:error, :invalid_passkey}
 
   defp blank_to_nil(value) when is_binary(value) do
@@ -1027,11 +1434,42 @@ defmodule SigraInstallGoldenTmp.Accounts do
 
   Returns `{:ok, user, encoded_token}` or `{:error, changeset}`.
   """
-  def request_email_change(user, new_email) do
-    Sigra.Auth.request_email_change(sigra_config(), user, new_email,
-      changeset_fn: &User.pending_email_changeset/2,
-      user_token_schema: UserToken
-    )
+  def request_email_change(user, new_email, opts \\ []) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.email_change_request"),
+         {:ok, updated_user, token} <-
+           Sigra.Auth.request_email_change(
+             sigra_config(),
+             user,
+             new_email,
+             Keyword.merge(
+               [
+                 changeset_fn: &User.pending_email_changeset/2,
+                 user_token_schema: UserToken
+               ],
+               opts
+             )
+           ) do
+      url =
+        SigraInstallGoldenTmpWeb.Endpoint.url() <>
+          "/users/settings/confirm-email?token=#{URI.encode_www_form(token)}"
+
+      email = SigraInstallGoldenTmp.Accounts.Emails.email_change_confirmation_email(updated_user, new_email, url)
+
+      Sigra.Delivery.deliver(
+        :email_change_confirmation,
+        %{
+          user_id: user.id,
+          to: new_email,
+          subject: email.subject,
+          body: %{html: email.html_body, text: email.text_body},
+          token: token,
+          url: url
+        },
+        delivery_opts()
+      )
+
+      {:ok, updated_user, token}
+    end
   end
 
   @doc """
@@ -1040,13 +1478,28 @@ defmodule SigraInstallGoldenTmp.Accounts do
   Returns `{:ok, user}` or `:error`.
   """
   def confirm_email_change(encoded_token, opts \\ []) do
-    Sigra.Auth.confirm_email_change(sigra_config(), encoded_token,
-      Keyword.merge([
-        user_token_schema: UserToken,
-        user_schema: User,
-        session_store: Sigra.SessionStores.Ecto
-      ], opts)
-    )
+    expected_user_id = Keyword.get(opts, :expected_user_id)
+
+    with {:ok, query} <- UserToken.verify_email_token_query(encoded_token, "change:"),
+         %User{} = user <- Repo.one(query),
+         true <- is_nil(expected_user_id) or user.id == expected_user_id,
+         :ok <- forbid_sensitive_operation(opts, user, "account.email_change_confirm") do
+      Sigra.Auth.confirm_email_change(
+        sigra_config(),
+        encoded_token,
+        Keyword.merge(
+          [
+            user_token_schema: UserToken,
+            user_schema: User,
+            session_store: Sigra.SessionStores.Ecto
+          ],
+          Keyword.delete(opts, :expected_user_id)
+        )
+      )
+    else
+      {:error, :impersonation_forbidden} -> {:error, :impersonation_forbidden}
+      _ -> :error
+    end
   end
 
   @doc """
@@ -1054,11 +1507,20 @@ defmodule SigraInstallGoldenTmp.Accounts do
 
   Returns `{:ok, user}` or `{:error, changeset}`.
   """
-  def cancel_email_change(user) do
-    Sigra.Auth.cancel_email_change(sigra_config(), user,
-      changeset_fn: &User.pending_email_changeset/2,
-      user_token_schema: UserToken
-    )
+  def cancel_email_change(user, opts \\ []) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.email_change_cancel") do
+      Sigra.Auth.cancel_email_change(
+        sigra_config(),
+        user,
+        Keyword.merge(
+          [
+            changeset_fn: &User.pending_email_changeset/2,
+            user_token_schema: UserToken
+          ],
+          opts
+        )
+      )
+    end
   end
 
   @doc """
@@ -1070,7 +1532,7 @@ defmodule SigraInstallGoldenTmp.Accounts do
   def change_password(user, current_password, attrs, opts \\ []) do
     with :ok <- forbid_sensitive_operation(opts, user, "account.password_change") do
       Sigra.Auth.change_password(sigra_config(), user, current_password, attrs,
-        Keyword.merge([changeset_fn: &User.password_changeset/3], opts)
+        Keyword.merge([changeset_fn: &User.password_changeset/2], opts)
       )
     end
   end
@@ -1080,10 +1542,44 @@ defmodule SigraInstallGoldenTmp.Accounts do
 
   Requires sudo mode. Returns `{:ok, user}` or `{:error, changeset}`.
   """
-  def set_password(user, attrs) do
-    Sigra.Auth.set_password(sigra_config(), user, attrs,
-      changeset_fn: &User.password_changeset/3
-    )
+  def set_password(user, attrs, opts \\ []) do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.password_set"),
+         true <- current_owner_scope?(user, opts),
+         hashed_token when is_binary(hashed_token) <- Keyword.get(opts, :session_hash) do
+      Repo.transaction(fn ->
+        current_user =
+          Repo.one(
+            from(account in User,
+              where: account.id == ^user.id,
+              lock: "FOR UPDATE"
+            )
+          )
+
+        cond do
+          is_nil(current_user) or not is_nil(current_user.hashed_password) ->
+            Repo.rollback(:ineligible)
+
+          not sudo_session_fresh?(user.id, hashed_token) ->
+            Repo.rollback(:reauthentication_required)
+
+          true ->
+            case Sigra.Auth.set_password(sigra_config(), current_user, attrs,
+                   changeset_fn: &User.password_changeset/2,
+                   scope: extract_scope(opts)
+                 ) do
+              {:ok, updated_user} -> updated_user
+              {:error, reason} -> Repo.rollback(reason)
+            end
+        end
+      end)
+      |> case do
+        {:ok, updated_user} -> {:ok, updated_user}
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      {:error, :impersonation_forbidden} -> {:error, :impersonation_forbidden}
+      _ -> {:error, :reauthentication_required}
+    end
   end
 
   @doc """
@@ -1092,7 +1588,10 @@ defmodule SigraInstallGoldenTmp.Accounts do
   Returns `{:ok, user, scheduled_date}` or `{:error, reason}`.
   """
   def schedule_deletion(user, opts \\ []) do
-    with :ok <- forbid_sensitive_operation(opts, user, "account.deletion_schedule") do
+    with :ok <- forbid_sensitive_operation(opts, user, "account.deletion_schedule"),
+         true <- current_owner_scope?(user, opts),
+         hashed_token when is_binary(hashed_token) <- Keyword.get(opts, :session_hash),
+         true <- sudo_session_fresh?(user.id, hashed_token) do
       Sigra.Auth.schedule_deletion(sigra_config(), user,
         Keyword.merge(
           [
@@ -1103,6 +1602,9 @@ defmodule SigraInstallGoldenTmp.Accounts do
           opts
         )
       )
+    else
+      {:error, :impersonation_forbidden} -> {:error, :impersonation_forbidden}
+      _ -> {:error, :reauthentication_required}
     end
   end
 
@@ -1199,4 +1701,26 @@ defmodule SigraInstallGoldenTmp.Accounts do
   defp extract_scope(opts) when is_list(opts), do: Keyword.get(opts, :scope)
   defp extract_scope(%{} = opts), do: Map.get(opts, :scope)
   defp extract_scope(_other), do: nil
+
+  defp current_owner_scope?(user, opts) do
+    case extract_scope(opts) do
+      %{user: %{id: id}, impersonating_from: nil} -> id == user.id
+      _ -> false
+    end
+  end
+
+  defp valid_step_up_session?(user, %Sigra.Session{
+         user_id: user_id,
+         hashed_token: hashed_token,
+         type: type
+       })
+       when user_id == user.id and type in [:standard, :remember_me] and is_binary(hashed_token) do
+    active_session?(user.id, hashed_token)
+  end
+
+  defp valid_step_up_session?(_user, _session), do: false
+
+  defp sudo_email_link_context(hashed_token) do
+    "sudo_email_link:" <> Base.url_encode64(hashed_token, padding: false)
+  end
 end

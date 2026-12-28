@@ -127,14 +127,19 @@ defmodule Sigra.Admin.Users.Query do
     end)
   end
 
+  @spec list_users(map(), Scope.t()) ::
+          {:ok, {[row()], Flop.Meta.t(), map()}} | {:error, Flop.Meta.t()}
   @spec list_users(map(), Scope.t(), map() | keyword() | nil) ::
           {:ok, {[row()], Flop.Meta.t(), map()}} | {:error, Flop.Meta.t()}
-  def list_users(config, %Scope{} = admin_scope, params \\ %{}) do
+  @spec list_users(map(), Scope.t(), map() | keyword() | nil, keyword()) ::
+          {:ok, {[row()], Flop.Meta.t(), map()}} | {:error, Flop.Meta.t()}
+  def list_users(config, %Scope{} = admin_scope, params \\ %{}, opts \\ []) do
     hooks = Hooks.resolve(config)
+    now = Keyword.get(opts, :now, DateTime.utc_now())
 
     with {:ok, normalized} <- normalize_params(params),
          {:ok, %Flop{} = flop} <- Flop.validate(to_flop_params(normalized), for: Params) do
-      helpers = helpers(config, hooks, admin_scope)
+      helpers = helpers(config, hooks, admin_scope, now)
       base_query = base_query(config, admin_scope, helpers)
       filtered_query = apply_filters(base_query, flop.filters || [], helpers)
       pagination_flop = %Flop{flop | filters: []}
@@ -170,10 +175,10 @@ defmodule Sigra.Admin.Users.Query do
   @spec summary_stats(map(), Scope.t(), keyword()) :: map()
   def summary_stats(config, %Scope{} = admin_scope, opts \\ []) do
     hooks = Hooks.resolve(config)
-    helpers = helpers(config, hooks, admin_scope)
+    now = Keyword.get(opts, :now, DateTime.utc_now())
+    helpers = helpers(config, hooks, admin_scope, now)
     repo = config.repo
     base = base_query(config, admin_scope, helpers)
-    now = Keyword.get(opts, :now, DateTime.utc_now())
     {week_start, month_start} = summary_window_starts(now)
     deletion_field = deletion_summary_field(helpers.user_schema)
 
@@ -184,8 +189,7 @@ defmodule Sigra.Admin.Users.Query do
           repo.aggregate(where(base, [user: user], not is_nil(user.confirmed_at)), :count, :id),
         mfa_enabled: count_mfa(repo, base, helpers),
         passkey_users: count_passkeys(repo, base, helpers),
-        locked_out:
-          repo.aggregate(where(base, [user: user], not is_nil(user.locked_at)), :count, :id),
+        locked_out: repo.aggregate(where(base, ^active_lock_dynamic(helpers)), :count, :id),
         deletion_scheduled:
           repo.aggregate(
             where(base, [user: user], not is_nil(field(user, ^deletion_field))),
@@ -207,13 +211,14 @@ defmodule Sigra.Admin.Users.Query do
     }
   end
 
-  defp helpers(config, hooks, admin_scope) do
+  defp helpers(config, hooks, admin_scope, now) do
     user_schema = Map.fetch!(config, :user_schema)
     accounts_module = accounts_module(config)
 
     %{
       config: config,
       admin_scope: admin_scope,
+      now: now,
       hooks: hooks,
       user_schema: user_schema,
       display_name_field: search_field(user_schema, safe_apply(hooks, :display_name_field, [])),
@@ -336,10 +341,12 @@ defmodule Sigra.Admin.Users.Query do
     end
   end
 
-  defp apply_filter(query, %Flop.Filter{field: :locked, value: value}, _helpers) do
+  defp apply_filter(query, %Flop.Filter{field: :locked, value: value}, helpers) do
+    active_lock = active_lock_dynamic(helpers)
+
     case value do
-      true -> where(query, [user: user], not is_nil(user.locked_at))
-      false -> where(query, [user: user], is_nil(user.locked_at))
+      true -> where(query, ^active_lock)
+      false -> where(query, ^dynamic([user: user], not (^active_lock)))
     end
   end
 
@@ -350,10 +357,13 @@ defmodule Sigra.Admin.Users.Query do
     end
   end
 
-  defp apply_filter(query, %Flop.Filter{field: :needs_review, value: true}, _helpers) do
+  defp apply_filter(query, %Flop.Filter{field: :needs_review, value: true}, helpers) do
     # `where` (AND) with an internal OR disjunction — NOT `or_where`, which would OR
     # against the base authorization scope and leak cross-org locked/deleted users.
-    where(query, [user: user], not is_nil(user.locked_at) or not is_nil(user.deleted_at))
+    locked_or_deleted =
+      dynamic([user: user], ^active_lock_dynamic(helpers) or not is_nil(user.deleted_at))
+
+    where(query, ^locked_or_deleted)
   end
 
   defp apply_filter(query, %Flop.Filter{field: :needs_review, value: false}, _helpers), do: query
@@ -403,6 +413,24 @@ defmodule Sigra.Admin.Users.Query do
   end
 
   defp apply_filter(query, _filter, _helpers), do: query
+
+  defp active_lock_dynamic(helpers) do
+    user_schema = helpers.user_schema
+    lockout = Map.get(helpers.config, :lockout, []) || []
+    threshold = Keyword.get(lockout, :threshold, 5)
+    duration = Keyword.get(lockout, :duration, 900)
+    expired_before = DateTime.add(helpers.now, -(duration + 1), :second)
+
+    if :failed_login_attempts in user_schema.__schema__(:fields) do
+      dynamic(
+        [user: user],
+        user.failed_login_attempts >= ^threshold and not is_nil(user.locked_at) and
+          user.locked_at > ^expired_before
+      )
+    else
+      dynamic([user: user], false)
+    end
+  end
 
   defp select_row(query, %{passkey_schema: nil} = helpers) do
     display_name_field = helpers.display_name_field

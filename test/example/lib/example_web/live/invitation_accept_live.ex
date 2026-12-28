@@ -369,7 +369,12 @@ defmodule ExampleWeb.InvitationAcceptLive do
       <p class="text-base mt-4 text-base-content/70">
         This invitation link is not valid.
       </p>
-      <.link navigate={~p"/"} class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block mt-6">Return home</.link>
+      <.link
+        navigate={~p"/"}
+        class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block mt-6"
+      >
+        Return home
+      </.link>
     </section>
     """
   end
@@ -381,7 +386,12 @@ defmodule ExampleWeb.InvitationAcceptLive do
       <p class="text-base mt-4 text-base-content/70">
         This invitation has expired. Ask the person who invited you to send a new one.
       </p>
-      <.link navigate={~p"/"} class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block mt-6">Return home</.link>
+      <.link
+        navigate={~p"/"}
+        class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block mt-6"
+      >
+        Return home
+      </.link>
     </section>
     """
   end
@@ -393,7 +403,12 @@ defmodule ExampleWeb.InvitationAcceptLive do
       <p class="text-base mt-4 text-base-content/70">
         This invitation is no longer valid.
       </p>
-      <.link navigate={~p"/"} class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block mt-6">Return home</.link>
+      <.link
+        navigate={~p"/"}
+        class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block mt-6"
+      >
+        Return home
+      </.link>
     </section>
     """
   end
@@ -405,7 +420,12 @@ defmodule ExampleWeb.InvitationAcceptLive do
       <p class="text-base mt-4 text-base-content/70">
         This invitation has already been accepted.
       </p>
-      <.link navigate={~p"/"} class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block mt-6">Return home</.link>
+      <.link
+        navigate={~p"/"}
+        class="sigra-auth-action sigra-auth-action--primary sigra-auth-action--block mt-6"
+      >
+        Return home
+      </.link>
     </section>
     """
   end

@@ -4,6 +4,14 @@ defmodule Sigra.Install.InjectorTest do
   alias Sigra.Install.Injection
   alias Sigra.Install.Injector
 
+  @admin_hooks_template """
+  // Sigra admin hooks:start
+  import "./admin_hooks"
+  // Sigra admin hooks:end
+  """
+
+  @passkeys_hooks_template "priv/templates/sigra.install/passkeys/app_js_passkeys_injection.js"
+
   describe "inject_router_plugs/2" do
     test "injects plugs when marker is absent" do
       router_content = """
@@ -106,6 +114,118 @@ defmodule Sigra.Install.InjectorTest do
 
       injected = File.read!(tmp)
       assert injected =~ "plug :fetch_session\n    plug :fetch_current_scope\n  end"
+    end
+  end
+
+  describe "inject_app_js_admin_hooks/2" do
+    test "merges the admin spread into a plain colocated hooks object" do
+      app_js = """
+      import { hooks as colocatedHooks } from "phoenix-colocated/my_app"
+
+      const liveSocket = new LiveSocket("/live", Socket, {
+        hooks: { ...colocatedHooks },
+      })
+      """
+
+      assert {:ok, injected} = Injector.inject_app_js_admin_hooks(app_js, @admin_hooks_template)
+      assert injected =~ "// Sigra admin hooks:start"
+      assert injected =~ "// Sigra admin hooks:end"
+      assert injected =~ ~s(import "./admin_hooks")
+      assert injected =~ "...(window.SigraAdminHooks || {})"
+      assert count_occurrences(injected, "hooks: {") == 1
+      assert injected =~ "hooks: { ...colocatedHooks, ...(window.SigraAdminHooks || {}) },"
+    end
+
+    test "preserves an existing passkey spread and adds the admin spread" do
+      app_js = """
+      import { hooks as colocatedHooks } from "phoenix-colocated/my_app"
+
+      const liveSocket = new LiveSocket("/live", Socket, {
+        hooks: { ...colocatedHooks, ...PasskeyHooks },
+      })
+      """
+
+      assert {:ok, injected} = Injector.inject_app_js_admin_hooks(app_js, @admin_hooks_template)
+      assert injected =~ "...PasskeyHooks"
+      assert injected =~ "...(window.SigraAdminHooks || {})"
+      assert count_occurrences(injected, "hooks: {") == 1
+    end
+
+    test "a later passkeys injection merges into an admin-injected object" do
+      app_js = """
+      import { hooks as colocatedHooks } from "phoenix-colocated/my_app"
+
+      const liveSocket = new LiveSocket("/live", Socket, {
+        hooks: { ...colocatedHooks },
+      })
+      """
+
+      passkeys_template = File.read!(@passkeys_hooks_template)
+
+      assert {:ok, admin} = Injector.inject_app_js_admin_hooks(app_js, @admin_hooks_template)
+      assert {:ok, both} = Injector.inject_app_js_passkeys(admin, passkeys_template)
+
+      assert both =~ "...(window.SigraAdminHooks || {})"
+      assert both =~ "...PasskeyHooks"
+      assert count_occurrences(both, "hooks: {") == 1
+    end
+
+    test "is idempotent on a second run" do
+      app_js = """
+      import { hooks as colocatedHooks } from "phoenix-colocated/my_app"
+
+      const liveSocket = new LiveSocket("/live", Socket, {
+        hooks: { ...colocatedHooks },
+      })
+      """
+
+      assert {:ok, once} = Injector.inject_app_js_admin_hooks(app_js, @admin_hooks_template)
+
+      assert {:already_injected, ^once} =
+               Injector.inject_app_js_admin_hooks(once, @admin_hooks_template)
+    end
+
+    test "returns manual instructions for a non-standard app.js" do
+      assert {:manual_action, message} =
+               Injector.inject_app_js_admin_hooks(
+                 "import \"phoenix_html\"\n",
+                 @admin_hooks_template
+               )
+
+      assert message =~ ~s(import "./admin_hooks")
+      assert message =~ "...(window.SigraAdminHooks || {})"
+    end
+  end
+
+  describe "apply/2 with :app_js_admin_hooks anchor" do
+    test "injects the admin import and spread through a temp file" do
+      tmp =
+        Path.join(System.tmp_dir!(), "sigra-admin-js-#{System.unique_integer([:positive])}.js")
+
+      File.write!(tmp, """
+      import { hooks as colocatedHooks } from "phoenix-colocated/my_app"
+
+      const liveSocket = new LiveSocket("/live", Socket, {
+        hooks: { ...colocatedHooks },
+      })
+      """)
+
+      on_exit(fn -> File.rm_rf(tmp) end)
+
+      injection = %Injection{
+        target: tmp,
+        marker: "// Sigra admin hooks:start",
+        anchor: :app_js_admin_hooks,
+        content: @admin_hooks_template
+      }
+
+      assert {:ok, :injected} = Injector.apply(injection, [])
+
+      injected = File.read!(tmp)
+      assert injected =~ ~s(import "./admin_hooks")
+      assert injected =~ "...(window.SigraAdminHooks || {})"
+
+      assert {:ok, :already_present} = Injector.apply(injection, [])
     end
   end
 
@@ -349,5 +469,12 @@ defmodule Sigra.Install.InjectorTest do
       assert {:already_injected, ^conn_case} =
                Injector.inject_conn_case(conn_case, helper_code)
     end
+  end
+
+  defp count_occurrences(contents, needle) do
+    contents
+    |> String.split(needle)
+    |> length()
+    |> Kernel.-(1)
   end
 end

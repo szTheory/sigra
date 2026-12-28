@@ -29,6 +29,26 @@ defmodule ExampleWeb.PasskeyMFAChallengeLiveTest do
       assert route_info("POST", "/users/mfa/passkey").plug_opts == :complete_mfa_passkey
     end
 
+    test "invalid backup code is visible on the challenge", %{conn: conn} do
+      %{user: user} = mfa_pending_session_fixture()
+
+      conn =
+        conn
+        |> log_in_user(user, type: :mfa_pending)
+        |> put_session(:mfa_pending, true)
+
+      {:ok, view, _html} = live(conn, "/users/mfa")
+      render_click(view, "show_backup")
+
+      html =
+        view
+        |> form("#mfa_backup_form", mfa: %{code: "AAAA-BBBB"})
+        |> render_submit()
+
+      assert html =~ "Invalid verification code."
+      assert html =~ "attempts remaining"
+    end
+
     test "unsupported and abort guidance remain MFA-truthful with recovery action", %{conn: conn} do
       %{user: user} = mfa_pending_session_fixture()
       passkey_fixture(user)

@@ -1,5 +1,6 @@
 defmodule Sigra.Brand.VocabularyDocsTest do
   use ExUnit.Case, async: true
+  alias Sigra.Test.Brand.CopyScan
 
   @moduledoc """
   Doc contract for the brand book vocabulary reconciliation (BCOPY-01) in
@@ -25,10 +26,15 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       anchor must name a file that exists, a line inside it, and a line that
       still holds the term the row cites, so a later edit that moves the copy
       turns this test red instead of leaving a stale citation. Every anchor in
-      the section must also sit on a line that holds a term registered for its
-      file, so no single anchor can drift while a sibling anchor still passes;
-    * the anchor floor: a section with too few anchors fails;
-    * hygiene: the published section carries no planning citation, and the
+      the whole document must also sit on a line that holds a term registered
+      for its file, so no single anchor can drift while a sibling anchor still
+      passes;
+    * row binding: each anchor must also sit on a line holding a term its own
+      row registers (`@anchor_rows`), so a row cannot borrow a sibling row's
+      line, and every anchored row in the document must have a registration;
+    * the anchor floor: the document and the reconciliation section each carry
+      their own minimum number of anchors, so a row cannot lose its citation;
+    * hygiene: the published document carries no planning citation, and the
       Enforcement column names a test file that exists or the word "editorial".
 
   Every pure helper below is shown to fail on a planted bad input before its
@@ -36,6 +42,7 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   """
 
   @glossary "guides/reference/admin-glossary.md"
+  @announcement "docs/launch/v1.51/announcement.md"
   @heading "## Brand book v2.0 reconciliation"
   @columns ["Canonical", "Banned synonyms", "Context rule", "Enforcement"]
 
@@ -44,6 +51,7 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   @required_terms [
     "Suspended",
     "Deletion scheduled",
+    "Deleted",
     "Locked",
     "sign in",
     "revoke",
@@ -51,27 +59,82 @@ defmodule Sigra.Brand.VocabularyDocsTest do
     "Active",
     "Admin (operator)",
     "Review users",
-    "Review accounts"
+    "Review accounts",
+    "Email unconfirmed",
+    "Manage sessions"
   ]
 
   # Fewer full-path anchors than this in the section is a failure.
   @min_anchors 6
 
-  # {term, file}: the section must cite, for the file, at least one line that
-  # holds the term.
+  # Fewer full-path anchors than this in the whole document is a failure, so a
+  # row cannot lose its citation while the section floor still holds.
+  @min_document_anchors 18
+
+  # {term, file}: the document must cite, for the file, at least one line that
+  # holds the term. Every anchor in the document must be vouched for by one of
+  # these pairs, so an anchor cannot point at a line none of them accounts for.
   @anchor_pairs [
-    {"Locked", "lib/sigra/admin/live/user_show_live.ex"},
-    {"Deletion scheduled", "lib/sigra/admin/live/user_show_live.ex"},
-    {"Manage sessions", "lib/sigra/admin/live/user_show_live.ex"},
-    {"auto-unlocks", "lib/sigra/lockout.ex"},
     {"Log in", "test/example/lib/example_web/controllers/session_html.ex"},
-    {"Confirmed", "lib/sigra/admin/live/user_show_live.ex"},
-    {"Unconfirmed", "lib/sigra/admin/live/user_show_live.ex"},
+    {"auto-unlocks", "lib/sigra/lockout.ex"},
+    {"Locked", "lib/sigra/admin/live/user_show_live.ex"},
+    {"Locked", "lib/sigra/admin/components.ex"},
+    {"Deletion scheduled", "lib/sigra/admin/components.ex"},
+    {"Deleted", "lib/sigra/admin/components.ex"},
+    {"Active", "lib/sigra/admin/components.ex"},
+    {"Unconfirmed", "lib/sigra/admin/components.ex"},
+    {"Email unconfirmed", "lib/sigra/admin/live/user_show_live.ex"},
+    {"Manage sessions", "lib/sigra/admin/live/user_show_live.ex"},
     {"Active", "lib/sigra/admin/live/index_live.ex"},
     {"Review users", "lib/sigra/admin/live/index_live.ex"},
     {"No users need review.", "lib/sigra/admin/live/index_live.ex"},
-    {"Review accounts", "lib/sigra/admin/components.ex"},
-    {"Admin (operator)", "test/example/lib/example/demo/personas.ex"}
+    {"Review users", "lib/sigra/admin/components.ex"},
+    {"Admin (operator)", "test/example/lib/example/demo/personas.ex"},
+    {"Session revoked.", "lib/sigra/admin/live/user_sessions_live.ex"},
+    {"All active sessions revoked.", "lib/sigra/admin/live/user_sessions_live.ex"}
+  ]
+
+  # {row_marker, [{term, file}]}: the glossary line that opens the row (matched
+  # by a distinctive substring) and the terms that row's own anchors may point
+  # at. A row that cites a sibling row's line is reported as :unbound, and an
+  # anchored line no marker matches is reported as :unregistered_row, so no
+  # anchor can borrow a sibling's line or skip registration.
+  @anchor_rows [
+    {"**sign in** / **sign out** (verbs)",
+     [{"Log in", "test/example/lib/example_web/controllers/session_html.ex"}]},
+    {"**lock** / **unlock** (state shown as **Locked**)",
+     [
+       {"Locked", "lib/sigra/admin/live/user_show_live.ex"},
+       {"Locked", "lib/sigra/admin/components.ex"},
+       {"auto-unlocks", "lib/sigra/lockout.ex"}
+     ]},
+    {"**Deletion scheduled** (pending-deletion status label)",
+     [
+       {"Deletion scheduled", "lib/sigra/admin/components.ex"},
+       {"Deleted", "lib/sigra/admin/components.ex"}
+     ]},
+    {"**Active**, **Unconfirmed**, **Locked**, **Deleted** (user status words)",
+     [
+       {"Active", "lib/sigra/admin/components.ex"},
+       {"Unconfirmed", "lib/sigra/admin/components.ex"},
+       {"Email unconfirmed", "lib/sigra/admin/live/user_show_live.ex"},
+       {"Active", "lib/sigra/admin/live/index_live.ex"}
+     ]},
+    {"**Admin** (the platform administrator's label)",
+     [{"Admin (operator)", "test/example/lib/example/demo/personas.ex"}]},
+    {"**Review users** (the action on a flagged-user notice)",
+     [
+       {"Review users", "lib/sigra/admin/live/index_live.ex"},
+       {"No users need review.", "lib/sigra/admin/live/index_live.ex"}
+     ]},
+    {"**Review users** (in documentation examples)",
+     [{"Review users", "lib/sigra/admin/components.ex"}]},
+    {"**1. Single-session success flash**",
+     [{"Session revoked.", "lib/sigra/admin/live/user_sessions_live.ex"}]},
+    {"**2. Multi-session success flash**",
+     [{"All active sessions revoked.", "lib/sigra/admin/live/user_sessions_live.ex"}]},
+    {"**4. Locked-user summary — current copy**",
+     [{"Locked", "lib/sigra/admin/live/user_show_live.ex"}]}
   ]
 
   # --- file and text helpers ------------------------------------------------
@@ -99,6 +162,18 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       if String.contains?(line, term), do: [number], else: []
     end)
     |> MapSet.new()
+  end
+
+  # A line of `rel` that holds `term` and not `excluded` — the line a borrowing
+  # row would cite. Measured at run time so a planted control built on it
+  # survives a later edit that shifts the line.
+  defp borrowed_line(rel, term, excluded) do
+    excluded_lines = term_lines(rel, excluded)
+
+    case rel |> term_lines(term) |> Enum.sort() |> Enum.find(&(&1 not in excluded_lines)) do
+      nil -> flunk("#{rel} has no line holding #{inspect(term)} and not #{inspect(excluded)}")
+      line -> line
+    end
   end
 
   # --- pure helpers over a glossary string ------------------------------------
@@ -203,9 +278,42 @@ defmodule Sigra.Brand.VocabularyDocsTest do
         do: anchor
   end
 
+  # Row-bound anchor violations. Every line carrying an anchor must match one
+  # row registration; each anchor on it must then point at a line holding one of
+  # that row's own registered terms, so a row cannot borrow a sibling's line.
+  # A line no marker matches is reported as {:unregistered_row, line, anchors};
+  # an anchor its own row does not register is {:unbound, line, file, anchor_line}.
+  defp row_anchor_violations(text, registrations) do
+    text
+    |> String.split("\n")
+    |> Enum.with_index(1)
+    |> Enum.flat_map(fn {line, number} ->
+      case anchors(line) do
+        [] ->
+          []
+
+        line_anchors ->
+          case Enum.find(registrations, fn {marker, _pairs} -> String.contains?(line, marker) end) do
+            nil ->
+              [{:unregistered_row, number, line_anchors}]
+
+            {_marker, pairs} ->
+              for {file, anchor_line} <- line_anchors,
+                  not Enum.any?(pairs, fn {term, pair_file} ->
+                    pair_file == file and anchor_line in term_lines(file, term)
+                  end),
+                  do: {:unbound, number, file, anchor_line}
+          end
+      end
+    end)
+  end
+
   # Planning citations that do not belong in a published guide.
+  # WR-07: the original pattern was `Plan 259|\.planning|ADR 0`, which only caught
+  # those exact literals — a "Plan 277-04" or "ADR 12" citation passed. Match any
+  # plan number and any ADR number instead of one hard-coded instance of each.
   defp forbidden_citations(slice) do
-    ~r/Plan 259|\.planning|ADR 0/ |> Regex.scan(slice) |> List.flatten()
+    ~r/Plan \d+|\.planning|ADR \d+/ |> Regex.scan(slice) |> List.flatten()
   end
 
   # A test file path, as written in an Enforcement cell.
@@ -475,13 +583,13 @@ defmodule Sigra.Brand.VocabularyDocsTest do
   describe "anchors" do
     test "every anchor names a file that exists and a line inside it" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       # Act
-      bad = bad_anchors(slice)
+      bad = bad_anchors(content)
 
       # Assert
-      assert slice != ""
+      assert content != ""
       assert bad == [], "anchors that do not resolve: #{inspect(bad)}"
     end
 
@@ -523,15 +631,41 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       assert shortfall == @min_anchors
     end
 
-    test "the section uses full repo paths, never the short-name form" do
+    test "the document carries at least the minimum number of anchors" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       # Act
-      short = short_anchors(slice)
+      shortfall = anchor_shortfall(content, @min_document_anchors)
 
       # Assert
-      assert slice != ""
+      assert content != ""
+
+      assert shortfall == 0,
+             "the document has #{length(anchors(content))} anchors, " <>
+               "#{shortfall} short of #{@min_document_anchors}"
+    end
+
+    test "planted control: a document with fewer anchors than the minimum reports the shortfall" do
+      # Arrange
+      text = "Only one citation: `lib/sigra/lockout.ex:8`."
+
+      # Act
+      shortfall = anchor_shortfall(text, @min_document_anchors)
+
+      # Assert
+      assert shortfall == @min_document_anchors - 1
+    end
+
+    test "the document uses full repo paths, never the short-name form" do
+      # Arrange
+      content = glossary()
+
+      # Act
+      short = short_anchors(content)
+
+      # Assert
+      assert content != ""
       assert short == [], "short-name anchors cannot be checked: #{inspect(short)}"
     end
 
@@ -546,15 +680,15 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       assert short == ["user_show_live.ex:81"]
     end
 
-    test "every anchor in the section sits on a line that holds a registered term" do
+    test "every anchor in the document sits on a line that holds a registered term" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       # Act
-      unverified = unverified_anchors(slice, @anchor_pairs)
+      unverified = unverified_anchors(content, @anchor_pairs)
 
       # Assert
-      assert slice != ""
+      assert content != ""
 
       assert unverified == [],
              "anchors on a line that holds none of the registered terms for that file: #{inspect(unverified)}"
@@ -580,20 +714,20 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       assert unverified == [{drifted, off}, {"lib/sigra/admin/live/audit_index_live.ex", 1}]
     end
 
-    test "each cited term sits on a line the section actually cites" do
+    test "each cited term sits on a line the document actually cites" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       for {term, file} <- @anchor_pairs do
         # Act
         lines = term_lines(file, term)
-        hits = anchor_hits(slice, file, lines)
+        hits = anchor_hits(content, file, lines)
 
         # Assert
         assert MapSet.size(lines) > 0, "#{file} no longer contains #{inspect(term)}"
 
         assert hits != [],
-               "no anchor in the section points at a line of #{file} that contains #{inspect(term)}; " <>
+               "no anchor in the document points at a line of #{file} that contains #{inspect(term)}; " <>
                  "the lines that do are #{inspect(Enum.sort(lines))}"
       end
     end
@@ -613,18 +747,88 @@ defmodule Sigra.Brand.VocabularyDocsTest do
         assert hits == [], "a line without #{inspect(term)} was accepted as an anchor in #{file}"
       end
     end
+
+    test "every anchor sits on a line holding a term its own row registers" do
+      # Arrange
+      content = glossary()
+
+      # Act
+      violations = row_anchor_violations(content, @anchor_rows)
+
+      # Assert
+      assert content != ""
+
+      assert violations == [],
+             "anchors its own row does not register: #{inspect(violations)}"
+    end
+
+    test "planted control: a row that cites a sibling row's line is reported as unbound" do
+      # Arrange
+      registrations = [
+        {"**row A**", [{"Active", "lib/sigra/admin/components.ex"}]},
+        {"**row B**", [{"Deleted", "lib/sigra/admin/components.ex"}]}
+      ]
+
+      # Row B cites row A's line, which holds "Active" and not "Deleted". The
+      # line is measured from the file, so the control survives a later edit
+      # that shifts it (only the real anchor is then out of date).
+      borrowed = borrowed_line("lib/sigra/admin/components.ex", "Active", "Deleted")
+
+      text = """
+      | **row A** | x | Agrees. | `lib/sigra/admin/components.ex:#{borrowed}` |
+      | **row B** | x | Agrees. | `lib/sigra/admin/components.ex:#{borrowed}` |
+      """
+
+      # Act
+      violations = row_anchor_violations(text, registrations)
+
+      # Assert
+      assert violations == [{:unbound, 2, "lib/sigra/admin/components.ex", borrowed}]
+    end
+
+    test "planted control: an anchored line with no row registration is reported" do
+      # Arrange
+      registrations = [{"**row A**", [{"Active", "lib/sigra/admin/components.ex"}]}]
+      text = "Loose prose citing `lib/sigra/admin/components.ex:1471`."
+
+      # Act
+      violations = row_anchor_violations(text, registrations)
+
+      # Assert
+      assert violations == [{:unregistered_row, 1, [{"lib/sigra/admin/components.ex", 1471}]}]
+    end
+
+    test "the row registry matches every anchored row in the document" do
+      # Arrange
+      lines = glossary() |> String.split("\n")
+
+      # Act
+      matched =
+        for line <- lines,
+            anchors(line) != [],
+            {marker, _pairs} <- @anchor_rows,
+            String.contains?(line, marker),
+            uniq: true,
+            do: marker
+
+      # Assert
+      missing = Enum.reject(Enum.map(@anchor_rows, &elem(&1, 0)), &(&1 in matched))
+
+      assert length(matched) == length(@anchor_rows),
+             "registered rows missing from the document: #{inspect(missing)}"
+    end
   end
 
   describe "published-text hygiene" do
-    test "the section cites no plan, planning path or decision record" do
+    test "the document cites no plan, planning path or decision record" do
       # Arrange
-      slice = section_slice(glossary(), @heading)
+      content = glossary()
 
       # Act
-      citations = forbidden_citations(slice)
+      citations = forbidden_citations(content)
 
       # Assert
-      assert slice != ""
+      assert content != ""
       assert citations == [], "planning citations in a published guide: #{inspect(citations)}"
     end
 
@@ -636,7 +840,9 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       citations = forbidden_citations(text)
 
       # Assert
-      assert citations == ["Plan 259", ".planning", "ADR 0"]
+      # WR-07 widened the pattern from `ADR 0` to `ADR \d+`, so the captured span is
+      # the whole decision number. The control still proves a decision number is flagged.
+      assert citations == ["Plan 259", ".planning", "ADR 005"]
     end
 
     test "every Enforcement cell names an existing test file or the word editorial" do
@@ -675,6 +881,14 @@ defmodule Sigra.Brand.VocabularyDocsTest do
       # Assert
       assert missing == ["test/sigra/brand/no_such_test.exs"]
       assert unnamed == ["**vague**"]
+    end
+  end
+
+  describe "release announcement" do
+    test "the local draft passes the existing brand-book lexicon scanner" do
+      lines = read!(@announcement) |> String.split("\n")
+
+      assert CopyScan.scan_lines(:lexicon, @announcement, lines) == []
     end
   end
 end

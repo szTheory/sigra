@@ -16,7 +16,8 @@ defmodule Sigra.Brand.NameClearanceTest do
       `parity` may never read as proven or bounded);
     * the example-host limitation, the two decisions and their
       `confirmed as recommended` status are present;
-    * every file path the record cites exists.
+    * every product file path the record cites exists (planning-only paths are
+      checked by GSD locally and are excluded from the strict code-only PR).
 
   Pure filesystem; no database is touched. The repo root is resolved from
   `__DIR__`, never from the working directory.
@@ -24,8 +25,10 @@ defmodule Sigra.Brand.NameClearanceTest do
   use ExUnit.Case, async: true
 
   @record ".planning/decisions/006-name-clearance-search-log-and-claims-register.md"
+  @announcement "docs/launch/v1.51/announcement.md"
   @registry "test/fixtures/brand/public-surfaces.json"
   @mix_exs "mix.exs"
+  @closed_library_claim_id "lib-moduledoc-claims"
 
   @title_phrase "search log, not clearance"
 
@@ -40,6 +43,14 @@ defmodule Sigra.Brand.NameClearanceTest do
     "not_proven" => "not proven",
     "by_design" => "by design"
   }
+
+  @promoted_parity_specs [
+    {"registration", ["status", "redirect", "flash", "body"]},
+    {"passkey-signin-options", ["status", "json_keys"]},
+    {"password-signin-repeat-attempts", ["result"]},
+    {"magic-link-rate-limit", ["result"]},
+    {"password-reset-rate-limit", ["result"]}
+  ]
 
   defp root, do: Path.expand("../../..", __DIR__)
   defp read!(rel), do: root() |> Path.join(rel) |> File.read!()
@@ -120,8 +131,18 @@ defmodule Sigra.Brand.NameClearanceTest do
     |> Enum.reject(fn [first | _] -> first == "Claim" or String.starts_with?(first, "---") end)
   end
 
-  # Pure helper: the status kind a status cell opens with, or nil.
-  defp status_kind(cell), do: Enum.find(@status_kinds, &String.starts_with?(cell, &1))
+  # Pure helper: the exact status label, optionally followed by a supported
+  # parenthetical or punctuation-delimited explanation, or nil.
+  @status_kind_pattern Regex.compile!(
+                         "\\A(?<kind>#{Enum.join(@status_kinds, "|")})(?:\\z|\\s+\\([^)]*\\)|\\s+(?:—|–|:|-)\\s+\\S.*)\\z"
+                       )
+
+  defp status_kind(cell) do
+    case Regex.named_captures(@status_kind_pattern, cell) do
+      %{"kind" => kind} -> kind
+      nil -> nil
+    end
+  end
 
   # Pure helper: for each registry id, what is wrong with its claims-register
   # row. `rows` are `[claim, where, evidence, status]` cell lists and `states`
@@ -141,6 +162,38 @@ defmodule Sigra.Brand.NameClearanceTest do
           true -> [{id, :status_mismatch} | acc]
         end
     end
+  end
+
+  # The generic status contract permits any registry row to move with its
+  # register entry. This promoted cohort pins exact evidence-backed parity
+  # states so coordinated edits to both artifacts are caught.
+  defp promoted_parity_violations(surfaces, rows, specs) do
+    for {id, expected_dimensions} <- specs, reduce: [] do
+      acc ->
+        registry_rows = Enum.filter(surfaces, &(&1["id"] == id))
+
+        claim_rows =
+          Enum.filter(rows, fn [_claim, _where, evidence, _status] ->
+            evidence_cites?(evidence, id)
+          end)
+
+        violation =
+          cond do
+            registry_rows == [] -> :no_registry_row
+            length(registry_rows) > 1 -> :duplicate_registry_rows
+            hd(registry_rows)["state"] != "parity" -> :not_parity
+            hd(registry_rows)["compare"] != expected_dimensions -> :comparison_mismatch
+            hd(registry_rows)["todo"] != nil -> :todo
+            hd(registry_rows)["blocker"] != nil -> :blocker
+            claim_rows == [] -> :no_claim_row
+            length(claim_rows) > 1 -> :duplicate_claim_rows
+            status_kind(List.last(hd(claim_rows))) != "bounded" -> :status_mismatch
+            true -> nil
+          end
+
+        if violation, do: [{id, violation} | acc], else: acc
+    end
+    |> Enum.reverse()
   end
 
   defp evidence_cites?(evidence, id), do: String.contains?(evidence, "`" <> id <> "`")
@@ -258,6 +311,14 @@ defmodule Sigra.Brand.NameClearanceTest do
   end
 
   describe "claims register covers the surface registry" do
+    test "the prose-only library claim is no longer an open registry surface" do
+      # Arrange
+      ids = Enum.map(surfaces(), & &1["id"])
+
+      # Assert
+      refute @closed_library_claim_id in ids
+    end
+
     test "every non-parity registry id appears in backticks in the record" do
       # Arrange
       ids = non_parity_ids()
@@ -302,12 +363,22 @@ defmodule Sigra.Brand.NameClearanceTest do
       # Act
       rows = table_rows(register)
       bad_width = Enum.reject(rows, &(length(&1) == 4))
-      bad_status = Enum.reject(rows, fn row -> status_kind(List.last(row)) != nil end)
+      bad_status = Enum.filter(rows, fn row -> status_kind(List.last(row)) == nil end)
 
       # Assert
       assert length(rows) >= 20
       assert bad_width == []
       assert bad_status == []
+    end
+
+    test "status labels reject word-prefix collisions and allow documented explanations" do
+      assert status_kind("bounded") == "bounded"
+      assert status_kind("not proven (divergence asserted)") == "not proven"
+      assert status_kind("bounded — single request") == "bounded"
+
+      for invalid <- ["provenance pending", "boundedness", "not provenance", "proven pending"] do
+        assert status_kind(invalid) == nil
+      end
     end
 
     test "the register's status agrees with each registry state" do
@@ -319,6 +390,35 @@ defmodule Sigra.Brand.NameClearanceTest do
 
       # Assert
       assert violations == []
+    end
+
+    test "promoted registration parity has its exact bounded evidence" do
+      # Arrange
+      rows = record() |> section("Claims register") |> table_rows()
+
+      # Act
+      violations = promoted_parity_violations(surfaces(), rows, @promoted_parity_specs)
+
+      # Assert
+      assert violations == []
+    end
+
+    test "positive control: a downgraded promoted claim is reported" do
+      # Arrange
+      rows = record() |> section("Claims register") |> table_rows()
+
+      downgraded_rows =
+        Enum.map(rows, fn [claim, where, evidence, _status] = row ->
+          if evidence_cites?(evidence, "registration"),
+            do: [claim, where, evidence, "not proven"],
+            else: row
+        end)
+
+      # Act
+      violations = promoted_parity_violations(surfaces(), downgraded_rows, @promoted_parity_specs)
+
+      # Assert
+      assert violations == [{"registration", :status_mismatch}]
     end
 
     test "positive control: a non-parity row read as bounded, or a missing row, is reported" do
@@ -398,10 +498,13 @@ defmodule Sigra.Brand.NameClearanceTest do
 
     test "every file path the record cites exists in the repository" do
       # Arrange
-      paths = cited_paths(record())
+      paths = cited_paths(record()) |> Enum.reject(&String.starts_with?(&1, ".planning/"))
 
       # Act
-      missing = Enum.reject(paths, &File.exists?(Path.join(root(), &1)))
+      missing =
+        Enum.reject(paths, fn path ->
+          File.exists?(Path.join(root(), path))
+        end)
 
       # Assert
       assert length(paths) >= 10
@@ -417,6 +520,16 @@ defmodule Sigra.Brand.NameClearanceTest do
 
       # Assert
       assert paths == ["a/b_test.exs", "x.json"]
+    end
+  end
+
+  describe "local release announcement" do
+    test "the announcement is marked as a draft and makes no name-clearance claim" do
+      content = read!(@announcement)
+
+      assert content =~ "LOCAL DRAFT"
+      assert forbidden_wording(content) == []
+      refute mentions?(content, source_owner())
     end
   end
 end

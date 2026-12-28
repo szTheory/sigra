@@ -16,13 +16,20 @@ defmodule Sigra.Install.Features.PasskeysTest do
   end
 
   describe "files/1" do
-    test "emits the user_passkey schema plus passkey browser assets" do
+    test "emits the user_passkey schema, migration, and passkey browser assets" do
       assert [
                {:eex, "passkeys/user_passkey.ex", "lib/my_app/accounts/user_passkey.ex"},
+               {:eex, "passkeys/create_user_passkeys.exs",
+                "priv/repo/migrations/20261127000000_create_user_passkeys.exs"},
                {:eex, "passkeys/passkey_browser.js", "assets/js/passkey_browser.js"},
                {:eex, "passkeys/passkey_hooks.js", "assets/js/passkey_hooks.js"},
                {:eex, "passkeys/package.json", "assets/package.json"}
-             ] = Passkeys.files(otp_app: :my_app, context_alias: "Accounts")
+             ] =
+               Passkeys.files(
+                 otp_app: :my_app,
+                 context_alias: "Accounts",
+                 migration_timestamps: %{user_passkeys: "20261127000000"}
+               )
     end
   end
 
@@ -135,6 +142,7 @@ defmodule Sigra.Install.Features.PasskeysTest do
       |> Enum.map(fn {:eex, source, _target} -> source end)
 
     assert "passkeys/user_passkey.ex" in file_sources
+    assert "passkeys/create_user_passkeys.exs" in file_sources
     assert "passkeys/passkey_browser.js" in file_sources
     assert "passkeys/passkey_hooks.js" in file_sources
     assert "passkeys/package.json" in file_sources

@@ -281,4 +281,66 @@ defmodule Sigra.Plug.PasskeyChallengeTest do
       assert get_session(verified_conn, @registration_slot) == %{"token" => expired}
     end
   end
+
+  describe "connection secret selection" do
+    test "issues and verifies with the same connection secret when config has none" do
+      host_secret = String.duplicate("connection-secret-", 4)
+      cfg = config(secret_key_base: nil)
+      conn = %{session_conn() | secret_key_base: host_secret}
+
+      {issued_conn, challenge} =
+        PasskeyChallenge.issue(conn, :authentication, cfg, bytes: "connection-secret-challenge")
+
+      assert %Wax.Challenge{} = challenge
+
+      assert {:ok, %{"c" => encoded_bytes}} =
+               Sigra.Token.verify(
+                 host_secret,
+                 @purpose,
+                 challenge_token(issued_conn, @authentication_slot),
+                 max_age: 60
+               )
+
+      assert Base.url_decode64(encoded_bytes, padding: false) ==
+               {:ok, "connection-secret-challenge"}
+
+      assert {:ok, verified_conn, :verified} =
+               PasskeyChallenge.verify(issued_conn, :authentication, cfg, [], fn verified ->
+                 assert verified.bytes == "connection-secret-challenge"
+                 {:ok, :verified}
+               end)
+
+      assert get_session(verified_conn, @authentication_slot) == nil
+    end
+
+    test "falls back to the configured secret when the connection has none" do
+      cfg = config()
+      conn = session_conn()
+      assert conn.secret_key_base == nil
+
+      {issued_conn, challenge} =
+        PasskeyChallenge.issue(conn, :registration, cfg, bytes: "configured-secret-challenge")
+
+      assert challenge.bytes == "configured-secret-challenge"
+
+      assert {:ok, %{"c" => encoded_bytes}} =
+               Sigra.Token.verify(
+                 cfg.secret_key_base,
+                 @purpose,
+                 challenge_token(issued_conn, @registration_slot),
+                 max_age: 60
+               )
+
+      assert Base.url_decode64(encoded_bytes, padding: false) ==
+               {:ok, "configured-secret-challenge"}
+
+      assert {:ok, verified_conn, :verified} =
+               PasskeyChallenge.verify(issued_conn, :registration, cfg, [], fn verified ->
+                 assert verified.bytes == "configured-secret-challenge"
+                 {:ok, :verified}
+               end)
+
+      assert get_session(verified_conn, @registration_slot) == nil
+    end
+  end
 end

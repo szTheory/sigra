@@ -2,6 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { test, expect, type Download, type Page } from '@playwright/test';
 import { adminUsersEmailLocator } from '../helpers/adminUsersIndex';
 import { TEST_PASSWORD } from '../helpers/fixtures';
+import {
+  assertGenericRegistrationResponse,
+  signInManually,
+} from '../helpers/registration';
 
 // Phase 31 Plan 2: canonical admin audit browser contract.
 //
@@ -35,7 +39,8 @@ async function registerUser(page: Page, email: string, password: string) {
   await page.locator('form:has(input[name="user[password]"])').first().evaluate((form) => {
     (form as HTMLFormElement).requestSubmit();
   });
-  await expect(page).not.toHaveURL(/\/users\/register/);
+  await assertGenericRegistrationResponse(page);
+  await signInManually(page, email, password);
 }
 
 async function clearBrowserSession(page: Page) {
@@ -169,9 +174,9 @@ test.describe('Phase 31 admin audit browser contract (D-04 4)', () => {
     await expect(page.getByRole('link', { name: 'Impersonation', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('[data-testid="admin-audit-user-desktop-results"]')).toContainText(targetEmail);
 
-    // Phase 228 (v1.46): the advanced audit filters were flattened out of the
-    // collapsed "More filters" <details> disclosure into the always-visible
-    // sg-filter-panel form, so the Action prefix textbox is directly interactable.
+    // The audit filter form keeps Action prefix in its always-visible primary
+    // row (matching the Users page search row), so the Action prefix textbox is
+    // directly interactable without opening the "More filters" disclosure.
     await page.getByRole('textbox', { name: 'Action prefix' }).fill('session');
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await waitForLiveViewReady(page);

@@ -51,8 +51,8 @@ function compatibilityHtml(): string {
             <tbody>
               <tr id="support-session">
                 <td><span id="session-type" class="sg-strong">Browser session</span></td>
-                <td><code id="session-ip" class="sg-code">203.0.113.4</code></td>
-                <td class="sg-muted"><span id="activity" class="sg-summary-facts__num">2026-06-04 12:30 PM UTC</span></td>
+                <td><button id="session-ip" type="button" class="sg-code" data-copy="203.0.113.4" aria-label="Copy session IP 203.0.113.4" title="Click to copy">203.0.113.4</button></td>
+                <td class="sg-muted"><button id="activity" type="button" class="sg-timestamp sg-summary-facts__num sg-nowrap" data-copy="2026-06-04T12:30:00Z" data-utc="2026-06-04T12:30:00Z" aria-describedby="sg-timestamp-copy-hint"><time datetime="2026-06-04T12:30:00Z">2026-06-04 12:30:00</time></button></td>
                 <td class="sg-cell-right">
                   <button
                     id="revoke-session"
@@ -142,7 +142,7 @@ test("the 1.7.1 stylesheet keeps status and session content visible without over
 
     expect(result.status, `${colorScheme}: status word`).toBe("Deletion scheduled");
     expect(result.timestamp, `${colorScheme}: timestamp`).toBe(
-      "2026-06-04 12:30 PM UTC",
+      "2026-06-04 12:30:00",
     );
     expect(
       result.content.filter((entry) => !entry.visible),
@@ -150,6 +150,10 @@ test("the 1.7.1 stylesheet keeps status and session content visible without over
     ).toEqual([]);
     expect(result.pairwiseOverlap, `${colorScheme}: content must not overlap`).toEqual([]);
 
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#session-ip")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#activity")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.locator("#revoke-session")).toBeFocused();
     await page.close();
