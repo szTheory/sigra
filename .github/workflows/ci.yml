@@ -208,6 +208,14 @@ jobs:
     name: Fast checks (milestone/installer/contracts/snapshot/ledger guards)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Every guard below is a distinct named step so a per-guard failure stays legible in
+    # the Actions UI, and every step after `Resolve base ref` carries `!cancelled()` so one
+    # failing guard cannot hide the other fifty-seven: GitHub applies a default `success()`
+    # condition to each step, which would skip the rest after the first red. `!cancelled()`
+    # runs them after an ordinary failure but not after a workflow cancellation (PR runs
+    # supersede each other under `concurrency`). The failing step still stays red and the job
+    # still concludes failure; nothing uses `continue-on-error`, which would mask it.
+    # `scripts/ci/prohibitions/p21-fast-checks-all-guards-run.test.mjs` enforces the condition.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -225,20 +233,25 @@ jobs:
             echo "ref=HEAD~1" >> "$GITHUB_OUTPUT"
           fi
       - name: Tracked privacy guard syntax
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           perl -c scripts/ci/tracked-privacy-guard.pl
           bash -n scripts/ci/tracked-privacy-guard.test.sh
       - name: Tracked privacy guard self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/tracked-privacy-guard.test.sh
       - name: Tracked privacy tree scan
+        if: ${{ !cancelled() }}
         run: >-
           perl scripts/ci/tracked-privacy-guard.pl --root .
           --base "${{ steps.base.outputs.ref }}"
           --baseline test/fixtures/ci/tracked-privacy-exceptions.tsv
       - name: Milestone verification gate
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/milestone-verification-gate.sh
       - name: Detect installer-related changes (PRs only)
+        if: ${{ !cancelled() }}
         id: detect
         shell: bash
         # Phase 51: include GA-adjacent lib surfaces (MFA/OAuth/account/passkeys) — see MAINTAINING.md §Installer golden CI contract.
@@ -254,21 +267,27 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Installer milestone audit (INT-01..03)
-        if: steps.detect.outputs.run == 'true'
+        if: ${{ !cancelled() && steps.detect.outputs.run == 'true' }}
         run: bash scripts/ci/installer-milestone-audit.sh
       - name: Getting started doc contract
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/getting-started-contract.sh
       - name: Phase 34 UAT contracts
+        if: ${{ !cancelled() }}
         run: scripts/ci/phase34-uat-contracts.sh
       # Guard scripts already run in mix ci; these hermetic tests verify the
       # guards themselves early in the fast job, without affecting test-job order.
       - name: Admin CSS conformance self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/admin-css-conformance.test.sh
       - name: Admin token completeness self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/admin-token-completeness.test.sh
       - name: Snapshot drift guard (canary allowlist)
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/snapshot-canary-guard.sh --base "${{ steps.base.outputs.ref }}"
       - name: Snapshot drift guard — design lane
+        if: ${{ !cancelled() }}
         run: |
           SNAP_DIR="test/example/priv/playwright/tests/admin-design.spec.ts-snapshots" \
           bash scripts/ci/snapshot-canary-guard.sh \
@@ -276,61 +295,77 @@ jobs:
             --allowlist test/example/priv/playwright/snapshot-allowlist-design \
             --canary board-notice
       - name: Quality ledger monotonic guard
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/quality-ledger-monotonic.sh --base "${{ steps.base.outputs.ref }}"
       - name: Quality ledger monotonic guard self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/quality-ledger-monotonic.test.sh
       # Phase 216 (HARNESS-FOUNDATION): admin eval guards — read committed ledgers + merge-base.
       # These are the merge-blocking forward-only ratchets for the admin eval harness.
       # The expensive render+probe Playwright run is in the separate admin_eval_render job (JUDGE-CI-01).
       - name: Quality findings monotonic guard
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07: open finding counts in admin-render-sha.json may not increase vs merge-base.
         run: bash scripts/ci/quality-findings-monotonic.sh --base "${{ steps.base.outputs.ref }}"
       - name: Quality findings monotonic guard self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/quality-findings-monotonic.test.sh
       - name: Award ledger verify-then-climb guard
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07 (D-20): axis up only with fresh verified_at_sha + resolving evidence; band==min(axes).
         run: node scripts/ci/award-guard.mjs --base "${{ steps.base.outputs.ref }}"
       - name: Award ledger verify-then-climb guard self-test
+        if: ${{ !cancelled() }}
         run: node scripts/ci/award-guard.test.mjs
       - name: Settled findings lint
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07: settled-findings.tsv must be sorted + no duplicate finding_id.
         run: bash scripts/ci/settled-findings-lint.sh
       - name: Settled findings lint self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/settled-findings-lint.test.sh
       - name: Evidence anchor integrity check
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07 (D-09): every finding anchor must resolve in captured DOM.
         # Soft-skips (exit 0) when no bundles present in a clean checkout — the full
         # check runs in admin_eval_render where bundles are produced.
         run: node scripts/ci/evidence-anchor-check.mjs
       - name: Stale-render guard self-test
+        if: ${{ !cancelled() }}
         # Phase 216 Plan 07: unit self-test only — stale-render-guard.sh itself runs in
         # admin_eval_render (it hard-fails on absent bundles, so it cannot run here).
         run: bash scripts/ci/stale-render-guard.test.sh
       - name: Check app.css for orphaned corruption
+        if: ${{ !cancelled() }}
         # Phase 214 (DEBT-05 / D-17): guard against sg-* split orphaned value
         # fragments re-entering the :root block of test/example's app.css.
         run: bash scripts/ci/app-css-corruption-check.sh
       - name: app.css corruption guard self-test
+        if: ${{ !cancelled() }}
         # Phase 221 Plan 02 (SHIP-03 / D-10): regression proof that the guard
         # catches an orphan bare value immediately after a ;-terminated decl.
         run: bash scripts/ci/app-css-corruption-check.test.sh
       - name: Upgrade-smoke resolver self-test
+        if: ${{ !cancelled() }}
         # Phase 222 Plan 01 (HARD-01): offline proof that resolve-sigra-source.sh
         # durably excludes the immutable Hex stray 1.20.0 without a hand-maintained
         # per-release floor. No network call — stubs `mix hex.info sigra`.
         run: bash scripts/ci/upgrade-smoke.test.sh
       - name: Notify-failure-issue self-test
+        if: ${{ !cancelled() }}
         # Phase 222 Plan 02 (HARD-01/HARD-02/D-07): hermetic proof that the shared
         # tracking-issue notifier is idempotent (create-once / comment-once) and
         # fail-closed on missing LABEL/TITLE/BODY. No real `gh` CLI or network call.
         run: bash scripts/ci/notify-failure-issue.test.sh
       - name: Pages legacy-branch script self-test
+        if: ${{ !cancelled() }}
         # Phase 240 Plan 01 (GREEN-05/SC-3): hermetic proof that
         # ensure-github-pages-legacy-branch.sh exits 1 on every non-2xx Pages API
         # status except the one named, documented PUT-403, and never POST-creates
         # a Pages site on a 403/500. PATH-shadowed fake `gh`; no network call.
         run: bash scripts/ci/ensure-github-pages-legacy-branch.test.sh
       - name: GREEN-04 evidence collector self-test
+        if: ${{ !cancelled() }}
         # Quick task 260918-lfq (CR-01/CR-02/SELFTEST-CI): hermetic proof that
         # capture-green-04-evidence.sh fails CLOSED rather than emitting a clean
         # receipt when an SC-2 job selector matches zero jobs, when a matched job
@@ -340,29 +375,35 @@ jobs:
         # throwaway git repo: no token, no network, no Postgres.
         run: bash scripts/ci/capture-green-04-evidence.test.sh
       - name: Panel forced-floor check self-test
+        if: ${{ !cancelled() }}
         # Phase 217 Plan 03 (SC-1/D-06): 12-cell grid completeness + NONE token + anchor validation.
         # Self-test only — does NOT run panel-forced-floor-check.mjs over live panel output
         # (no committed panel-findings.json at this phase's scope).
         run: node scripts/ci/panel-forced-floor-check.test.mjs
       - name: Panel CI-isolation self-test
+        if: ${{ !cancelled() }}
         # Phase 217 Plan 03 (SC-5/JUDGE-CI-01): negative-assertion proof that no workflow
         # run: step invokes the panel or auto-fix loop orchestrators.
         run: bash scripts/ci/panel-ci-isolation.test.sh
       - name: Fix-apply self-test
+        if: ${{ !cancelled() }}
         # Phase 217 Plan 06 (SC-4): hermetic proof that fix-apply.mjs enforces +/-1.0px band,
         # refuses ties/>1.0px/CSS/component/judgment; copy-swap is text-node-only; !important preserved.
         run: node scripts/panel/fix-apply.test.mjs
       - name: Auto-fix loop self-test
+        if: ${{ !cancelled() }}
         # Phase 217 Plan 06 (SC-4): hermetic proof that admin-autofix-loop.sh fires git revert on
         # rail 1 (count-monotonic), the finding lands in settled-findings.tsv (waived), and the
         # poison-set prevents re-apply. The loop binary itself is NOT wired into CI (JUDGE-CI-01).
         run: bash scripts/ci/admin-autofix-loop.test.sh
       - name: Fix-queue lint
+        if: ${{ !cancelled() }}
         # Phase 217 (WR-01): validates guides/reference/fix-queue.json on the merge path
         # (auto_eligible derivation, finding_id keyspace, sort/dedup). Reads committed
         # state only — no DB, browser, or API key.
         run: bash scripts/ci/fix-queue-lint.sh
       - name: Panel verdicts lint
+        if: ${{ !cancelled() }}
         # Phase 217 (WR-01): validates guides/reference/admin-panel-verdicts.json on the
         # merge path (T-217-05-EOP: never stores open_findings; finding_id integrity).
         run: bash scripts/ci/panel-verdicts-lint.sh
@@ -371,16 +412,22 @@ jobs:
       # bash only — no cheerio, DB, browser, or API key) and run on the ubuntu-latest
       # default node with zero added setup cost.
       - name: Anchor lib self-test
+        if: ${{ !cancelled() }}
         run: node scripts/ci/lib/anchor.test.mjs
       - name: Panel schema self-test
+        if: ${{ !cancelled() }}
         run: node scripts/panel/panel-schema.test.mjs
       - name: Fix-queue build self-test
+        if: ${{ !cancelled() }}
         run: node scripts/ci/fix-queue-build.test.mjs
       - name: Fix-queue lint self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/fix-queue-lint.test.sh
       - name: Panel verdicts lint self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/panel-verdicts-lint.test.sh
       - name: CI run metrics self-test
+        if: ${{ !cancelled() }}
         # Phase 230 (D-21 / SC-5): hermetic proof that ci-run-metrics.sh clamps negative
         # durations to 0, never filters per-job durations by conclusion (a
         # continue-on-error "failure" job still counts), and fails closed on a missing
@@ -389,8 +436,10 @@ jobs:
         # PATH-shadowed self-test, which makes no network call and needs no GH_TOKEN.
         run: bash scripts/ci/ci-run-metrics.test.sh
       - name: Offline attestation runtime self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/verify-terminal-ratification-attestation-offline.test.sh
       - name: Verify retained terminal attestation offline
+        if: ${{ !cancelled() }}
         # This is intentionally in required fast_checks: every PR and main push
         # revalidates the retained signature, policy, receipt digest, and
         # adversarial failure cases with networking disabled.
@@ -402,6 +451,7 @@ jobs:
           verify-terminal-ratification-attestation-offline.sh
           235-terminal-ratification-measured-not-read
       - name: Docs-only classifier self-test
+        if: ${{ !cancelled() }}
         # Phase 230 (FAST-05 / D-07): hermetic proof that the docs-only
         # classification rule is correct in both directions, plus the
         # empty-input and crafted-path cases (docs.md/evil.ex,
@@ -419,6 +469,7 @@ jobs:
         # then.
         run: bash scripts/ci/docs-only-classify.test.sh
       - name: Playwright cache key guard
+        if: ${{ !cancelled() }}
         # Phase 230 (FAST-06 / D-18): proves the version embedded in
         # example_playwright_smoke's Playwright browser cache key tracks
         # the resolved @playwright/test version in
@@ -429,12 +480,15 @@ jobs:
         # artifacts -- both this guard and its self-test run unconditionally.
         run: bash scripts/ci/playwright-cache-key-guard.sh
       - name: Browser environment helper self-tests
+        if: ${{ !cancelled() }}
         run: |
           python3 -B scripts/ci/ci-playwright-os-deps.test.py
           node --test scripts/ci/ci-runner-image.test.mjs
       - name: Playwright cache key guard self-test
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/playwright-cache-key-guard.test.sh
       - name: Demotion observer self-test
+        if: ${{ !cancelled() }}
         # Phase 230 closeout: the observer behind .github/workflows/ci-observe.yml's
         # demotion receipt -- the standing, permanent form of the AFTER-PUSH evidence
         # item. Its load-bearing case is the fail-OPEN hole: an unfinished construct
@@ -444,6 +498,7 @@ jobs:
         # recording `gh`, no network, no GH_TOKEN.
         run: bash scripts/ci/ci-demotion-observer.test.sh
       - name: Wait-for-ci-gate self-test
+        if: ${{ !cancelled() }}
         # Phase 231 (DX-05 / D-20, D-21): hermetic proof that the extracted
         # release-lane poll loop (scripts/ci/wait-for-ci-gate.sh, invoked by
         # release-please.yml's gate-ci-green job) is fail-closed and its 120-attempt
@@ -453,6 +508,7 @@ jobs:
         # recorded for this phase's own tracer slice against run 30466318240).
         run: bash scripts/ci/wait-for-ci-gate.test.sh
       - name: Honest-skip verdict self-test
+        if: ${{ !cancelled() }}
         # Phase 231 (GATE-03 / D-01, D-03, D-04): hermetic proof that the
         # manifest-driven legitimacy verdict (scripts/ci/honest-skip-verdict.sh)
         # is correct in both directions -- an allowed skip passes, the same
@@ -465,6 +521,7 @@ jobs:
         # plan 231-09's wiring step plus SC-3's two dispatched runs.
         run: bash scripts/ci/honest-skip-verdict.test.sh
       - name: Phase 230 prohibition guards
+        if: ${{ !cancelled() }}
         # Phase 230 closeout: the 13 `verification: test` prohibitions recorded across
         # 230-01..09-PLAN.md, mechanized. Each file is the `check_target` in its
         # prohibition's frontmatter, and GSD's `check prohibition-enforcement` proves each
@@ -476,6 +533,7 @@ jobs:
         # shell glob is load-bearing.
         run: node --test --test-reporter=tap scripts/ci/prohibitions/*.test.mjs
       - name: Docs-only receipt self-test
+        if: ${{ !cancelled() }}
         # Phase 230 closeout: the observer behind ci-observe.yml's docs-only receipt --
         # the standing form of AFTER-DOCSONLY. Asserts the five ruleset-required contexts
         # stay merge-eligible on a docs_only=true run while fast_checks and the library
@@ -483,9 +541,11 @@ jobs:
         # never silently read as `false`.
         run: bash scripts/ci/docs-only-receipt.test.sh
       - name: Release start timestamp normalizer self-test
+        if: ${{ !cancelled() }}
         # Covers the current output format and compatibility with historical runs.
         run: bash scripts/ci/normalize-release-timestamp.test.sh
       - name: Terminal release receipt self-test
+        if: ${{ !cancelled() }}
         # Exercises receipt validation, idempotence, credential rejection, and
         # compatibility with the historical wrapped start timestamp.
         run: bash scripts/ci/release-receipt.test.sh
@@ -494,18 +554,23 @@ jobs:
       # node_modules), so they need the playwright deps installed first. Pin node and
       # do a scoped `npm ci` so these two self-tests still run on the merge path.
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        if: ${{ !cancelled() }}
         with:
           node-version: '20'
           cache: 'npm'
           cache-dependency-path: 'test/example/priv/playwright/package-lock.json'
       - name: Install Playwright subproject deps (for cheerio-backed self-tests)
+        if: ${{ !cancelled() }}
         working-directory: test/example/priv/playwright
         run: npm ci --ignore-scripts
       - name: Excerpt self-test
+        if: ${{ !cancelled() }}
         run: node scripts/panel/excerpt.test.mjs
       - name: Judge self-test
+        if: ${{ !cancelled() }}
         run: node scripts/panel/judge.test.mjs
       - name: Judge CLI bundle-wiring self-test
+        if: ${{ !cancelled() }}
         run: node scripts/panel/judge-cli.test.mjs
 
   install_golden_contract:
