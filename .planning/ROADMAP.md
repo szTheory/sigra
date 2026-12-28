@@ -35,7 +35,7 @@ The milestone also absorbs [SEED-009, admin audit active-filter visibility](seed
 
 - [x] **Phase 276: Reconcile and Close the Proof Gap** - Triage the mixed source tree into a scoped remote ref, run PROOF-05, and remove the stale duplicate archived phase directories that make the close-out audit report resolved items as open. (completed 2026-12-21)
 - [x] **Phase 277: Authority Consolidation** - Make `admin-glossary.md` the domain-language source of truth and the persona JTBD rubric the source of truth for jobs and flows; collapse the three-way flow duplication and make the catalog derive from them. (completed 2026-12-22)
-- [ ] **Phase 278: Admin Shell Correctness** - Install the theme hook that makes the Light/Dark/System switch work in generated hosts, add the UTC/local timestamp preference, unify the timestamp formatters behind one function, and make copy-to-clipboard consistent app-wide.
+- [x] **Phase 278: Admin Shell Correctness** - Install the theme hook that makes the Light/Dark/System switch work in generated hosts, add the UTC/local timestamp preference, unify the timestamp formatters behind one function, and make copy-to-clipboard consistent app-wide. (completed 2026-12-28)
 - [ ] **Phase 279: Catalog and Table Corrections** - Apply the eleven review items: Outcome column, Users action column, redundant organization counts, the nested Sessions card, audit filter hierarchy, the audit-to-sessions path, the flow copy, and revoke terminology.
 
 ## Phase Details

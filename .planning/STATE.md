@@ -5,17 +5,17 @@ milestone_name: Operator Catalog and Authority
 current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
-stopped_at: "Paused at 2/2: Phase 278 plan 13 awaits the owner decision on nine review-only gallery captures."
-last_updated: "2026-12-28T20:36:31.242Z"
-last_activity: 2026-12-25
-last_activity_desc: Phase 278 plan 12 demo and gallery behavior gates passed locally
-state_head: 51abb23f6c3914c4fa019c3903518b34d1efc902
+stopped_at: "Phase 278 verified passed (30/30) at 43df51cec; Phase 279 Catalog and Table Corrections is the next phase and has no plan yet."
+last_updated: "2026-12-28T21:30:00.000Z"
+last_activity: 2026-12-28
+last_activity_desc: Phase 278 verified passed 30/30 on hosted run 52382400305 at 43df51cec
+state_head: 43df51cec6c2e74537cf773f3a39ac8ae255bf8e
 progress:
   total_phases: 4
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 21
-  completed_plans: 20
-  percent: 50
+  completed_plans: 21
+  percent: 75
 ---
 
 # Project State
@@ -25,13 +25,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-21)
 
 **Core value:** Authentication that works out of the box with a clear path for Phoenix adopters.
-**Current focus:** Phase 278 — Admin Shell Correctness
+**Current focus:** Phase 279 — Catalog and Table Corrections
 
 ## Current Position
 
-Phase: 278 (Admin Shell Correctness) — EXECUTING
-Plan: 12 of 13 complete
-Status: Plan 12 complete; phase gates remain open
+Phase: 279 (Catalog and Table Corrections) — READY TO PLAN
+Plan: 0 of 0 complete
+Status: Phase 278 verified passed 30/30; Phase 279 has no plan yet
 Last activity: 2026-12-28 - Completed quick task 261228-l8j: Three CI defects (verify_only dispatch, fast_checks runs every guard, recapture declares its delta in-commit)
 
 
@@ -135,9 +135,9 @@ Items acknowledged by the production audit writer at prior closeouts and at v1.5
 
 ## Session Continuity
 
-Last session: 2026-12-28T19:06:02.722Z
-Stopped at: Paused at 2/2: Phase 278 plan 13 awaits the owner decision on nine review-only gallery captures.
-Resume file: .planning/phases/278-admin-shell-correctness/.continue-here.md
+Last session: 2026-12-28T21:30:00.000Z
+Stopped at: Phase 278 verified passed 30/30 at 43df51cec. Phase 279 Catalog and Table Corrections is next and has no plan.
+Resume file: none — the Phase 278 pause checkpoint and both 278 handoffs were consumed on 2026-12-28.
 
 ## Accumulated Context
 
@@ -424,4 +424,10 @@ None
 
 | Phase | State | Resume |
 |-------|-------|--------|
-| 278 | Plan 13 awaits gallery review decision | [Hosted findings](phases/278-admin-shell-correctness/278-13-HOSTED-BLOCKER.md) and [local rechecks](phases/278-admin-shell-correctness/278-13-DIAGNOSTIC-RECHECK.json). Resume plan 13 task 2 after owner decision. |
+| — | None. Phase 278 closed 2026-12-28. | Verified `passed` 30/30 at `43df51cec` by hosted run `52382400305` (verify_only dispatch). Evidence: [VERIFICATION](phases/278-admin-shell-correctness/278-VERIFICATION.md), [SUMMARY](phases/278-admin-shell-correctness/278-13-SUMMARY.md), [hosted findings](phases/278-admin-shell-correctness/278-13-HOSTED-BLOCKER.md). |
+
+**Known condition, not a phase gap:** the `pull_request` lane on this branch is red at
+`43df51cec` (run `52382398269`) on both snapshot drift guards, because that lane compares
+against the merge-base with `main`, which is far behind the approved baseline. This is the
+pre-existing v1.54 branch-vs-main condition (also red at `73d40e2d8`), not a Phase 278
+regression. Phase 278's evidence lane is the `verify_only` dispatch, which is green.
