@@ -1,0 +1,72 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-28T19:05:28.696Z",
+  "session_id": "01a2a8a3-0e7a-71f3-bef6-5d67caf18e4a",
+  "role": null,
+  "role_id": null,
+  "phase": "278",
+  "phase_name": "Admin Shell Correctness",
+  "phase_dir": ".planning/phases/278-admin-shell-correctness",
+  "plan": 13,
+  "task": 2,
+  "total_tasks": 2,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Local delivery matrix",
+      "status": "done",
+      "commit": "5b145b251"
+    },
+    {
+      "id": 2,
+      "name": "Hosted verification",
+      "status": "in_progress",
+      "progress": "Workflow parity, installer diagnostics and passkey checks passed locally. Nine gallery comparisons and final hosted proof remain open."
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 2,
+      "name": "Review candidates, reconcile hosted CI and verify the phase",
+      "status": "in_progress"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "Nine gallery image differences require a review decision",
+      "type": "human_action",
+      "workaround": "Collect review-only candidates after approval"
+    },
+    {
+      "description": "Hosted CI failed on the published revision",
+      "type": "external",
+      "workaround": "Run exact-head CI after review and preflight"
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "Decide whether to capture nine Linux gallery candidates for review",
+      "context": "The old users board layout and mobile navigation differ from the current design. Baseline replacement requires separate approval.",
+      "blocking": true
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Preserve the approved image tree and both empty allowlists",
+      "rationale": "The review is pending and the six protected canaries passed.",
+      "phase": "278"
+    },
+    {
+      "decision": "Use explicit generated database targets",
+      "rationale": "The previous PATH wrapper bypassed isolation and reached shared PostgreSQL.",
+      "phase": "278"
+    }
+  ],
+  "uncommitted_files": [
+    " M .planning/config.json"
+  ],
+  "next_action": "Confirm the owner decision on nine review-only Linux CI captures. If approved, verify the exact candidate list and read-only workflow before dispatch. Obtain separate approval for baseline changes. Resolve the hosted gate and repeat phase verification before Phase 279.",
+  "context_notes": "Phase 277 verified. Phase 278 has 12 of 13 plans complete. Hosted run 51872443861 failed on 339cdbcab. Follow-up fixes are local on reconcile/v1.52-v1.53-local through ac53064be. No active watcher or task services. Preserve the user config edit and shared services. Read 278-13-HOSTED-BLOCKER.md, 278-13-DIAGNOSTIC-RECHECK.json and 278-13-EVIDENCE.json. The older Plan 05 handoff is historical."
+}
