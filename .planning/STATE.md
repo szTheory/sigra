@@ -6,10 +6,10 @@ current_phase: 278
 current_phase_name: Admin Shell Correctness
 status: executing
 stopped_at: "Paused at 2/2: Phase 278 plan 13 awaits the owner decision on nine review-only gallery captures."
-last_updated: "2026-12-28T19:06:07.534Z"
+last_updated: "2026-12-28T20:36:31.242Z"
 last_activity: 2026-12-25
 last_activity_desc: Phase 278 plan 12 demo and gallery behavior gates passed locally
-state_head: ac53064bec90ff2d69ab436185bc2b97fb21681a
+state_head: 51abb23f6c3914c4fa019c3903518b34d1efc902
 progress:
   total_phases: 4
   completed_phases: 2
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-21)
 Phase: 278 (Admin Shell Correctness) — EXECUTING
 Plan: 12 of 13 complete
 Status: Plan 12 complete; phase gates remain open
-Last activity: 2026-12-25 — Demo and gallery behavior gates passed locally
+Last activity: 2026-12-28 - Completed quick task 261228-l8j: Three CI defects (verify_only dispatch, fast_checks runs every guard, recapture declares its delta in-commit)
 
 
 ## v1.54 Planning Context
@@ -162,6 +162,7 @@ Resume file: .planning/phases/278-admin-shell-correctness/.continue-here.md
 | 261220-ith | Resume the v1.52 Storybook operator review: restore CI-native PNGs, land in-flight admin/storybook work, build the Suspected Compromise flow | 2026-12-20 | 588986cc1 | [261220-ith-resume-the-v1-52-storybook-operator-revi](./quick/261220-ith-resume-the-v1-52-storybook-operator-revi/) |
 | 261220-nc4 | Storybook copy sweep: replace maintainer-facing machine slop with product copy and record the reviewer-copy rule | 2026-12-20 | cf7999946 | [261220-nc4-storybook-copy-sweep-remove-maintainer-f](./quick/261220-nc4-storybook-copy-sweep-remove-maintainer-f/) |
 | 261220-p8i | Storybook review batch 2: story coherence, date nowrap, audit filter restyle, flow anchors, header stripe, impersonation badge | 2026-12-20 | 296fd621e | [261220-p8i-storybook-review-batch-2-story-coherence](./quick/261220-p8i-storybook-review-batch-2-story-coherence/) |
+| 261228-l8j | Three CI defects: add verify_only dispatch so a branch can be verified without the recapture tax; make fast_checks run every guard instead of aborting at the first; make recapture declare its delta in-commit | 2026-12-28 | 51abb23f6 | [261228-l8j-fix-three-ci-defects-in-github-workflows](./quick/261228-l8j-fix-three-ci-defects-in-github-workflows/) |
 
 ## Performance Metrics
 
