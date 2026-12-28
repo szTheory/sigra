@@ -310,7 +310,7 @@ jobs:
         run: bash scripts/ci/admin-token-completeness.test.sh
       - name: Snapshot drift guard (canary allowlist)
         if: ${{ !cancelled() }}
-        run: bash scripts/ci/snapshot-canary-guard.sh --base "${{ steps.base.outputs.ref }}"
+        run: bash scripts/ci/snapshot-canary-guard.sh --base "${{ steps.base.outputs.ref }}" --require-all
       - name: Snapshot drift guard — design lane
         if: ${{ !cancelled() }}
         run: |
@@ -318,7 +318,11 @@ jobs:
           bash scripts/ci/snapshot-canary-guard.sh \
             --base "${{ steps.base.outputs.ref }}" \
             --allowlist test/example/priv/playwright/snapshot-allowlist-design \
-            --canary board-notice
+            --canary board-notice \
+            --require-all
+      - name: Snapshot canary guard self-test
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/snapshot-canary-guard.test.sh
       - name: Quality ledger monotonic guard
         if: ${{ !cancelled() }}
         run: bash scripts/ci/quality-ledger-monotonic.sh --base "${{ steps.base.outputs.ref }}"
@@ -2178,12 +2182,25 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add "$SNAP_DIR/"
-          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
-            for sl in "${!seen_slugs[@]}"; do
-              printf '%s\n' "$sl"
-            done | LC_ALL=C sort >> "$allowlist"
-            git add "$allowlist"
+          # Declare the intended delta in the SAME commit as the PNGs: the drift guard
+          # compares HEAD~1..HEAD on the next push, so an undeclared recapture would red
+          # the run that merges it. The canary is never written (D-06 refuses to run).
+          declare -A declared=()
+          while IFS= read -r line; do
+            line="${line%%#*}"
+            line="$(echo "$line" | xargs || true)"
+            [[ -n "$line" ]] && declared["$line"]=1
+          done < "$allowlist"
+          new_slugs=()
+          for sl in "${!seen_slugs[@]}"; do
+            [[ "$sl" == "board-notice" ]] && continue
+            [[ -n "${declared[$sl]:-}" ]] && continue
+            new_slugs+=("$sl")
+          done
+          if [[ ${#new_slugs[@]} -gt 0 ]]; then
+            printf '%s\n' "${new_slugs[@]}" | LC_ALL=C sort >> "$allowlist"
           fi
+          git add "$allowlist"
           if git diff --cached --quiet; then
             echo "No snapshot changes to commit -- baselines already match CI render."
           else
@@ -2191,7 +2208,7 @@ jobs:
             git push origin "$BRANCH"
             gh pr create \
               --title "ci: recapture admin-design baselines in ubuntu CI (${{ github.run_id }})" \
-              --body "CI recapture. Review the changed PNGs and canaries against the base branch before merging." \
+              --body "CI recapture. This commit also declares its intended-delta slugs in the lane allowlist; clear them in a follow-up commit after merging, because fast_checks runs the drift guard in require-all mode and a stale declaration fails. A changed canary is never allowlisted, so a moved canary PNG fails the drift guard by design. Review the changed PNGs against the base branch before merging." \
               --base "${RECAPTURE_BASE:-main}" \
               --head "$BRANCH"
           fi
@@ -2464,12 +2481,25 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add "$SNAP_DIR/" "$DEMO_SNAP_DIR/"
-          if [[ "${{ inputs.scoped_recapture }}" == true ]]; then
-            for sl in "${!seen_slugs[@]}"; do
-              printf '%s\n' "$sl"
-            done | LC_ALL=C sort >> "$allowlist"
-            git add "$allowlist"
+          # Declare the intended delta in the SAME commit as the PNGs: the drift guard
+          # compares HEAD~1..HEAD on the next push, so an undeclared recapture would red
+          # the run that merges it. The canary is never written (D-06 refuses to run).
+          declare -A declared=()
+          while IFS= read -r line; do
+            line="${line%%#*}"
+            line="$(echo "$line" | xargs || true)"
+            [[ -n "$line" ]] && declared["$line"]=1
+          done < "$allowlist"
+          new_slugs=()
+          for sl in "${!seen_slugs[@]}"; do
+            [[ "$sl" == "impersonation-banner" ]] && continue
+            [[ -n "${declared[$sl]:-}" ]] && continue
+            new_slugs+=("$sl")
+          done
+          if [[ ${#new_slugs[@]} -gt 0 ]]; then
+            printf '%s\n' "${new_slugs[@]}" | LC_ALL=C sort >> "$allowlist"
           fi
+          git add "$allowlist"
           if git diff --cached --quiet; then
             echo "No snapshot changes to commit -- baselines already match CI render."
           else
@@ -2477,7 +2507,7 @@ jobs:
             git push origin "$BRANCH"
             gh pr create \
               --title "ci: recapture admin-checkpoint + demo-showcase baselines in ubuntu CI (${{ github.run_id }})" \
-              --body "CI recapture. Review the changed PNGs and canaries against the base branch before merging." \
+              --body "CI recapture. This commit also declares its intended-delta slugs in the lane allowlist; clear them in a follow-up commit after merging, because fast_checks runs the drift guard in require-all mode and a stale declaration fails. A changed canary is never allowlisted, so a moved canary PNG fails the drift guard by design. Review the changed PNGs against the base branch before merging." \
               --base "${RECAPTURE_BASE:-main}" \
               --head "$BRANCH"
           fi

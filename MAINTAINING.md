@@ -316,6 +316,16 @@ baselines are recaptured; it is not a required context and not part of `ci-gate`
 impersonation-banner canary guard (`scripts/ci/snapshot-canary-guard.sh`, run from `fast_checks`) is
 never allowlisted. `test/sigra/planning/phase_260_png_park_contract_test.exs` pins all of this.
 
+**Baseline recapture declares its own delta (quick-261228-l8j).** Both recapture jobs now
+write the changed non-canary slugs into their lane allowlist (`snapshot-allowlist`,
+`snapshot-allowlist-design`) in the same commit as the PNGs. This is what lets the merge push
+pass the drift guard instead of reddening the next run: the guard compares `HEAD~1..HEAD`, so an
+undeclared recapture reads as unintended drift. After the recapture PR merges, clear the declared
+slugs in a follow-up commit — `fast_checks` runs both drift guards with `--require-all`, so a
+declaration whose slug did not change fails the next push. The canary is never written (D-06
+refuses to run with it), so a moved canary PNG still fails the drift guard by design;
+`scripts/ci/snapshot-canary-guard.test.sh` proves all of this against a throwaway repo.
+
 **Tier C — diff-gated (docs-only), added by Phase 230.** These skip on the *content of the diff*
 (a new `changes` job's `docs_only` output) rather than on the event, which is a different audit
 question from Tier A/B. Gated:
